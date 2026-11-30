@@ -27,6 +27,8 @@ if not _is_prod:
 sys.path.insert(0, os.path.dirname(__file__))
 
 from db import (  # noqa: E402
+    AccessCodeError,
+    access_code_age_seconds,
     aulas_simples_quota,
     create_lead_solicitacao,
     dismiss_hub_notice,
@@ -119,6 +121,48 @@ def _grant(cliente: dict, message: str, *, status_code: int = 200, extra: dict |
     if extra:
         payload.update(extra)
     return jsonify(payload), status_code
+
+
+def _send_access_code_for_cliente(cliente: dict, email: str):
+    """Gera/envia código sem abrir sessão. Respeita cooldown de 60s (resent:false)."""
+    id_clie = int(cliente["id_clie"])
+    age = access_code_age_seconds(id_clie)
+    if age is not None and age < 60:
+        channel = (
+            "dev_log"
+            if os.environ.get("EMAIL_DEV_MODE", "").strip() in ("1", "true", "True", "yes")
+            else "email"
+        )
+        return (
+            jsonify(
+                {
+                    "status": "code_sent",
+                    "email": email,
+                    "channel": channel,
+                    "resent": False,
+                    "message": "Código já enviado. Aguarde um momento antes de solicitar outro.",
+                }
+            ),
+            200,
+        )
+
+    access_code = upsert_access_code(id_clie)
+    mail_info = send_access_code_email(email, access_code)
+    channel = mail_info.get("channel")
+    payload = {
+        "status": "code_sent",
+        "email": email,
+        "channel": channel,
+        "resent": True,
+        "message": "Código gerado e enviado. Informe-o para entrar.",
+    }
+    if channel == "dev_log":
+        payload["dev_access_code"] = access_code
+        payload["message"] = (
+            "Modo local (EMAIL_DEV_MODE): o código não é enviado por e-mail. "
+            "Use o código exibido abaixo."
+        )
+    return jsonify(payload), 200
 
 
 def create_app() -> Flask:
@@ -257,7 +301,11 @@ def create_app() -> Flask:
             return jsonify({"error": "Falha ao consultar o banco de dados."}), 500
 
         if cliente and _is_solicitacao_ativa(cliente):
-            return _grant(cliente, "Acesso liberado.")
+            try:
+                return _send_access_code_for_cliente(cliente, email)
+            except Exception as exc:
+                print(f"[inove4us] DB error check-email code: {exc}", file=sys.stderr)
+                return jsonify({"error": "Falha ao gerar o código de acesso."}), 500
 
         return jsonify(
             {
@@ -283,32 +331,17 @@ def create_app() -> Flask:
         try:
             existente = find_cliente_by_email(email)
             if existente and _is_solicitacao_ativa(existente):
-                return _grant(existente, "Solicitação ativa encontrada. Acesso liberado.", extra={"existing": True})
+                # Conta existente: não abre sessão — mesmo fluxo do check-email.
+                return _send_access_code_for_cliente(existente, email)
 
             cliente = create_lead_solicitacao(nome=nome, email=email, empresa=empresa)
-            access_code = upsert_access_code(int(cliente["id_clie"]))
-            mail_info = send_access_code_email(email, access_code)
+            resp, status = _send_access_code_for_cliente(cliente, email)
+            return resp, 201 if status == 200 else status
         except ValueError as ve:
             return jsonify({"error": str(ve)}), 400
         except Exception as exc:
             print(f"[inove4us] DB error register-lead: {exc}", file=sys.stderr)
             return jsonify({"error": "Falha ao gravar a solicitação."}), 500
-
-        channel = mail_info.get("channel")
-        payload = {
-            "status": "code_sent",
-            "email": email,
-            "message": "Código gerado e enviado. Informe-o para entrar.",
-            "channel": channel,
-        }
-        # Só em EMAIL_DEV_MODE (channel=dev_log): e-mail não sai; mostra o código na UI local.
-        if channel == "dev_log":
-            payload["dev_access_code"] = access_code
-            payload["message"] = (
-                "Modo local (EMAIL_DEV_MODE): o código não é enviado por e-mail. "
-                "Use o código exibido abaixo."
-            )
-        return jsonify(payload), 201
 
     @app.post("/api/auth/verify-code")
     def verify_code():
@@ -323,12 +356,14 @@ def create_app() -> Flask:
 
         try:
             cliente = verify_access_code(email, code)
+        except AccessCodeError as ace:
+            payload = {"error": ace.message}
+            if ace.code:
+                payload["code"] = ace.code
+            return jsonify(payload), 401
         except Exception as exc:
             print(f"[inove4us] DB error verify-code: {exc}", file=sys.stderr)
             return jsonify({"error": "Falha ao validar o código."}), 500
-
-        if not cliente:
-            return jsonify({"error": "Código inválido para este e-mail."}), 401
 
         return _grant(cliente, "Código validado. Acesso liberado.")
 

@@ -526,30 +526,64 @@ def gerar_codigo_acesso() -> str:
     return f"LA-{sufixo}"
 
 
+class AccessCodeError(Exception):
+    """Falha ao validar código de acesso (mensagem + code opcional para a API)."""
+
+    def __init__(self, message: str, *, code: str | None = None):
+        super().__init__(message)
+        self.message = message
+        self.code = code
+
+
+def access_code_age_seconds(id_clie: int) -> float | None:
+    """Idade em segundos do código atual; None se não houver registro."""
+    with get_conn() as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT EXTRACT(EPOCH FROM (now() - created_at)) AS age_s
+                  FROM public.ctdi_lead_access
+                 WHERE id_clie = %s
+                 LIMIT 1
+                """,
+                (int(id_clie),),
+            )
+            row = cur.fetchone()
+    if not row or row.get("age_s") is None:
+        return None
+    return float(row["age_s"])
+
+
 def upsert_access_code(id_clie: int, access_code: str | None = None) -> str:
-    """Cria ou atualiza código em ctdi_lead_access (1 por cliente)."""
+    """Cria ou atualiza código em ctdi_lead_access (1 por cliente). Zera tentativas/uso."""
     code = (access_code or gerar_codigo_acesso()).strip().upper()
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO public.ctdi_lead_access (id_clie, access_code)
-                VALUES (%s, %s)
+                INSERT INTO public.ctdi_lead_access (id_clie, access_code, tentativas, usado_em, created_at)
+                VALUES (%s, %s, 0, NULL, now())
                 ON CONFLICT (id_clie) DO UPDATE
                   SET access_code = EXCLUDED.access_code,
-                      created_at = now()
+                      created_at = now(),
+                      tentativas = 0,
+                      usado_em = NULL
                 """,
                 (id_clie, code),
             )
     return code
 
 
-def verify_access_code(email: str, code: str) -> dict | None:
-    """Valida e-mail + código (aceita LA-XXXXXX ou só o sufixo)."""
+def verify_access_code(email: str, code: str) -> dict:
+    """Valida e-mail + código (LA-XXXXXX ou sufixo). Uso único, 15 min, máx. 5 erros.
+
+    Sucesso: marca usado_em e devolve o cliente.
+    Falha: levanta AccessCodeError (codigo_expirado / codigo_bloqueado / inválido).
+    """
     email_n = (email or "").strip().lower()
     provided = (code or "").strip().upper()
     if not email_n or not provided:
-        return None
+        raise AccessCodeError("Código inválido para este e-mail.")
     provided_core = provided[3:] if provided.startswith("LA-") else provided
 
     ensure_creditos_ia_column()
@@ -560,7 +594,10 @@ def verify_access_code(email: str, code: str) -> dict | None:
                 SELECT c.id_clie, c.nome_clie, c.mail_clie, c.empresa_clie,
                        c.init_role, c.has_active_project, c.creditos_ia, c.plan_tier,
                        COALESCE(c.nina_onboarding_done, FALSE) AS nina_onboarding_done,
-                       a.access_code
+                       a.access_code,
+                       COALESCE(a.tentativas, 0) AS tentativas,
+                       a.usado_em,
+                       a.created_at
                 FROM public.ctdi_clie c
                 JOIN public.ctdi_lead_access a ON a.id_clie = c.id_clie
                 WHERE LOWER(TRIM(c.mail_clie)) = %s
@@ -570,9 +607,64 @@ def verify_access_code(email: str, code: str) -> dict | None:
             )
             row = cur.fetchone()
             if not row:
-                return None
+                raise AccessCodeError("Código inválido para este e-mail.")
+
+            tentativas = int(row.get("tentativas") or 0)
+            if tentativas >= 5:
+                raise AccessCodeError(
+                    "Código bloqueado após muitas tentativas. Solicite um novo.",
+                    code="codigo_bloqueado",
+                )
+
+            created_at = row.get("created_at")
+            if created_at is not None:
+                cur.execute(
+                    "SELECT (%s::timestamptz) <= (now() - interval '15 minutes') AS expired",
+                    (created_at,),
+                )
+                expired_row = cur.fetchone() or {}
+                if bool(expired_row.get("expired")):
+                    raise AccessCodeError(
+                        "Código expirado. Solicite um novo.",
+                        code="codigo_expirado",
+                    )
+
+            if row.get("usado_em") is not None:
+                raise AccessCodeError("Código inválido para este e-mail.")
+
             stored = (row.get("access_code") or "").strip().upper()
             stored_core = stored[3:] if stored.startswith("LA-") else stored
             if stored != provided and stored_core != provided_core:
-                return None
-            return dict(row)
+                cur.execute(
+                    """
+                    UPDATE public.ctdi_lead_access
+                       SET tentativas = COALESCE(tentativas, 0) + 1
+                     WHERE id_clie = %s
+                 RETURNING tentativas
+                    """,
+                    (int(row["id_clie"]),),
+                )
+                upd = cur.fetchone() or {}
+                new_t = int(upd.get("tentativas") or tentativas + 1)
+                if new_t >= 5:
+                    raise AccessCodeError(
+                        "Código bloqueado após muitas tentativas. Solicite um novo.",
+                        code="codigo_bloqueado",
+                    )
+                raise AccessCodeError("Código inválido para este e-mail.")
+
+            cur.execute(
+                """
+                UPDATE public.ctdi_lead_access
+                   SET usado_em = now()
+                 WHERE id_clie = %s
+                   AND usado_em IS NULL
+                """,
+                (int(row["id_clie"]),),
+            )
+            out = dict(row)
+            out.pop("access_code", None)
+            out.pop("tentativas", None)
+            out.pop("usado_em", None)
+            out.pop("created_at", None)
+            return out

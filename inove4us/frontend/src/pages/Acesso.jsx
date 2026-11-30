@@ -265,6 +265,19 @@ export default function Acesso() {
   )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // 'lead' = conta nova (Voltar leva ao cadastro) · 'login' = conta existente (Voltar leva ao e-mail)
+  const [codeOrigin, setCodeOrigin] = useState('lead')
+  const [resendAt, setResendAt] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  // Convite School que não pôde ser vinculado: segura a entrada até o professor decidir
+  const [inviteIssue, setInviteIssue] = useState(null)
+
+  useEffect(() => {
+    if (!resendAt || resendAt <= now) return undefined
+    const t = setTimeout(() => setNow(Date.now()), 1000)
+    return () => clearTimeout(t)
+  }, [resendAt, now])
+  const resendIn = resendAt > now ? Math.ceil((resendAt - now) / 1000) : 0
 
   const cached = readCmsCache()
   const [leftCol, setLeftCol] = useState(() => cached?.left || null)
@@ -324,6 +337,17 @@ export default function Acesso() {
     }
   }, [])
 
+  function inviteErrorMessage(err) {
+    const code = err?.data?.code || err?.data?.reason || ''
+    if (code === 'convite_nao_encontrado' || code === 'instituicao_id_missing') {
+      return 'Não encontramos convite da escola para este e-mail. Entre com o mesmo e-mail que a coordenação cadastrou ou peça um novo convite.'
+    }
+    if (err?.status === 502 || err?.status === 503) {
+      return 'A escola não respondeu agora. Você pode entrar e tentar de novo pelo link do convite mais tarde.'
+    }
+    return 'Algo falhou ao confirmar o convite. Você pode entrar e avisar a coordenação da escola.'
+  }
+
   async function enterSession(user) {
     let nextUser = user
     try {
@@ -334,9 +358,8 @@ export default function Acesso() {
       // Convite School: amarra instituicao_b2b_id + replay de alocações pendentes
       if (sp.get('school_invite') === '1' && user?.id_clie) {
         try {
-          const bind = await api.aceitarConviteEscola({
-            email: (email || user?.mail_clie || '').trim().toLowerCase(),
-          })
+          // O backend usa só o e-mail da sessão (validado por código); não enviamos e-mail/escola.
+          const bind = await api.aceitarConviteEscola({})
           if (bind?.user) nextUser = { ...user, ...bind.user }
           const instId =
             nextUser?.instituicao_b2b_id ||
@@ -353,11 +376,17 @@ export default function Acesso() {
           })
         } catch (err) {
           console.warn('[acesso] aceite school_invite:', err?.message || err)
+          setInviteIssue({ user: nextUser, message: inviteErrorMessage(err) })
+          return
         }
       }
     } catch {
       /* ignore */
     }
+    finishSession(nextUser)
+  }
+
+  function finishSession(nextUser) {
     setUser(nextUser)
     void trackEvent(CrmEvents.LOGIN_SUCESSO, {
       url: '/acesso',
@@ -370,10 +399,38 @@ export default function Acesso() {
     navigate(nextPath || '/mesa-do-inovador', { replace: true })
   }
 
+  function showCodeStep(data, origin) {
+    setCode(data.dev_access_code ? String(data.dev_access_code) : '')
+    setCodeOrigin(origin)
+    setStep('code')
+    setResendAt(Date.now() + 60_000)
+    setNow(Date.now())
+    if (data.channel === 'dev_log' && data.dev_access_code) {
+      setHint(`Modo local: e-mail não é enviado. Seu código é ${data.dev_access_code}`)
+    } else {
+      setHint(
+        `Enviamos um código para ${email.trim()}. Ele vale por 15 minutos — confira também a caixa de spam.`,
+      )
+    }
+  }
+
+  async function handleResend() {
+    if (resendIn > 0 || busy) return
+    setError('')
+    setBusy(true)
+    try {
+      const data = await api.checkEmail(email.trim())
+      if (data.status === 'code_sent') showCodeStep(data, codeOrigin)
+    } catch (err) {
+      setError(err.message || 'Não foi possível reenviar o código.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function handleCheckEmail(e) {
     e.preventDefault()
     setError('')
-    setHint('')
     setBusy(true)
     try {
       const data = await api.checkEmail(email.trim())
@@ -381,6 +438,11 @@ export default function Acesso() {
         enterSession(data.user)
         return
       }
+      if (data.status === 'code_sent') {
+        showCodeStep(data, 'login')
+        return
+      }
+      setHint('')
       setStep('lead')
     } catch (err) {
       setError(err.message || 'Não foi possível validar o e-mail.')
@@ -404,17 +466,7 @@ export default function Acesso() {
         enterSession(data.user)
         return
       }
-      setCode(data.dev_access_code ? String(data.dev_access_code) : '')
-      setStep('code')
-      if (data.channel === 'dev_log' && data.dev_access_code) {
-        setHint(
-          `Modo local: e-mail não é enviado. Seu código é ${data.dev_access_code}`,
-        )
-      } else {
-        setHint(
-          'Enviamos um código para o seu e-mail. Digite-o abaixo para validar o acesso.',
-        )
-      }
+      showCodeStep(data, 'lead')
     } catch (err) {
       setError(err.message || 'Não foi possível concluir o cadastro.')
     } finally {
@@ -438,7 +490,7 @@ export default function Acesso() {
 
   const subtitle =
     step === 'email'
-      ? 'Informe seu e-mail. Se houver solicitação ativa, o acesso é liberado na hora.'
+      ? 'Informe seu e-mail. Enviamos um código para confirmar que é você.'
       : step === 'lead'
         ? 'Cadastro rápido. Em seguida geramos e enviamos o código de acesso.'
         : 'Digite o código que enviamos para o seu e-mail.'
@@ -540,6 +592,9 @@ export default function Acesso() {
                   continuous={false}
                 />
               </div>
+              {hint ? (
+                <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-bordo-soft">{hint}</p>
+              ) : null}
               {error ? (
                 <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{error}</p>
               ) : null}
@@ -663,13 +718,25 @@ export default function Acesso() {
               {error ? (
                 <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{error}</p>
               ) : null}
+              <p className="text-center text-xs text-bordo-soft/80">
+                Não chegou?{' '}
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={busy || resendIn > 0}
+                  className="font-semibold text-brand-700 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:text-bordo-soft/50 disabled:no-underline"
+                >
+                  {resendIn > 0 ? `Reenviar em ${resendIn}s` : 'Reenviar código'}
+                </button>
+              </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   className="btn-ghost w-full"
                   disabled={busy}
                   onClick={() => {
-                    setStep('lead')
+                    setStep(codeOrigin === 'login' ? 'email' : 'lead')
+                    setCode('')
                     setError('')
                   }}
                 >
@@ -680,6 +747,27 @@ export default function Acesso() {
                 </button>
               </div>
             </form>
+          ) : null}
+
+          {inviteIssue ? (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            >
+              <p className="font-semibold">Não conseguimos vincular sua conta à escola</p>
+              <p className="mt-1 leading-relaxed">{inviteIssue.message}</p>
+              <button
+                type="button"
+                className="btn-primary mt-3 w-full"
+                onClick={() => {
+                  const u = inviteIssue.user
+                  setInviteIssue(null)
+                  finishSession(u)
+                }}
+              >
+                Entrar mesmo assim
+              </button>
+            </div>
           ) : null}
         </div>
 

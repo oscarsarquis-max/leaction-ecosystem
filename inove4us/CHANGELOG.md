@@ -6,26 +6,15 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
-### Added
-- **Estruturação Pedagógica (Etapa 1/4):** cadastro de Instituição + Período Letivo
-  (`inove_instituicoes`, `inove_periodos_letivos`, API `/api/instituicoes*`, UI `/instituicoes`)
-- **Estruturação Pedagógica (Etapa 2/4):** Cursos + Disciplinas
-  (`inove_cursos`, `inove_disciplinas`, API `/api/periodos-letivos/:id/cursos`, `/api/cursos*`, `/api/disciplinas*`; drill-down na UI)
-- **Estruturação Pedagógica (Etapa 3/4):** vínculo pedagógico opcional em aula/evento
-  (`disciplina_id` / `origem` em `inove_aulas_simples` + `inove_agenda_eventos`; `tipo_registro` só no Dia a Dia;
-  seletor discreto no DailyPlanner; filtros de listagem; Wizard marca `origem=wizard_ia`)
-- **Estruturação Pedagógica (Etapa 4/4):** importação em lote JSON/CSV
-  (`inove_importacoes_lote`, `id_externo_importacao`, API `/api/importacoes*`, UI `/importacoes`;
-  agenda canônica + espelho Dia a Dia; idempotência; grafo via `vinculo_pai_id_externo`)
-- **Grafo de planejamento (reformulação visual):** trilhas por disciplina × eixo de tempo,
-  cápsulas de tema via `id_evento_pai`, seletor de período letivo, filtro na API `/grafo`;
-  clique reutiliza o detalhe da Agenda
-- Documentação técnica em `inove4us_docs/` (resumo + integração Action Hub + Etapas 1–4 + grafo)
+## [2.3.0] - 2026-11-30
+
+### Security
+- **Login por código:** `POST /api/auth/check-email` e `register-lead` (conta existente) deixam de abrir sessão; enviam código de acesso
+- **Código de acesso (migration 040):** uso único (`usado_em`), expiração 15 min, bloqueio após 5 tentativas
+- **Aceite de convite School:** usa só o e-mail da sessão; exige `TEACHER_INVITE` pendente; bind só após School confirmar (`handled`); 403/502 sem bind
 
 ### Changed
-- **Planos HVLT (comunidade):** freemium Starter = 1 desafio IA; Dia a Dia só navegação
-  (registro exige Profissional / Mentor / pacote ou vínculo institucional);
-  assinaturas via Hub (`plan_tier`); pacote avulso de 3 desafios
+- Tela `/acesso`: etapa de código para conta existente, reenvio 60 s, dica do convite e aviso se o vínculo falhar
 
 ## [2.0.0] - 2026-07-23
 

@@ -70,18 +70,23 @@ def _refresh_session_user(id_clie: int) -> dict | None:
 @school_bridge_bp.post("/api/school/aceitar-convite")
 @require_session
 def aceitar_convite():
-    data = request.get_json(silent=True) or {}
+    # Ignora email/instituicao_id/vinculo_id do corpo — só a sessão (código validado).
+    _ = request.get_json(silent=True) or {}
     id_clie = int(session["user"]["id_clie"])
-    result = accept_invite_for_cliente(
-        id_clie=id_clie,
-        email=str(data.get("email") or session["user"].get("mail_clie") or "").strip().lower()
-        or None,
-        instituicao_id=data.get("instituicao_id"),
-        vinculo_id=data.get("vinculo_id"),
-        institutional_name=data.get("institutional_name") or data.get("instituicao_nome"),
-    )
+    mail = str(session["user"].get("mail_clie") or "").strip().lower() or None
+    result = accept_invite_for_cliente(id_clie=id_clie, email=mail)
     if not result.get("ok"):
-        return jsonify({"error": result.get("reason") or "Falha ao aceitar convite.", **result}), 400
+        code = result.get("code") or result.get("reason") or ""
+        payload = {
+            "error": result.get("reason") or "Falha ao aceitar convite.",
+            "code": code,
+            **{k: v for k, v in result.items() if k not in ("ok",)},
+        }
+        if code == "convite_nao_encontrado":
+            return jsonify(payload), 403
+        if code == "school_indisponivel":
+            return jsonify(payload), 502
+        return jsonify(payload), 400
     user = _refresh_session_user(id_clie)
     return jsonify({"ok": True, "user": user, "result": result})
 

@@ -667,6 +667,43 @@ def handle_teacher_invite(payload: dict) -> dict:
     }
 
 
+def _parse_pending_payload(raw) -> dict:
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str):
+        import json
+
+        try:
+            data = json.loads(raw)
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+    return {}
+
+
+def _school_ack_handled(ack: dict | None) -> bool:
+    """School confirmou TEACHER_INVITE_ACCEPTED (HTTP ok + handled true)."""
+    if not ack or not ack.get("ok"):
+        return False
+    data = ack.get("body")
+    if not isinstance(data, dict):
+        raw = ack.get("response") or ""
+        import json
+
+        try:
+            data = json.loads(raw) if isinstance(raw, str) else {}
+        except Exception:
+            return False
+    if not isinstance(data, dict):
+        return False
+    if "handled" in data:
+        return bool(data.get("handled"))
+    result = data.get("result")
+    if isinstance(result, dict) and "handled" in result:
+        return bool(result.get("handled"))
+    return False
+
+
 def accept_invite_for_cliente(
     *,
     id_clie: int,
@@ -675,9 +712,15 @@ def accept_invite_for_cliente(
     vinculo_id: str | None = None,
     institutional_name: str | None = None,
 ) -> dict:
-    """Aceite explícito (login /acesso) + replay de pendências."""
+    """Aceite explícito (login /acesso) + replay de pendências.
+
+    Ignora instituicao_id/vinculo_id vindos do cliente: só pending S2S ou
+    instituicao_b2b_id já gravada. Bind só depois do School confirmar.
+    """
     ensure_instituicao_b2b_columns()
-    mail = (email or "").strip().lower()
+    # Parâmetros do body são ignorados de propósito (não confiar no navegador).
+    _ = instituicao_id, vinculo_id, institutional_name
+
     with get_conn() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
@@ -691,16 +734,13 @@ def accept_invite_for_cliente(
             )
             cliente = cur.fetchone()
     if not cliente:
-        return {"ok": False, "reason": "cliente_not_found"}
+        return {"ok": False, "reason": "cliente_not_found", "code": "cliente_not_found"}
 
-    mail = mail or str(cliente.get("mail_clie") or "").strip().lower()
-    inst = _as_uuid(instituicao_id) or (
-        str(cliente["instituicao_b2b_id"]) if cliente.get("instituicao_b2b_id") else None
-    )
-    nome = (institutional_name or cliente.get("institutional_name") or "").strip() or None
-    vinculo = _as_uuid(vinculo_id)
+    mail = (email or str(cliente.get("mail_clie") or "")).strip().lower()
+    if mail and mail != str(cliente.get("mail_clie") or "").strip().lower():
+        # Sessão manda: nunca usa e-mail de outro professor.
+        mail = str(cliente.get("mail_clie") or "").strip().lower()
 
-    # Busca pending TEACHER_INVITE se faltar instituição
     pending_invites: list[dict] = []
     if mail:
         with get_conn() as conn:
@@ -718,21 +758,51 @@ def accept_invite_for_cliente(
                 )
                 pending_invites = list(cur.fetchall() or [])
 
-    if not inst and pending_invites:
-        p0 = pending_invites[0].get("payload") or {}
-        if isinstance(p0, str):
-            import json
-
-            try:
-                p0 = json.loads(p0)
-            except Exception:
-                p0 = {}
+    inst = None
+    vinculo = None
+    nome = None
+    if pending_invites:
+        p0 = _parse_pending_payload(pending_invites[0].get("payload"))
         inst = _as_uuid(p0.get("instituicao_id"))
-        vinculo = vinculo or _as_uuid(p0.get("vinculo_id"))
-        nome = nome or str(p0.get("instituicao_nome") or "").strip() or None
+        vinculo = _as_uuid(p0.get("vinculo_id"))
+        nome = str(p0.get("instituicao_nome") or "").strip() or None
 
     if not inst:
-        return {"ok": False, "reason": "instituicao_id_missing"}
+        already = (
+            str(cliente["instituicao_b2b_id"])
+            if cliente.get("instituicao_b2b_id")
+            else None
+        )
+        if already:
+            return {
+                "ok": True,
+                "idempotent": True,
+                "bind": {"ok": True, "already_bound": True},
+                "is_institutional": True,
+                "instituicao_b2b_id": already,
+                "institutional_name": cliente.get("institutional_name"),
+            }
+        return {
+            "ok": False,
+            "reason": "convite_nao_encontrado",
+            "code": "convite_nao_encontrado",
+        }
+
+    # 1) School confirma primeiro — sem bind se falhar (pending permanece).
+    school_ack = dispatch_invite_accepted(
+        id_clie=int(id_clie),
+        email=mail,
+        instituicao_id=inst,
+        vinculo_id=vinculo,
+        institutional_name=nome,
+    )
+    if not _school_ack_handled(school_ack):
+        return {
+            "ok": False,
+            "reason": "school_indisponivel",
+            "code": "school_indisponivel",
+            "school_ack": school_ack,
+        }
 
     bind = bind_professor_to_institution(
         id_clie=int(id_clie),
@@ -742,15 +812,6 @@ def accept_invite_for_cliente(
     if not bind.get("ok"):
         return bind
 
-    school_ack = dispatch_invite_accepted(
-        id_clie=int(id_clie),
-        email=mail,
-        instituicao_id=inst,
-        vinculo_id=vinculo,
-        institutional_name=nome,
-    )
-
-    # Marca invites processados
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(

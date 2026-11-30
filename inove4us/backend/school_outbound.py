@@ -288,11 +288,18 @@ def dispatch_event_to_school(event_type: str, payload: dict[str, Any]) -> dict[s
         ok = 200 <= res.status_code < 300
         # ASCII only: console Windows (cp1252) quebra com setas Unicode no print.
         print(f"[b2c->school] {event} -> {url} http={res.status_code}", flush=True)
+        text = res.text or ""
+        parsed = None
+        try:
+            parsed = res.json() if res.content else None
+        except ValueError:
+            parsed = None
         return {
             "ok": ok,
             "status_code": res.status_code,
             "event_type": event,
-            "response": (res.text or "")[:300],
+            "response": text[:300],
+            "body": parsed,
         }
     except requests.RequestException as exc:
         print(f"[b2c->school] falha de rede {event}: {exc}", file=sys.stderr, flush=True)

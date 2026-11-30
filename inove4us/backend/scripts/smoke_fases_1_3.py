@@ -35,12 +35,30 @@ class R:
 
 
 def login(email: str) -> requests.Session:
+    """Login via código (152): check-email → code_sent → verify-code."""
     s = requests.Session()
     r = s.post(f"{BASE}/api/auth/check-email", json={"email": email}, timeout=15)
     r.raise_for_status()
     data = r.json()
-    if data.get("status") != "granted":
+    if data.get("status") == "granted":
+        # Compat legado (não deve mais ocorrer após 152).
+        return s
+    if data.get("status") != "code_sent":
         raise RuntimeError(f"login falhou para {email}: {data}")
+    code = data.get("dev_access_code")
+    if not code:
+        raise RuntimeError(
+            f"check-email code_sent sem dev_access_code (ative EMAIL_DEV_MODE): {data}"
+        )
+    r2 = s.post(
+        f"{BASE}/api/auth/verify-code",
+        json={"email": email, "code": code},
+        timeout=15,
+    )
+    r2.raise_for_status()
+    data2 = r2.json()
+    if data2.get("status") != "granted":
+        raise RuntimeError(f"verify-code falhou para {email}: {data2}")
     return s
 
 
