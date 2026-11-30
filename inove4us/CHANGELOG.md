@@ -6,6 +6,15 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.3] - 2026-11-30
+
+### Fixed
+- `GET /api/avisos-mesa` volta a devolver devolutiva Nina (`resposta_feedback_nina`) para o professor com ou sem escola (ramo perdido no `ec9789c9`)
+
+### Changed
+- Mesa: faixas **"Da sua escola"** / **"Da equipe inove4us"** no topo (`RecadosMesa`)
+- Nina: "Preciso de ajuda" padrão; caixa multilinha e "Enviar para a equipe"
+
 ## [2.3.2] - 2026-11-30
 
 ### Fixed

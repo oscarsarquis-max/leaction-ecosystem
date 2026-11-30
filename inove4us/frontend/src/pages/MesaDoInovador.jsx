@@ -10,7 +10,7 @@ import UpgradeCreditsModal from '../components/UpgradeCreditsModal'
 import InstitutionalPlanBadge from '../components/InstitutionalPlanBadge'
 import MuralEscola from '../components/MuralEscola'
 import MeuResumoPeriodo from '../components/MeuResumoPeriodo'
-import AvisosMesaList from '../components/AvisosMesaList'
+import RecadosMesa from '../components/RecadosMesa'
 
 /**
  * Página inicial — realizações + agenda. O fluxo de investigação fica em /desafio.
@@ -122,6 +122,12 @@ export default function MesaDoInovador() {
       </header>
 
       <main className="px-4 pb-16 pt-5 sm:px-6">
+        {/* Recados da escola e da equipe: lugar de destaque, antes de tudo */}
+        <RecadosMesa avisos={avisosMesa} />
+        <div className="mx-auto max-w-6xl">
+          <MuralEscola />
+        </div>
+
         <div className="mx-auto mb-6 max-w-6xl">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-600">
             Espaço do professor
@@ -166,12 +172,7 @@ export default function MesaDoInovador() {
               ))}
             </div>
           ) : null}
-          <div className="mt-4">
-            <AvisosMesaList avisos={avisosMesa} titulo="Avisos para você" />
-          </div>
         </div>
-
-        <MuralEscola />
 
         <DesafioSeletor className="mb-8" />
 

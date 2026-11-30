@@ -47,7 +47,7 @@ export default function AssistenteChat() {
   const [nodeId, setNodeId] = useState('inicio')
   const [loadError, setLoadError] = useState('')
   const [sugestao, setSugestao] = useState('')
-  const [tipoFeedback, setTipoFeedback] = useState('melhoria')
+  const [tipoFeedback, setTipoFeedback] = useState('ajuda')
   const [sending, setSending] = useState(false)
   const [toast, setToast] = useState('')
   const [upgradeHint, setUpgradeHint] = useState(false)
@@ -118,7 +118,11 @@ export default function AssistenteChat() {
     try {
       await api.enviarFeedback({ tipo: tipoFeedback, mensagem: text })
       setSugestao('')
-      setToast('Recebemos sua mensagem, obrigado!')
+      setToast(
+        tipoFeedback === 'ajuda'
+          ? 'Recebemos. A resposta aparece no topo da sua Mesa.'
+          : 'Recebemos sua mensagem, obrigado!',
+      )
     } catch (err) {
       setToast(err.message || 'Não foi possível enviar. Tente novamente.')
     } finally {
@@ -199,28 +203,50 @@ export default function AssistenteChat() {
                   ))}
                 </select>
               </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={sugestao}
-                  onChange={(e) => setSugestao(e.target.value)}
-                  disabled={sending}
-                  placeholder={TIPO_PLACEHOLDER[tipoFeedback] || TIPO_PLACEHOLDER.melhoria}
-                  className="field-input min-h-10 flex-1 !py-2 text-sm"
-                  maxLength={8000}
-                />
+              <div className={`flex gap-2 ${tipoFeedback === 'ajuda' ? 'flex-col' : ''}`}>
+                {tipoFeedback === 'ajuda' ? (
+                  <textarea
+                    rows={3}
+                    value={sugestao}
+                    onChange={(e) => setSugestao(e.target.value)}
+                    disabled={sending}
+                    placeholder={TIPO_PLACEHOLDER.ajuda}
+                    aria-label="Sua mensagem para a equipe"
+                    className="field-input min-h-[5.5rem] w-full resize-y !py-2 text-sm"
+                    maxLength={8000}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={sugestao}
+                    onChange={(e) => setSugestao(e.target.value)}
+                    disabled={sending}
+                    placeholder={TIPO_PLACEHOLDER[tipoFeedback] || TIPO_PLACEHOLDER.melhoria}
+                    aria-label="Sua mensagem"
+                    className="field-input min-h-10 flex-1 !py-2 text-sm"
+                    maxLength={8000}
+                  />
+                )}
                 <button
                   type="submit"
                   disabled={sending || sugestao.trim().length < 3}
-                  className="shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className={`shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 ${
+                    tipoFeedback === 'ajuda' ? 'self-end px-5' : ''
+                  }`}
                 >
-                  {sending ? '…' : 'Enviar'}
+                  {sending ? '…' : tipoFeedback === 'ajuda' ? 'Enviar para a equipe' : 'Enviar'}
                 </button>
               </div>
-              <p className="mt-1.5 text-[10px] leading-relaxed text-bordo-soft">
-                Se entrar no roteiro, você pode ganhar 10 planejamentos Premium (revisão da
-                equipe — não é crédito automático).
-              </p>
+              {tipoFeedback === 'ajuda' ? (
+                <p className="mt-1.5 text-[11px] leading-relaxed text-bordo-soft">
+                  A resposta aparece no topo da sua Mesa, em “Da equipe inove4us”.
+                </p>
+              ) : (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-bordo-soft">
+                  Se entrar no roteiro, você pode ganhar 10 planejamentos Premium (revisão da
+                  equipe — não é crédito automático).
+                </p>
+              )}
             </form>
 
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
