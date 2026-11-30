@@ -281,3 +281,86 @@ def test_accept_invite_school_down_sem_bind():
         out = m.accept_invite_for_cliente(id_clie=42, email="prof@escola.com")
     assert out.get("code") == "school_indisponivel"
     bind.assert_not_called()
+
+
+def test_accept_invite_vinculo_not_found_403_marca_pending():
+    """155 — School handled:false reason=vinculo_not_found → 403, sem bind, pending processado."""
+    from services import school_academic_mirror as m
+
+    cliente = {
+        "id_clie": 42,
+        "mail_clie": "prof@escola.com",
+        "instituicao_b2b_id": None,
+        "institutional_name": None,
+    }
+    pending = [{"id": 1, "payload": {"instituicao_id": HELENITA}}]
+    marked = []
+
+    class Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params=None):
+            if "processed_at" in str(sql):
+                marked.append(True)
+
+        def fetchone(self):
+            return cliente
+
+        def fetchall(self):
+            return pending
+
+    class Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self, **k):
+            return Cur()
+
+    school_ack = {
+        "ok": True,
+        "status_code": 200,
+        "body": {
+            "status": "received",
+            "result": {"handled": False, "reason": "vinculo_not_found"},
+        },
+    }
+    with (
+        patch.object(m, "ensure_instituicao_b2b_columns"),
+        patch.object(m, "get_conn", return_value=Conn()),
+        patch.object(m, "dispatch_invite_accepted", return_value=school_ack),
+        patch.object(m, "bind_professor_to_institution") as bind,
+    ):
+        out = m.accept_invite_for_cliente(id_clie=42, email="prof@escola.com")
+        res = None
+        # rota HTTP
+        from app import create_app
+
+        app = create_app()
+        app.config["TESTING"] = True
+        client = app.test_client()
+        with client.session_transaction() as sess:
+            sess["user"] = {
+                "id_clie": 42,
+                "mail_clie": "prof@escola.com",
+                "nome_clie": "Prof",
+                "creditos_ia": 1,
+                "plan_tier": "starter",
+            }
+        with patch(
+            "routes.school_bridge_routes.accept_invite_for_cliente",
+            return_value=out,
+        ):
+            res = client.post("/api/school/aceitar-convite", json={})
+
+    assert out.get("code") == "convite_nao_encontrado"
+    bind.assert_not_called()
+    assert marked, "pending deveria ser marcado processado"
+    assert res is not None and res.status_code == 403
+    assert res.get_json().get("code") == "convite_nao_encontrado"

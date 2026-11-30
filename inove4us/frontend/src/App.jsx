@@ -5,6 +5,7 @@ import { api } from './lib/api'
 import BrandLogo from './components/BrandLogo'
 import AssistenteChat from './components/AssistenteChat'
 import CrmPageTracker from './components/CrmPageTracker'
+import { CrmEvents, trackEvent } from './lib/tracking'
 import NinaOnboarding from './components/NinaOnboarding'
 import { requestNinaOnboardingReplay } from './lib/ninaOnboarding'
 import Acesso from './pages/Acesso'
@@ -59,11 +60,23 @@ function ProtectedRoute({ children }) {
   )
 }
 
-/** Já logado em /acesso — preserva ?reset_onboarding=1 para a Nina. */
+function inviteErrorMessage(err) {
+  const code = err?.data?.code || err?.data?.reason || ''
+  if (code === 'convite_nao_encontrado' || code === 'instituicao_id_missing') {
+    return 'Não encontramos convite da escola para este e-mail. Confira se está logado com o mesmo e-mail que a coordenação cadastrou ou peça um novo convite.'
+  }
+  if (err?.status === 502 || err?.status === 503) {
+    return 'A escola não respondeu agora. Tente abrir o link do convite de novo em alguns minutos.'
+  }
+  return 'Algo falhou ao confirmar o convite. Avise a coordenação da escola.'
+}
+
+/** Já logado em /acesso — preserva ?reset_onboarding=1 para a Nina e aceita ?school_invite=1. */
 function AlreadyAuthedRedirect({ user, nextPath }) {
   const location = useLocation()
   const { setUser } = useAuth()
   const [ready, setReady] = useState(false)
+  const [inviteIssue, setInviteIssue] = useState(null)
   const target = nextPath || '/mesa-do-inovador'
 
   useEffect(() => {
@@ -94,6 +107,26 @@ function AlreadyAuthedRedirect({ user, nextPath }) {
             }
           }
         }
+        // Convite School com sessão já aberta: aceita aqui (o backend usa o e-mail da sessão).
+        if (sp.get('school_invite') === '1' && user?.id_clie) {
+          try {
+            const bind = await api.aceitarConviteEscola({})
+            if (!cancelled && bind?.user) {
+              setUser((prev) => (prev ? { ...prev, ...bind.user } : prev))
+            }
+            void trackEvent(CrmEvents.CONVITE_ESCOLA_ACEITAR, {
+              url: '/acesso',
+              idUsuario: user.id_clie,
+              dados: {
+                instituicao_id:
+                  bind?.user?.instituicao_b2b_id || bind?.result?.instituicao_b2b_id || null,
+                convite_id: bind?.result?.vinculo_id || null,
+              },
+            })
+          } catch (err) {
+            if (!cancelled) setInviteIssue(inviteErrorMessage(err))
+          }
+        }
       } finally {
         if (!cancelled) setReady(true)
       }
@@ -104,6 +137,29 @@ function AlreadyAuthedRedirect({ user, nextPath }) {
   }, [location.search, user?.id_clie, setUser])
 
   if (!ready) return <LoadingScreen label="Preparando…" />
+  if (inviteIssue) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-2xl border border-amber-200 bg-amber-50 px-6 py-5 text-sm text-amber-900 shadow-soft"
+        >
+          <p className="font-semibold">Não conseguimos vincular sua conta à escola</p>
+          <p className="mt-1 leading-relaxed">{inviteIssue}</p>
+          <p className="mt-2 text-xs text-amber-800/80">
+            Você está logado como {user?.mail_clie || 'este usuário'}.
+          </p>
+          <button
+            type="button"
+            className="btn-primary mt-4 w-full"
+            onClick={() => setInviteIssue(null)}
+          >
+            Ir para a Mesa
+          </button>
+        </div>
+      </div>
+    )
+  }
   return <Navigate to={target} replace />
 }
 

@@ -6,6 +6,12 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-11-30
+
+### Fixed
+- **Convite com sessão aberta:** `/acesso?school_invite=1` aceita o convite antes de redirecionar (não pula mais o aceite)
+- **`vinculo_not_found` do School:** responde 403 `convite_nao_encontrado` (sem bind) e marca o pending; 502 só para falha de rede/HTTP
+
 ## [2.3.0] - 2026-11-30
 
 ### Security

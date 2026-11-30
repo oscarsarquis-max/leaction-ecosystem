@@ -681,27 +681,54 @@ def _parse_pending_payload(raw) -> dict:
     return {}
 
 
+def _school_ack_body(ack: dict | None) -> dict:
+    if not ack:
+        return {}
+    data = ack.get("body")
+    if isinstance(data, dict):
+        return data
+    raw = ack.get("response") or ""
+    import json
+
+    try:
+        parsed = json.loads(raw) if isinstance(raw, str) else {}
+    except Exception:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _school_ack_result(ack: dict | None) -> dict:
+    data = _school_ack_body(ack)
+    result = data.get("result")
+    return result if isinstance(result, dict) else {}
+
+
 def _school_ack_handled(ack: dict | None) -> bool:
     """School confirmou TEACHER_INVITE_ACCEPTED (HTTP ok + handled true)."""
     if not ack or not ack.get("ok"):
         return False
-    data = ack.get("body")
-    if not isinstance(data, dict):
-        raw = ack.get("response") or ""
-        import json
-
-        try:
-            data = json.loads(raw) if isinstance(raw, str) else {}
-        except Exception:
-            return False
-    if not isinstance(data, dict):
-        return False
+    data = _school_ack_body(ack)
     if "handled" in data:
         return bool(data.get("handled"))
-    result = data.get("result")
-    if isinstance(result, dict) and "handled" in result:
+    result = _school_ack_result(ack)
+    if "handled" in result:
         return bool(result.get("handled"))
     return False
+
+
+def _mark_teacher_invites_processed(mail: str) -> None:
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE public.inove_school_pending
+                   SET processed_at = CURRENT_TIMESTAMP
+                 WHERE LOWER(email) = %s
+                   AND event_type = 'TEACHER_INVITE'
+                   AND processed_at IS NULL
+                """,
+                (mail,),
+            )
 
 
 def accept_invite_for_cliente(
@@ -788,7 +815,7 @@ def accept_invite_for_cliente(
             "code": "convite_nao_encontrado",
         }
 
-    # 1) School confirma primeiro — sem bind se falhar (pending permanece).
+    # 1) School confirma primeiro — sem bind se falhar (exceto vinculo_not_found).
     school_ack = dispatch_invite_accepted(
         id_clie=int(id_clie),
         email=mail,
@@ -797,6 +824,21 @@ def accept_invite_for_cliente(
         institutional_name=nome,
     )
     if not _school_ack_handled(school_ack):
+        school_reason = str(
+            _school_ack_result(school_ack).get("reason")
+            or _school_ack_body(school_ack).get("reason")
+            or ""
+        ).strip()
+        # Convite inexistente/expirado no School: 403 + limpa pending (sem bind).
+        if school_reason == "vinculo_not_found":
+            _mark_teacher_invites_processed(mail)
+            return {
+                "ok": False,
+                "reason": "convite_nao_encontrado",
+                "code": "convite_nao_encontrado",
+                "school_ack": school_ack,
+            }
+        # Rede / HTTP / School fora: 502, pending permanece.
         return {
             "ok": False,
             "reason": "school_indisponivel",
@@ -812,18 +854,7 @@ def accept_invite_for_cliente(
     if not bind.get("ok"):
         return bind
 
-    with get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE public.inove_school_pending
-                   SET processed_at = CURRENT_TIMESTAMP
-                 WHERE LOWER(email) = %s
-                   AND event_type = 'TEACHER_INVITE'
-                   AND processed_at IS NULL
-                """,
-                (mail,),
-            )
+    _mark_teacher_invites_processed(mail)
 
     replay = replay_pending_allocations(id_clie=int(id_clie), email=mail)
     return {
