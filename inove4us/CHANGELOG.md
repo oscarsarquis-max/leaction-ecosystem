@@ -6,6 +6,14 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-11-30
+
+### Fixed
+- Restaura o canal Nina ↔ Hub (`GET/PATCH /internal/feedbacks`, isenção gatekeeper `/internal/`) perdido no reconcile `ec9789c9`
+- Tipo de feedback `ajuda` ("Preciso de ajuda") e devolutiva via aviso na Mesa
+- Lista "Avisos para você" na Mesa do Inovador
+- Handlers School `TEACHER_INVITE_REMINDER` e `SCHOOL_GESTOR_DAILY_DIGEST` no webhook
+
 ## [2.3.1] - 2026-11-30
 
 ### Fixed
