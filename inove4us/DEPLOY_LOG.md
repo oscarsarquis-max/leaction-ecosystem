@@ -4,6 +4,7 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-11-30 | 2.3.3 | (main) | fd91cb20 | prod | ECR `v2.3.3` · ECS `:67` · avisos-mesa OR Nina sem escola + RecadosMesa/ajuda; health `git_sha=fd91cb20` | Cursor |
 | 2026-11-30 | 2.3.2 | (main) | b336ee8a | prod | ECR `v2.3.2` · ECS `:66` · Nina `/internal/feedbacks` + avisos Mesa + tipo `ajuda`; health `git_sha=b336ee8a` | Cursor |
 | 2026-11-30 | 2.3.1 | (main) | 76c5f161 | prod | ECR `v2.3.1` · ECS `:65` · aceite com sessão aberta (`school_invite`); `vinculo_not_found`?403; health `git_sha=76c5f161` | Cursor |
 | 2026-11-30 | 2.3.0 | (main) | ee4adfd1 | prod | ECR `v2.3.0` · ECS `:64` · mig `040` códigos de acesso; login sem `_grant` no check-email; aceite School só com pending + S2S; health `git_sha=ee4adfd1` | Cursor |
