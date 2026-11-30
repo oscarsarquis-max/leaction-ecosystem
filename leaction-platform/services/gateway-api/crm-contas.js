@@ -6,6 +6,13 @@
  * Não altera ingestão nem o funil PLG.
  */
 
+const {
+  parseIncluirTeste,
+  loadMarcacoesIndex,
+  filterContasInstituicao,
+  injectSessaoCategoriaFilter,
+} = require('./crm-marcacoes');
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -250,6 +257,7 @@ function registerCrmContasRoutes(app, pool, auth) {
     }
 
     const sistema = String(req.query.sistema || '').trim().toLowerCase();
+    const incluirTeste = parseIncluirTeste(req.query.incluir_teste);
     const comContrato = parseComContrato(req.query.com_contrato);
     if (comContrato === undefined) {
       return res.status(400).json({ ok: false, error: 'com_contrato deve ser true ou false' });
@@ -361,17 +369,25 @@ function registerCrmContasRoutes(app, pool, auth) {
     try {
       const result = await pool.query(sql, params);
       const avulsosParams = [sistema || null];
+      const avulsosFilteredSql = injectSessaoCategoriaFilter(avulsosSql, { incluirTeste });
+      const avulsosHomoSql = injectSessaoCategoriaFilter(avulsosSql, {
+        onlyHomologacao: true,
+      });
       const avulsosResult =
         comContrato === true
           ? { rows: [] }
-          : await pool.query(avulsosSql, avulsosParams);
+          : await pool.query(avulsosFilteredSql, avulsosParams);
+      const avulsosHomoResult =
+        comContrato === true
+          ? { rows: [] }
+          : await pool.query(avulsosHomoSql, avulsosParams);
       const nomes = {
         lojadepaes: 'Loja de Pães',
         inove4us: 'inove4us (sem instituição)',
         'inove4us-school': 'School (sem instituição)',
         paneldx: 'PanelDX',
       };
-      const avulsos = avulsosResult.rows.map((row) => ({
+      const mapAvulso = (row, categoria) => ({
         sistema_origem: row.sistema_origem,
         nome: nomes[row.sistema_origem] || row.sistema_origem,
         primeiro_acesso: iso(row.primeiro_acesso),
@@ -381,13 +397,28 @@ function registerCrmContasRoutes(app, pool, auth) {
         sessoes_30d: asInt(row.sessoes_30d),
         usuarios_30d: asInt(row.usuarios_30d),
         eventos: asInt(row.eventos),
-      }));
+        categoria,
+      });
+      const avulsos = avulsosResult.rows.map((row) => mapAvulso(row, 'real'));
+      const index = await loadMarcacoesIndex(pool);
+      const mapped = result.rows.map(mapContaRow);
+      const filtered = filterContasInstituicao(mapped, index, { incluirTeste });
       const ms = Date.now() - t0;
       return res.json({
         ok: true,
-        contas: result.rows.map(mapContaRow),
+        contas: filtered.contas,
         avulsos,
-        meta: { count: result.rows.length, avulsos: avulsos.length, elapsed_ms: ms },
+        homologacao: {
+          contas: [],
+          avulsos: avulsosHomoResult.rows.map((row) => mapAvulso(row, 'homologacao')),
+        },
+        meta: {
+          count: filtered.contas.length,
+          avulsos: avulsos.length,
+          elapsed_ms: ms,
+          incluir_teste: incluirTeste,
+          teste_ocultas: filtered.testeHidden.length,
+        },
       });
     } catch (err) {
       console.error('❌ [crm/contas GET]', err.message);

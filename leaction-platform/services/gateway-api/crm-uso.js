@@ -6,6 +6,11 @@
  */
 
 const { computeUso } = require('./crm-funcionalidades');
+const {
+  parseIncluirTeste,
+  loadMarcacoesIndex,
+  resolveCategoria,
+} = require('./crm-marcacoes');
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -82,18 +87,52 @@ function shapeUso(computed, periodo, recorte, elapsedMs) {
 async function computeUsoFromDb(pool, filtros) {
   const t0 = Date.now();
   const rows = await fetchUsoEvents(pool, filtros);
-  const computed = computeUso(rows, { agruparDia: Boolean(filtros.agruparDia) });
-  return {
-    payload: shapeUso(
-      computed,
-      { desde: filtros.desde, ate: filtros.ate },
+  const index = await loadMarcacoesIndex(pool);
+  const real = [];
+  const teste = [];
+  const homologacao = [];
+  for (const row of rows) {
+    const categoria = resolveCategoria(
       {
-        sistema: filtros.sistema,
-        instituicaoId: filtros.instituicaoId,
-        usuarioOrigemRef: filtros.usuarioOrigemRef,
+        sistemaOrigem: row.sistema_origem,
+        instituicaoId: row.instituicao_id,
+        usuarioOrigemRef: row.usuario_origem_ref,
       },
-      Date.now() - t0
-    ),
+      index
+    );
+    const item = { ...row, categoria };
+    if (categoria === 'homologacao') homologacao.push(item);
+    else if (categoria === 'teste') teste.push(item);
+    else real.push(item);
+  }
+  const mainRows = filtros.incluirTeste ? real.concat(teste) : real;
+  const opts = { agruparDia: Boolean(filtros.agruparDia) };
+  const computed = computeUso(mainRows, opts);
+  const computedHomo = computeUso(homologacao, opts);
+  const payload = shapeUso(
+    computed,
+    { desde: filtros.desde, ate: filtros.ate },
+    {
+      sistema: filtros.sistema,
+      instituicaoId: filtros.instituicaoId,
+      usuarioOrigemRef: filtros.usuarioOrigemRef,
+    },
+    Date.now() - t0
+  );
+  payload.homologacao = {
+    totais: computedHomo.totais,
+    funcionalidades: computedHomo.funcionalidades,
+    outros: computedHomo.outros,
+    ...(computedHomo.serie ? { serie: computedHomo.serie } : {}),
+  };
+  payload.meta = {
+    ...payload.meta,
+    incluir_teste: Boolean(filtros.incluirTeste),
+    eventos_teste_excluidos: filtros.incluirTeste ? 0 : teste.length,
+    eventos_homologacao: homologacao.length,
+  };
+  return {
+    payload,
     elapsedMs: Date.now() - t0,
   };
 }
@@ -148,6 +187,7 @@ function registerCrmUsoRoutes(app, pool, auth) {
 
     const sistema = String(req.query.sistema || '').trim() || null;
     const usuarioOrigemRef = String(req.query.usuario_origem_ref || '').trim() || null;
+    const incluirTeste = parseIncluirTeste(req.query.incluir_teste);
     const instRaw = String(req.query.instituicao_id || '').trim();
     let instituicaoId = null;
     if (instRaw) {
@@ -170,6 +210,7 @@ function registerCrmUsoRoutes(app, pool, auth) {
         instituicaoId,
         usuarioOrigemRef,
         agruparDia: agruparRaw === 'dia',
+        incluirTeste,
       });
       if (elapsedMs > 1000) {
         console.warn(`⚠️ [crm/uso] consulta ${elapsedMs}ms (limiar 1s)`);

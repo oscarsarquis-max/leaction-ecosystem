@@ -5,6 +5,12 @@
  * Limiares e severidades: editar só este objeto. Sem tabela nova, sem job.
  */
 
+const {
+  parseIncluirTeste,
+  loadMarcacoesIndex,
+  filterContasInstituicao,
+} = require('./crm-marcacoes');
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -658,6 +664,7 @@ function registerCrmPosVendaRoutes(app, pool, auth) {
       return res.status(400).json({ ok: false, error: 'alerta desconhecido' });
     }
     const sistema = String(req.query.sistema || '').trim().toLowerCase();
+    const incluirTeste = parseIncluirTeste(req.query.incluir_teste);
     const desdeParsed = parseIsoParam(req.query.desde, 'desde');
     if (desdeParsed.error) {
       return res.status(400).json({ ok: false, error: desdeParsed.error });
@@ -683,6 +690,9 @@ function registerCrmPosVendaRoutes(app, pool, auth) {
       if (alerta) {
         contas = contas.filter((c) => (c.alertas || []).some((a) => a.chave === alerta));
       }
+      const index = await loadMarcacoesIndex(pool);
+      const filtered = filterContasInstituicao(contas, index, { incluirTeste });
+      contas = filtered.contas;
       contas.sort((a, b) => {
         if (b.pontuacao !== a.pontuacao) return b.pontuacao - a.pontuacao;
         const ta = a.contratou_em ? new Date(a.contratou_em).getTime() : 0;
@@ -697,7 +707,13 @@ function registerCrmPosVendaRoutes(app, pool, auth) {
         ok: true,
         limiares: LIMIARES,
         contas,
-        meta: { count: contas.length, elapsed_ms: ms },
+        homologacao: { contas: [] },
+        meta: {
+          count: contas.length,
+          elapsed_ms: ms,
+          incluir_teste: incluirTeste,
+          teste_ocultas: filtered.testeHidden.length,
+        },
       });
     } catch (err) {
       console.error('❌ [crm/pos-venda GET]', err.message);
@@ -725,12 +741,17 @@ function registerCrmPosVendaRoutes(app, pool, auth) {
       row.professoresDetalhe = professores;
       const now = new Date();
       const conta = shapeConta(row, now);
+      const index = await loadMarcacoesIndex(pool);
+      const [{ categoria }] = filterContasInstituicao([conta], index, {
+        incluirTeste: true,
+      }).contas;
       const ms = Date.now() - t0;
       return res.json({
         ok: true,
         limiares: LIMIARES,
         instituicao_id: instituicaoId,
         ...conta,
+        categoria: categoria || 'real',
         professores_detalhe: professores,
         historico: historicoDe(conta.etapas),
         meta: { elapsed_ms: ms },

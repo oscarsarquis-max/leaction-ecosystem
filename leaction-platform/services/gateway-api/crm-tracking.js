@@ -6,6 +6,14 @@ const { registerCrmUsoRoutes } = require('./crm-uso');
 const { registerCrmPosVendaRoutes } = require('./crm-pos-venda');
 const { registerCrmNinaFeedbacksRoutes } = require('./crm-nina-feedbacks');
 const { resolveFunil, montarFunilLoja } = require('./crm-funis');
+const {
+  ensureCrmMarcacoesTable,
+  seedCrmMarcacoes,
+  parseIncluirTeste,
+  injectSessaoCategoriaFilter,
+  loadMarcacoesIndex,
+  annotateCategoria,
+} = require('./crm-marcacoes');
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -281,6 +289,11 @@ function registerCrmTrackingRoutes(app, pool) {
   ensureCrmIdentidadesTable(pool).catch((err) => {
     console.warn('⚠️ [crm] ensureCrmIdentidadesTable:', err.message);
   });
+  ensureCrmMarcacoesTable(pool)
+    .then(() => seedCrmMarcacoes(pool))
+    .catch((err) => {
+      console.warn('⚠️ [crm] ensure/seedCrmMarcacoes:', err.message);
+    });
 
   /**
    * GET /api/crm/origens — catálogo + origens já vistas em sessões
@@ -537,6 +550,7 @@ function registerCrmTrackingRoutes(app, pool) {
     }
 
     const sistema = String(req.query.sistema || 'paneldx').trim().toLowerCase() || 'paneldx';
+    const incluirTeste = parseIncluirTeste(req.query.incluir_teste);
     const instRaw = String(req.query.instituicao_id || '').trim();
     let instituicaoId = null;
     if (instRaw) {
@@ -557,22 +571,7 @@ function registerCrmTrackingRoutes(app, pool) {
     const funilSql = funilDef.funilSql;
     const engagementSql = funilDef.engagementSql;
 
-    try {
-      const [funilResult, engagementResult, retentionResult, devicesResult, recentesResult, evolucaoResult] =
-        await Promise.all([
-          pool.query(funilSql, qParams),
-
-          // Tempo médio de engajamento (usa tempo_gasto_segundos > 0)
-          pool.query(engagementSql, qParams),
-
-          /**
-           * Retenção 24h com session UUID sticky (localStorage 30d):
-           * - novas: sessões com criado_em nas últimas 24h
-           * - ativas: tiveram evento nas últimas 24h
-           * - recorrentes: ativas cujo criado_em é anterior a 24h (UUID já existia)
-           */
-          pool.query(
-            `WITH params AS (
+    const retentionSql = `WITH params AS (
                SELECT NOW() - INTERVAL '24 hours' AS desde
              ),
              novas AS (
@@ -612,12 +611,9 @@ function registerCrmTrackingRoutes(app, pool) {
                  SELECT COUNT(*)::int
                  FROM ativas a
                  WHERE a.id_sessao IN (SELECT id_sessao FROM novas)
-               ) AS sessoes_novas_ativas_24h`,
-            qParams
-          ),
+               ) AS sessoes_novas_ativas_24h`;
 
-          pool.query(
-            `SELECT
+    const devicesSql = `SELECT
                COUNT(*) FILTER (
                  WHERE user_agent ~* '(mobile|android|iphone|ipod|ipad|webos|blackberry|iemobile|opera mini)'
                )::int AS mobile,
@@ -636,12 +632,9 @@ function registerCrmTrackingRoutes(app, pool) {
                  SELECT 1 FROM crm_eventos eu
                  WHERE eu.id_sessao = s.id_sessao
                    AND eu.tipo_evento <> 'conta_snapshot'
-               )`,
-            qParams
-          ),
+               )`;
 
-          pool.query(
-            `SELECT s.id_sessao,
+    const recentesSql = `SELECT s.id_sessao,
                     s.sistema_origem,
                     s.id_usuario_origem,
                     s.usuario_origem_ref,
@@ -686,12 +679,9 @@ function registerCrmTrackingRoutes(app, pool) {
                      AND eu.tipo_evento <> 'conta_snapshot'
                  )
              ORDER BY s.criado_em DESC
-             LIMIT 50`,
-            qParams
-          ),
+             LIMIT 50`;
 
-          pool.query(
-            `WITH dias AS (
+    const evolucaoSql = `WITH dias AS (
                SELECT generate_series(
                  (CURRENT_DATE - INTERVAL '29 days')::date,
                  CURRENT_DATE::date,
@@ -717,11 +707,25 @@ function registerCrmTrackingRoutes(app, pool) {
                COALESCE(ev.eventos, 0)::int AS eventos
              FROM dias d
              LEFT JOIN ev ON ev.dia = d.dia
-             ORDER BY d.dia ASC`,
-            qParams
-          ),
-        ]);
+             ORDER BY d.dia ASC`;
 
+    const runBundle = (filterOpts) => {
+      const inj = (sql) => injectSessaoCategoriaFilter(sql, filterOpts);
+      return Promise.all([
+        pool.query(inj(funilSql), qParams),
+        pool.query(inj(engagementSql), qParams),
+        pool.query(inj(retentionSql), qParams),
+        pool.query(inj(devicesSql), qParams),
+        pool.query(inj(recentesSql), qParams),
+        pool.query(inj(evolucaoSql), qParams),
+      ]);
+    };
+
+    const shapeBundle = (
+      [funilResult, engagementResult, retentionResult, devicesResult, recentesResult, evolucaoResult],
+      index,
+      defaultCategoria
+    ) => {
       const row = funilResult.rows[0] || {};
       const lojaFunil = isLoja ? montarFunilLoja(row) : null;
       const eng = engagementResult.rows[0] || {};
@@ -744,8 +748,6 @@ function registerCrmTrackingRoutes(app, pool) {
       const pagamentosPendentes = Number(row.pagamentos_pendentes || 0);
       const pagamentosErro = Number(row.pagamentos_erro || 0);
 
-      // inove4us: Acesso → Criou desafio → Elaborou plano → Pagou
-      // school: Acesso → Login → Checkout → Pagou
       const etapaInteresse = isSchool
         ? desafiosEstruturados
         : isInove4us
@@ -759,12 +761,10 @@ function registerCrmTrackingRoutes(app, pool) {
       const etapaPagamento = isPlgLike ? pagamentosAprovados : 0;
       const convHomeCliques = convPct(etapaInteresse, visitasHome);
       const convCliquesUso = convPct(etapaUso, etapaInteresse);
-      const convHomeUso = isLoja && lojaFunil
-        ? lojaFunil.conversao_visita_aceite_pct
-        : convPct(
-            isPlgLike ? etapaPagamento || etapaUso : etapaUso,
-            visitasHome
-          );
+      const convHomeUso =
+        isLoja && lojaFunil
+          ? lojaFunil.conversao_visita_aceite_pct
+          : convPct(isPlgLike ? etapaPagamento || etapaUso : etapaUso, visitasHome);
       const convPlanoPagamento = convPct(etapaPagamento, etapaUso);
 
       const avgMesa = Number(eng.avg_mesa_segundos || 0);
@@ -781,13 +781,27 @@ function registerCrmTrackingRoutes(app, pool) {
       const dispositivosTotal = Number(dev.total || 0);
       const dispositivosClassificados = mobile + desktop;
 
-      const funilModelo = funilDef.modelo;
+      const sessoesRecentes = recentesResult.rows.map((r) => {
+        const base = {
+          id_sessao: r.id_sessao,
+          sistema_origem: r.sistema_origem,
+          id_usuario_origem: r.id_usuario_origem,
+          usuario_origem_ref: r.usuario_origem_ref || null,
+          usuario_nome: nomeOuCodigo(r.usuario_nome, r.usuario_origem_ref),
+          instituicao_id: r.instituicao_id || null,
+          instituicao_nome: nomeOuCodigo(r.instituicao_nome, r.instituicao_id),
+          criado_em: r.criado_em,
+          ultimo_evento: r.ultimo_evento,
+          ultima_url: r.ultima_url,
+          qtd_eventos: r.qtd_eventos,
+        };
+        if (defaultCategoria) {
+          return { ...base, categoria: defaultCategoria };
+        }
+        return annotateCategoria(base, index);
+      });
 
-      return res.json({
-        ok: true,
-        sistema_origem: sistema,
-        instituicao_id: instituicaoId,
-        funil_modelo: funilModelo,
+      return {
         funil: {
           visitas_home: visitasHome,
           cliques_mesa_inovador: cliquesMesa,
@@ -865,19 +879,7 @@ function registerCrmTrackingRoutes(app, pool) {
           mobile_pct: roundPct(mobile, dispositivosClassificados),
           desktop_pct: roundPct(desktop, dispositivosClassificados),
         },
-        sessoes_recentes: recentesResult.rows.map((r) => ({
-          id_sessao: r.id_sessao,
-          sistema_origem: r.sistema_origem,
-          id_usuario_origem: r.id_usuario_origem,
-          usuario_origem_ref: r.usuario_origem_ref || null,
-          usuario_nome: nomeOuCodigo(r.usuario_nome, r.usuario_origem_ref),
-          instituicao_id: r.instituicao_id || null,
-          instituicao_nome: nomeOuCodigo(r.instituicao_nome, r.instituicao_id),
-          criado_em: r.criado_em,
-          ultimo_evento: r.ultimo_evento,
-          ultima_url: r.ultima_url,
-          qtd_eventos: r.qtd_eventos,
-        })),
+        sessoes_recentes: sessoesRecentes,
         evolucao_acessos: evolucaoResult.rows.map((r) => ({
           dia: r.dia,
           pageviews: Number(r.pageviews || 0),
@@ -890,6 +892,26 @@ function registerCrmTrackingRoutes(app, pool) {
               funil_nota: lojaFunil.nota,
             }
           : {}),
+      };
+    };
+
+    try {
+      const index = await loadMarcacoesIndex(pool);
+      const [mainBundle, homoBundle] = await Promise.all([
+        runBundle({ incluirTeste }),
+        runBundle({ onlyHomologacao: true }),
+      ]);
+      const main = shapeBundle(mainBundle, index, null);
+      const homo = shapeBundle(homoBundle, index, 'homologacao');
+
+      return res.json({
+        ok: true,
+        sistema_origem: sistema,
+        instituicao_id: instituicaoId,
+        funil_modelo: funilDef.modelo,
+        incluir_teste: incluirTeste,
+        ...main,
+        homologacao: homo,
       });
     } catch (err) {
       console.error('❌ [crm/dashboard/funil-freemium]', err.message);
