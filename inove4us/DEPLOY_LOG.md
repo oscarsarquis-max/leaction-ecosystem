@@ -4,6 +4,7 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-11-30 | 2.3.0 | (main) | ee4adfd1 | prod | ECR `v2.3.0` · ECS `:64` · mig `040` códigos de acesso; login sem `_grant` no check-email; aceite School só com pending + S2S; health `git_sha=ee4adfd1` | Cursor |
 | 2026-08-12 | 2.2.0 | lancamento-2026-08-12 | 5c47834 | prod | ECR `v2.2.0` · ECS `:26` · N:N curso-disciplina (`033`) + chaves School na task; site trancado | Cursor |
 | 2026-08-10 | 2.1.5 | (main) | 1732903 | prod | ECR `v2.1.5` · ECS `:25` · restaura Sonnet no wizard (reverte Haiku/SLA 30s) | Cursor |
 | 2026-08-10 | 2.1.4 | (main) | fe303d3 | prod | ECR `v2.1.4` · ECS `:24` · pad wizard legível (sem colagem de fragmentos) | Cursor |
