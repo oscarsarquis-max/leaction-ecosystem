@@ -30,6 +30,7 @@ type ContaPosVenda = {
   licencas?: { em_uso: number; total: number };
   alertas?: Alerta[];
   pontuacao?: number;
+  categoria?: 'real' | 'teste' | 'homologacao' | string;
 };
 
 const ETAPA_CHAVES = [
@@ -56,7 +57,7 @@ type ListaResponse = {
   ok?: boolean;
   error?: string;
   contas?: ContaPosVenda[];
-  meta?: { elapsed_ms?: number };
+  meta?: { elapsed_ms?: number; incluir_teste?: boolean; teste_ocultas?: number };
 };
 
 const ALERTA_OPTS = [
@@ -83,6 +84,19 @@ function PosVendaInner() {
   const [error, setError] = useState('');
   const [data, setData] = useState<ListaResponse | null>(null);
   const alerta = (searchParams.get('alerta') || '').trim();
+  const incluirTeste = searchParams.get('teste') === '1';
+
+  const hrefCom = useCallback(
+    (next: { alerta?: string; teste?: boolean }) => {
+      const qs = new URLSearchParams();
+      const a = next.alerta !== undefined ? next.alerta : alerta;
+      const t = next.teste !== undefined ? next.teste : incluirTeste;
+      if (a) qs.set('alerta', a);
+      if (t) qs.set('teste', '1');
+      return qs.toString() ? `/dashboard/crm/pos-venda?${qs}` : '/dashboard/crm/pos-venda';
+    },
+    [alerta, incluirTeste]
+  );
 
   useEffect(() => {
     if (!hydrated) return;
@@ -94,6 +108,7 @@ function PosVendaInner() {
   const load = useCallback(async () => {
     const qs = new URLSearchParams();
     if (alerta) qs.set('alerta', alerta);
+    if (incluirTeste) qs.set('incluir_teste', '1');
     const res = await fetch(`/api/crm/pos-venda${qs.toString() ? `?${qs}` : ''}`, {
       cache: 'no-store',
     });
@@ -102,7 +117,7 @@ function PosVendaInner() {
       throw new Error(json.error || `HTTP ${res.status}`);
     }
     return json;
-  }, [alerta]);
+  }, [alerta, incluirTeste]);
 
   useEffect(() => {
     if (!hydrated || !isAuthenticated) return;
@@ -128,8 +143,14 @@ function PosVendaInner() {
   }, [hydrated, isAuthenticated, load]);
 
   const contas = data?.contas || [];
+  const ocultas = Number(data?.meta?.teste_ocultas || 0);
+  const qtdTeste = contas.filter((c) => c.categoria === 'teste').length;
   const atencao = useMemo(
-    () => contas.filter((c) => (c.alertas || []).some((a) => a.severidade === 'alta')),
+    () =>
+      contas.filter(
+        (c) =>
+          c.categoria !== 'teste' && (c.alertas || []).some((a) => a.severidade === 'alta')
+      ),
     [contas]
   );
 
@@ -182,7 +203,7 @@ function PosVendaInner() {
               value={alerta}
               onChange={(e) => {
                 const v = e.target.value;
-                router.replace(v ? `/dashboard/crm/pos-venda?alerta=${encodeURIComponent(v)}` : '/dashboard/crm/pos-venda');
+                router.replace(hrefCom({ alerta: v }));
               }}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
             >
@@ -193,8 +214,33 @@ function PosVendaInner() {
               ))}
             </select>
           </label>
+            <button
+              type="button"
+              aria-pressed={incluirTeste}
+              onClick={() => router.replace(hrefCom({ teste: !incluirTeste }))}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium shadow-sm transition ${
+                incluirTeste
+                  ? 'border-slate-400 bg-slate-100 text-slate-800'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+              title="Contas de teste (homologação de produto, smokes) não entram nos números"
+            >
+              <span
+                className={`inline-block size-2 rounded-full ${incluirTeste ? 'bg-slate-500' : 'bg-slate-300'}`}
+                aria-hidden
+              />
+              {incluirTeste
+                ? `Mostrando testes${qtdTeste ? ` (${qtdTeste})` : ''}`
+                : `Incluir testes${ocultas ? ` (${ocultas})` : ''}`}
+            </button>
           </div>
         </header>
+
+        {!loading && !error && !incluirTeste && ocultas > 0 ? (
+          <p className="-mt-3 mb-4 text-xs text-slate-400">
+            {ocultas === 1 ? '1 conta de teste oculta' : `${ocultas} contas de teste ocultas`} — não entram nos números.
+          </p>
+        ) : null}
 
         {atencao.length ? (
           <section className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4">
@@ -257,12 +303,26 @@ function PosVendaInner() {
                   contas.map((c) => (
                     <tr
                       key={c.instituicao_id}
-                      className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
+                      className={`cursor-pointer border-t border-slate-100 hover:bg-slate-50 ${
+                        c.categoria === 'teste' ? 'text-slate-400' : ''
+                      }`}
                       onClick={() =>
                         router.push(`/dashboard/crm/contas/${c.instituicao_id}/pos-venda`)
                       }
                     >
-                      <td className="px-4 py-3 font-medium text-stone-900">{c.nome}</td>
+                      <td className="px-4 py-3 font-medium text-stone-900">
+                        <span className={c.categoria === 'teste' ? 'text-slate-500' : ''}>{c.nome}</span>
+                        {c.categoria === 'teste' ? (
+                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-slate-500 ring-1 ring-slate-200">
+                            Teste
+                          </span>
+                        ) : null}
+                        {c.categoria === 'homologacao' ? (
+                          <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-violet-700 ring-1 ring-violet-200">
+                            Homologação
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3 tabular-nums">{c.dias_de_contrato ?? '—'}</td>
                       <td className="px-4 py-3">
                         {c.etapa_atual} — {c.etapa_atual_rotulo || '—'}

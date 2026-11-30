@@ -24,6 +24,7 @@ export async function GET(request: Request) {
     qs.set('sistema', sistema);
     const instituicaoId = (searchParams.get('instituicao_id') || '').trim();
     if (instituicaoId) qs.set('instituicao_id', instituicaoId);
+    if ((searchParams.get('incluir_teste') || '').trim() === '1') qs.set('incluir_teste', '1');
     const upstream = await fetch(
       `${gatewayBase()}/api/crm/dashboard/funil-freemium?${qs.toString()}`,
       { headers, cache: 'no-store' }

@@ -25,6 +25,7 @@ export async function GET(request: Request) {
     'instituicao_id',
     'usuario_origem_ref',
     'agrupar',
+    'incluir_teste',
   ]) {
     const v = (searchParams.get(key) || '').trim();
     if (v) qs.set(key, v);

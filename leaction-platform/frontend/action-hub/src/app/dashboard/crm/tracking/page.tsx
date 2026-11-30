@@ -98,6 +98,35 @@ type DashboardViewModel = {
   }>;
 };
 
+type HomologacaoResumo = {
+  eventos: number;
+  sessoes: number;
+  visitas: number;
+  desafios: number;
+  planos: number;
+  sessoesRecentes: Array<{ id: string; ferramenta: string; qtdEventos: number; usuario: string | null }>;
+};
+
+function mapHomologacao(api: any): HomologacaoResumo | null {
+  const h = api?.homologacao;
+  if (!h || typeof h !== 'object') return null;
+  const f = h.funil || {};
+  const resumo: HomologacaoResumo = {
+    eventos: Number(f.total_eventos || 0),
+    sessoes: Number(f.total_sessoes || 0),
+    visitas: Number(f.visitas_home || 0),
+    desafios: Number(f.desafios_estruturados || 0),
+    planos: Number(f.planos_gerados || 0),
+    sessoesRecentes: (Array.isArray(h.sessoes_recentes) ? h.sessoes_recentes : []).map((r: any) => ({
+      id: String(r.id_sessao || ''),
+      ferramenta: inferFerramenta(r.ultima_url, r.ultimo_evento).ferramenta,
+      qtdEventos: Number(r.qtd_eventos || 0),
+      usuario: r.usuario_nome ? String(r.usuario_nome) : r.usuario_origem_ref ? String(r.usuario_origem_ref) : null,
+    })),
+  };
+  return resumo.eventos > 0 || resumo.sessoesRecentes.length ? resumo : null;
+}
+
 type UsoLinha = {
   chave: string;
   rotulo: string;
@@ -371,6 +400,9 @@ export default function CrmTrackingConversionPage() {
   const [origemMsg, setOrigemMsg] = useState('');
   const [filtroInstituicao, setFiltroInstituicao] = useState('');
   const [uso, setUso] = useState<UsoResumo | null>(null);
+  const [homo, setHomo] = useState<HomologacaoResumo | null>(null);
+  const [homoAberto, setHomoAberto] = useState(false);
+  const [incluirTeste, setIncluirTeste] = useState(false);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -406,9 +438,10 @@ export default function CrmTrackingConversionPage() {
     return list;
   }, []);
 
-  const loadDashboard = useCallback(async (sistemaAtual: string) => {
+  const loadDashboard = useCallback(async (sistemaAtual: string, comTeste: boolean) => {
     const qs = new URLSearchParams();
     qs.set('sistema', sistemaAtual);
+    if (comTeste) qs.set('incluir_teste', '1');
     if (typeof window !== 'undefined') {
       const inst = new URLSearchParams(window.location.search).get('instituicao_id');
       if (inst && inst.trim()) qs.set('instituicao_id', inst.trim());
@@ -422,6 +455,7 @@ export default function CrmTrackingConversionPage() {
       throw new Error(json?.error || 'Falha ao carregar analytics');
     }
     setData(mapApiToDashboard(json));
+    setHomo(mapHomologacao(json));
 
     const usoQs = new URLSearchParams(qs);
     const usoRes = await fetch(`/api/crm/uso?${usoQs.toString()}`, { cache: 'no-store' });
@@ -478,10 +512,11 @@ export default function CrmTrackingConversionPage() {
       setLoading(true);
       setLoadError('');
       try {
-        await loadDashboard(sistema);
+        await loadDashboard(sistema, incluirTeste);
       } catch (err) {
         if (!cancelled) {
           setData(EMPTY_DASHBOARD);
+          setHomo(null);
           setLoadError(err instanceof Error ? err.message : 'Erro ao carregar');
         }
       } finally {
@@ -492,7 +527,7 @@ export default function CrmTrackingConversionPage() {
     return () => {
       cancelled = true;
     };
-  }, [sistema, hydrated, isAuthenticated, loadDashboard]);
+  }, [sistema, incluirTeste, hydrated, isAuthenticated, loadDashboard]);
 
   async function handleCreateOrigem(e: FormEvent) {
     e.preventDefault();
@@ -657,6 +692,23 @@ export default function CrmTrackingConversionPage() {
             </button>
             <button
               type="button"
+              aria-pressed={incluirTeste}
+              onClick={() => setIncluirTeste((v) => !v)}
+              title="Contas e escolas de teste não entram nos números"
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium shadow-sm transition ${
+                incluirTeste
+                  ? 'border-slate-400 bg-slate-100 text-slate-800'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <span
+                className={`inline-block size-2 rounded-full ${incluirTeste ? 'bg-slate-500' : 'bg-slate-300'}`}
+                aria-hidden
+              />
+              {incluirTeste ? 'Mostrando testes' : 'Incluir testes'}
+            </button>
+            <button
+              type="button"
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm"
             >
               <CalendarDays className="size-4 text-slate-500" aria-hidden />
@@ -787,6 +839,62 @@ export default function CrmTrackingConversionPage() {
             </>
           )}
         </section>
+
+        {!loading && homo ? (
+          <section
+            className="mb-6 rounded-xl border border-violet-200 bg-violet-50/60 p-4 shadow-sm"
+            aria-label="Homologação, contada à parte"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-violet-800 ring-1 ring-violet-200">
+                  Homologação
+                </span>
+                <p className="text-sm text-violet-950">
+                  <span className="font-semibold tabular-nums">{homo.eventos}</span> eventos ·{' '}
+                  <span className="font-semibold tabular-nums">{homo.sessoes}</span> sessões
+                  {homo.desafios ? (
+                    <>
+                      {' '}· <span className="font-semibold tabular-nums">{homo.desafios}</span>{' '}
+                      {homo.desafios === 1 ? 'desafio' : 'desafios'}
+                    </>
+                  ) : null}
+                  {homo.planos ? (
+                    <>
+                      {' '}· <span className="font-semibold tabular-nums">{homo.planos}</span>{' '}
+                      {homo.planos === 1 ? 'plano' : 'planos'}
+                    </>
+                  ) : null}
+                  <span className="text-violet-700/80"> — testes funcionais externos, fora dos números acima</span>
+                </p>
+              </div>
+              {homo.sessoesRecentes.length ? (
+                <button
+                  type="button"
+                  onClick={() => setHomoAberto((v) => !v)}
+                  aria-expanded={homoAberto}
+                  className="text-xs font-semibold text-violet-800 hover:underline"
+                >
+                  {homoAberto ? 'Ocultar sessões' : `Ver sessões (${homo.sessoesRecentes.length})`}
+                </button>
+              ) : null}
+            </div>
+            {homoAberto && homo.sessoesRecentes.length ? (
+              <ul className="mt-3 divide-y divide-violet-100 rounded-lg bg-white/70 text-xs ring-1 ring-violet-100">
+                {homo.sessoesRecentes.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="font-mono text-violet-900/80">{r.id.slice(0, 12)}…</span>
+                    <span className="truncate text-violet-900">{r.usuario || '—'}</span>
+                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-violet-800 ring-1 ring-violet-100">
+                      {r.ferramenta}
+                    </span>
+                    <span className="tabular-nums text-violet-900">{r.qtdEventos} evt</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
 
         <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

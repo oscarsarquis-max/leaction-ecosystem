@@ -18,7 +18,7 @@ function crmHeaders(): Record<string, string> {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const qs = new URLSearchParams();
-  for (const key of ['alerta', 'sistema', 'desde']) {
+  for (const key of ['alerta', 'sistema', 'desde', 'incluir_teste']) {
     const v = (searchParams.get(key) || '').trim();
     if (v) qs.set(key, v);
   }
