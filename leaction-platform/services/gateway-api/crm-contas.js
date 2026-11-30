@@ -373,6 +373,9 @@ function registerCrmContasRoutes(app, pool, auth) {
       const avulsosHomoSql = injectSessaoCategoriaFilter(avulsosSql, {
         onlyHomologacao: true,
       });
+      const avulsosInternoSql = injectSessaoCategoriaFilter(avulsosSql, {
+        onlyInterno: true,
+      });
       const avulsosResult =
         comContrato === true
           ? { rows: [] }
@@ -381,6 +384,10 @@ function registerCrmContasRoutes(app, pool, auth) {
         comContrato === true
           ? { rows: [] }
           : await pool.query(avulsosHomoSql, avulsosParams);
+      const avulsosInternoResult =
+        comContrato === true
+          ? { rows: [] }
+          : await pool.query(avulsosInternoSql, avulsosParams);
       const nomes = {
         lojadepaes: 'Loja de Pães',
         inove4us: 'inove4us (sem instituição)',
@@ -411,6 +418,10 @@ function registerCrmContasRoutes(app, pool, auth) {
         homologacao: {
           contas: [],
           avulsos: avulsosHomoResult.rows.map((row) => mapAvulso(row, 'homologacao')),
+        },
+        interno: {
+          contas: [],
+          avulsos: avulsosInternoResult.rows.map((row) => mapAvulso(row, 'interno')),
         },
         meta: {
           count: filtered.contas.length,

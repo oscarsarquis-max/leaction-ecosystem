@@ -91,6 +91,7 @@ async function computeUsoFromDb(pool, filtros) {
   const real = [];
   const teste = [];
   const homologacao = [];
+  const interno = [];
   for (const row of rows) {
     const categoria = resolveCategoria(
       {
@@ -101,7 +102,8 @@ async function computeUsoFromDb(pool, filtros) {
       index
     );
     const item = { ...row, categoria };
-    if (categoria === 'homologacao') homologacao.push(item);
+    if (categoria === 'interno') interno.push(item);
+    else if (categoria === 'homologacao') homologacao.push(item);
     else if (categoria === 'teste') teste.push(item);
     else real.push(item);
   }
@@ -109,6 +111,7 @@ async function computeUsoFromDb(pool, filtros) {
   const opts = { agruparDia: Boolean(filtros.agruparDia) };
   const computed = computeUso(mainRows, opts);
   const computedHomo = computeUso(homologacao, opts);
+  const computedInterno = computeUso(interno, opts);
   const payload = shapeUso(
     computed,
     { desde: filtros.desde, ate: filtros.ate },
@@ -125,11 +128,18 @@ async function computeUsoFromDb(pool, filtros) {
     outros: computedHomo.outros,
     ...(computedHomo.serie ? { serie: computedHomo.serie } : {}),
   };
+  payload.interno = {
+    totais: computedInterno.totais,
+    funcionalidades: computedInterno.funcionalidades,
+    outros: computedInterno.outros,
+    ...(computedInterno.serie ? { serie: computedInterno.serie } : {}),
+  };
   payload.meta = {
     ...payload.meta,
     incluir_teste: Boolean(filtros.incluirTeste),
     eventos_teste_excluidos: filtros.incluirTeste ? 0 : teste.length,
     eventos_homologacao: homologacao.length,
+    eventos_interno: interno.length,
   };
   return {
     payload,

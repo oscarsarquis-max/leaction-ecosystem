@@ -897,12 +897,14 @@ function registerCrmTrackingRoutes(app, pool) {
 
     try {
       const index = await loadMarcacoesIndex(pool);
-      const [mainBundle, homoBundle] = await Promise.all([
+      const [mainBundle, homoBundle, internoBundle] = await Promise.all([
         runBundle({ incluirTeste }),
         runBundle({ onlyHomologacao: true }),
+        runBundle({ onlyInterno: true }),
       ]);
       const main = shapeBundle(mainBundle, index, null);
       const homo = shapeBundle(homoBundle, index, 'homologacao');
+      const interno = shapeBundle(internoBundle, index, 'interno');
 
       return res.json({
         ok: true,
@@ -912,6 +914,7 @@ function registerCrmTrackingRoutes(app, pool) {
         incluir_teste: incluirTeste,
         ...main,
         homologacao: homo,
+        interno,
       });
     } catch (err) {
       console.error('❌ [crm/dashboard/funil-freemium]', err.message);

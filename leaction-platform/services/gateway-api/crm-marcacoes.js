@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 154 — marcações teste / homologação do Sponge.
+ * 154/157 — marcações teste / homologação / interno do Sponge.
  * Precedência: marcação de usuário vence a de instituição.
  * Sessão anônima (sem usuário e sem instituição) = real.
  */
@@ -21,11 +21,15 @@ const SEED_INSTITUICOES_TESTE = [
   },
 ];
 
-/** Contas inove4us marcadas is_test no prompt 154 (ref = id_clie). */
+/** Contas inove4us marcadas is_test (154 + 157). ref = id_clie. */
 const SEED_USUARIOS_TESTE = [
   { ref: '13', motivo: 'regex example.com smoke' },
   { ref: '14', motivo: 'regex example.com code smoke' },
   { ref: '16', motivo: 'inovador@inove4us.com.br (is_test)' },
+  { ref: '4', motivo: 'cliente.demo.maria@leaction.com.br (157)' },
+  { ref: '15', motivo: 'dev@leaction.com.br (157)' },
+  { ref: '20', motivo: 'hoimologador@leaction.com.br typo (157)' },
+  { ref: '999', motivo: 'sandbox999@leaction.com.br (157)' },
 ];
 
 const SEED_HOMOLOGACAO = [
@@ -37,9 +41,32 @@ const SEED_HOMOLOGACAO = [
   },
 ];
 
+/** Conta do Oscar — uso interno, fora do produtivo real (157). */
+const SEED_INTERNO = [
+  {
+    sistema_origem: 'inove4us',
+    tipo: 'usuario',
+    ref: '17',
+    motivo: 'oscar@oscarsarquis.com.br — uso interno (id_clie 17)',
+  },
+  {
+    sistema_origem: 'inove4us-school',
+    tipo: 'usuario',
+    ref: '7218eaf7-c92d-4779-887c-28e56ac57cbf',
+    motivo: 'Oscar Sarquis — gestor School Helenita (usuario_origem_ref)',
+  },
+];
+
 /** Expressão SQL: categoria da sessão `s` (usuario vence instituição). */
 const CATEGORIA_SESSAO_SQL = `
 CASE
+  WHEN s.usuario_origem_ref IS NOT NULL AND EXISTS (
+    SELECT 1 FROM crm_marcacoes m
+     WHERE m.tipo = 'usuario'
+       AND m.sistema_origem = s.sistema_origem
+       AND m.ref = s.usuario_origem_ref
+       AND m.categoria = 'interno'
+  ) THEN 'interno'
   WHEN s.usuario_origem_ref IS NOT NULL AND EXISTS (
     SELECT 1 FROM crm_marcacoes m
      WHERE m.tipo = 'usuario'
@@ -54,6 +81,12 @@ CASE
        AND m.ref = s.usuario_origem_ref
        AND m.categoria = 'teste'
   ) THEN 'teste'
+  WHEN s.instituicao_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM crm_marcacoes m
+     WHERE m.tipo = 'instituicao'
+       AND m.ref = s.instituicao_id::text
+       AND m.categoria = 'interno'
+  ) THEN 'interno'
   WHEN s.instituicao_id IS NOT NULL AND EXISTS (
     SELECT 1 FROM crm_marcacoes m
      WHERE m.tipo = 'instituicao'
@@ -82,7 +115,7 @@ async function ensureCrmMarcacoesTable(pool) {
       sistema_origem TEXT NOT NULL,
       tipo TEXT NOT NULL CHECK (tipo IN ('instituicao', 'usuario')),
       ref TEXT NOT NULL,
-      categoria TEXT NOT NULL CHECK (categoria IN ('teste', 'homologacao')),
+      categoria TEXT NOT NULL CHECK (categoria IN ('teste', 'homologacao', 'interno')),
       motivo TEXT NULL,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       UNIQUE (sistema_origem, tipo, ref)
@@ -91,6 +124,15 @@ async function ensureCrmMarcacoesTable(pool) {
   await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_crm_marcacoes_tipo_ref
       ON crm_marcacoes (tipo, ref)
+  `);
+  // Tabela já existente (154): amplia CHECK sem dropar dados.
+  await pool.query(`
+    ALTER TABLE crm_marcacoes DROP CONSTRAINT IF EXISTS crm_marcacoes_categoria_check
+  `);
+  await pool.query(`
+    ALTER TABLE crm_marcacoes
+      ADD CONSTRAINT crm_marcacoes_categoria_check
+      CHECK (categoria IN ('teste', 'homologacao', 'interno'))
   `);
 }
 
@@ -108,9 +150,10 @@ async function seedCrmMarcacoes(pool, { usuarioTesteRefs } = {}) {
         [row.ref, row.motivo]
       );
     }
-    const userRefs = Array.isArray(usuarioTesteRefs) && usuarioTesteRefs.length
-      ? usuarioTesteRefs
-      : SEED_USUARIOS_TESTE;
+    const userRefs =
+      Array.isArray(usuarioTesteRefs) && usuarioTesteRefs.length
+        ? usuarioTesteRefs
+        : SEED_USUARIOS_TESTE;
     for (const row of userRefs) {
       await client.query(
         `INSERT INTO crm_marcacoes (sistema_origem, tipo, ref, categoria, motivo)
@@ -127,6 +170,16 @@ async function seedCrmMarcacoes(pool, { usuarioTesteRefs } = {}) {
          VALUES ($1, $2, $3, 'homologacao', $4)
          ON CONFLICT (sistema_origem, tipo, ref) DO UPDATE
            SET categoria = 'homologacao',
+               motivo = COALESCE(EXCLUDED.motivo, crm_marcacoes.motivo)`,
+        [row.sistema_origem, row.tipo, row.ref, row.motivo]
+      );
+    }
+    for (const row of SEED_INTERNO) {
+      await client.query(
+        `INSERT INTO crm_marcacoes (sistema_origem, tipo, ref, categoria, motivo)
+         VALUES ($1, $2, $3, 'interno', $4)
+         ON CONFLICT (sistema_origem, tipo, ref) DO UPDATE
+           SET categoria = 'interno',
                motivo = COALESCE(EXCLUDED.motivo, crm_marcacoes.motivo)`,
         [row.sistema_origem, row.tipo, row.ref, row.motivo]
       );
@@ -148,7 +201,11 @@ async function loadMarcacoesIndex(pool) {
   const usuarios = new Map();
   for (const row of res.rows || []) {
     const key = `${row.sistema_origem}:${row.ref}`;
-    const payload = { categoria: row.categoria, motivo: row.motivo, sistema_origem: row.sistema_origem };
+    const payload = {
+      categoria: row.categoria,
+      motivo: row.motivo,
+      sistema_origem: row.sistema_origem,
+    };
     if (row.tipo === 'instituicao') {
       instituicoes.set(String(row.ref).toLowerCase(), payload);
       instituicoes.set(key, payload);
@@ -161,12 +218,14 @@ async function loadMarcacoesIndex(pool) {
 
 function resolveCategoria({ sistemaOrigem, instituicaoId, usuarioOrigemRef }, index) {
   const sistema = String(sistemaOrigem || '');
-  const userRef = usuarioOrigemRef == null || usuarioOrigemRef === '' ? null : String(usuarioOrigemRef);
+  const userRef =
+    usuarioOrigemRef == null || usuarioOrigemRef === '' ? null : String(usuarioOrigemRef);
   if (userRef) {
     const u = index.usuarios.get(`${sistema}:${userRef}`);
     if (u) return u.categoria;
   }
-  const inst = instituicaoId == null || instituicaoId === '' ? null : String(instituicaoId).toLowerCase();
+  const inst =
+    instituicaoId == null || instituicaoId === '' ? null : String(instituicaoId).toLowerCase();
   if (inst) {
     const i = index.instituicoes.get(inst);
     if (i) return i.categoria;
@@ -191,13 +250,15 @@ function partitionByCategoria(items, index, mapFn) {
   const real = [];
   const teste = [];
   const homologacao = [];
+  const interno = [];
   for (const raw of items) {
     const item = mapFn ? mapFn(raw) : annotateCategoria(raw, index);
-    if (item.categoria === 'homologacao') homologacao.push(item);
+    if (item.categoria === 'interno') interno.push(item);
+    else if (item.categoria === 'homologacao') homologacao.push(item);
     else if (item.categoria === 'teste') teste.push(item);
     else real.push(item);
   }
-  return { real, teste, homologacao };
+  return { real, teste, homologacao, interno };
 }
 
 function filterContasInstituicao(contas, index, { incluirTeste }) {
@@ -223,7 +284,10 @@ function filterContasInstituicao(contas, index, { incluirTeste }) {
 }
 
 /** Injeta filtro de categoria nas queries que usam alias `s` de crm_sessoes. */
-function sqlFilterSessaoCategoria({ incluirTeste, onlyHomologacao }) {
+function sqlFilterSessaoCategoria({ incluirTeste, onlyHomologacao, onlyInterno }) {
+  if (onlyInterno) {
+    return ` AND (${CATEGORIA_SESSAO_SQL}) = 'interno'`;
+  }
   if (onlyHomologacao) {
     return ` AND (${CATEGORIA_SESSAO_SQL}) = 'homologacao'`;
   }
@@ -235,12 +299,9 @@ function sqlFilterSessaoCategoria({ incluirTeste, onlyHomologacao }) {
 
 function injectSessaoCategoriaFilter(sql, opts) {
   const clause = sqlFilterSessaoCategoria(opts);
-  // Insere após o primeiro WHERE que já filtra sistema_origem / joins com s.
-  // Estratégia segura: anexar a cada ocorrência de "s.sistema_origem = $1".
   if (sql.includes('s.sistema_origem = $1')) {
     return sql.replace(/s\.sistema_origem = \$1/g, `s.sistema_origem = $1${clause}`);
   }
-  // Fallback: após "FROM crm_eventos e" join s — append before ORDER BY if any
   if (/WHERE\s+s\.sistema_origem/i.test(sql)) {
     return sql.replace(/(WHERE\s+s\.sistema_origem[^\n]*)/i, `$1${clause}`);
   }
@@ -251,6 +312,7 @@ module.exports = {
   SEED_INSTITUICOES_TESTE,
   SEED_USUARIOS_TESTE,
   SEED_HOMOLOGACAO,
+  SEED_INTERNO,
   CATEGORIA_SESSAO_SQL,
   parseIncluirTeste,
   ensureCrmMarcacoesTable,

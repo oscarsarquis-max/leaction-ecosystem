@@ -6,6 +6,7 @@ const {
   SEED_INSTITUICOES_TESTE,
   SEED_USUARIOS_TESTE,
   SEED_HOMOLOGACAO,
+  SEED_INTERNO,
   parseIncluirTeste,
   resolveCategoria,
   filterContasInstituicao,
@@ -35,6 +36,13 @@ function indexFromSeed() {
   for (const row of SEED_HOMOLOGACAO) {
     usuarios.set(`${row.sistema_origem}:${row.ref}`, {
       categoria: 'homologacao',
+      motivo: row.motivo,
+      sistema_origem: row.sistema_origem,
+    });
+  }
+  for (const row of SEED_INTERNO) {
+    usuarios.set(`${row.sistema_origem}:${row.ref}`, {
+      categoria: 'interno',
       motivo: row.motivo,
       sistema_origem: row.sistema_origem,
     });
@@ -138,5 +146,57 @@ describe('crm-marcacoes', () => {
       ),
       'teste'
     );
+  });
+
+  it('157: refs leaction 4/15/20/999 são teste; 21 continua homologacao', () => {
+    const index = indexFromSeed();
+    for (const ref of ['4', '15', '20', '999']) {
+      assert.equal(
+        resolveCategoria(
+          { sistemaOrigem: 'inove4us', instituicaoId: null, usuarioOrigemRef: ref },
+          index
+        ),
+        'teste',
+        `ref ${ref}`
+      );
+    }
+    assert.equal(
+      resolveCategoria(
+        { sistemaOrigem: 'inove4us', instituicaoId: null, usuarioOrigemRef: '21' },
+        index
+      ),
+      'homologacao'
+    );
+    const sql = injectSessaoCategoriaFilter(
+      `WHERE s.sistema_origem = $1`,
+      { incluirTeste: false }
+    );
+    assert.match(sql, /\) = 'real'/);
+  });
+
+  it('157: Oscar id_clie 17 e gestor School saem do real e vão para interno', () => {
+    const index = indexFromSeed();
+    assert.equal(
+      resolveCategoria(
+        { sistemaOrigem: 'inove4us', instituicaoId: null, usuarioOrigemRef: '17' },
+        index
+      ),
+      'interno'
+    );
+    assert.equal(
+      resolveCategoria(
+        {
+          sistemaOrigem: 'inove4us-school',
+          instituicaoId: HELENITA,
+          usuarioOrigemRef: '7218eaf7-c92d-4779-887c-28e56ac57cbf',
+        },
+        index
+      ),
+      'interno'
+    );
+    const onlyInt = injectSessaoCategoriaFilter(`WHERE s.sistema_origem = $1`, {
+      onlyInterno: true,
+    });
+    assert.match(onlyInt, /\) = 'interno'/);
   });
 });

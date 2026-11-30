@@ -9,6 +9,7 @@ const {
   parseIncluirTeste,
   loadMarcacoesIndex,
   filterContasInstituicao,
+  CATEGORIA_SESSAO_SQL,
 } = require('./crm-marcacoes');
 
 const UUID_RE =
@@ -559,6 +560,7 @@ const LIST_SQL = `
     JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
     WHERE e.tipo_evento <> 'conta_snapshot'
       AND s.instituicao_id IS NOT NULL
+      AND (${CATEGORIA_SESSAO_SQL}) = 'real'
     GROUP BY s.instituicao_id
   )
   SELECT
@@ -620,6 +622,7 @@ async function fetchProfessoresDetalhe(pool, instituicaoId) {
        AND ident.chave = s.usuario_origem_ref
      WHERE s.instituicao_id = $1::uuid
        AND e.tipo_evento IN ('professor_convidar', 'convite_escola_aceitar')
+       AND (${CATEGORIA_SESSAO_SQL}) = 'real'
      ORDER BY e.criado_em ASC
     `,
     [instituicaoId]
@@ -642,6 +645,7 @@ async function fetchProfessoresDetalhe(pool, instituicaoId) {
       AND COALESCE(s.usuario_origem_ref, '') <> ''
       AND s.usuario_origem_ref <> 'sistema:snapshot'
       AND e.tipo_evento <> 'conta_snapshot'
+      AND (${CATEGORIA_SESSAO_SQL}) = 'real'
     GROUP BY s.usuario_origem_ref, ident.nome
     `,
     [instituicaoId, USO_PROFESSOR]
@@ -708,6 +712,7 @@ function registerCrmPosVendaRoutes(app, pool, auth) {
         limiares: LIMIARES,
         contas,
         homologacao: { contas: [] },
+        interno: { contas: [] },
         meta: {
           count: contas.length,
           elapsed_ms: ms,
