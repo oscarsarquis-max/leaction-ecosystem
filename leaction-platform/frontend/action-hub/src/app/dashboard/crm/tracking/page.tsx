@@ -107,8 +107,8 @@ type HomologacaoResumo = {
   sessoesRecentes: Array<{ id: string; ferramenta: string; qtdEventos: number; usuario: string | null }>;
 };
 
-function mapHomologacao(api: any): HomologacaoResumo | null {
-  const h = api?.homologacao;
+function mapHomologacao(api: any, chave: 'homologacao' | 'interno' = 'homologacao'): HomologacaoResumo | null {
+  const h = api?.[chave];
   if (!h || typeof h !== 'object') return null;
   const f = h.funil || {};
   const resumo: HomologacaoResumo = {
@@ -125,6 +125,103 @@ function mapHomologacao(api: any): HomologacaoResumo | null {
     })),
   };
   return resumo.eventos > 0 || resumo.sessoesRecentes.length ? resumo : null;
+}
+
+const BLOCO_ESTILO = {
+  homologacao: {
+    rotulo: 'Homologação',
+    nota: 'testes funcionais externos, fora dos números acima',
+    caixa: 'border-violet-200 bg-violet-50/60',
+    selo: 'bg-violet-100 text-violet-800 ring-violet-200',
+    texto: 'text-violet-950',
+    suave: 'text-violet-700/80',
+    link: 'text-violet-800',
+    lista: 'divide-violet-100 ring-violet-100',
+    pill: 'bg-violet-50 text-violet-800 ring-violet-100',
+  },
+  interno: {
+    rotulo: 'Interno',
+    nota: 'uso da equipe (conta administrativa), fora dos números acima',
+    caixa: 'border-sky-200 bg-sky-50/60',
+    selo: 'bg-sky-100 text-sky-800 ring-sky-200',
+    texto: 'text-sky-950',
+    suave: 'text-sky-700/80',
+    link: 'text-sky-800',
+    lista: 'divide-sky-100 ring-sky-100',
+    pill: 'bg-sky-50 text-sky-800 ring-sky-100',
+  },
+} as const;
+
+function BlocoAParte({
+  tipo,
+  resumo,
+  aberto,
+  onToggle,
+}: {
+  tipo: keyof typeof BLOCO_ESTILO;
+  resumo: HomologacaoResumo;
+  aberto: boolean;
+  onToggle: () => void;
+}) {
+  const e = BLOCO_ESTILO[tipo];
+  return (
+    <section
+      className={`mb-4 rounded-xl border p-4 shadow-sm ${e.caixa}`}
+      aria-label={`${e.rotulo}, contado à parte`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ring-1 ${e.selo}`}
+          >
+            {e.rotulo}
+          </span>
+          <p className={`text-sm ${e.texto}`}>
+            <span className="font-semibold tabular-nums">{resumo.eventos}</span> eventos ·{' '}
+            <span className="font-semibold tabular-nums">{resumo.sessoes}</span>{' '}
+            {resumo.sessoes === 1 ? 'sessão' : 'sessões'}
+            {resumo.desafios ? (
+              <>
+                {' '}· <span className="font-semibold tabular-nums">{resumo.desafios}</span>{' '}
+                {resumo.desafios === 1 ? 'desafio' : 'desafios'}
+              </>
+            ) : null}
+            {resumo.planos ? (
+              <>
+                {' '}· <span className="font-semibold tabular-nums">{resumo.planos}</span>{' '}
+                {resumo.planos === 1 ? 'plano' : 'planos'}
+              </>
+            ) : null}
+            <span className={e.suave}> — {e.nota}</span>
+          </p>
+        </div>
+        {resumo.sessoesRecentes.length ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={aberto}
+            className={`text-xs font-semibold hover:underline ${e.link}`}
+          >
+            {aberto ? 'Ocultar sessões' : `Ver sessões (${resumo.sessoesRecentes.length})`}
+          </button>
+        ) : null}
+      </div>
+      {aberto && resumo.sessoesRecentes.length ? (
+        <ul className={`mt-3 divide-y rounded-lg bg-white/70 text-xs ring-1 ${e.lista}`}>
+          {resumo.sessoesRecentes.map((r) => (
+            <li key={r.id} className="grid grid-cols-[8rem_1fr_auto_4rem] items-center gap-3 px-3 py-2">
+              <span className={`font-mono ${e.suave}`}>{r.id.slice(0, 12)}…</span>
+              <span className={`truncate ${e.texto}`}>{r.usuario || '—'}</span>
+              <span className={`justify-self-start rounded-full px-2 py-0.5 ring-1 ${e.pill}`}>
+                {r.ferramenta}
+              </span>
+              <span className={`text-right tabular-nums ${e.texto}`}>{r.qtdEventos} evt</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
 }
 
 type UsoLinha = {
@@ -402,6 +499,8 @@ export default function CrmTrackingConversionPage() {
   const [uso, setUso] = useState<UsoResumo | null>(null);
   const [homo, setHomo] = useState<HomologacaoResumo | null>(null);
   const [homoAberto, setHomoAberto] = useState(false);
+  const [interno, setInterno] = useState<HomologacaoResumo | null>(null);
+  const [internoAberto, setInternoAberto] = useState(false);
   const [incluirTeste, setIncluirTeste] = useState(false);
 
   useEffect(() => {
@@ -455,7 +554,8 @@ export default function CrmTrackingConversionPage() {
       throw new Error(json?.error || 'Falha ao carregar analytics');
     }
     setData(mapApiToDashboard(json));
-    setHomo(mapHomologacao(json));
+    setHomo(mapHomologacao(json, 'homologacao'));
+    setInterno(mapHomologacao(json, 'interno'));
 
     const usoQs = new URLSearchParams(qs);
     const usoRes = await fetch(`/api/crm/uso?${usoQs.toString()}`, { cache: 'no-store' });
@@ -517,6 +617,7 @@ export default function CrmTrackingConversionPage() {
         if (!cancelled) {
           setData(EMPTY_DASHBOARD);
           setHomo(null);
+          setInterno(null);
           setLoadError(err instanceof Error ? err.message : 'Erro ao carregar');
         }
       } finally {
@@ -620,8 +721,8 @@ export default function CrmTrackingConversionPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-10">
-        <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
+        <header className="mb-8 flex flex-col gap-4">
+          <div className="min-w-0">
             <Link
               href="/"
               className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-emerald-800"
@@ -841,59 +942,20 @@ export default function CrmTrackingConversionPage() {
         </section>
 
         {!loading && homo ? (
-          <section
-            className="mb-6 rounded-xl border border-violet-200 bg-violet-50/60 p-4 shadow-sm"
-            aria-label="Homologação, contada à parte"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-violet-800 ring-1 ring-violet-200">
-                  Homologação
-                </span>
-                <p className="text-sm text-violet-950">
-                  <span className="font-semibold tabular-nums">{homo.eventos}</span> eventos ·{' '}
-                  <span className="font-semibold tabular-nums">{homo.sessoes}</span> sessões
-                  {homo.desafios ? (
-                    <>
-                      {' '}· <span className="font-semibold tabular-nums">{homo.desafios}</span>{' '}
-                      {homo.desafios === 1 ? 'desafio' : 'desafios'}
-                    </>
-                  ) : null}
-                  {homo.planos ? (
-                    <>
-                      {' '}· <span className="font-semibold tabular-nums">{homo.planos}</span>{' '}
-                      {homo.planos === 1 ? 'plano' : 'planos'}
-                    </>
-                  ) : null}
-                  <span className="text-violet-700/80"> — testes funcionais externos, fora dos números acima</span>
-                </p>
-              </div>
-              {homo.sessoesRecentes.length ? (
-                <button
-                  type="button"
-                  onClick={() => setHomoAberto((v) => !v)}
-                  aria-expanded={homoAberto}
-                  className="text-xs font-semibold text-violet-800 hover:underline"
-                >
-                  {homoAberto ? 'Ocultar sessões' : `Ver sessões (${homo.sessoesRecentes.length})`}
-                </button>
-              ) : null}
-            </div>
-            {homoAberto && homo.sessoesRecentes.length ? (
-              <ul className="mt-3 divide-y divide-violet-100 rounded-lg bg-white/70 text-xs ring-1 ring-violet-100">
-                {homo.sessoesRecentes.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span className="font-mono text-violet-900/80">{r.id.slice(0, 12)}…</span>
-                    <span className="truncate text-violet-900">{r.usuario || '—'}</span>
-                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-violet-800 ring-1 ring-violet-100">
-                      {r.ferramenta}
-                    </span>
-                    <span className="tabular-nums text-violet-900">{r.qtdEventos} evt</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
+          <BlocoAParte
+            tipo="homologacao"
+            resumo={homo}
+            aberto={homoAberto}
+            onToggle={() => setHomoAberto((v) => !v)}
+          />
+        ) : null}
+        {!loading && interno ? (
+          <BlocoAParte
+            tipo="interno"
+            resumo={interno}
+            aberto={internoAberto}
+            onToggle={() => setInternoAberto((v) => !v)}
+          />
         ) : null}
 
         <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
