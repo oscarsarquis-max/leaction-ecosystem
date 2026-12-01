@@ -110,6 +110,30 @@ Medição real Bedrock via `backend/scripts/diagnosticar_wizard_prompt.py --invo
 `full_catalog_fallback`: false nos três cenários.  
 `metodologia_desejada_id`: nenhuma (cenários de performance).
 
+### 4.1 Produção após 168 (2026-12-01) — endpoint completo
+
+Modelo: `us.anthropic.claude-sonnet-4-6` · imagem `v2.3.6` · SHA `f0a297a5` · ECS `:70`.  
+Medição via `POST /api/wizard/estruturar` (conta `homologador`): **total do endpoint** (não só Bedrock).
+
+| cenário | client_ms | bedrock_calls | retry | HTTP |
+|---------|----------:|--------------:|:-----:|:----:|
+| curto | 7047 | 1 | false | 200 |
+| médio | 6730 | 1 | false | 200 |
+| longo | 7137 | 1 | false | 200 |
+
+20 estruturar variados: **20/20 OK**, client min/méd/máx **6649 / 7138 / 8166** ms; **taxa de retry = 0%** (34/34 com `bedrock_calls=1` na janela).
+
+Escala simultânea (cenário médio):
+
+| n | ok | 504 | min | méd | máx |
+|--:|---:|----:|----:|----:|----:|
+| 1 | 1 | 0 | 7104 | 7104 | 7104 |
+| 2 | 2 | 0 | 6974 | 7180 | 7385 |
+| 4 | 4 | 0 | 7275 | 7408 | 7581 |
+| 6 | 6 | 0 | 6960 | 7523 | 8086 |
+
+CPU da task no pico da bateria ≈ **33%** (antes do 168 chegava a 100% no pós-processamento).
+
 ---
 
 ## 5. Comparação de performance
