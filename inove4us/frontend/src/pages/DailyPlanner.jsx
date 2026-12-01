@@ -1437,6 +1437,15 @@ export default function DailyPlanner() {
 
           {!isNew && !loading ? (
             <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/dia-a-dia/${id}/apresentacao`}
+                onClick={(e) => {
+                  if (dirty && !window.confirm('Há alterações não salvas. A apresentação usa a última versão salva. Abrir mesmo assim?')) e.preventDefault()
+                }}
+                className="btn-ghost min-h-12 !px-4 !py-3 text-sm font-semibold"
+              >
+                Apresentação da aula
+              </Link>
               {isInProgress ? (
                 <button
                   type="button"

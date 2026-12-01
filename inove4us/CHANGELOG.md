@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.12] - 2026-12-01
+
+### Added
+- **Apresentação do Dia a Dia:** slides a partir do plano salvo (`/dia-a-dia/:id/apresentacao`), player `SlideDeck` compartilhado com o Desafio; botões no Dashboard e no Planner
+
 ## [2.3.11] - 2026-12-01
 
 ### Added

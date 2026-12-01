@@ -18,6 +18,7 @@ import DesafioPage from './pages/DesafioPage'
 import ExecucaoPage from './pages/ExecucaoPage'
 import ConvitePage from './pages/ConvitePage'
 import AulaApresentacaoPage from './pages/AulaApresentacaoPage'
+import DiaADiaApresentacaoPage from './pages/DiaADiaApresentacaoPage'
 import ImportacoesPage from './pages/ImportacoesPage'
 import InstituicoesPage from './pages/InstituicoesPage'
 import MesaDoInovador from './pages/MesaDoInovador'
@@ -201,6 +202,14 @@ function AppRoutes() {
         element={
           <RequireAuthBare>
             <AulaApresentacaoPage />
+          </RequireAuthBare>
+        }
+      />
+      <Route
+        path="/dia-a-dia/:id/apresentacao"
+        element={
+          <RequireAuthBare>
+            <DiaADiaApresentacaoPage />
           </RequireAuthBare>
         }
       />

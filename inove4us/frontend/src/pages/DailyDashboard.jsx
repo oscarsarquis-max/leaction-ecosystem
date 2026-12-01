@@ -287,6 +287,12 @@ export default function DailyDashboard() {
                     >
                       {status === 'em_execucao' ? 'Continuar aula' : 'Abrir'}
                     </Link>
+                    <Link
+                      to={`/dia-a-dia/${aula.id}/apresentacao`}
+                      className="btn-ghost inline-flex min-h-11 items-center justify-center !px-4 !py-2.5 text-sm"
+                    >
+                      Apresentação
+                    </Link>
                     {status !== 'realizado' && status !== 'em_execucao' ? (
                       <button
                         type="button"
