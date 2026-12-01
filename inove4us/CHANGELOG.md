@@ -6,6 +6,12 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.6] - 2026-12-01
+
+### Fixed
+- **Estruturar (latência):** índice pré-calculado do corpus de referência (tokens/n-gramas + invertido) no lugar do `SequenceMatcher` — pós-processamento de ~3 s para dezenas de ms
+- **Retry por vazamento falso:** a 2ª chamada Bedrock fica só para falha estrutural (&lt; 3 causas); vazamento localizado continua na barreira/pad determinísticos
+
 ## [2.3.5] - 2026-12-01
 
 ### Fixed

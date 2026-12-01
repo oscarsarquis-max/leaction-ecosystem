@@ -15,9 +15,13 @@ MIN_RELATO_CHARS = 80
 MIN_RELATO_WORDS = 18
 JACCARD_VINCULO_OK = 0.18
 SIM_VAZAMENTO = 0.42
-# Barreira final: limiar alto o bastante para pegar cópia/paráfrase da base inteira.
-SIM_BARREIRA_FINAL = 0.40
+# Jaccard de palavras de conteúdo (sem stop/genéricos). SequenceMatcher foi
+# aposentado: gerava ~4k comparações/req e falsos positivos a 0.40–0.49.
+JACCARD_VAZAMENTO_CONTEUDO = 0.55
+MIN_SHARED_CONTENT = 5
 JACCARD_CONTEXTO_OK = 0.08
+# Mantido só como alias documental (telemetria legada); a barreira usa o índice.
+SIM_BARREIRA_FINAL = JACCARD_VAZAMENTO_CONTEUDO
 
 # Títulos do fallback legado — se aparecerem, o payload é lixo enlatado.
 TITULOS_CAUSA_ENLATADA = {
@@ -104,6 +108,49 @@ STOP_TERMOS = {
     "central",
     "declaracao",
     "declaração",
+    # Genéricos de educação que geravam falso positivo no SequenceMatcher
+    "conteudo",
+    "conteúdo",
+    "disciplina",
+    "disciplinas",
+    "aprendizagem",
+    "estudante",
+    "estudantes",
+    "atividade",
+    "atividades",
+    "entrega",
+    "entregas",
+    "intermediaria",
+    "intermediária",
+    "intermediarias",
+    "intermediárias",
+    "avaliacao",
+    "avaliação",
+    "avaliacoes",
+    "avaliações",
+    "teoria",
+    "teorico",
+    "teórico",
+    "pratico",
+    "prático",
+    "pratica",
+    "prática",
+    "falta",
+    "faltam",
+    "passivos",
+    "passivo",
+    "abstrato",
+    "abstrata",
+    "sequencia",
+    "sequência",
+    "laboratorio",
+    "laboratório",
+    "evidencias",
+    "evidências",
+    "papéis",
+    "papeis",
+    "participacao",
+    "participação",
 }
 
 # Rótulos estruturais que nunca devem ecoar na UI como conteúdo do professor.
@@ -543,39 +590,154 @@ def _ngramas(texto: str, n: int = 4) -> list[str]:
     return [" ".join(words[i : i + n]) for i in range(len(words) - n + 1)]
 
 
+def _content_words(texto: str) -> set[str]:
+    return {
+        w
+        for w in _norm_words(texto)
+        if w not in STOP_TERMOS and len(w) >= 4
+    }
+
+
+class CorpusIndex:
+    """Índice pré-calculado do corpus de referência (tokens + n-gramas + invertido)."""
+
+    __slots__ = ("texts", "words", "content", "ngrams4", "inv", "_n")
+
+    def __init__(
+        self,
+        texts: list[str],
+        words: list[frozenset[str]],
+        content: list[frozenset[str]],
+        ngrams4: list[frozenset[str]],
+        inv: dict[str, list[int]],
+    ) -> None:
+        self.texts = texts
+        self.words = words
+        self.content = content
+        self.ngrams4 = ngrams4
+        self.inv = inv
+        self._n = len(texts)
+
+    @classmethod
+    def empty(cls) -> "CorpusIndex":
+        return cls([], [], [], [], {})
+
+    @classmethod
+    def from_texts(cls, texts: list[str] | None) -> "CorpusIndex":
+        clean: list[str] = []
+        words: list[frozenset[str]] = []
+        content: list[frozenset[str]] = []
+        ngrams4: list[frozenset[str]] = []
+        for raw in texts or []:
+            ref_s = " ".join(str(raw or "").split())
+            if len(ref_s) < 20:
+                continue
+            wset = frozenset(_norm_words(ref_s))
+            cset = frozenset(_content_words(ref_s))
+            ng = frozenset(ng for ng in _ngramas(ref_s, 4)[:48] if len(ng) >= 16)
+            clean.append(ref_s)
+            words.append(wset)
+            content.append(cset)
+            ngrams4.append(ng)
+        # Termos raros (aparecem em ≤ 3 entradas) alimentam o invertido.
+        df: dict[str, int] = {}
+        for cset in content:
+            for t in cset:
+                df[t] = df.get(t, 0) + 1
+        inv: dict[str, list[int]] = {}
+        for i, cset in enumerate(content):
+            for t in cset:
+                if df.get(t, 0) <= 3:
+                    inv.setdefault(t, []).append(i)
+        return cls(clean, words, content, ngrams4, inv)
+
+    def __len__(self) -> int:
+        return self._n
+
+    def __bool__(self) -> bool:
+        return self._n > 0
+
+    def __iter__(self):
+        return iter(self.texts)
+
+    def candidate_indices(self, query_content: set[str]) -> list[int]:
+        if not query_content or not self._n:
+            return list(range(self._n))
+        hits: set[int] = set()
+        for t in query_content:
+            for idx in self.inv.get(t) or ():
+                hits.add(idx)
+        # Sem termo raro em comum → cai no full scan (corpus é pequeno ~100).
+        return sorted(hits) if hits else list(range(self._n))
+
+
+def as_corpus_index(corpus: CorpusIndex | list[str] | None) -> CorpusIndex:
+    if isinstance(corpus, CorpusIndex):
+        return corpus
+    if not corpus:
+        return CorpusIndex.empty()
+    return CorpusIndex.from_texts(list(corpus))
+
+
+def merge_corpus(
+    base: CorpusIndex | list[str] | None,
+    extra_texts: list[str] | None = None,
+) -> CorpusIndex:
+    texts: list[str] = []
+    if isinstance(base, CorpusIndex):
+        texts.extend(base.texts)
+    elif base:
+        texts.extend(list(base))
+    if extra_texts:
+        texts.extend(extra_texts)
+    return CorpusIndex.from_texts(texts)
+
+
 def vaza_contra_corpus(
     texto: str,
-    corpus: list[str],
+    corpus: CorpusIndex | list[str] | None,
     problema: str,
 ) -> tuple[bool, float, str]:
     """
     True se o texto copia/paráfrase a base de referência e NÃO está no relato.
+
+    Caminho rápido: n-gramas pré-calculados + Jaccard de conteúdo em candidatos
+    do índice invertido. Sem SequenceMatcher no hot path.
     """
     if not texto or not corpus:
         return False, 0.0, ""
+    index = as_corpus_index(corpus)
+    if not index:
+        return False, 0.0, ""
+
     corpo = texto_professor_limpo(problema).lower()
+    texto_l = (texto or "").lower()
+    q_content = _content_words(texto)
     max_sim = 0.0
     hit = ""
-    for ref in corpus:
-        ref_s = " ".join(str(ref or "").split())
-        if len(ref_s) < 20:
-            continue
-        # n-grama da ref presente na saída mas ausente no relato
-        for ng in _ngramas(ref_s, 4)[:40]:
-            if len(ng) < 16:
-                continue
-            if ng in (texto or "").lower() and ng not in corpo:
+
+    for idx in index.candidate_indices(q_content):
+        ref_s = index.texts[idx]
+        # 1) n-grama da ref na saída e ausente no relato do professor → vazamento real
+        for ng in index.ngrams4[idx]:
+            if ng in texto_l and ng not in corpo:
                 return True, 0.99, ref_s[:120]
-        sim = similaridade_texto(texto, ref_s)
+        # 2) Jaccard só em palavras de conteúdo (sem genéricos de educação)
+        ref_c = index.content[idx]
+        if not q_content or not ref_c:
+            continue
+        inter = q_content & ref_c
+        union = q_content | ref_c
+        sim = (len(inter) / len(union)) if union else 0.0
         if sim > max_sim:
             max_sim = sim
             hit = ref_s[:120]
-    if max_sim >= SIM_BARREIRA_FINAL:
-        # Se o texto está fortemente ancorado no relato, pode ser coincidência fraca
-        if contem_termo_do_relato(texto, problema) and max_sim < 0.55:
-            if jaccard_words(texto, corpo) >= 0.2:
-                return False, max_sim, hit
-        return True, max_sim, hit
+        if sim >= JACCARD_VAZAMENTO_CONTEUDO and len(inter) >= MIN_SHARED_CONTENT:
+            # Coincidência fraca se o texto já está fortemente no relato
+            if contem_termo_do_relato(texto, problema) and sim < 0.72:
+                if jaccard_words(texto, corpo) >= 0.2:
+                    continue
+            return True, sim, ref_s[:120]
     return False, max_sim, hit
 
 
@@ -597,12 +759,14 @@ def avaliar_qualidade(
     textos_causas: list[str] | None = None,
     refs_no_prompt: list[dict],
     n_causas_ia: int | None = None,
-    corpus_refs: list[str] | None = None,
+    corpus_refs: CorpusIndex | list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Flags para telemetria / gate de retry.
-    `precisa_retry` = resultado claramente desconectado, com vazamento,
-    debug na UI, ou menos de 3 causas vindas da IA.
+
+    `precisa_retry` = só falha estrutural (menos de 3 causas da IA).
+    Vazamento localizado, vínculo fraco e enlatadas → pad/barreira determinísticos
+    (sem 2ª chamada Bedrock).
     """
     corpo = texto_professor_limpo(problema)
     trecho = " ".join(str(trecho_relato_usado or "").split())
@@ -612,25 +776,24 @@ def avaliar_qualidade(
     score_vinculo = jaccard_words(corpo or problema, trecho)
     vinculo_ok = score_vinculo >= JACCARD_VINCULO_OK and not parece_texto_debug_ui(trecho)
 
-    corpus = list(corpus_refs or [])
-    corpus.extend(corpus_textos_de_refs(refs_no_prompt))
+    corpus = merge_corpus(corpus_refs, corpus_textos_de_refs(refs_no_prompt))
 
     max_sim = 0.0
     hipotese_suspeita = ""
     ref_suspeita = ""
+    possivel_vazamento = False
     todos = list(textos_hipoteses or []) + list(textos_causas or [])
     for hip in todos:
+        if not hip:
+            continue
         vaza, sim, hit = vaza_contra_corpus(hip, corpus, problema)
         if sim > max_sim:
             max_sim = sim
             hipotese_suspeita = (hip or "")[:120]
             ref_suspeita = hit
         if vaza:
+            possivel_vazamento = True
             max_sim = max(max_sim, sim)
-
-    possivel_vazamento = any(
-        vaza_contra_corpus(t, corpus, problema)[0] for t in todos if t
-    )
 
     causas_enlatadas = any(
         parece_causa_enlatada("", t) for t in (textos_causas or []) if t
@@ -642,15 +805,8 @@ def avaliar_qualidade(
     )
     causas_ia_insuficientes = n_causas_ia is not None and n_causas_ia < 3
 
-    precisa_retry = (
-        (not vinculo_ok)
-        or possivel_vazamento
-        or causas_enlatadas
-        or debug_ui
-        or tokens_soltos
-        or (not ancoragem_ok)
-        or causas_ia_insuficientes
-    )
+    # 2ª chamada Bedrock só para falha estrutural (contrato WIZARD-HIPOTESES).
+    precisa_retry = bool(causas_ia_insuficientes)
 
     return {
         "vinculo_relato_ok": vinculo_ok,
@@ -822,7 +978,7 @@ def causa_passa_checagens(
     descricao: str,
     *,
     problema: str,
-    corpus: list[str],
+    corpus: CorpusIndex | list[str] | None,
 ) -> bool:
     """True se a causa pode ir à tela sem pad (sem vazamento / debug / desconexão)."""
     desc = (descricao or "").strip()
@@ -843,14 +999,13 @@ def sanitizar_causas_ia(
     problema: str,
     contexto: str,
     refs_no_prompt: list[dict],
-    corpus_refs: list[str] | None = None,
+    corpus_refs: CorpusIndex | list[str] | None = None,
 ) -> list[dict]:
     """
     Aceita causas da IA que passam nas checagens.
     Pad só completa slots faltantes — nunca reescreve as que já passaram.
     """
-    corpus = list(corpus_refs or [])
-    corpus.extend(corpus_textos_de_refs(refs_no_prompt))
+    corpus = merge_corpus(corpus_refs, corpus_textos_de_refs(refs_no_prompt))
 
     if not isinstance(raw_causas, list) or not raw_causas:
         return causas_somente_do_relato(problema, contexto, corpus)
@@ -902,16 +1057,16 @@ def forcar_ancoragem_payload(
     *,
     problema: str,
     contexto: str,
-    corpus_refs: list[str] | None = None,
+    corpus_refs: CorpusIndex | list[str] | None = None,
 ) -> dict:
     """
     Defesa determinística CONDICIONAL.
     Causas/hipóteses da IA que já passam nas checagens NÃO são reescritas.
-    Pad/template só substitui o slot que falhou.
+    Pad/template só substitui o slot que falhou (inclui vazamento localizado).
     """
     tema = frase_tema_do_relato(problema)
     trecho = extrair_trecho_relato(problema)
-    corpus = corpus_refs or []
+    corpus = as_corpus_index(corpus_refs)
     payload = dict(payload or {})
     causas = [c for c in (payload.get("causas_raiz") or []) if isinstance(c, dict)]
 
@@ -996,14 +1151,14 @@ def aplicar_barreira_final_payload(
     *,
     problema: str,
     contexto: str,
-    corpus_refs: list[str],
+    corpus_refs: CorpusIndex | list[str] | None,
 ) -> dict:
     """
     Rede de segurança: só substitui o texto que vazou da base.
-    Itens limpos (IA boa) passam intactos.
+    Itens limpos (IA boa) passam intactos. Corpus indexado = barreira barata.
     """
     payload = dict(payload or {})
-    corpus = list(corpus_refs or [])
+    corpus = as_corpus_index(corpus_refs)
     bloqueios = 0
     amostras: list[str] = []
 

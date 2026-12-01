@@ -698,14 +698,16 @@ def _buscar_problemas_referencia(
             return out[:limit]
 
 
-_CORPUS_REF_CACHE: list[str] | None = None
+_CORPUS_REF_CACHE = None  # CorpusIndex | None
 
 
-def _carregar_corpus_referencia_completo() -> list[str]:
-    """Tabela inteira de ctdi_problemas_referencia — barreira final (sem custo de IA)."""
+def _carregar_corpus_referencia_completo():
+    """Tabela inteira de ctdi_problemas_referencia — índice pré-calculado (1×/processo)."""
     global _CORPUS_REF_CACHE
     if _CORPUS_REF_CACHE is not None:
         return _CORPUS_REF_CACHE
+    from wizard_qualidade import CorpusIndex
+
     try:
         with get_conn() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -716,14 +718,16 @@ def _carregar_corpus_referencia_completo() -> list[str]:
                     """
                 )
                 rows = cur.fetchall() or []
-        _CORPUS_REF_CACHE = corpus_textos_de_refs([dict(r) for r in rows])
+        texts = corpus_textos_de_refs([dict(r) for r in rows])
+        _CORPUS_REF_CACHE = CorpusIndex.from_texts(texts)
         print(
-            f"[wizard] corpus_ref carregado n={len(_CORPUS_REF_CACHE)}",
+            f"[wizard] corpus_ref carregado n={len(_CORPUS_REF_CACHE)} "
+            f"inv_terms={len(_CORPUS_REF_CACHE.inv)}",
             file=sys.stderr,
         )
     except Exception as exc:
         print(f"[wizard] corpus_ref indisponível: {exc}", file=sys.stderr)
-        _CORPUS_REF_CACHE = []
+        _CORPUS_REF_CACHE = CorpusIndex.empty()
     return _CORPUS_REF_CACHE
 
 
@@ -2451,7 +2455,8 @@ def estruturar_problema():
             preferred_metodologia_id=pref_mid,
         )
 
-        # Retry opcional (off por padrão no SLA 30s)
+        # Retry Bedrock só para falha estrutural (precisa_retry ← causas_ia < 3).
+        # Vazamento localizado → pad/barreira, sem 2ª chamada (168).
         q0 = payload.get("qualidade") or {}
         remaining = WIZARD_TOTAL_BUDGET_SEC - (time.monotonic() - t0)
         if (
@@ -2460,10 +2465,10 @@ def estruturar_problema():
             and remaining >= WIZARD_RETRY_MIN_REMAINING_SEC
         ):
             retry_reason = (
-                f"vinculo={q0.get('vinculo_relato_ok')}"
+                f"estrutural_causas_ia={q0.get('causas_ia_insuficientes')}"
+                f";vinculo={q0.get('vinculo_relato_ok')}"
                 f";vazamento={q0.get('possivel_vazamento')}"
                 f";ancoragem={q0.get('ancoragem_termos_ok')}"
-                f";enlatadas={q0.get('causas_enlatadas')}"
             )
             print(
                 f"[wizard] retry_unico request_id={request_id} motivo {retry_reason} "

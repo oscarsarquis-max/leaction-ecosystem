@@ -307,9 +307,22 @@ q_bad = avaliar_qualidade(
     textos_causas=[REF_ABSENTEISMO],
     refs_no_prompt=[{"desc_prob": REF_RECANTO, "razoes_prob": REF_ABSENTEISMO}],
     corpus_refs=CORPUS,
+    n_causas_ia=3,
 )
-assert q_bad["precisa_retry"] is True
+# Vazamento real continua detectado; retry Bedrock só para falha estrutural.
 assert q_bad["possivel_vazamento"] is True
+assert q_bad["precisa_retry"] is False
+q_struct = avaliar_qualidade(
+    problema=relato_sabia,
+    trecho_relato_usado=extrair_trecho_relato(relato_sabia),
+    textos_hipoteses=["Se o 6º ano B mapear o córrego do Sabiá, há evidência."],
+    textos_causas=["O córrego do Sabiá pede diagnóstico com o 6º ano B."],
+    refs_no_prompt=[],
+    corpus_refs=CORPUS,
+    n_causas_ia=1,
+)
+assert q_struct["precisa_retry"] is True
+assert q_struct["causas_ia_insuficientes"] is True
 
 # --- IA boa e diversificada deve chegar INTACTA (sem pad) ---
 ia_diversa = [
