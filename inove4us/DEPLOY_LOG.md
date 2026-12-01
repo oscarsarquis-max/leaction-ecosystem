@@ -4,6 +4,7 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-12-01 | 2.3.12 | (main) | d9b29f70 | prod | ECR `v2.3.12` -> ECS `:76` -> apresentacao Dia a Dia + SlideDeck; health `git_sha=d9b29f70` | Cursor |
 | 2026-12-01 | 2.3.11 | (main) | 00c3897a | prod | ECR `v2.3.11` -> ECS `:75` -> apresentacao da aula slides+PDF; health `git_sha=00c3897a` | Cursor |
 | 2026-12-01 | 2.3.10 | (main) | f7966a1a | prod | ECR `v2.3.10` -> ECS `:74` -> escopo vs como fazer + titulo palavra inteira; health `git_sha=f7966a1a` | Cursor |
 | 2026-12-01 | 2.3.9 | (main) | 34f7333c | prod | ECR `v2.3.9` -> ECS `:73` -> Mesa do Desafio legivel; health `git_sha=34f7333c` | Cursor |
