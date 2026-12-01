@@ -1934,8 +1934,21 @@ def _stitch_ranking_hibrido(
             f"Ranking híbrido incompleto: esperava A/B/C, veio {list(raw.keys())}"
         )
 
+    raw_causas = raw.get("causas") or raw.get("causas_raiz")
+    # Contagem estrutural = o que a IA devolveu no JSON (antes do pad).
+    # Slots rejeitados pelo sanitizar/pad NÃO disparam 2ª chamada Bedrock (168).
+    if isinstance(raw_causas, list):
+        n_causas_ia_raw = sum(
+            1
+            for c in raw_causas
+            if isinstance(c, dict)
+            and str(c.get("descricao") or c.get("texto") or "").strip()
+        )
+    else:
+        n_causas_ia_raw = 0
+
     causas = sanitizar_causas_ia(
-        raw.get("causas") or raw.get("causas_raiz"),
+        raw_causas,
         problema=problema,
         contexto=contexto,
         refs_no_prompt=refs,
@@ -1952,7 +1965,7 @@ def _stitch_ranking_hibrido(
         textos_hipoteses=hipoteses + [c.get("resumo") or "" for c in caminhos_out],
         textos_causas=textos_causas,
         refs_no_prompt=refs,
-        n_causas_ia=contar_causas_ia(causas),
+        n_causas_ia=n_causas_ia_raw,
         corpus_refs=corpus,
     )
     if (
