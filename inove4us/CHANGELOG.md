@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.16] - 2026-12-01
+
+### Added
+- **Dia a Dia apresentacao:** gera sozinha o conteudo sugerido BNCC/ENEM que falta (1 credito/codigo), grava no cache compartilhado e preenche conteudo_essencial se estiver vazio
+
 ## [2.3.15] - 2026-12-01
 
 ### Added
