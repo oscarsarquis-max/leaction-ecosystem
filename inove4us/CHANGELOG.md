@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.8] - 2026-12-01
+
+### Changed
+- **Organizar o desafio em aulas:** novo fluxo em `RegistrarAulasModal` — missão recolhível, montagem automática dos cards por duração, escopo pré-preenchido do "Como fazer", PEI por aula (não mais na lista de cards)
+
 ## [2.3.7] - 2026-12-01
 
 ### Fixed
