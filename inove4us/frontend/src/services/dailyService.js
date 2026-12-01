@@ -97,6 +97,14 @@ export function conteudoApresentacao(id) {
   return request(`/api/daily/${encodeURIComponent(id)}/conteudo-apresentacao`)
 }
 
+/** Gera (1×, com cache compartilhado) o conteúdo sugerido dos códigos BNCC/ENEM da aula que ainda não têm. */
+export function gerarConteudoApresentacao(id) {
+  return request(`/api/daily/${encodeURIComponent(id)}/conteudo-apresentacao/gerar`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
 export function listarDinamicasCatalogo() {
   return request('/api/daily/dinamicas')
 }

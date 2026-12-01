@@ -644,17 +644,54 @@ def _infer_nivel_turma(turma_nome: str | None) -> str:
     return ""
 
 
-def _disciplina_nome_da_aula(cur, row: dict, id_clie: int) -> str:
+def infer_curso_ano_bncc(turma_nome: str | None, curso_nome: str | None = None) -> str:
+    """Port de frontend/src/lib/ementaTopicos.js — chave de cache alinhada ao Dia a Dia."""
+    t = str(turma_nome or "").strip().lower()
+    c = str(curso_nome or "").strip().lower()
+    if (
+        "6º" in t
+        or "6°" in t
+        or "6o ano" in t
+        or "6º ano" in t
+    ):
+        return "6º ano"
+    if re.search(r"\b6\b", t) and "ano" in t:
+        return "6º ano"
+    if (
+        "1ª" in t
+        or "1°" in t
+        or "1a série" in t
+        or "1ª série" in t
+        or "serie" in t
+    ):
+        return "1ª série"
+    if "fundamental" in c:
+        return "6º ano"
+    if "médio" in c or "medio" in c:
+        return "1ª série"
+    return ""
+
+
+def _nivel_para_cache_apresentacao(row: dict, curso_nome: str = "") -> str:
+    """Mesmo critério do FE: inferCursoAnoBncc; se vazio, nome do curso."""
+    nivel = infer_curso_ano_bncc(row.get("turma_nome"), curso_nome)
+    if nivel:
+        return nivel
+    return str(curso_nome or "").strip()
+
+
+def _disciplina_meta_da_aula(cur, row: dict, id_clie: int) -> dict[str, str]:
+    """nome da disciplina + nome do curso (fail-soft)."""
     raw = row.get("disciplina_id")
     if raw in (None, "", 0, "0"):
-        return ""
+        return {"nome": "", "curso_nome": ""}
     try:
         disciplina_id = int(raw)
     except (TypeError, ValueError):
-        return ""
+        return {"nome": "", "curso_nome": ""}
     cur.execute(
         """
-        SELECT d.nome
+        SELECT d.nome AS disciplina_nome, c.nome AS curso_nome
           FROM public.inove_disciplinas d
           JOIN public.inove_cursos c ON c.id = d.curso_id
           JOIN public.inove_periodos_letivos p ON p.id = c.periodo_letivo_id
@@ -666,9 +703,20 @@ def _disciplina_nome_da_aula(cur, row: dict, id_clie: int) -> str:
     )
     hit = cur.fetchone()
     if not hit:
-        return ""
-    nome = hit["nome"] if isinstance(hit, dict) else hit[0]
-    return str(nome or "").strip()
+        return {"nome": "", "curso_nome": ""}
+    if isinstance(hit, dict):
+        return {
+            "nome": str(hit.get("disciplina_nome") or "").strip(),
+            "curso_nome": str(hit.get("curso_nome") or "").strip(),
+        }
+    return {
+        "nome": str(hit[0] or "").strip(),
+        "curso_nome": str(hit[1] or "").strip() if len(hit) > 1 else "",
+    }
+
+
+def _disciplina_nome_da_aula(cur, row: dict, id_clie: int) -> str:
+    return _disciplina_meta_da_aula(cur, row, id_clie).get("nome") or ""
 
 
 def _catalog_meta_por_codigo(
@@ -723,6 +771,261 @@ def _catalog_meta_por_codigo(
     except Exception as exc:
         print(f"[roteiro] catalog_meta fail-soft: {exc}", file=sys.stderr, flush=True)
     return out
+
+
+def _obter_ou_gerar_conteudo_sugerido(
+    *,
+    id_clie: int,
+    tema: str,
+    nivel: str,
+    codigo: str,
+    disciplina: str,
+    texto_oficial: str,
+    fonte: str,
+    gerar: bool = True,
+) -> dict[str, Any]:
+    """
+    Miolo compartilhado de POST /conteudo-sugerido e /conteudo-apresentacao/gerar.
+    Nunca chama Bedrock se já houver cache_key.
+    """
+    from services.roteiro_conteudo_service import (
+        buscar_cache,
+        cache_key,
+        gerar_conteudo_ia,
+        gravar_cache,
+        identidade_tema,
+        montar_texto,
+    )
+
+    tema_n = _clip(tema, TEMA_LIMIT).strip()
+    nivel_n = _clip(nivel, 64).strip()
+    codigo_n = _clip(codigo, 32).strip()
+    disciplina_n = _clip(disciplina, 160).strip()
+    texto_n = _clip(texto_oficial, TEXT_LIMIT).strip()
+    fonte_n = str(fonte or "").strip().lower()
+    if fonte_n not in ("bncc", "enem"):
+        fonte_n = "enem" if codigo_n.upper().startswith("ENEM-") else "bncc"
+
+    if not codigo_n or not tema_n or not nivel_n:
+        return {
+            "success": False,
+            "cached": False,
+            "ia_called": False,
+            "conteudo": None,
+            "texto_montado": "",
+            "error": "params",
+            "fonte": fonte_n,
+        }
+
+    ident = identidade_tema(fonte=fonte_n, habilidade_codigo=codigo_n, tema=tema_n)
+    key = cache_key(fonte=fonte_n, identidade=ident, nivel_turma=nivel_n)
+    hit = buscar_cache(key)
+    if hit:
+        print(
+            f"[roteiro] cache_hit key={key} fonte={fonte_n} nivel={nivel_n}",
+            file=sys.stderr,
+            flush=True,
+        )
+        return {
+            "success": True,
+            "cached": True,
+            "ia_called": False,
+            "cache_key": key,
+            "fonte": fonte_n,
+            "conteudo": hit.get("conteudo_json") or {},
+            "texto_montado": hit.get("texto_montado") or "",
+        }
+
+    if not gerar:
+        return {
+            "success": False,
+            "cached": False,
+            "ia_called": False,
+            "cache_key": key,
+            "fonte": fonte_n,
+            "conteudo": None,
+            "texto_montado": "",
+            "error": "miss",
+        }
+
+    from db import consumir_credito_ia, get_creditos_ia
+
+    saldo = get_creditos_ia(int(id_clie))
+    if saldo <= 0:
+        return {
+            "success": False,
+            "cached": False,
+            "ia_called": False,
+            "cache_key": key,
+            "fonte": fonte_n,
+            "conteudo": None,
+            "texto_montado": "",
+            "error": "sem_credito",
+            "code": "INSUFFICIENT_CREDITS",
+            "creditos_ia": 0,
+        }
+
+    try:
+        conteudo = gerar_conteudo_ia(
+            tema=tema_n,
+            nivel_turma=nivel_n,
+            disciplina=disciplina_n,
+            habilidade_codigo=codigo_n,
+            texto_oficial=texto_n,
+            fonte=fonte_n,
+        )
+    except Exception as exc:
+        print(f"[roteiro] bedrock_fail: {exc}", file=sys.stderr, flush=True)
+        return {
+            "success": False,
+            "cached": False,
+            "ia_called": True,
+            "cache_key": key,
+            "fonte": fonte_n,
+            "conteudo": None,
+            "texto_montado": "",
+            "error": "falha",
+        }
+
+    texto = montar_texto(conteudo)
+    gravar_cache(
+        key=key,
+        fonte=fonte_n,
+        habilidade_codigo=codigo_n or None,
+        tema=tema_n,
+        disciplina_nome=disciplina_n,
+        nivel_turma=nivel_n,
+        conteudo=conteudo,
+        texto=texto,
+        created_by=int(id_clie),
+    )
+    novo = consumir_credito_ia(int(id_clie))
+    if novo is None:
+        novo = get_creditos_ia(int(id_clie))
+    try:
+        session["user"]["creditos_ia"] = novo
+    except Exception:
+        pass
+    print(
+        f"[roteiro] generated key={key} fonte={fonte_n} nivel={nivel_n}",
+        file=sys.stderr,
+        flush=True,
+    )
+    return {
+        "success": True,
+        "cached": False,
+        "ia_called": True,
+        "cache_key": key,
+        "fonte": fonte_n,
+        "conteudo": conteudo,
+        "texto_montado": texto,
+        "creditos_ia": novo,
+    }
+
+
+def _montar_conteudo_sequencial(blocos: list[dict[str, Any]]) -> str:
+    """Mesmo formato do FE montarConteudoSequencial — [BNCC] CÓDIGO — tema + texto."""
+    parts: list[str] = []
+    for b in blocos or []:
+        if not isinstance(b, dict):
+            continue
+        codigo = str(b.get("habilidade_codigo") or b.get("codigo") or "").strip()
+        tema = str(b.get("tema") or "").strip()
+        fonte = str(b.get("fonte") or "").strip().lower()
+        if not fonte:
+            fonte = "enem" if is_enem_codigo(codigo) else "bncc"
+        tag = "[ENEM]" if fonte == "enem" else "[BNCC]"
+        head = f"{tag} {codigo}{f' — {tema}' if tema else ''}" if codigo else tag
+        texto = str(b.get("texto") or b.get("texto_montado") or "").strip()
+        if not texto and isinstance(b.get("conteudo"), dict):
+            from services.roteiro_conteudo_service import montar_texto
+
+            texto = montar_texto(b["conteudo"])
+        chunk = f"{head}\n{texto}".strip()
+        if chunk:
+            parts.append(chunk)
+    return "\n\n---\n\n".join(parts)
+
+
+def _temas_apresentacao_da_aula(
+    cur,
+    row: dict,
+    id_clie: int,
+    *,
+    nivel: str | None = None,
+    disciplina_nome: str | None = None,
+) -> tuple[list[dict[str, Any]], int, str, str]:
+    """Lista de temas (bncc/enem/ementa) + cache_hits + nivel + disciplina_nome."""
+    meta = _disciplina_meta_da_aula(cur, row, id_clie)
+    disc = disciplina_nome if disciplina_nome is not None else (meta.get("nome") or "")
+    curso_nome = meta.get("curso_nome") or ""
+    nivel_n = (
+        nivel
+        if nivel is not None
+        else _nivel_para_cache_apresentacao(row, curso_nome)
+    )
+    if not nivel_n:
+        # fallback legado (leitura) — preferência de nível na query do cache
+        nivel_n = _infer_nivel_turma(row.get("turma_nome"))
+
+    codes = habilidades_bncc_da_aula(row)
+    catalog: dict[str, dict[str, str]] = {}
+    try:
+        catalog = _catalog_meta_por_codigo(codes, disciplina_nome=disc)
+    except Exception as exc:
+        print(f"[roteiro] catalog fail-soft: {exc}", file=sys.stderr, flush=True)
+        catalog = {}
+
+    temas: list[dict[str, Any]] = []
+    cache_hits = 0
+    for code in codes:
+        fonte = "enem" if is_enem_codigo(code) else "bncc"
+        meta_c = catalog.get(str(code).upper()) or {}
+        tema_cat = str(meta_c.get("tema") or "").strip()
+        texto_oficial = str(meta_c.get("texto_oficial") or "").strip()
+        if not tema_cat:
+            rotulo = montar_tema_rotulo(
+                row.get("ementa_topico"),
+                row.get("tema_aula"),
+                catalog_tema=None,
+                habilidade_codigo=code,
+            )
+            tema_cat = str(
+                rotulo.get("tema_legivel") or rotulo.get("tema_rotulo") or code or ""
+            ).strip()
+        conteudo = _cache_conteudo_sugerido(
+            cur,
+            fonte=fonte,
+            habilidade_codigo=code,
+            nivel_turma=nivel_n,
+        )
+        cached = conteudo is not None
+        if cached:
+            cache_hits += 1
+        temas.append(
+            {
+                "fonte": fonte,
+                "codigo": str(code).upper(),
+                "tema": tema_cat,
+                "texto_oficial": texto_oficial,
+                "cached": cached,
+                "conteudo": conteudo,
+            }
+        )
+
+    ementa = str(row.get("ementa_topico") or "").strip()
+    if ementa:
+        temas.append(
+            {
+                "fonte": "ementa",
+                "codigo": "",
+                "tema": ementa,
+                "texto_oficial": ementa,
+                "cached": False,
+                "conteudo": None,
+            }
+        )
+    return temas, cache_hits, nivel_n, disc
 
 
 def _cache_conteudo_sugerido(
@@ -842,7 +1145,6 @@ def conteudo_sugerido():
             ),
             400,
         )
-    fonte = fonte_in
     if not tema or not nivel:
         return (
             jsonify(
@@ -854,37 +1156,30 @@ def conteudo_sugerido():
             ),
             400,
         )
-    from services.roteiro_conteudo_service import (
-        buscar_cache,
-        cache_key,
-        gerar_conteudo_ia,
-        gravar_cache,
-        identidade_tema,
-        montar_texto,
-    )
 
-    ident = identidade_tema(fonte=fonte, habilidade_codigo=codigo, tema=tema)
-    key = cache_key(fonte=fonte, identidade=ident, nivel_turma=nivel)
-    hit = buscar_cache(key)
-    if hit:
-        print(f"[roteiro] cache_hit key={key} fonte={fonte} nivel={nivel}", file=sys.stderr, flush=True)
+    result = _obter_ou_gerar_conteudo_sugerido(
+        id_clie=int(user["id_clie"]),
+        tema=tema,
+        nivel=nivel,
+        codigo=codigo,
+        disciplina=disciplina,
+        texto_oficial=texto_oficial,
+        fonte=fonte_in,
+        gerar=True,
+    )
+    if result.get("success") and result.get("cached"):
         return jsonify(
             {
                 "success": True,
                 "cached": True,
                 "ia_called": False,
-                "cache_key": key,
-                "fonte": fonte,
-                "conteudo": hit.get("conteudo_json") or {},
-                "texto_montado": hit.get("texto_montado") or "",
+                "cache_key": result.get("cache_key"),
+                "fonte": result.get("fonte"),
+                "conteudo": result.get("conteudo") or {},
+                "texto_montado": result.get("texto_montado") or "",
             }
         )
-
-    from db import consumir_credito_ia, get_creditos_ia
-
-    id_clie = int(user["id_clie"])
-    saldo = get_creditos_ia(id_clie)
-    if saldo <= 0:
+    if result.get("error") == "sem_credito":
         return (
             jsonify(
                 {
@@ -898,17 +1193,7 @@ def conteudo_sugerido():
             ),
             402,
         )
-    try:
-        conteudo = gerar_conteudo_ia(
-            tema=tema,
-            nivel_turma=nivel,
-            disciplina=disciplina,
-            habilidade_codigo=codigo,
-            texto_oficial=texto_oficial,
-            fonte=fonte,
-        )
-    except Exception as exc:
-        print(f"[roteiro] bedrock_fail: {exc}", file=sys.stderr, flush=True)
+    if result.get("error") == "falha":
         return (
             jsonify(
                 {
@@ -920,36 +1205,27 @@ def conteudo_sugerido():
             ),
             502,
         )
-    texto = montar_texto(conteudo)
-    gravar_cache(
-        key=key,
-        fonte=fonte,
-        habilidade_codigo=codigo or None,
-        tema=tema,
-        disciplina_nome=disciplina,
-        nivel_turma=nivel,
-        conteudo=conteudo,
-        texto=texto,
-        created_by=id_clie,
-    )
-    novo = consumir_credito_ia(id_clie)
-    if novo is None:
-        novo = get_creditos_ia(id_clie)
-    try:
-        session["user"]["creditos_ia"] = novo
-    except Exception:
-        pass
-    print(f"[roteiro] generated key={key} fonte={fonte} nivel={nivel}", file=sys.stderr, flush=True)
+    if not result.get("success"):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "tema e nivel_turma são obrigatórios",
+                    "ia_called": False,
+                }
+            ),
+            400,
+        )
     return jsonify(
         {
             "success": True,
             "cached": False,
             "ia_called": True,
-            "cache_key": key,
-            "fonte": fonte,
-            "conteudo": conteudo,
-            "texto_montado": texto,
-            "creditos_ia": novo,
+            "cache_key": result.get("cache_key"),
+            "fonte": result.get("fonte"),
+            "conteudo": result.get("conteudo"),
+            "texto_montado": result.get("texto_montado") or "",
+            "creditos_ia": result.get("creditos_ia"),
         }
     )
 
@@ -1424,69 +1700,9 @@ def conteudo_apresentacao(aula_id: int):
                 if denied:
                     return denied
 
-                nivel = _infer_nivel_turma(row.get("turma_nome"))
-                disciplina_nome = ""
-                try:
-                    disciplina_nome = _disciplina_nome_da_aula(cur, row, id_clie)
-                except Exception as exc:
-                    print(f"[roteiro] disciplina_nome: {exc}", file=sys.stderr, flush=True)
-
-                codes = habilidades_bncc_da_aula(row)
-                catalog: dict[str, dict[str, str]] = {}
-                try:
-                    catalog = _catalog_meta_por_codigo(codes, disciplina_nome=disciplina_nome)
-                except Exception as exc:
-                    print(f"[roteiro] catalog fail-soft: {exc}", file=sys.stderr, flush=True)
-                    catalog = {}
-
-                temas: list[dict[str, Any]] = []
-                cache_hits = 0
-                for code in codes:
-                    fonte = "enem" if is_enem_codigo(code) else "bncc"
-                    meta = catalog.get(str(code).upper()) or {}
-                    tema_cat = str(meta.get("tema") or "").strip()
-                    texto_oficial = str(meta.get("texto_oficial") or "").strip()
-                    if not tema_cat:
-                        rotulo = montar_tema_rotulo(
-                            row.get("ementa_topico"),
-                            row.get("tema_aula"),
-                            catalog_tema=None,
-                            habilidade_codigo=code,
-                        )
-                        tema_cat = str(rotulo.get("tema_legivel") or rotulo.get("tema_rotulo") or code or "").strip()
-                    conteudo = _cache_conteudo_sugerido(
-                        cur,
-                        fonte=fonte,
-                        habilidade_codigo=code,
-                        nivel_turma=nivel,
-                    )
-                    cached = conteudo is not None
-                    if cached:
-                        cache_hits += 1
-                    temas.append(
-                        {
-                            "fonte": fonte,
-                            "codigo": str(code).upper(),
-                            "tema": tema_cat,
-                            "texto_oficial": texto_oficial,
-                            "cached": cached,
-                            "conteudo": conteudo,
-                        }
-                    )
-
-                ementa = str(row.get("ementa_topico") or "").strip()
-                if ementa:
-                    temas.append(
-                        {
-                            "fonte": "ementa",
-                            "codigo": "",
-                            "tema": ementa,
-                            "texto_oficial": ementa,
-                            "cached": False,
-                            "conteudo": None,
-                        }
-                    )
-
+                temas, cache_hits, _nivel, _disc = _temas_apresentacao_da_aula(
+                    cur, row, id_clie
+                )
                 print(
                     f"[roteiro] apresentacao_conteudo aula={aula_id} temas={len(temas)} "
                     f"cache_hits={cache_hits} ia_called=false",
@@ -1509,6 +1725,160 @@ def conteudo_apresentacao(aula_id: int):
                 {
                     "success": False,
                     "error": "Falha ao montar conteúdo da apresentação",
+                    "ia_called": False,
+                }
+            ),
+            500,
+        )
+
+
+@daily_bp.post("/api/daily/<int:aula_id>/conteudo-apresentacao/gerar")
+def conteudo_apresentacao_gerar(aula_id: int):
+    """
+    Gera (1× por código×nível) o conteúdo sugerido que falta na apresentação.
+    Grava no cache compartilhado; se conteudo_essencial estiver vazio, preenche a aula.
+    Ementa não gera. Sem crédito / falha Bedrock: marca erro e segue.
+    """
+    user = _require_user()
+    if not user:
+        return jsonify({"success": False, "error": "Não autenticado", "ia_called": False}), 401
+
+    id_clie = int(user["id_clie"])
+    from db import get_creditos_ia
+
+    try:
+        with get_conn() as conn:
+            _prepare_conn(conn)
+            try:
+                from services.roteiro_conteudo_service import ensure_cache_table
+
+                ensure_cache_table(conn)
+            except Exception as exc:
+                print(f"[roteiro] ensure_cache_table: {exc}", file=sys.stderr, flush=True)
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                row = _fetch_aula_row(cur, aula_id)
+                denied = _authorize_owner(row, id_clie)
+                if denied:
+                    return denied
+
+                meta = _disciplina_meta_da_aula(cur, row, id_clie)
+                disc = meta.get("nome") or ""
+                curso_nome = meta.get("curso_nome") or ""
+                nivel = _nivel_para_cache_apresentacao(row, curso_nome)
+                if not nivel:
+                    nivel = _infer_nivel_turma(row.get("turma_nome")) or "turma"
+
+                temas, cache_hits0, nivel, disc = _temas_apresentacao_da_aula(
+                    cur,
+                    row,
+                    id_clie,
+                    nivel=nivel,
+                    disciplina_nome=disc,
+                )
+
+                gerados = 0
+                cache_hits = cache_hits0
+                sem_credito = 0
+                falhas = 0
+                ia_called_any = False
+
+                for tema in temas:
+                    fonte = str(tema.get("fonte") or "").lower()
+                    if fonte not in ("bncc", "enem"):
+                        continue
+                    if tema.get("conteudo"):
+                        continue
+                    codigo = str(tema.get("codigo") or "").strip()
+                    if not codigo:
+                        continue
+
+                    result = _obter_ou_gerar_conteudo_sugerido(
+                        id_clie=id_clie,
+                        tema=str(tema.get("tema") or codigo),
+                        nivel=nivel,
+                        codigo=codigo,
+                        disciplina=disc,
+                        texto_oficial=str(tema.get("texto_oficial") or ""),
+                        fonte=fonte,
+                        gerar=True,
+                    )
+                    if result.get("success") and result.get("conteudo"):
+                        tema["conteudo"] = result["conteudo"]
+                        tema["cached"] = bool(result.get("cached"))
+                        tema["texto_montado"] = result.get("texto_montado") or ""
+                        if result.get("ia_called"):
+                            gerados += 1
+                            ia_called_any = True
+                        else:
+                            cache_hits += 1
+                        tema.pop("erro", None)
+                    elif result.get("error") == "sem_credito":
+                        tema["erro"] = "sem_credito"
+                        tema["cached"] = False
+                        tema["conteudo"] = None
+                        sem_credito += 1
+                    else:
+                        tema["erro"] = "falha"
+                        tema["cached"] = False
+                        tema["conteudo"] = None
+                        falhas += 1
+                        if result.get("ia_called"):
+                            ia_called_any = True
+
+                # (b) Se a aula não tem conteúdo salvo, grava o texto montado (não sobrescreve).
+                essencial = str(row.get("conteudo_essencial") or "").strip()
+                if not essencial:
+                    blocos = []
+                    for t in temas:
+                        if t.get("fonte") not in ("bncc", "enem") or not t.get("conteudo"):
+                            continue
+                        blocos.append(
+                            {
+                                "fonte": t.get("fonte"),
+                                "habilidade_codigo": t.get("codigo"),
+                                "tema": t.get("tema"),
+                                "conteudo": t.get("conteudo"),
+                                "texto_montado": t.get("texto_montado") or "",
+                            }
+                        )
+                    texto_aula = _montar_conteudo_sequencial(blocos)
+                    if texto_aula:
+                        cur.execute(
+                            """
+                            UPDATE public.inove_aulas_simples
+                               SET conteudo_essencial = %s,
+                                   updated_at = CURRENT_TIMESTAMP
+                             WHERE id = %s
+                               AND id_clie = %s
+                               AND (conteudo_essencial IS NULL OR TRIM(conteudo_essencial) = '')
+                            """,
+                            (_clip(texto_aula, TEXT_LIMIT), int(aula_id), int(id_clie)),
+                        )
+                        conn.commit()
+
+                print(
+                    f"[roteiro] apresentacao_gerar aula={aula_id} gerados={gerados} "
+                    f"cache_hits={cache_hits} sem_credito={sem_credito} falhas={falhas}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                return jsonify(
+                    {
+                        "success": True,
+                        "ia_called": ia_called_any,
+                        "temas": temas,
+                        "creditos_ia": get_creditos_ia(id_clie),
+                    }
+                )
+    except pg_errors.UndefinedTable:
+        return _table_missing_response()
+    except Exception as exc:
+        print(f"[daily] conteudo-apresentacao/gerar: {exc}", file=sys.stderr, flush=True)
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Falha ao gerar conteúdo da apresentação",
                     "ia_called": False,
                 }
             ),

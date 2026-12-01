@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import SlideDeck, { SlideDeckMensagem, maiuscula } from '../components/SlideDeck'
-import { buscarAula, conteudoApresentacao, obterMetodologia } from '../services/dailyService'
+import { buscarAula, conteudoApresentacao, gerarConteudoApresentacao, obterMetodologia } from '../services/dailyService'
 
 /**
  * Apresentação da aula do Dia a Dia — slides para projetar na turma. O conteúdo vem do vínculo
@@ -297,6 +297,8 @@ export default function DiaADiaApresentacaoPage() {
   const [aula, setAula] = useState(null)
   const [metodologia, setMetodologia] = useState(null)
   const [temas, setTemas] = useState([])
+  const [gerando, setGerando] = useState([])
+  const [avisoGeracao, setAvisoGeracao] = useState('')
   const [erro, setErro] = useState('')
 
   useEffect(() => {
@@ -324,6 +326,38 @@ export default function DiaADiaApresentacaoPage() {
     }
   }, [id])
 
+  // Códigos oficiais sem conteúdo sugerido: gera uma vez (fica no cache para todos) e remonta os slides.
+  useEffect(() => {
+    const faltam = (temas || []).filter((t) => (t.fonte === 'bncc' || t.fonte === 'enem') && t.codigo && !t.conteudo && !t.erro)
+    if (!aula || !faltam.length || gerando.length) return
+    let cancel = false
+    setGerando(faltam.map((t) => t.codigo))
+    setAvisoGeracao('')
+    gerarConteudoApresentacao(id)
+      .then((res) => {
+        if (cancel) return
+        const novos = Array.isArray(res?.temas) ? res.temas : []
+        if (novos.length) setTemas(novos)
+        const semCredito = novos.filter((t) => t.erro === 'sem_credito').map((t) => t.codigo)
+        const falhou = novos.filter((t) => t.erro && t.erro !== 'sem_credito').map((t) => t.codigo)
+        if (semCredito.length) setAvisoGeracao(`Sem créditos de IA para gerar o conteúdo de ${semCredito.join(', ')} — os slides usam o texto oficial.`)
+        else if (falhou.length) setAvisoGeracao(`Não foi possível gerar o conteúdo de ${falhou.join(', ')} agora — os slides usam o texto oficial. Abra de novo em instantes.`)
+      })
+      .catch(() => {
+        if (!cancel) {
+          setTemas((prev) => prev.map((t) => (t.conteudo ? t : { ...t, erro: t.erro || 'falha' })))
+          setAvisoGeracao('Não foi possível gerar o conteúdo sugerido agora — os slides usam o texto oficial.')
+        }
+      })
+      .finally(() => {
+        if (!cancel) setGerando([])
+      })
+    return () => {
+      cancel = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dispara quando chegam temas sem conteúdo
+  }, [aula, temas])
+
   const montado = useMemo(() => (aula ? montarSlidesDiaADia(aula, metodologia, temas) : null), [aula, metodologia, temas])
 
   useEffect(() => {
@@ -340,9 +374,11 @@ export default function DiaADiaApresentacaoPage() {
       aviso={
         montado.vazio
           ? 'Esta aula ainda não tem tema (BNCC, ENEM ou ementa) nem metodologia — vincule no plano para gerar os slides.'
-          : montado.semConteudo.length
-            ? `Conteúdo sugerido ainda não gerado para ${montado.semConteudo.join(', ')} — os slides usam o texto oficial.`
-            : ''
+          : gerando.length
+            ? `Gerando o conteúdo sugerido de ${gerando.join(', ')}… (cerca de 10 s por tema). Os slides se completam sozinhos.`
+            : avisoGeracao
+              ? avisoGeracao
+              : ''
       }
     />
   )

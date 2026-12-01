@@ -161,7 +161,8 @@ export const TAREFAS = [
     print: { src: '/imagens/treinamento/05-apresentacao.webp', w: 1200, h: 712, legenda: 'Apresentação da aula: um slide por vez, notas fechadas.' },
     deuCerto: 'O contador “Slide 1 de N” aparece no topo e os slides mostram abertura, objetivo, o essencial, palavras-chave, a dinâmica e o fechamento.',
     seTravar: [
-      ['Aparece a faixa “Conteúdo sugerido ainda não gerado para…”', 'Esse tema ainda não tem conteúdo sugerido, e o slide mostra o texto oficial da habilidade. Para o conteúdo completo, gere no plano ([[Gerar conteúdo sugerido]]) e salve.'],
+      ['Aparece a faixa “Gerando o conteúdo sugerido…”', 'O tema da aula ainda não tinha conteúdo sugerido. A apresentação gera sozinha uma vez (uns 10 segundos por tema) e os slides se completam. Da próxima vez, para você e para qualquer professor com o mesmo tema e ano, ele já vem pronto.'],
+      ['Aparece “Sem créditos de IA para gerar…”', 'Os slides mostram o texto oficial da habilidade. Com créditos de novo, abra a apresentação outra vez.'],
       ['Mudei o plano e o slide não mudou', 'A apresentação usa a última versão **salva**. Salve o plano e abra de novo.'],
     ],
   },
