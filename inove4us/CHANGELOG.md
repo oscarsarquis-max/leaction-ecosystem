@@ -6,6 +6,12 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.10] - 2026-12-01
+
+### Fixed
+- **Organizar em aulas:** remove prévia duplicada do «Como fazer» no card marcado; escopo da turma explicado e em 3 linhas
+- **Mesa do Desafio:** título sem aspas corta em palavra inteira (até 80) e começa com maiúscula
+
 ## [2.3.9] - 2026-12-01
 
 ### Changed

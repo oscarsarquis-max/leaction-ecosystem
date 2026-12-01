@@ -142,6 +142,29 @@ function montarCatalogo(desafio, cardsMesa = []) {
   return { metodo, pei }
 }
 
+/** Texto de referência do card, fechado por padrão (sem prévia), para não repetir o escopo. */
+function ReferenciaFechada({ texto, rotulo }) {
+  const [aberto, setAberto] = useState(false)
+  if (!texto) return null
+  return (
+    <div className="mt-1.5">
+      <button
+        type="button"
+        onClick={() => setAberto((v) => !v)}
+        aria-expanded={aberto}
+        className="text-[11px] font-semibold text-bordo underline-offset-2 hover:underline"
+      >
+        {aberto ? 'Ocultar o como fazer do card' : rotulo}
+      </button>
+      {aberto ? (
+        <p className="mt-1 whitespace-pre-wrap rounded-lg bg-brand-50/60 px-3 py-2 text-[12px] leading-relaxed text-bordo-soft">
+          {texto}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 function TextoRecolhivel({ texto, linhas = 2, rotulo = 'Ver mais' }) {
   const [aberto, setAberto] = useState(false)
   if (!texto) return null
@@ -693,16 +716,19 @@ export default function RegistrarAulasModal({
                                   <label htmlFor={escopoId} className="text-[11px] font-semibold text-bordo-soft">
                                     O que esta turma faz neste card
                                   </label>
+                                  <p className="text-[11px] text-bordo-soft/80">
+                                    Começa com o início do “como fazer” do card. Fica salvo só nesta aula — o card não muda.
+                                  </p>
                                   <textarea
                                     id={escopoId}
                                     className="field-input mt-1 !py-2 text-sm"
-                                    rows={2}
+                                    rows={3}
                                     value={slot.escopos?.[card.id] ?? ''}
                                     onChange={(e) => updateEscopo(slot.key, card.id, e.target.value)}
                                     required
                                     disabled={busy}
                                   />
-                                  {card.comoFazer ? <TextoRecolhivel texto={card.comoFazer} rotulo="Ver como fazer do card" /> : null}
+                                  <ReferenciaFechada texto={card.comoFazer} rotulo="Ver o como fazer completo do card" />
                                 </div>
                               ) : null}
                             </div>

@@ -56,8 +56,13 @@ function nomeCurtoDoDesafio({ problema, missao, titulo }) {
   }
   const base = limpar(problema) || limpar(titulo).replace(/^miss[aã]o:\s*/i, '')
   if (!base) return 'Mesa do desafio'
-  const frase = (base.match(/^(.{20,}?[.!?])(\s|$)/) || [])[1] || base
-  return frase.length > 90 ? `${frase.slice(0, 89).trimEnd()}…` : frase
+  let frase = (base.match(/^(.{20,}?[.!?])(\s|$)/) || [])[1] || base
+  if (frase.length > 80) {
+    const corte = frase.slice(0, 80)
+    const ultimoEspaco = corte.lastIndexOf(' ')
+    frase = `${(ultimoEspaco > 40 ? corte.slice(0, ultimoEspaco) : corte).replace(/[\s,;:–-]+$/, '')}…`
+  }
+  return frase.charAt(0).toUpperCase() + frase.slice(1)
 }
 
 function metodoDaMissao(missao, plan) {
