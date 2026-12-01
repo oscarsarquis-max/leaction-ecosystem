@@ -224,6 +224,9 @@ export default function RegistrarAulasModal({
     return m
   }, [catalogo, cardsPei])
 
+  // Desafio que já tem aulas: a aula nova continua o quadro (não zera o andamento dos cards).
+  const jaTemAulas = catalogo.some((c) => c.aulasExistentes > 0)
+
   useEffect(() => {
     if (!open) return
     setErro('')
@@ -231,7 +234,7 @@ export default function RegistrarAulasModal({
     setSlots([
       emptySlot({
         turma: suggestTurma || '',
-        modo_execucao: suggestTurma ? 'continuidade' : 'reinicio',
+        modo_execucao: suggestTurma || jaTemAulas ? 'continuidade' : 'reinicio',
       }),
     ])
     let cancelled = false
@@ -254,7 +257,7 @@ export default function RegistrarAulasModal({
     return () => {
       cancelled = true
     }
-  }, [open, suggestTurma, desafio?.id])
+  }, [open, suggestTurma, desafio?.id, jaTemAulas])
 
   useEffect(() => {
     if (!open) return
@@ -321,8 +324,14 @@ export default function RegistrarAulasModal({
   /** Distribui os cards ainda sem aula, na ordem do método, respeitando o tempo de cada aula. */
   function distribuirAutomatico() {
     const pendentes = catalogo.filter((c) => !alocacao.has(c.id) && c.aulasExistentes === 0)
-    const lista = pendentes.length ? pendentes : catalogo
-    if (!lista.length) return
+    if (!pendentes.length) {
+      setErro(
+        'Todos os cards já têm aula. Para uma aula a mais, escolha abaixo os cards que a turma vai retomar e diga o que ela faz em cada um.',
+      )
+      return
+    }
+    setErro('')
+    const lista = pendentes
     const limite = Math.max(15, Number(minutosAula) || MINUTOS_AULA_PADRAO)
     const grupos = []
     let atual = []
@@ -431,13 +440,12 @@ export default function RegistrarAulasModal({
           ...(desafio?.id ? { desafio_id: desafio.id } : {}),
         },
         plan_data: planData,
+        // Mantém a coluna em que cada card está — registrar mais aulas não volta tudo para "Para fazer".
         kanban_state: {
-          tarefas: catalogo.map((c) => ({
-            id: c.id,
-            titulo: c.titulo,
-            objetivo: c.objetivo,
-            coluna: 'para_fazer',
-          })),
+          tarefas: (Array.isArray(cardsMesa) && cardsMesa.length
+            ? cardsMesa.map(({ estados: _estados, ...t }) => t)
+            : catalogo.map((c) => ({ id: c.id, titulo: c.titulo, objetivo: c.objetivo }))
+          ).map((t) => ({ ...t, coluna: t.coluna || 'para_fazer' })),
         },
         tema: desafio?.tema || undefined,
       })

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import RegistrarAulasModal from '../RegistrarAulasModal'
 import BrandLogo from '../BrandLogo'
 import RelatoAulaModal from '../RelatoAulaModal'
 import ClassFeedbackModal from '../ClassFeedbackModal'
@@ -170,6 +172,114 @@ function buildPlanData({ plano, hipotese, problema, planoSession, causas }) {
     plano: plano || null,
     ...(causas != null ? { causas } : {}),
   }
+}
+
+const limparTxt = (t) => String(t || '').replace(/\s+/g, ' ').trim()
+
+/** Missão em partes legíveis: nome curto, método, abertura, passos e complemento. */
+function partesDaMissao(missao) {
+  const t = limparTxt(missao)
+  const metodo = (t.match(/conduzir\s*«([^»]+)»/i) || [])[1] || ''
+  const nome = (t.match(/[“"]([^”"]{4,80})[”"]/) || [])[1] || ''
+  const [corpo, complemento = ''] = t.split(/Complemento do professor:/i)
+  const semCab = corpo.replace(/^miss[aã]o:\s*/i, '')
+  const idx = semCab.search(/\b(?:No )?Passo 1\b/i)
+  const abertura = (idx > 0 ? semCab.slice(0, idx) : semCab).trim()
+  const passos =
+    idx > 0
+      ? semCab
+          .slice(idx)
+          .split(/(?=\b(?:No |Por fim, no )?Passo \d+\b)/i)
+          .map((x) => x.trim())
+          .filter((x) => /passo \d+/i.test(x))
+      : []
+  return { metodo, nome, abertura, passos, complemento: complemento.trim() }
+}
+
+function MissaoResumo({ missao }) {
+  const [aberta, setAberta] = useState(false)
+  const m = partesDaMissao(missao)
+  const semMetodo = m.abertura.replace(/^conduzir\s*«[^»]*»\s*(para\s+enfrentar\s*)?/i, '')
+  const frase = (semMetodo.match(/^(.{30,}?[.!?])(\s|$)/) || [])[1] || semMetodo
+  const curta = (txt, n) => (txt.length > n ? `${txt.slice(0, n - 1).trimEnd()}…` : txt)
+  const titulo = m.nome || curta(frase, 110) || 'Missão a definir'
+  const temMais = Boolean(m.passos.length || m.complemento || m.abertura.length > frase.length + 5)
+  return (
+    <div>
+      <h2 className="mt-2 font-display text-xl font-bold leading-snug text-bordo-deep">
+        {titulo.charAt(0).toUpperCase() + titulo.slice(1)}
+      </h2>
+      {m.metodo ? <p className="mt-1 text-sm font-semibold text-brand-700">{m.metodo}</p> : null}
+      {m.nome && frase ? <p className="mt-2 text-sm leading-relaxed text-bordo-soft">{curta(frase, 280)}</p> : null}
+      {temMais ? (
+        <button
+          type="button"
+          onClick={() => setAberta((v) => !v)}
+          aria-expanded={aberta}
+          className="mt-2 text-xs font-semibold text-bordo underline-offset-2 hover:underline print:hidden"
+        >
+          {aberta
+            ? 'Ocultar a missão completa'
+            : `Ver a missão completa${m.passos.length ? ` (${m.passos.length} passos)` : ''}`}
+        </button>
+      ) : null}
+      <div className={`${aberta ? '' : 'hidden'} mt-3 space-y-3 text-sm leading-relaxed text-bordo print:block`}>
+        {m.abertura ? <p>{m.abertura}</p> : null}
+        {m.passos.length ? (
+          <ol className="space-y-2">
+            {m.passos.map((ps, i) => (
+              <li key={i} className="rounded-lg bg-brand-50/60 px-3 py-2">
+                {ps.replace(/^(?:No |Por fim, no )/i, '').replace(/^passo/i, 'Passo')}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {m.complemento ? (
+          <p className="rounded-lg border border-brand-100 px-3 py-2">
+            <span className="font-semibold">Complemento do professor: </span>
+            {m.complemento}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/** Como fazer e dica fechados por padrão — o card fica curto na mesa. */
+function DetalheCardMesa({ comoFazer, dica, pei }) {
+  const [aberto, setAberto] = useState(false)
+  if (!comoFazer && !(dica && !pei)) return null
+  return (
+    <div className="mt-1.5">
+      <button
+        type="button"
+        draggable={false}
+        onClick={(e) => {
+          e.stopPropagation()
+          setAberto((v) => !v)
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        aria-expanded={aberto}
+        className="text-[10px] font-bold text-bordo underline-offset-2 hover:underline print:hidden"
+      >
+        {aberto ? 'Ocultar detalhes' : pei ? 'Ver adaptação' : 'Ver como fazer'}
+      </button>
+      <div className={`${aberto ? '' : 'hidden'} print:block`}>
+        {comoFazer ? (
+          <p className="mt-1 text-[10px] font-normal leading-snug text-bordo/85">
+            <span className="font-bold">{pei ? 'Adaptação: ' : 'Como fazer: '}</span>
+            {comoFazer}
+          </p>
+        ) : null}
+        {dica && !pei ? (
+          <p className="mt-1 text-[10px] font-normal leading-snug text-bordo/80">
+            <span className="font-bold">Dica: </span>
+            {dica}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
 }
 
 export default function StepEduScrum({
@@ -1768,9 +1878,19 @@ export default function StepEduScrum({
           </p>
         ) : (
           <div className="mt-3 space-y-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wide text-bordo">
-              Aula em execução / foco
-            </label>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <label className="block text-[10px] font-bold uppercase tracking-wide text-bordo">
+                Aula em execução / foco
+              </label>
+              {desafioIdAtivo && aulaAtivaId ? (
+                <Link
+                  to={`/desafios/${desafioIdAtivo}/aulas/${aulaAtivaId}/apresentacao`}
+                  className="rounded-lg border border-bordo/20 bg-white px-3 py-1.5 text-xs font-semibold text-bordo hover:bg-brand-50"
+                >
+                  Apresentação desta aula
+                </Link>
+              ) : null}
+            </div>
             <select
               className="field-input"
               value={aulaAtivaId || ''}
@@ -1835,9 +1955,7 @@ export default function StepEduScrum({
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">
               Missão da Aula
             </p>
-            <h2 className="mt-2 whitespace-pre-wrap font-display text-base font-semibold leading-relaxed text-bordo-deep sm:text-lg">
-              {plano?.missao || 'Missão a definir'}
-            </h2>
+            <MissaoResumo missao={plano?.missao || ''} />
             {hipotese && (
               <p className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm text-bordo-soft">
                 <span className="font-semibold text-bordo">Hipótese:</span> {hipotese}
@@ -2174,30 +2292,15 @@ export default function StepEduScrum({
                             </p>
                           ) : null}
                           {task.objetivo && !pei ? (
-                            <p className="mt-1.5 text-[10px] font-normal leading-snug text-bordo/90">
-                              <span className="font-bold">Objetivo: </span>
+                            <p className="mt-1.5 line-clamp-2 text-[10px] font-normal leading-snug text-bordo/90 print:line-clamp-none">
                               {task.objetivo}
                             </p>
                           ) : null}
-                          {task.como_executar_detalhado
-                          || task.mecanica_passo_a_passo
-                          || task.descricao ? (
-                            <p className="mt-1.5 text-[10px] font-normal leading-snug text-bordo/85">
-                              <span className="font-bold">
-                                {pei ? 'Adaptação: ' : 'Como fazer: '}
-                              </span>
-                              {task.como_executar_detalhado
-                                || task.mecanica_passo_a_passo
-                                || task.descricao}
-                            </p>
-                          ) : null}
-                          {task.dica_de_facilitacao && !pei ? (
-                            <p className="mt-1.5 text-[10px] font-normal leading-snug text-bordo/80">
-                              <i className="fa-solid fa-lightbulb mr-1 opacity-70" />
-                              <span className="font-bold">Dica: </span>
-                              {task.dica_de_facilitacao}
-                            </p>
-                          ) : null}
+                          <DetalheCardMesa
+                            pei={pei}
+                            comoFazer={task.como_executar_detalhado || task.mecanica_passo_a_passo || task.descricao || ''}
+                            dica={task.dica_de_facilitacao || ''}
+                          />
                           {task.ultima_observacao ? (
                             <p className="mt-2 line-clamp-2 text-[10px] font-normal leading-snug text-bordo/80">
                               <i className="fa-solid fa-comment-dots mr-1 opacity-70" />
@@ -2517,344 +2620,41 @@ export default function StepEduScrum({
         />
       ) : null}
 
-      {showRegistro
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[200] flex items-start justify-center overflow-y-auto bg-bordo-deep/55 p-3 sm:p-6"
-              role="dialog"
-              aria-modal="true"
-              onMouseDown={(e) => {
-                if (e.target === e.currentTarget) {
-                  e.currentTarget.dataset.closeOnClick = '1'
-                }
-              }}
-              onClick={(e) => {
-                if (
-                  e.target === e.currentTarget &&
-                  e.currentTarget.dataset.closeOnClick === '1' &&
-                  !registroBusy
-                ) {
-                  setShowRegistro(false)
-                }
-                delete e.currentTarget.dataset.closeOnClick
-              }}
-            >
-              <form
-                onSubmit={handleRegistrarAulas}
-                onMouseDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-                className="my-2 w-full max-w-2xl rounded-2xl border border-brand-200 bg-white p-5 shadow-soft sm:my-4 sm:p-6"
-                style={{ maxHeight: 'min(92vh, 920px)', overflowY: 'auto' }}
-              >
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-600">
-              Agenda executiva
-            </p>
-            <h3 className="mt-1 font-display text-xl font-bold text-bordo-deep">
-              Registrar aula(s)
-            </h3>
-            <p className="mt-2 text-sm text-bordo-soft">
-              Para cada aula: data, turma, turno e os cards que serão realizados. Em cada card,
-              declare o escopo desta turma. Ao registrar, os cards entram em Fazendo (execução).
-              Mover para Pronto exige as aulas da turma concluídas (relato).
-            </p>
-            <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-xs text-bordo">
-              <strong>Missão:</strong> {missaoCompleta}
-            </p>
-
-            <ul className="mt-4 space-y-3">
-              {slotsRegistro.map((slot, idx) => (
-                <li
-                  key={slot.key}
-                  className="rounded-xl border border-brand-100 bg-brand-50/40 p-3"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-bordo">
-                      Aula {idx + 1}
-                    </p>
-                    {slotsRegistro.length > 1 ? (
-                      <button
-                        type="button"
-                        className="text-xs font-bold text-rose-600 hover:underline"
-                        onClick={() => removeSlot(slot.key)}
-                      >
-                        Remover
-                      </button>
-                    ) : null}
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-bordo-soft">Data</label>
-                      <input
-                        type="date"
-                        className="field-input mt-1 !py-2"
-                        value={slot.data}
-                        onChange={(e) => updateSlot(slot.key, { data: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-bordo-soft">
-                        Turma
-                      </label>
-                      {turmasCadastro.length > 0 ? (
-                        <select
-                          className="field-input mt-1 !py-2"
-                          value={slot.turma}
-                          onChange={(e) => updateSlot(slot.key, { turma: e.target.value })}
-                          required
-                          disabled={turmasLoading}
-                        >
-                          <option value="">Selecione a turma…</option>
-                          {turmasCadastro.map((t) => {
-                            const label = [
-                              t.disciplina_nome,
-                              t.curso_nome,
-                              t.nome,
-                              t.turno,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')
-                            return (
-                              <option key={t.id || `${t.nome}-${t.curso_id}`} value={t.nome}>
-                                {label}
-                              </option>
-                            )
-                          })}
-                          {slot.turma &&
-                          !turmasCadastro.some((t) => t.nome === slot.turma) ? (
-                            <option value={slot.turma}>{slot.turma} (livre)</option>
-                          ) : null}
-                        </select>
-                      ) : (
-                        <input
-                          className="field-input mt-1 !py-2"
-                          value={slot.turma}
-                          onChange={(e) => updateSlot(slot.key, { turma: e.target.value })}
-                          placeholder={
-                            turmasLoading
-                              ? 'Carregando turmas…'
-                              : 'Cadastre turmas em Instituições, ou digite aqui'
-                          }
-                          required
-                        />
-                      )}
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-bordo-soft">
-                        Turno
-                      </label>
-                      <select
-                        className="field-input mt-1 !py-2"
-                        value={slot.turno}
-                        onChange={(e) => updateSlot(slot.key, { turno: e.target.value })}
-                      >
-                        {TURNO_OPTS.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-bordo-soft">
-                        Caminho
-                      </label>
-                      <select
-                        className="field-input mt-1 !py-2"
-                        value={slot.modo_execucao}
-                        onChange={(e) => updateSlot(slot.key, { modo_execucao: e.target.value })}
-                      >
-                        {MODO_OPTS.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <p className="mt-2 text-[11px] leading-snug text-bordo-soft">
-                    {MODO_OPTS.find((m) => m.id === slot.modo_execucao)?.hint}
-                  </p>
-
-                  <div className="mt-3 border-t border-brand-100 pt-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-bordo">
-                      Cards desta aula (obrigatório)
-                    </p>
-                    {!cardsCatalogo.length ? (
-                      <p className="mt-2 text-xs font-semibold text-rose-700">
-                        Nenhum card no plano — volte e gere o método inove4us com os cards.
-                      </p>
-                    ) : (
-                      <ul className="mt-2 space-y-2">
-                        {cardsCatalogo.map((card) => {
-                          const checked = (slot.card_ids || []).includes(card.id)
-                          const checkId = `reg-card-${slot.key}-${card.id}`
-                          const escopoId = `reg-escopo-${slot.key}-${card.id}`
-                          return (
-                            <li
-                              key={`${slot.key}-${card.id}`}
-                              className="rounded-lg border border-white bg-white/80 p-2"
-                            >
-                              <div className="flex items-start gap-2">
-                                <input
-                                  id={checkId}
-                                  type="checkbox"
-                                  className="mt-1"
-                                  checked={checked}
-                                  onChange={() => toggleSlotCard(slot.key, card.id)}
-                                />
-                                <label htmlFor={checkId} className="min-w-0 flex-1 cursor-pointer">
-                                  <span className="block text-sm font-semibold text-bordo-deep">
-                                    {card.titulo}
-                                  </span>
-                                  {card.objetivo ? (
-                                    <span className="mt-0.5 block text-[11px] text-bordo-soft">
-                                      {card.objetivo}
-                                    </span>
-                                  ) : null}
-                                </label>
-                              </div>
-                              {checked ? (
-                                <div
-                                  className="mt-2 pl-6"
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <label
-                                    htmlFor={escopoId}
-                                    className="text-[10px] font-bold uppercase text-bordo-soft"
-                                  >
-                                    O que esta turma realiza neste card
-                                  </label>
-                                  <textarea
-                                    id={escopoId}
-                                    className="field-input mt-1 !py-2 text-sm"
-                                    rows={2}
-                                    value={slot.escopos?.[card.id] || ''}
-                                    onChange={(e) =>
-                                      updateSlotEscopo(slot.key, card.id, e.target.value)
-                                    }
-                                    placeholder="Ex.: turma A faz o diagnóstico em campo; define entregáveis X e Y…"
-                                    required
-                                  />
-                                </div>
-                              ) : null}
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            <button
-              type="button"
-              className="btn-ghost mt-3 w-full !py-2 text-xs"
-              onClick={addSlot}
-            >
-              + Outra aula (outra data, turno ou turma)
-            </button>
-
-            {/* Convite multidisciplinar */}
-            <div className="mt-5 rounded-xl border border-dashed border-brand-300 bg-white p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-brand-700">
-                Convidar outro professor
-              </p>
-              <p className="mt-1 text-[11px] leading-snug text-bordo-soft">
-                Projeto multidisciplinar: o convidado recebe por e-mail a descrição do desafio e do
-                card. Com um clique o desafio entra no mapa dele; cada um planeja as próprias aulas
-                sem ver o planejamento do outro. Identificação do convidado = e-mail.
-              </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="text-[10px] font-bold uppercase text-bordo-soft">
-                    E-mail do professor convidado
-                  </label>
-                  <input
-                    type="email"
-                    className="field-input mt-1 !py-2"
-                    value={conviteEmail}
-                    onChange={(e) => setConviteEmail(e.target.value)}
-                    placeholder="professor@escola.edu.br"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-[10px] font-bold uppercase text-bordo-soft">
-                    Card que ele vai realizar
-                  </label>
-                  <select
-                    className="field-input mt-1 !py-2"
-                    value={conviteCardId}
-                    onChange={(e) => setConviteCardId(e.target.value)}
-                  >
-                    <option value="">Selecione um card…</option>
-                    {cardsCatalogo.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.titulo}
-                      </option>
-                    ))}
-                  </select>
-                  {conviteCardId ? (
-                    <p className="mt-1.5 rounded-lg bg-brand-50 px-2 py-1.5 text-[11px] text-bordo">
-                      <strong>Prévia do e-mail — Card:</strong>{' '}
-                      {cardsCatalogo.find((c) => c.id === conviteCardId)?.titulo}
-                      {cardsCatalogo.find((c) => c.id === conviteCardId)?.objetivo
-                        ? ` — ${cardsCatalogo.find((c) => c.id === conviteCardId).objetivo}`
-                        : ''}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              {desafioIdAtivo ? (
-                <button
-                  type="button"
-                  className="btn-ghost mt-3 w-full !py-2 text-xs"
-                  disabled={conviteBusy || registroBusy}
-                  onClick={handleEnviarConviteAvulso}
-                >
-                  {conviteBusy ? 'Enviando convite…' : 'Enviar só o convite agora'}
-                </button>
-              ) : (
-                <p className="mt-2 text-[11px] text-bordo-soft">
-                  Quando o desafio estiver salvo (ou ao registrar as aulas), o convite pode ser
-                  enviado.
-                </p>
-              )}
-              {conviteErro ? (
-                <p className="mt-2 text-xs font-semibold text-rose-700">{conviteErro}</p>
-              ) : null}
-              {conviteMsg ? (
-                <p className="mt-2 break-all text-xs font-semibold text-emerald-800">{conviteMsg}</p>
-              ) : null}
-            </div>
-
-            {registroErro ? (
-              <p className="mt-2 text-xs font-semibold text-brand-700">{registroErro}</p>
-            ) : null}
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn-ghost !px-4 !py-2 text-sm"
-                onClick={() => setShowRegistro(false)}
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="btn-primary !px-4 !py-2 text-sm"
-                disabled={registroBusy}
-              >
-                {registroBusy ? 'Salvando…' : 'Salvar na agenda'}
-              </button>
-            </div>
-              </form>
-            </div>,
-            document.body,
-          )
-        : null}
+      <RegistrarAulasModal
+        open={showRegistro}
+        onClose={() => setShowRegistro(false)}
+        onDone={async (data) => {
+          if (data?.desafio_id) setDesafioIdLocal(data.desafio_id)
+          await loadAulas()
+          onAgendaChanged?.()
+          const criados = data?.eventos || []
+          if (criados[0]?.id_evento) setAulaAtivaId(criados[0].id_evento)
+          onAulasRegistradas?.(data)
+        }}
+        desafio={{
+          id: desafioIdAtivo || undefined,
+          titulo: missaoCompleta,
+          hipotese,
+          problema,
+          causas,
+          disciplina_id: disciplinaId,
+          plan_data: buildPlanData({
+            plano: { ...(plano || {}), tarefas_kanban: tasks },
+            hipotese,
+            problema,
+            planoSession,
+            causas,
+          }),
+        }}
+        cardsMesa={tasks.map((t) => ({
+          ...t,
+          como_executar: t.como_executar || t.como_executar_detalhado || t.mecanica_passo_a_passo || '',
+          estados: aulaIdsDoCard(t).map((id) => ({ id_evento: id })),
+        }))}
+        missao={missaoCompleta}
+        planoSession={planoSession}
+        suggestTurma={aulaAtiva?.turma || ''}
+      />
     </section>
   )
 }

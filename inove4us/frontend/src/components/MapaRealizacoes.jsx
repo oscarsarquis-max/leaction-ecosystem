@@ -92,6 +92,24 @@ const DIAS_UTEIS = [
   { key: 'sex', label: 'Sex', offset: 4 },
 ]
 
+/** Nome legível de um evento/sequência: tira o prefixo "Método inove4us ·" e usa o nome entre aspas, se houver. */
+function nomeLegivel(texto) {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim()
+  if (!t) return ''
+  const aspas = t.match(/[“"]([^”"]{4,80})[”"]/)
+  if (aspas) return aspas[1].trim()
+  return t
+    .replace(/^m[ée]todo inove4us\s*·\s*/i, '')
+    .replace(/^miss[aã]o:\s*/i, '')
+    .replace(/^conduzir\s*«[^»]*»\s*(para\s+enfrentar\s*)?/i, '')
+    .trim() || t
+}
+
+function cortar(texto, max) {
+  const t = String(texto || '')
+  return t.length > max ? `${t.slice(0, Math.max(1, max - 1)).trimEnd()}…` : t
+}
+
 function connectedComponents(nodes, edges) {
   const ids = nodes.map((n) => n.id)
   const parent = Object.fromEntries(ids.map((id) => [id, id]))
@@ -346,43 +364,75 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
     const showBrackets = instIds.size >= 2
     const leftW = LABEL_W + (showBrackets ? BRACKET_W : 0)
 
-    // Agrupa por trilha+faixa para espalhar cartões na mesma célula
-    const slotCounts = new Map()
-    const slotIndex = new Map()
-    nodesInView.forEach((n) => {
-      const d = parseDate(n.data || n.data_evento)
-      const bi = bandIndexForDate(d)
-      if (bi < 0) return
-      const key = `${trackKey(n)}|${bi}`
-      const idx = slotCounts.get(key) || 0
-      slotCounts.set(key, idx + 1)
-      slotIndex.set(n.id, idx)
-    })
-
+    // Empacotamento sem sobreposição: cada sequência (componente) ocupa linhas próprias na trilha;
+    // aulas no mesmo dia/semana empilham na vertical (antes ficavam por cima umas das outras).
+    const comps = connectedComponents(nodesInView, edges)
+    const compDe = new Map()
+    comps.forEach((ids, ci) => ids.forEach((id) => compDe.set(id, ci)))
+    const ROW_H = CARD_H + 12
+    const LABEL_SPACE = 22
     const placed = []
+    const trackTop = []
+    const trackH = []
+    let yCursor = PAD_TOP
     tracks.forEach((t, ti) => {
-      const yBase = PAD_TOP + ti * TRACK_H + TRACK_H / 2
+      const grupos = new Map()
       t.nodes.forEach((n) => {
-        const d = parseDate(n.data || n.data_evento)
-        const bi = bandIndexForDate(d)
+        const bi = bandIndexForDate(parseDate(n.data || n.data_evento))
         if (bi < 0) return
-        const key = `${t.key}|${bi}`
-        const total = slotCounts.get(key) || 1
-        const idx = slotIndex.get(n.id) || 0
-        const bandCenter = bi * bandW + bandW / 2
-        const stagger = (idx - (total - 1) / 2) * Math.min(36, (bandW - CARD_W) / Math.max(1, total))
-        placed.push({
-          ...n,
-          trackKey: t.key,
-          bandIndex: bi,
-          x: bandCenter + stagger,
-          y: yBase,
+        const ci = compDe.get(n.id) ?? `s-${n.id}`
+        if (!grupos.has(ci)) grupos.set(ci, [])
+        grupos.get(ci).push({ n, bi })
+      })
+      const lista = [...grupos.values()].map((itens) => {
+        itens.sort((x, y) => (parseDate(x.n.data || x.n.data_evento) || 0) - (parseDate(y.n.data || y.n.data_evento) || 0))
+        const porBanda = new Map()
+        itens.forEach((it) => {
+          it.sub = porBanda.get(it.bi) || 0
+          porBanda.set(it.bi, it.sub + 1)
+        })
+        const bis = itens.map((it) => it.bi)
+        return { itens, min: Math.min(...bis), max: Math.max(...bis), altura: Math.max(...porBanda.values()), seq: itens.length > 1 }
+      })
+      lista.sort((x, y) => x.min - y.min || y.max - x.max)
+      const ocup = [] // ocup[linha] = Set(bandas)
+      let linhas = 0
+      lista.forEach((g) => {
+        let r = 0
+        const livre = (row) => {
+          for (let k = row; k < row + g.altura; k += 1) {
+            for (let bi = g.min; bi <= g.max; bi += 1) if (ocup[k]?.has(bi)) return false
+          }
+          return true
+        }
+        while (!livre(r)) r += 1
+        for (let k = r; k < r + g.altura; k += 1) {
+          if (!ocup[k]) ocup[k] = new Set()
+          for (let bi = g.min; bi <= g.max; bi += 1) ocup[k].add(bi)
+        }
+        g.row = r
+        linhas = Math.max(linhas, r + g.altura)
+      })
+      const altura = Math.max(TRACK_H, LABEL_SPACE + Math.max(1, linhas) * (ROW_H + LABEL_SPACE) + 4)
+      trackTop.push(yCursor)
+      trackH.push(altura)
+      lista.forEach((g) => {
+        g.itens.forEach((it, ordem) => {
+          const linha = g.row + it.sub
+          placed.push({
+            ...it.n,
+            trackKey: t.key,
+            bandIndex: it.bi,
+            ordemNaSequencia: g.seq ? ordem + 1 : 0,
+            x: it.bi * bandW + bandW / 2,
+            y: yCursor + LABEL_SPACE + linha * (ROW_H + LABEL_SPACE) + LABEL_SPACE / 2 + CARD_H / 2,
+          })
         })
       })
+      yCursor += altura
     })
     const placedById = Object.fromEntries(placed.map((p) => [p.id, p]))
 
-    const comps = connectedComponents(nodesInView, edges)
     const capsules = []
     const crossEdges = []
     comps.forEach((ids) => {
@@ -400,7 +450,7 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
       const ys = members.map((m) => m.y)
       const minX = Math.min(...xs) - CARD_W / 2 - 10
       const maxX = Math.max(...xs) + CARD_W / 2 + 10
-      const minY = Math.min(...ys) - CARD_H / 2 - 14
+      const minY = Math.min(...ys) - CARD_H / 2 - 20
       const maxY = Math.max(...ys) + CARD_H / 2 + 10
       const roots = members.filter((m) => !m.id_evento_pai || !ids.includes(m.id_evento_pai))
       const root = roots.sort(
@@ -419,7 +469,7 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
         y: minY,
         w: Math.max(CARD_W + 20, maxX - minX),
         h: Math.max(CARD_H + 24, maxY - minY),
-        label: label.slice(0, 42),
+        label: nomeLegivel(label),
         edges: internal,
       })
     })
@@ -444,8 +494,8 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
         brackets.push({
           id: b.id,
           nome: b.nome,
-          y0: PAD_TOP + i0 * TRACK_H + 8,
-          y1: PAD_TOP + (i1 + 1) * TRACK_H - 8,
+          y0: trackTop[i0] + 8,
+          y1: trackTop[i1] + trackH[i1] - 8,
         })
       })
     }
@@ -458,11 +508,13 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
       x1: (i + 1) * bandW,
     }))
 
-    const height = PAD_TOP + tracks.length * TRACK_H + PAD_BOTTOM
+    const height = yCursor + PAD_BOTTOM
     const visibleCards = placed
 
     return {
       tracks,
+      trackTop,
+      trackH,
       placed,
       placedById,
       visibleCards,
@@ -696,7 +748,7 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
                       ))
                     : null}
                   {layout.tracks.map((t, ti) => {
-                    const y = PAD_TOP + ti * TRACK_H + TRACK_H / 2
+                    const y = layout.trackTop[ti] + Math.min(layout.trackH[ti], TRACK_H) / 2
                     const x = layout.showBrackets ? BRACKET_W + 8 : 10
                     return (
                       <text
@@ -731,9 +783,9 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
                     <rect
                       key={`lane-${t.key}`}
                       x={0}
-                      y={PAD_TOP + ti * TRACK_H}
+                      y={layout.trackTop[ti]}
                       width={layout.timelineW}
-                      height={TRACK_H}
+                      height={layout.trackH[ti]}
                       fill={ti % 2 === 0 ? '#ffffff' : '#f8fafc'}
                     />
                   ))}
@@ -797,12 +849,13 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
                         onClick={(e) => handleCapsuleClick(c, e)}
                       />
                       <text
-                        x={c.x + 10}
-                        y={c.y - 4}
+                        x={c.x + 12}
+                        y={c.y + 14}
                         style={{ fontSize: 10, fontWeight: 700, fill: ACCENT, cursor: 'pointer' }}
                         onClick={(e) => handleCapsuleClick(c, e)}
                       >
-                        {c.label}
+                        <title>{c.label}</title>
+                        {cortar(c.label, Math.floor((c.w - 24) / 6))}
                       </text>
                       {c.edges.map((e) => {
                         const a = layout.placedById[e.from]
@@ -811,10 +864,10 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
                         return (
                           <line
                             key={`${e.from}-${e.to}`}
-                            x1={a.x + CARD_W / 2 - 4}
-                            y1={a.y}
-                            x2={b.x - CARD_W / 2 + 4}
-                            y2={b.y}
+                            x1={a.bandIndex === b.bandIndex ? a.x : a.x + CARD_W / 2 - 4}
+                            y1={a.bandIndex === b.bandIndex ? a.y + CARD_H / 2 : a.y}
+                            x2={a.bandIndex === b.bandIndex ? b.x : b.x - CARD_W / 2 + 4}
+                            y2={a.bandIndex === b.bandIndex ? b.y - CARD_H / 2 - 2 : b.y}
                             stroke={ACCENT}
                             strokeWidth="1.75"
                             strokeOpacity="0.7"
@@ -918,8 +971,7 @@ export default function MapaRealizacoes({ refreshKey = 0, onSelectNode, onChange
                             fill: passado ? '#064e3b' : '#450a0a',
                           }}
                         >
-                          {(n.titulo || 'Evento').slice(0, 16)}
-                          {(n.titulo || '').length > 16 ? '…' : ''}
+                          {n.ordemNaSequencia ? `Aula ${n.ordemNaSequencia}` : cortar(nomeLegivel(n.titulo) || 'Evento', 17)}
                         </text>
                         <text
                           x={10}

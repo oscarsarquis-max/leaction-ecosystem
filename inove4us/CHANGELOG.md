@@ -6,6 +6,13 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.13] - 2026-12-01
+
+### Fixed
+- **Grafo do período:** nomes dentro das cápsulas, cartões «Aula N» e empilhamento sem sobreposição
+- **Mesa da aula:** missão resumida + «Ver a missão completa», cards com «Ver como fazer», formulário novo ao registrar aulas e botão de apresentação
+- **Registrar aulas:** preserva colunas do kanban ao acrescentar aulas; «Prosseguimento» quando o desafio já tem aulas
+
 ## [2.3.12] - 2026-12-01
 
 ### Added
