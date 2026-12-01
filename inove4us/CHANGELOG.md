@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.9] - 2026-12-01
+
+### Changed
+- **Mesa do Desafio:** título curto, bloco «Sobre o desafio» (hipótese, problema recolhível, complemento, diretriz, etapas numeradas, papéis) e cards com resumo + painel «Ver detalhes»; botão «Organizar em aulas»
+
 ## [2.3.8] - 2026-12-01
 
 ### Changed

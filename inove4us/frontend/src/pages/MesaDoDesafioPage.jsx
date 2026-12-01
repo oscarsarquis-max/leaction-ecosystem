@@ -44,6 +44,294 @@ function cardColor(card) {
   return card?.cor || '#FDE68A'
 }
 
+const limpar = (t) => String(t || '').replace(/\s+/g, ' ').trim()
+
+/** Nome curto do desafio: o trecho entre aspas no início do problema, ou a 1ª frase curta. */
+function nomeCurtoDoDesafio({ problema, missao, titulo }) {
+  const fontes = [problema, missao, titulo].map(limpar).filter(Boolean)
+  for (const f of fontes) {
+    const ini = f.slice(0, 260)
+    const m = ini.match(/[“"]([^”"]{6,80})[”"]/)
+    if (m) return m[1].trim()
+  }
+  const base = limpar(problema) || limpar(titulo).replace(/^miss[aã]o:\s*/i, '')
+  if (!base) return 'Mesa do desafio'
+  const frase = (base.match(/^(.{20,}?[.!?])(\s|$)/) || [])[1] || base
+  return frase.length > 90 ? `${frase.slice(0, 89).trimEnd()}…` : frase
+}
+
+function metodoDaMissao(missao, plan) {
+  const m = String(missao || '').match(/conduzir\s*«([^»]+)»/i)
+  return (m?.[1] || plan?.nome || plan?.etiqueta || '').trim()
+}
+
+/**
+ * Separa o texto do problema em: introdução, passos numerados ("Passo N (Título)"),
+ * complemento do professor e diretriz da escola.
+ */
+function estruturarProblema(problemaBruto, missaoBruta) {
+  let texto = String(problemaBruto || '').trim()
+  let diretriz = ''
+  const fonteDiretriz = `${texto}\n${missaoBruta || ''}`
+  const md = fonteDiretriz.match(/\[DIRETRIZ DA ESCOLA[^\]]*\]([\s\S]*?)\[Fim da diretriz da escola\]/i)
+  if (md) {
+    diretriz = md[1].replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
+    texto = texto.replace(md[0], ' ').trim()
+  }
+  let complemento = ''
+  const mc = texto.match(/Complemento do professor:\s*([\s\S]*)$/i)
+  if (mc) {
+    complemento = mc[1].trim()
+    texto = texto.slice(0, mc.index).trim()
+  }
+  const passos = []
+  const re = /(?:^|[\s.;])(?:No|Na|Em)?\s*Passo\s+(\d+)\s*\(([^)]{2,90})\)\s*[,:–-]?\s*/gi
+  const marcas = []
+  let m
+  while ((m = re.exec(texto))) marcas.push({ idx: m.index + (m[0].match(/^[\s.;]/) ? 1 : 0), fim: re.lastIndex, n: Number(m[1]), titulo: m[2].trim() })
+  let intro = texto
+  if (marcas.length >= 2) {
+    intro = texto.slice(0, marcas[0].idx).trim()
+    marcas.forEach((mk, i) => {
+      const fim = i + 1 < marcas.length ? marcas[i + 1].idx : texto.length
+      let corpo = texto.slice(mk.fim, fim).trim().replace(/^[,;:\s]+/, '')
+      corpo = corpo.replace(/\s*(Por fim,?)\s*$/i, '').trim()
+      corpo = corpo.charAt(0).toUpperCase() + corpo.slice(1)
+      passos.push({ n: mk.n, titulo: mk.titulo, texto: corpo })
+    })
+  }
+  return { intro, passos, complemento, diretriz }
+}
+
+function Recolhivel({ texto, linhas = 3, className = '' }) {
+  const [aberto, setAberto] = useState(false)
+  if (!texto) return null
+  const longo = texto.length > 280
+  const clamp = linhas === 2 ? 'line-clamp-2' : linhas === 4 ? 'line-clamp-4' : 'line-clamp-3'
+  return (
+    <div className={className}>
+      <p className={`whitespace-pre-wrap ${!aberto && longo ? clamp : ''}`}>{texto}</p>
+      {longo ? (
+        <button
+          type="button"
+          onClick={() => setAberto((v) => !v)}
+          className="mt-1 text-xs font-semibold text-bordo underline-offset-2 hover:underline"
+        >
+          {aberto ? 'Mostrar menos' : 'Ler tudo'}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+function SobreODesafio({ hipotese, problema, missao, metodo, papeis }) {
+  const { intro, passos, complemento, diretriz } = useMemo(
+    () => estruturarProblema(problema, missao),
+    [problema, missao],
+  )
+  const [todosPassos, setTodosPassos] = useState(false)
+  const visiveis = todosPassos ? passos : passos.slice(0, 4)
+  const papeisLista = [
+    { key: 'lider', icon: 'fa-flag', label: 'Líder' },
+    { key: 'guardiao', icon: 'fa-hourglass-half', label: 'Guardião do tempo' },
+    { key: 'apresentador', icon: 'fa-bullhorn', label: 'Apresentador' },
+  ].filter((r) => papeis?.[r.key])
+
+  return (
+    <section className="mb-6 rounded-2xl border border-brand-200 bg-white p-5 shadow-soft sm:p-7">
+      {hipotese ? (
+        <div className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3">
+          <p className="text-xs font-semibold text-bordo">Hipótese a testar</p>
+          <p className="mt-1 font-display text-lg font-semibold leading-snug text-bordo-deep">{hipotese}</p>
+        </div>
+      ) : null}
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <h2 className="text-sm font-bold text-bordo-deep">O problema</h2>
+          {intro ? (
+            <Recolhivel texto={intro} linhas={4} className="mt-1.5 text-sm leading-relaxed text-bordo" />
+          ) : null}
+          {complemento ? (
+            <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-sm text-sky-950">
+              <p className="text-xs font-semibold text-sky-800">Complemento do professor</p>
+              <Recolhivel texto={complemento} linhas={3} className="mt-1 leading-relaxed" />
+            </div>
+          ) : null}
+          {diretriz ? (
+            <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm text-teal-950">
+              <p className="text-xs font-semibold text-teal-800">Diretriz da escola</p>
+              <Recolhivel texto={diretriz} linhas={3} className="mt-1 leading-relaxed" />
+            </div>
+          ) : null}
+        </div>
+
+        <div>
+          {passos.length ? (
+            <>
+              <h2 className="text-sm font-bold text-bordo-deep">Etapas descritas pelo professor</h2>
+              <ol className="mt-2 space-y-2">
+                {visiveis.map((p) => (
+                  <li key={p.n} className="flex gap-3 rounded-lg bg-brand-50/50 px-3 py-2">
+                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-bordo text-xs font-bold text-white">
+                      {p.n}
+                    </span>
+                    <div className="min-w-0 text-sm">
+                      <p className="font-semibold text-bordo-deep">{p.titulo}</p>
+                      <Recolhivel texto={p.texto} linhas={2} className="mt-0.5 text-[13px] leading-relaxed text-bordo-soft" />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {passos.length > 4 ? (
+                <button
+                  type="button"
+                  onClick={() => setTodosPassos((v) => !v)}
+                  className="mt-2 text-xs font-semibold text-bordo underline underline-offset-2"
+                >
+                  {todosPassos ? 'Mostrar menos' : `Ver as ${passos.length} etapas`}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+
+          {papeisLista.length ? (
+            <div className={passos.length ? 'mt-5' : ''}>
+              <h2 className="text-sm font-bold text-bordo-deep">Papéis nos times</h2>
+              <ul className="mt-2 space-y-1.5 text-sm">
+                {papeisLista.map((r) => (
+                  <li key={r.key} className="flex items-start gap-2 text-bordo-soft">
+                    <i className={`fa-solid ${r.icon} mt-1 w-4 text-brand-600`} aria-hidden />
+                    <span>
+                      <span className="font-semibold text-bordo-deep">{r.label}:</span>{' '}
+                      {String(papeis[r.key]).replace(new RegExp(`^${r.label.split(' ')[0]}[^—-]{0,30}[—-]\\s*`, 'i'), '')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {metodo ? (
+            <p className="mt-5 text-xs text-bordo-soft">
+              Metodologia: <span className="font-semibold text-bordo">{metodo}</span>
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function CardDetalheModal({ card, onClose, aulas }) {
+  useEffect(() => {
+    if (!card) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [card, onClose])
+  if (!card) return null
+  const estados = Array.isArray(card.estados) ? card.estados : []
+  const aulaPorId = new Map((aulas || []).map((a) => [String(a.id_evento), a]))
+  return (
+    <div
+      className="fixed inset-0 z-[150] flex justify-end bg-bordo-deep/40"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="card-detalhe-titulo"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-brand-100 px-5 py-4">
+          <div className="min-w-0">
+            {isPeiSubcard(card) ? (
+              <p className="text-xs font-semibold text-amber-800">
+                Adaptação PEI · {card.perfil_inclusao || 'Inclusão'}
+                {card.aluno_nome ? ` · ${card.aluno_nome}` : ''}
+              </p>
+            ) : null}
+            <h2 id="card-detalhe-titulo" className="font-display text-2xl font-bold text-bordo-deep">
+              {card.titulo}
+            </h2>
+            <p className="mt-0.5 text-sm text-bordo-soft">
+              {card.duracao_minutos || 10} min · {COLUNAS.find((c) => c.id === (card.coluna || 'para_fazer'))?.label}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="btn-ghost !px-3 !py-1.5 text-sm" aria-label="Fechar detalhes">
+            Fechar
+          </button>
+        </div>
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-bordo-deep">
+          {card.objetivo ? (
+            <div>
+              <h3 className="text-xs font-semibold text-bordo-soft">Objetivo</h3>
+              <p className="mt-1 whitespace-pre-wrap">{card.objetivo}</p>
+            </div>
+          ) : null}
+          {card.como_executar ? (
+            <div>
+              <h3 className="text-xs font-semibold text-bordo-soft">Como fazer</h3>
+              <p className="mt-1 whitespace-pre-wrap">{card.como_executar}</p>
+            </div>
+          ) : null}
+          {card.escola_override?.mensagem ? (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950">
+              <span className="font-semibold">Regra da escola: </span>
+              {card.escola_override.mensagem}
+            </p>
+          ) : null}
+          {card.pei_apendice ? (
+            <p className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-violet-950">
+              <span className="font-semibold">PEI individual: </span>
+              {card.pei_apendice}
+            </p>
+          ) : null}
+          <div>
+            <h3 className="text-xs font-semibold text-bordo-soft">Aulas deste card</h3>
+            {estados.length ? (
+              <ul className="mt-1.5 space-y-2">
+                {estados.map((st, i) => {
+                  const aula = aulaPorId.get(String(st.id_evento))
+                  const escopos = Array.isArray(st.escopos_turma)
+                    ? st.escopos_turma.filter((e) => String(e?.nota || '').trim())
+                    : []
+                  return (
+                    <li key={`${st.id_evento}-${i}`} className="rounded-lg bg-brand-50/60 px-3 py-2">
+                      <p className="font-semibold">
+                        {aula?.data_evento ? `${formatDate(aula.data_evento)} · ` : ''}
+                        {st.turma || 'Turma'}
+                        {st.turno ? ` · ${TURNO_LABEL[st.turno] || st.turno}` : ''}
+                        <span className="ml-2 font-normal text-bordo-soft">
+                          {STATUS_LABEL[st.status_aula] || st.status_aula}
+                        </span>
+                      </p>
+                      {escopos.map((esc, j) => (
+                        <p key={j} className="mt-0.5 text-[13px] text-bordo-soft">
+                          {esc.nota}
+                        </p>
+                      ))}
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="mt-1 text-bordo-soft">Ainda sem aula. Use “Organizar em aulas” para incluí-lo.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function aulaIdsDoCard(card) {
   const fromEstados = (card?.estados || [])
     .map((st) => Number(st?.id_evento))
@@ -70,6 +358,7 @@ export default function MesaDoDesafioPage() {
   const [registroOk, setRegistroOk] = useState('')
   const [peiBusyId, setPeiBusyId] = useState(null)
   const [peiErro, setPeiErro] = useState('')
+  const [detalheCardId, setDetalheCardId] = useState(null)
   const autoRegistroFeito = useRef(false)
 
   const load = useCallback(async (opts = {}) => {
@@ -318,8 +607,8 @@ export default function MesaDoDesafioPage() {
               className="btn-primary !px-4 !py-2 text-sm"
             >
               {data?.precisa_registrar_aulas || data?.desafio?.precisa_registrar_aulas
-                ? 'Registrar aulas'
-                : 'Acrescentar / ratificar aulas'}
+                ? 'Organizar em aulas'
+                : 'Organizar em aulas'}
             </button>
             ) : (
               <span className="rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700">
@@ -388,11 +677,12 @@ export default function MesaDoDesafioPage() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">
                 Mesa do desafio · painel gerencial
               </p>
-              <h1 className="mt-2 font-display text-3xl font-bold text-bordo-deep sm:text-4xl">
-                {(desafio?.titulo || '').trim() ||
-                  (missao || '').replace(/^Missão:\s*/i, '').slice(0, 120) ||
-                  'Mesa do desafio'}
+              <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-bordo-deep sm:text-4xl">
+                {nomeCurtoDoDesafio({ problema, missao, titulo: desafio?.titulo })}
               </h1>
+              {metodoDaMissao(missao, plan) ? (
+                <p className="mt-1 text-base text-bordo-soft">{metodoDaMissao(missao, plan)}</p>
+              ) : null}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <span
                   className={[
@@ -412,59 +702,13 @@ export default function MesaDoDesafioPage() {
               </div>
             </div>
 
-            {/* Missão — texto completo, sem corte */}
-            <section className="mb-6 rounded-2xl border border-brand-200 bg-white p-5 shadow-soft sm:p-7">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">
-                Missão da aula
-              </p>
-              <h2 className="mt-3 whitespace-pre-wrap font-display text-base font-semibold leading-relaxed text-bordo-deep sm:text-lg">
-                {missao}
-              </h2>
-
-              {hipotese ? (
-                <div className="mt-5 rounded-xl bg-brand-50 px-4 py-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-bordo">Hipótese</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-bordo-deep">
-                    {hipotese}
-                  </p>
-                </div>
-              ) : null}
-
-              {problema ? (
-                <div className="mt-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-bordo">Problema</p>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-bordo">
-                    {problema}
-                  </p>
-                </div>
-              ) : null}
-
-              <div className="mt-6">
-                <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-bordo">
-                  Regra dos times
-                </p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    { key: 'lider', icon: 'fa-flag', label: 'Líder' },
-                    { key: 'guardiao', icon: 'fa-hourglass-half', label: 'Guardião' },
-                    { key: 'apresentador', icon: 'fa-bullhorn', label: 'Apresentador' },
-                  ].map((role) => (
-                    <div
-                      key={role.key}
-                      className="rounded-xl border border-brand-100 bg-brand-50/70 p-4"
-                    >
-                      <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-bordo">
-                        <i className={`fa-solid ${role.icon} text-brand-600`} />
-                        {role.label}
-                      </p>
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-bordo-soft">
-                        {papeis[role.key] || '—'}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
+            <SobreODesafio
+              hipotese={hipotese}
+              problema={problema}
+              missao={missao}
+              metodo={metodoDaMissao(missao, plan)}
+              papeis={papeis}
+            />
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               {/* Kanban gerencial */}
@@ -477,7 +721,7 @@ export default function MesaDoDesafioPage() {
                     <p className="mt-1 text-sm text-bordo-soft">
                       Clique em um card para realçar as aulas, ou em uma aula para ver só os cards
                       dela. Para mudar o plano, use{' '}
-                      <strong className="text-bordo">Acrescentar / ratificar aulas</strong>.
+                      <strong className="text-bordo">Organizar em aulas</strong>.
                     </p>
                   </div>
                   {selectedCard || selectedAula ? (
@@ -643,17 +887,9 @@ export default function MesaDoDesafioPage() {
                                       </p>
                                     ) : null}
 
-                                    {card.objetivo ? (
-                                      <p className="mt-2 whitespace-pre-wrap text-[12px] font-normal leading-relaxed text-bordo/90">
-                                        <span className="font-bold">Objetivo: </span>
-                                        {card.objetivo}
-                                      </p>
-                                    ) : null}
-
-                                    {card.como_executar ? (
-                                      <p className="mt-2 whitespace-pre-wrap text-[12px] font-normal leading-relaxed text-bordo/85">
-                                        <span className="font-bold">Como fazer: </span>
-                                        {card.como_executar}
+                                    {(pei ? card.como_executar || card.objetivo : card.objetivo) ? (
+                                      <p className="mt-2 line-clamp-2 text-[12px] font-normal leading-relaxed text-bordo/90">
+                                        {pei ? card.como_executar || card.objetivo : card.objetivo}
                                       </p>
                                     ) : null}
 
@@ -670,39 +906,21 @@ export default function MesaDoDesafioPage() {
                                       </p>
                                     ) : (
                                       <p className="mt-2 text-[11px] font-semibold text-amber-900/90">
-                                        Sem aula vinculada ainda — registre e associe este card.
+                                        Sem aula ainda
                                       </p>
                                     )}
 
-                                    {Array.isArray(card.estados) && card.estados.length > 0 ? (
-                                      <ul className="mt-2 space-y-1.5">
-                                        {card.estados.map((st, i) => {
-                                          const escopos = Array.isArray(st.escopos_turma)
-                                            ? st.escopos_turma.filter((e) =>
-                                                String(e?.nota || '').trim(),
-                                              )
-                                            : []
-                                          return (
-                                            <li
-                                              key={`${card.id}-st-${st.id_evento}-${i}`}
-                                              className="rounded-lg bg-white/70 px-2 py-1.5 text-[11px] leading-snug text-bordo/95"
-                                            >
-                                              <span className="font-bold">
-                                                {st.turma || 'Turma'}
-                                                {st.turno ? ` · ${TURNO_LABEL[st.turno] || st.turno}` : ''}
-                                                {': '}
-                                              </span>
-                                              {STATUS_LABEL[st.status_aula] || st.status_aula}
-                                              {escopos.map((esc, j) => (
-                                                <span key={j} className="mt-1 block font-normal">
-                                                  Escopo: {esc.nota}
-                                                </span>
-                                              ))}
-                                            </li>
-                                          )
-                                        })}
-                                      </ul>
-                                    ) : null}
+                                    <button
+                                      type="button"
+                                      data-pei-menu
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setDetalheCardId(card.id)
+                                      }}
+                                      className="mt-2 block text-[12px] font-semibold text-bordo underline underline-offset-2 hover:text-bordo-deep"
+                                    >
+                                      Ver detalhes
+                                    </button>
                                   </div>
                                 </li>
                               )
@@ -740,14 +958,14 @@ export default function MesaDoDesafioPage() {
                         setShowRegistro(true)
                       }}
                     >
-                      Acrescentar / ratificar aulas
+                      Organizar em aulas
                     </button>
                     ) : null}
                   </div>
 
                   {!aulas.length ? (
                     <p className="rounded-xl bg-brand-50 px-4 py-4 text-sm text-bordo">
-                      Nenhuma aula registrada ainda. Use «Acrescentar / ratificar aulas» para criar
+                      Nenhuma aula registrada ainda. Use «Organizar em aulas» para criar
                       datas, turmas e vincular cards — o plano pode mudar a qualquer momento.
                     </p>
                   ) : (
@@ -996,7 +1214,7 @@ export default function MesaDoDesafioPage() {
                         setShowRegistro(true)
                       }}
                   >
-                    Acrescentar / ratificar aulas
+                    Organizar em aulas
                   </button>
                   ) : null}
                   {data?.id_evento_ancora ? (
@@ -1037,6 +1255,12 @@ export default function MesaDoDesafioPage() {
           </>
         ) : null}
       </main>
+
+      <CardDetalheModal
+        card={cards.find((c) => String(c.id) === String(detalheCardId)) || null}
+        aulas={aulas}
+        onClose={() => setDetalheCardId(null)}
+      />
 
       <RegistrarAulasModal
         open={showRegistro}
