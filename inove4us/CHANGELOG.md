@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.7] - 2026-12-01
+
+### Fixed
+- **Telemetria Sponge:** restaura no front os `trackEvent` apagados no `ec9789c9` (`desafio_criar`, `wizard_gerar`, `credito_consumir`, `kanban_card_mover`, `aula_executar`/`fechar`/`cancelar`, `desafio_encerrar`, `pei_aplicar`, `ia_fallback`, `aula_agendar_conflito`)
+
 ## [2.3.6] - 2026-12-01
 
 ### Fixed

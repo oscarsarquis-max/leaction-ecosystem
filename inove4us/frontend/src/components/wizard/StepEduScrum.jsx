@@ -4,6 +4,7 @@ import BrandLogo from '../BrandLogo'
 import RelatoAulaModal from '../RelatoAulaModal'
 import ClassFeedbackModal from '../ClassFeedbackModal'
 import { api } from '../../lib/api'
+import { CrmEvents, claimDesafioEncerrar, nextAttempt, trackEvent } from '../../lib/tracking'
 import { debounce } from '../../lib/debounce'
 import { isSchemaPendingError, listarMinhasTurmas } from '../../services/instituicoesService'
 import KanbanMoveModal from './KanbanMoveModal'
@@ -1111,7 +1112,27 @@ export default function StepEduScrum({
         return next
       })
       if (typeof data?.creditos_ia === 'number') {
-        // saldo atualizado no backend; UI de créditos pode refrescar no hub
+        void trackEvent(CrmEvents.CREDITO_CONSUMIR, {
+          dados: {
+            quantidade: 1,
+            saldo_apos: Number(data.creditos_ia),
+            contexto: 'adaptar_pei',
+          },
+        })
+      }
+      void trackEvent(CrmEvents.PEI_APLICAR, {
+        dados: {
+          aula_id: idEvento || null,
+          contexto: 'desafio',
+          condicao_ids: perfilSelecionado ? [perfilSelecionado] : [],
+          aluno_ids: [],
+          n_alunos: alunoNomeOpt ? 1 : 0,
+        },
+      })
+      if (data?.fonte === 'bedrock_fallback' || data?.kanban_task?.fonte_pei === 'bedrock_fallback') {
+        void trackEvent(CrmEvents.IA_FALLBACK, {
+          dados: { contexto: 'adaptar_pei', motivo: 'bedrock_fallback' },
+        })
       }
     } catch (err) {
       setAcaoErro(err?.message || 'Falha ao gerar adaptação PEI.')
@@ -1345,6 +1366,16 @@ export default function StepEduScrum({
         }
       }
     } catch (err) {
+      if (err?.status === 409) {
+        const first = slotsRegistro[0]
+        void trackEvent(CrmEvents.AULA_AGENDAR_CONFLITO, {
+          dados: {
+            turma_id: null,
+            data: first?.data || null,
+            tentativa_n: nextAttempt(`conflito-reg-mesa:${first?.turma || ''}:${first?.data || ''}`),
+          },
+        })
+      }
       setRegistroErro(err.message || 'Falha ao registrar aulas')
     } finally {
       setRegistroBusy(false)
@@ -1427,6 +1458,14 @@ export default function StepEduScrum({
         })
         await loadAulas()
         onAgendaChanged?.()
+        void trackEvent(CrmEvents.AULA_EXECUTAR, {
+          dados: {
+            aula_id: aulaAtiva.id_evento,
+            criada_em: aulaAtiva.created_at || aulaAtiva.criado_em || null,
+            executada_em: new Date().toISOString(),
+            antecedencia_horas: null,
+          },
+        })
       } catch (err) {
         setAcaoErro(err.message || 'Não foi possível iniciar a aula na agenda.')
         return
@@ -1503,6 +1542,15 @@ export default function StepEduScrum({
       await loadAulas()
       onAgendaChanged?.()
     } catch (err) {
+      if (err?.status === 409) {
+        void trackEvent(CrmEvents.AULA_AGENDAR_CONFLITO, {
+          dados: {
+            turma_id: null,
+            data: agendaPend.data || null,
+            tentativa_n: nextAttempt(`conflito-cont:${origemId}:${agendaPend.data || ''}`),
+          },
+        })
+      }
       setAcaoErro(err.message || 'Não foi possível agendar a continuação.')
     } finally {
       setJuncaoBusy(false)
@@ -1524,8 +1572,27 @@ export default function StepEduScrum({
         : tasks
       await saveBoardState(targetId, { tarefas: stampAulaId(subset, targetId) })
       await api.concluirAula(aulaAtiva.id_evento, payload)
+      void trackEvent(CrmEvents.AULA_FECHAR, {
+        dados: {
+          aula_id: aulaAtiva.id_evento,
+          relato_preenchido: Boolean(String(payload.relato_sala || '').trim()),
+          gerou_sugestao_curadoria: Boolean(
+            payload.has_teacher_adaptations || payload.sugestao_coordenacao,
+          ),
+        },
+      })
       setShowRelato(false)
-      await loadAulas()
+      const lista = await loadAulas()
+      const aulasEdu = (lista || []).filter(
+        (a) => String(a.tipo || 'aula_eduscrum') === 'aula_eduscrum',
+      )
+      const n = aulasEdu.length
+      const nOk = aulasEdu.filter((a) => String(a.status || '') === 'concluido').length
+      if (n > 0 && nOk === n && claimDesafioEncerrar(desafioIdAtivo)) {
+        void trackEvent(CrmEvents.DESAFIO_ENCERRAR, {
+          dados: { desafio_id: desafioIdAtivo, n_aulas: n },
+        })
+      }
       onAgendaChanged?.()
       // Fase final: Feedback Loop
       setFeedbackAula(aulaParaFeedback)
