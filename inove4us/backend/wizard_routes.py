@@ -422,13 +422,18 @@ def _reconstruir_json_prefill(texto: str, prefill: str = "{") -> str:
     return prefill + limpo
 
 
+def _strip_code_fences(texto: str) -> str:
+    limpo = (texto or "").strip()
+    cerca = re.match(r"^```(?:json)?\s*(.*?)\s*```$", limpo, re.DOTALL | re.IGNORECASE)
+    if cerca:
+        return cerca.group(1).strip()
+    return limpo
+
+
 def _extrair_json(texto: str) -> dict:
     if not texto:
         raise ValueError("Resposta vazia do modelo.")
-    limpo = texto.strip()
-    cerca = re.match(r"^```(?:json)?\s*(.*?)\s*```$", limpo, re.DOTALL | re.IGNORECASE)
-    if cerca:
-        limpo = cerca.group(1).strip()
+    limpo = _strip_code_fences(texto)
     try:
         return json.loads(limpo)
     except json.JSONDecodeError:
@@ -437,6 +442,162 @@ def _extrair_json(texto: str) -> dict:
         if inicio != -1 and fim != -1 and fim > inicio:
             return json.loads(limpo[inicio : fim + 1])
         raise
+
+
+def _parse_json_tolerante(texto: str) -> dict:
+    """Parse JSON do Como fazer: tira cercas e tenta reparo leve se json.loads falhar."""
+    limpo = _strip_code_fences(texto)
+    try:
+        return _extrair_json(limpo)
+    except (json.JSONDecodeError, ValueError):
+        pass
+    # Aspas tipográficas → aspas simples no miolo (evita quebrar delimitadores).
+    reparado = (
+        limpo.replace("\u201c", "«")
+        .replace("\u201d", "»")
+        .replace("\u2018", "'")
+        .replace("\u2019", "'")
+    )
+    try:
+        return _extrair_json(reparado)
+    except (json.JSONDecodeError, ValueError):
+        pass
+    try:
+        from json_repair import repair_json  # type: ignore
+
+        fixed = repair_json(limpo, return_objects=False)
+        return _extrair_json(str(fixed))
+    except Exception as exc:
+        raise ValueError(f"JSON inválido após reparo: {exc}") from exc
+
+
+def _log_como_fazer_ia_snip(*, raw: str, stop_reason: object, motivo: str) -> None:
+    snip = re.sub(r"\s+", " ", str(raw or "")).strip()[:300]
+    print(
+        f"[wizard] como_fazer_ia_snip motivo={motivo} stop={stop_reason} snip={snip!r}",
+        file=sys.stderr,
+    )
+
+
+COMO_FAZER_TOOL_NAME = "entregar_como_fazer"
+
+
+def _como_fazer_tool_config() -> dict:
+    return {
+        "tools": [
+            {
+                "toolSpec": {
+                    "name": COMO_FAZER_TOOL_NAME,
+                    "description": (
+                        "Entrega os textos como_executar_detalhado reescritos "
+                        "para cada card, na ordem travada."
+                    ),
+                    "inputSchema": {
+                        "json": {
+                            "type": "object",
+                            "properties": {
+                                "cards": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "indice": {"type": "integer"},
+                                            "titulo": {"type": "string"},
+                                            "como_executar_detalhado": {"type": "string"},
+                                        },
+                                        "required": [
+                                            "indice",
+                                            "titulo",
+                                            "como_executar_detalhado",
+                                        ],
+                                    },
+                                }
+                            },
+                            "required": ["cards"],
+                        }
+                    },
+                }
+            }
+        ],
+        "toolChoice": {"tool": {"name": COMO_FAZER_TOOL_NAME}},
+    }
+
+
+def _usage_from_converse(resp: dict) -> dict:
+    usage = resp.get("usage") if isinstance(resp, dict) else None
+    if not isinstance(usage, dict):
+        return {"input_tokens": None, "output_tokens": None}
+    return {
+        "input_tokens": _opt_int_usage(
+            usage.get("inputTokens", usage.get("input_tokens"))
+        ),
+        "output_tokens": _opt_int_usage(
+            usage.get("outputTokens", usage.get("output_tokens"))
+        ),
+    }
+
+
+def _invoke_como_fazer_tool_use(
+    *,
+    bedrock,
+    model_id: str,
+    system_prompt: str,
+    user_content: str,
+    max_tokens: int,
+) -> tuple[dict, dict]:
+    """Bedrock Converse + toolConfig → JSON estruturado (evita aspas sem escape)."""
+    system_tool = (
+        system_prompt
+        + "\n\nUse OBRIGATORIAMENTE a ferramenta "
+        + COMO_FAZER_TOOL_NAME
+        + " para devolver o objeto com cards. Não escreva JSON solto no texto."
+    )
+    t_call = time.perf_counter()
+    resp = bedrock.converse(
+        modelId=model_id,
+        system=[{"text": system_tool}],
+        messages=[{"role": "user", "content": [{"text": user_content}]}],
+        toolConfig=_como_fazer_tool_config(),
+        inferenceConfig={"maxTokens": int(max_tokens), "temperature": 0.2},
+    )
+    latency_ms = (time.perf_counter() - t_call) * 1000.0
+    stop_reason = resp.get("stopReason") or resp.get("stop_reason")
+    usage_fields = _usage_from_converse(resp if isinstance(resp, dict) else {})
+    meta = {
+        **usage_fields,
+        "bedrock_latency_ms": round(latency_ms, 1),
+        "stop_reason": stop_reason,
+        "max_tokens_config": int(max_tokens),
+        "via": "tool_use",
+    }
+    print(
+        f"[wizard] como_fazer model={model_id} via=tool_use stop={stop_reason} "
+        f"out_tokens={meta.get('output_tokens')} in_tokens={meta.get('input_tokens')} "
+        f"bedrock_latency_ms={meta.get('bedrock_latency_ms')}",
+        file=sys.stderr,
+    )
+    content = (
+        ((resp.get("output") or {}).get("message") or {}).get("content")
+        if isinstance(resp, dict)
+        else None
+    ) or []
+    tool_input = None
+    text_bits: list[str] = []
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        if "toolUse" in block and isinstance(block["toolUse"], dict):
+            tool_input = block["toolUse"].get("input")
+        if "text" in block:
+            text_bits.append(str(block.get("text") or ""))
+    raw_snip = " ".join(text_bits).strip() or json.dumps(tool_input or {}, ensure_ascii=False)
+    if stop_reason == "max_tokens":
+        _log_como_fazer_ia_snip(raw=raw_snip, stop_reason=stop_reason, motivo="max_tokens")
+        raise ValueError("max_tokens")
+    if not isinstance(tool_input, dict):
+        _log_como_fazer_ia_snip(raw=raw_snip, stop_reason=stop_reason, motivo="sem_tool_use")
+        raise ValueError("sem_tool_use")
+    return tool_input, meta
 
 
 def _tokens(texto: str) -> list[str]:
@@ -2537,7 +2698,7 @@ def reescrever_como_fazer_plano(
     bedrock=None,
     model_id: str | None = None,
 ) -> tuple[dict, dict]:
-    """2ª chamada Bedrock. Falha de contrato → plano catálogo + meta.ok=False."""
+    """2ª chamada Bedrock (tool use). Falha → 1 retry JSON → catálogo."""
     meta = {
         "ok": False,
         "motivo": "skipped",
@@ -2560,30 +2721,101 @@ def reescrever_como_fazer_plano(
 
     system_prompt = build_como_fazer_system_prompt(metodologia, resumo)
     user_content = _user_content_como_fazer(problema=missao, metodologia=metodologia)
-    json_prefill = '{"cards":'
+    mid = model_id or WIZARD_BEDROCK_MODEL_ID or BEDROCK_MODEL_ID
+    client = bedrock or _get_bedrock_runtime_client()
+    deadline = float(WIZARD_COMO_FAZER_BUDGET_SEC)
+    t0 = time.monotonic()
+    raw: dict | None = None
+    call_meta: dict = {}
+
+    # 1) Tool use (JSON válido por construção)
     try:
-        client = bedrock or _get_bedrock_runtime_client()
-        raw, call_meta = _invoke_estruturar_bedrock_deadline(
-            bedrock=client,
-            model_id=model_id or WIZARD_BEDROCK_MODEL_ID or BEDROCK_MODEL_ID,
-            system_prompt=system_prompt,
-            user_content=user_content,
-            max_tokens=COMO_FAZER_MAX_TOKENS,
-            json_prefill=json_prefill,
-            deadline_sec=WIZARD_COMO_FAZER_BUDGET_SEC,
-        )
-        meta.update(
-            {
-                "input_tokens": call_meta.get("input_tokens"),
-                "output_tokens": call_meta.get("output_tokens"),
-                "bedrock_latency_ms": call_meta.get("bedrock_latency_ms"),
-                "stop_reason": call_meta.get("stop_reason"),
-            }
-        )
+        remaining = max(1.0, deadline - (time.monotonic() - t0))
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            fut = pool.submit(
+                _invoke_como_fazer_tool_use,
+                bedrock=client,
+                model_id=mid,
+                system_prompt=system_prompt,
+                user_content=user_content,
+                max_tokens=COMO_FAZER_MAX_TOKENS,
+            )
+            try:
+                raw, call_meta = fut.result(timeout=remaining)
+            except FuturesTimeout as exc:
+                fut.cancel()
+                raise TimeoutError(
+                    f"Bedrock ultrapassou o SLA de {remaining:.0f}s"
+                ) from exc
+    except ValueError as exc:
+        motivo = str(exc)
+        print(f"[wizard] como_fazer_fail: {exc}", file=sys.stderr)
+        if "max_tokens" in motivo:
+            meta["motivo"] = "max_tokens"
+            meta.update(
+                {
+                    "input_tokens": call_meta.get("input_tokens"),
+                    "output_tokens": call_meta.get("output_tokens"),
+                    "bedrock_latency_ms": call_meta.get("bedrock_latency_ms"),
+                    "stop_reason": call_meta.get("stop_reason") or "max_tokens",
+                }
+            )
+            return plano, meta
+        # segue para retry JSON
     except Exception as exc:
         print(f"[wizard] como_fazer_fail: {exc}", file=sys.stderr)
-        meta["motivo"] = f"bedrock:{exc}"
-        return plano, meta
+        call_meta = dict(call_meta or {})
+        # segue para retry JSON
+
+    # 2) Uma nova tentativa curta: JSON texto + parse tolerante
+    if raw is None:
+        remaining = deadline - (time.monotonic() - t0)
+        if remaining < 8.0:
+            meta["motivo"] = "bedrock:sem_tempo_retry"
+            return plano, meta
+        retry_user = (
+            user_content
+            + "\n\nIMPORTANTE: responda APENAS JSON válido começando com { e "
+            "terminando com }. Não use aspas duplas dentro dos textos — use «»."
+        )
+        try:
+            parsed, retry_meta = _invoke_estruturar_bedrock_deadline(
+                bedrock=client,
+                model_id=mid,
+                system_prompt=system_prompt,
+                user_content=retry_user,
+                max_tokens=min(COMO_FAZER_MAX_TOKENS, 2048),
+                json_prefill="",
+                deadline_sec=remaining,
+            )
+            # _invoke já faz json.loads; se vier string bruta via monkeypatch, tolera
+            raw = parsed if isinstance(parsed, dict) else _parse_json_tolerante(str(parsed))
+            call_meta = {**retry_meta, "via": "json_retry"}
+        except Exception as exc:
+            stop = None
+            snip = ""
+            if isinstance(exc, ValueError) and "max_tokens" in str(exc).lower():
+                meta["motivo"] = "max_tokens"
+            else:
+                meta["motivo"] = f"bedrock:{exc}"
+            # tenta capturar snip se o mock/exc carregar
+            _log_como_fazer_ia_snip(
+                raw=snip or str(exc),
+                stop_reason=stop or getattr(exc, "stop_reason", None),
+                motivo=meta["motivo"],
+            )
+            print(f"[wizard] como_fazer_fail: {exc}", file=sys.stderr)
+            return plano, meta
+
+    meta.update(
+        {
+            "input_tokens": call_meta.get("input_tokens"),
+            "output_tokens": call_meta.get("output_tokens"),
+            "bedrock_latency_ms": call_meta.get("bedrock_latency_ms"),
+            "stop_reason": call_meta.get("stop_reason"),
+            "via": call_meta.get("via"),
+        }
+    )
 
     textos = validar_contrato_como_fazer(raw, titulos)
     if not textos:

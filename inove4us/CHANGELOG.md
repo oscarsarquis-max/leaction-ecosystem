@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.5] - 2026-12-01
+
+### Fixed
+- **"Como fazer" do Desafio:** usa Bedrock Converse *tool use* (JSON estruturado) e, se falhar, uma nova tentativa com parse tolerante — evita cair no catálogo por aspas sem escape na resposta da IA
+
 ## [2.3.3] - 2026-11-30
 
 ### Fixed
