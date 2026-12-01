@@ -4,6 +4,7 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-12-01 | 2.3.7 | (main) | 02b57cba | prod | ECR `v2.3.7` -> ECS `:71` -> telemetria Sponge restaurada; health `git_sha=02b57cba` | Cursor |
 | 2026-12-01 | 2.3.6 | (main) | f0a297a5 | prod | ECR `v2.3.6` · ECS `:70` · estruturar pós barato + retry só estrutural; health `git_sha=f0a297a5` | Cursor |
 | 2026-12-01 | 2.3.5 | (main) | e72eccfb | prod | ECR `v2.3.5` · ECS `:68` · Como fazer via Bedrock tool use; health `git_sha=e72eccfb` | Cursor |
 | 2026-11-30 | 2.3.3 | (main) | fd91cb20 | prod | ECR `v2.3.3` · ECS `:67` · avisos-mesa OR Nina sem escola + RecadosMesa/ajuda; health `git_sha=fd91cb20` | Cursor |
