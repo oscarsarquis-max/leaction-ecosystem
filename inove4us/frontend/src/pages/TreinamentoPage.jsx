@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo'
 import { AJUDA_NINA, PARTES, PUBLICO, TAREFAS } from '../lib/manualProfessor'
 
@@ -126,14 +126,18 @@ function Tarefa({ t, indice }) {
 
 export default function TreinamentoPage() {
   const [ativa, setAtiva] = useState('')
+  const { hash } = useLocation()
+
+  // Link direto para uma tarefa (ex.: /treinamento#planejar-aula, vindo da Nina) — também quando a página já está aberta.
+  useEffect(() => {
+    const alvo = decodeURIComponent(String(hash || '').slice(1))
+    if (!alvo) return
+    const t = window.setTimeout(() => document.getElementById(alvo)?.scrollIntoView({ block: 'start' }), 60)
+    return () => window.clearTimeout(t)
+  }, [hash])
 
   useEffect(() => {
     document.title = 'Manual do professor · inove4us'
-    // Link direto para uma tarefa (ex.: /treinamento#planejar-aula, vindo da Nina): rola depois de montar.
-    const alvo = window.location.hash.slice(1)
-    if (alvo) {
-      window.setTimeout(() => document.getElementById(alvo)?.scrollIntoView({ block: 'start' }), 60)
-    }
     const obs = new IntersectionObserver(
       (entradas) => {
         const vis = entradas.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]

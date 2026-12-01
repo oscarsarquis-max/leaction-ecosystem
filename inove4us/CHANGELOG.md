@@ -6,6 +6,14 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.17] - 2026-12-01
+
+### Added
+- **Nina:** árvore com «Preciso de ajuda» (8 problemas + equipe), links para `/treinamento#…`, nós `dia_conteudo` / `desafio_pei` / `cadastro`; estações Acolhida–Fechamento
+
+### Changed
+- Manual: scroll até a âncora também quando `/treinamento` já está aberto
+
 ## [2.3.16] - 2026-12-01
 
 ### Added
