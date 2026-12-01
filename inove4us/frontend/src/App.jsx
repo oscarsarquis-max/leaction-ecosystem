@@ -19,6 +19,7 @@ import ExecucaoPage from './pages/ExecucaoPage'
 import ConvitePage from './pages/ConvitePage'
 import AulaApresentacaoPage from './pages/AulaApresentacaoPage'
 import DiaADiaApresentacaoPage from './pages/DiaADiaApresentacaoPage'
+import TreinamentoPage from './pages/TreinamentoPage'
 import ImportacoesPage from './pages/ImportacoesPage'
 import InstituicoesPage from './pages/InstituicoesPage'
 import MesaDoInovador from './pages/MesaDoInovador'
@@ -197,6 +198,7 @@ function AppRoutes() {
         }
       />
       <Route path="/convite/:token" element={<ConvitePage />} />
+      <Route path="/treinamento" element={<TreinamentoPage />} />
       <Route
         path="/desafios/:desafioId/aulas/:aulaId/apresentacao"
         element={

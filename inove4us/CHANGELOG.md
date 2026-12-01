@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.15] - 2026-12-01
+
+### Added
+- **Manual do professor** público em `/treinamento` (Cadastro, Dia a Dia, Desafio) com prints e âncoras para a Nina
+
 ## [2.3.14] - 2026-12-01
 
 ### Added
