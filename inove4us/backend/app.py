@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 import re
 import sys
@@ -9,6 +10,9 @@ import sys
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory, session
 from flask_cors import CORS
+
+# Python slim / alguns hosts não registram WebP — necessário para /imagens/**/*.webp
+mimetypes.add_type("image/webp", ".webp")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # Em produção (ECS), a task definition prevalece. Nunca sobrescrever com .env
