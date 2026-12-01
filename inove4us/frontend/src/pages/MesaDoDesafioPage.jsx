@@ -1046,6 +1046,15 @@ export default function MesaDoDesafioPage() {
                               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-bordo">
                                 {a.titulo || 'Aula · método inove4us'}
                               </p>
+                              {nCardsAula > 0 ? (
+                                <Link
+                                  to={`/desafios/${desafioId}/aulas/${a.id_evento}/apresentacao`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-bordo/20 bg-white px-3 py-1.5 text-sm font-semibold text-bordo hover:bg-brand-50"
+                                >
+                                  Apresentação da aula
+                                </Link>
+                              ) : null}
                               {a.eh_minha ? (
                                 <button
                                   type="button"

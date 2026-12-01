@@ -17,6 +17,7 @@ import DailyPlanner from './pages/DailyPlanner'
 import DesafioPage from './pages/DesafioPage'
 import ExecucaoPage from './pages/ExecucaoPage'
 import ConvitePage from './pages/ConvitePage'
+import AulaApresentacaoPage from './pages/AulaApresentacaoPage'
 import ImportacoesPage from './pages/ImportacoesPage'
 import InstituicoesPage from './pages/InstituicoesPage'
 import MesaDoInovador from './pages/MesaDoInovador'
@@ -69,6 +70,18 @@ function inviteErrorMessage(err) {
     return 'A escola não respondeu agora. Tente abrir o link do convite de novo em alguns minutos.'
   }
   return 'Algo falhou ao confirmar o convite. Avise a coordenação da escola.'
+}
+
+/** Rota autenticada sem a Nina/assistente por cima (ex.: slides em tela cheia). */
+function RequireAuthBare({ children }) {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <LoadingScreen label="Carregando sessão…" />
+  if (!user) {
+    const next = encodeURIComponent(`${location.pathname}${location.search || ''}`)
+    return <Navigate to={`/acesso?next=${next}`} replace />
+  }
+  return children
 }
 
 /** Já logado em /acesso — preserva ?reset_onboarding=1 para a Nina e aceita ?school_invite=1. */
@@ -183,6 +196,14 @@ function AppRoutes() {
         }
       />
       <Route path="/convite/:token" element={<ConvitePage />} />
+      <Route
+        path="/desafios/:desafioId/aulas/:aulaId/apresentacao"
+        element={
+          <RequireAuthBare>
+            <AulaApresentacaoPage />
+          </RequireAuthBare>
+        }
+      />
       <Route
         path="/mesa-do-inovador"
         element={

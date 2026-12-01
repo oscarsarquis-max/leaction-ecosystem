@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.11] - 2026-12-01
+
+### Added
+- **Apresentação da aula:** slides 16:9 + PDF (`/desafios/:id/aulas/:aulaId/apresentacao`), notas do professor (N), tela cheia (F) e botão na Mesa do Desafio
+
 ## [2.3.10] - 2026-12-01
 
 ### Fixed
