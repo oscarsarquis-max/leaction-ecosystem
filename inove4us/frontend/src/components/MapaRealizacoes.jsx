@@ -98,11 +98,14 @@ function nomeLegivel(texto) {
   if (!t) return ''
   const aspas = t.match(/[“"]([^”"]{4,80})[”"]/)
   if (aspas) return aspas[1].trim()
-  return t
-    .replace(/^m[ée]todo inove4us\s*·\s*/i, '')
-    .replace(/^miss[aã]o:\s*/i, '')
-    .replace(/^conduzir\s*«[^»]*»\s*(para\s+enfrentar\s*)?/i, '')
-    .trim() || t
+  const limpo =
+    t
+      .replace(/^m[ée]todo inove4us\s*·\s*/i, '')
+      .replace(/^miss[aã]o:\s*/i, '')
+      .replace(/^conduzir\s*«[^»]*»\s*(para\s+enfrentar\s*)?/i, '')
+      .replace(/^[«»“”"'\s]+/, '')
+      .trim() || t
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1)
 }
 
 function cortar(texto, max) {

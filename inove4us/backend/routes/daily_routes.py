@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from datetime import date, datetime
 from typing import Any
@@ -21,6 +22,7 @@ from aulas_simples_models import FONTES, ensure_aulas_simples_table, normalize_s
 from bncc_codigos import (
     extract_bncc_codigos,
     habilidades_bncc_da_aula,
+    is_enem_codigo,
     montar_tema_rotulo,
     normalize_habilidades_bncc,
 )
@@ -623,6 +625,157 @@ def _authorize_owner(row: dict | None, id_clie: int):
             401,
         )
     return None
+
+
+def _infer_nivel_turma(turma_nome: str | None) -> str:
+    """Deriva nível legível a partir do nome da turma (ex.: «8º ano»). Fail-soft → ''."""
+    t = str(turma_nome or "").strip().lower()
+    if not t:
+        return ""
+    m = re.search(r"(\d{1,2})\s*[ºo°]\s*ano", t)
+    if m:
+        return f"{int(m.group(1))}º ano"
+    m = re.search(r"(\d{1,2})\s*[ªa°]\s*s[eé]rie", t)
+    if m:
+        return f"{int(m.group(1))}ª série"
+    m = re.search(r"\b(\d{1,2})\s+ano\b", t)
+    if m:
+        return f"{int(m.group(1))}º ano"
+    return ""
+
+
+def _disciplina_nome_da_aula(cur, row: dict, id_clie: int) -> str:
+    raw = row.get("disciplina_id")
+    if raw in (None, "", 0, "0"):
+        return ""
+    try:
+        disciplina_id = int(raw)
+    except (TypeError, ValueError):
+        return ""
+    cur.execute(
+        """
+        SELECT d.nome
+          FROM public.inove_disciplinas d
+          JOIN public.inove_cursos c ON c.id = d.curso_id
+          JOIN public.inove_periodos_letivos p ON p.id = c.periodo_letivo_id
+          JOIN public.inove_instituicoes i ON i.id = p.instituicao_id
+         WHERE d.id = %s
+           AND i.id_clie = %s
+        """,
+        (disciplina_id, int(id_clie)),
+    )
+    hit = cur.fetchone()
+    if not hit:
+        return ""
+    nome = hit["nome"] if isinstance(hit, dict) else hit[0]
+    return str(nome or "").strip()
+
+
+def _catalog_meta_por_codigo(
+    codigos: list[str],
+    *,
+    disciplina_nome: str = "",
+) -> dict[str, dict[str, str]]:
+    """tema + texto_oficial do School (fail-soft). Chave = código upper."""
+    from school_outbound import fetch_bncc_por_codigos, fetch_bncc_temas_aprovados, fetch_enem_habilidades
+
+    out: dict[str, dict[str, str]] = {}
+
+    def _ingest(items: list) -> None:
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+            code = str(item.get("habilidade_codigo") or item.get("codigo") or "").strip().upper()
+            if not code:
+                continue
+            tema = str(item.get("tema") or "").strip()
+            texto = str(
+                item.get("texto_oficial")
+                or item.get("texto")
+                or item.get("descricao")
+                or ""
+            ).strip()
+            prev = out.get(code) or {}
+            out[code] = {
+                "tema": tema or prev.get("tema") or "",
+                "texto_oficial": texto or prev.get("texto_oficial") or "",
+            }
+
+    bncc = [c for c in (codigos or []) if c and not is_enem_codigo(c)]
+    enem = [c for c in (codigos or []) if is_enem_codigo(c)]
+    try:
+        if bncc:
+            _ingest((fetch_bncc_por_codigos(bncc) or {}).get("items") or [])
+            # Completa texto oficial via catálogo por disciplina (mesma fonte de /bncc-temas).
+            if disciplina_nome:
+                _ingest(
+                    (fetch_bncc_temas_aprovados(disciplina_nome) or {}).get("items") or []
+                )
+        if enem:
+            _ingest(
+                (
+                    fetch_enem_habilidades(disciplina_nome or "", codigos=enem) or {}
+                ).get("items")
+                or []
+            )
+            if disciplina_nome:
+                _ingest((fetch_enem_habilidades(disciplina_nome) or {}).get("items") or [])
+    except Exception as exc:
+        print(f"[roteiro] catalog_meta fail-soft: {exc}", file=sys.stderr, flush=True)
+    return out
+
+
+def _cache_conteudo_sugerido(
+    cur,
+    *,
+    fonte: str,
+    habilidade_codigo: str,
+    nivel_turma: str = "",
+) -> dict | None:
+    """Último conteudo_json do cache por fonte×código; preferência opcional pelo nível."""
+    codigo = str(habilidade_codigo or "").strip().upper()
+    fonte_n = str(fonte or "").strip().lower()
+    nivel = str(nivel_turma or "").strip()
+    if not fonte_n:
+        return None
+    try:
+        if nivel:
+            cur.execute(
+                """
+                SELECT conteudo_json
+                  FROM public.inove_roteiro_conteudo_cache
+                 WHERE fonte = %s
+                   AND UPPER(COALESCE(habilidade_codigo, '')) = %s
+                 ORDER BY (nivel_turma = %s) DESC, created_at DESC
+                 LIMIT 1
+                """,
+                (fonte_n, codigo, nivel),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT conteudo_json
+                  FROM public.inove_roteiro_conteudo_cache
+                 WHERE fonte = %s
+                   AND UPPER(COALESCE(habilidade_codigo, '')) = %s
+                 ORDER BY created_at DESC
+                 LIMIT 1
+                """,
+                (fonte_n, codigo),
+            )
+        hit = cur.fetchone()
+    except Exception as exc:
+        print(f"[roteiro] cache lookup: {exc}", file=sys.stderr, flush=True)
+        return None
+    if not hit:
+        return None
+    raw = hit["conteudo_json"] if isinstance(hit, dict) else hit[0]
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+    return raw if isinstance(raw, dict) else None
 
 
 # --- dinâmicas (rota estática ANTES de /<id>) ------------------------------------
@@ -1243,6 +1396,124 @@ def detalhe_aula(aula_id: int):
     if denied:
         return denied
     return jsonify({"success": True, "aula": _serialize(row)})
+
+
+@daily_bp.get("/api/daily/<int:aula_id>/conteudo-apresentacao")
+def conteudo_apresentacao(aula_id: int):
+    """
+    Conteúdo dos slides do Dia a Dia a partir do vínculo curricular.
+    Só leitura de cache + catálogo School — nunca chama Bedrock.
+    """
+    user = _require_user()
+    if not user:
+        return jsonify({"success": False, "error": "Não autenticado", "ia_called": False}), 401
+
+    id_clie = int(user["id_clie"])
+    try:
+        with get_conn() as conn:
+            _prepare_conn(conn)
+            try:
+                from services.roteiro_conteudo_service import ensure_cache_table
+
+                ensure_cache_table(conn)
+            except Exception as exc:
+                print(f"[roteiro] ensure_cache_table: {exc}", file=sys.stderr, flush=True)
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                row = _fetch_aula_row(cur, aula_id)
+                denied = _authorize_owner(row, id_clie)
+                if denied:
+                    return denied
+
+                nivel = _infer_nivel_turma(row.get("turma_nome"))
+                disciplina_nome = ""
+                try:
+                    disciplina_nome = _disciplina_nome_da_aula(cur, row, id_clie)
+                except Exception as exc:
+                    print(f"[roteiro] disciplina_nome: {exc}", file=sys.stderr, flush=True)
+
+                codes = habilidades_bncc_da_aula(row)
+                catalog: dict[str, dict[str, str]] = {}
+                try:
+                    catalog = _catalog_meta_por_codigo(codes, disciplina_nome=disciplina_nome)
+                except Exception as exc:
+                    print(f"[roteiro] catalog fail-soft: {exc}", file=sys.stderr, flush=True)
+                    catalog = {}
+
+                temas: list[dict[str, Any]] = []
+                cache_hits = 0
+                for code in codes:
+                    fonte = "enem" if is_enem_codigo(code) else "bncc"
+                    meta = catalog.get(str(code).upper()) or {}
+                    tema_cat = str(meta.get("tema") or "").strip()
+                    texto_oficial = str(meta.get("texto_oficial") or "").strip()
+                    if not tema_cat:
+                        rotulo = montar_tema_rotulo(
+                            row.get("ementa_topico"),
+                            row.get("tema_aula"),
+                            catalog_tema=None,
+                            habilidade_codigo=code,
+                        )
+                        tema_cat = str(rotulo.get("tema_legivel") or rotulo.get("tema_rotulo") or code or "").strip()
+                    conteudo = _cache_conteudo_sugerido(
+                        cur,
+                        fonte=fonte,
+                        habilidade_codigo=code,
+                        nivel_turma=nivel,
+                    )
+                    cached = conteudo is not None
+                    if cached:
+                        cache_hits += 1
+                    temas.append(
+                        {
+                            "fonte": fonte,
+                            "codigo": str(code).upper(),
+                            "tema": tema_cat,
+                            "texto_oficial": texto_oficial,
+                            "cached": cached,
+                            "conteudo": conteudo,
+                        }
+                    )
+
+                ementa = str(row.get("ementa_topico") or "").strip()
+                if ementa:
+                    temas.append(
+                        {
+                            "fonte": "ementa",
+                            "codigo": "",
+                            "tema": ementa,
+                            "texto_oficial": ementa,
+                            "cached": False,
+                            "conteudo": None,
+                        }
+                    )
+
+                print(
+                    f"[roteiro] apresentacao_conteudo aula={aula_id} temas={len(temas)} "
+                    f"cache_hits={cache_hits} ia_called=false",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                return jsonify(
+                    {
+                        "success": True,
+                        "ia_called": False,
+                        "temas": temas,
+                    }
+                )
+    except pg_errors.UndefinedTable:
+        return _table_missing_response()
+    except Exception as exc:
+        print(f"[daily] conteudo-apresentacao: {exc}", file=sys.stderr, flush=True)
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Falha ao montar conteúdo da apresentação",
+                    "ia_called": False,
+                }
+            ),
+            500,
+        )
 
 
 @daily_bp.put("/api/daily/<int:aula_id>")

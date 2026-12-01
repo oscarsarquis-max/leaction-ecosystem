@@ -6,6 +6,14 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.14] - 2026-12-01
+
+### Added
+- **Dia a Dia apresentação:** slides a partir do vínculo BNCC/ENEM/ementa (`GET /conteudo-apresentacao`, só cache + texto oficial, sem IA)
+
+### Fixed
+- Aula sem `conteudo_essencial` salvo (ex.: aula 15) deixa de sair só com capa e metodologia
+
 ## [2.3.13] - 2026-12-01
 
 ### Fixed

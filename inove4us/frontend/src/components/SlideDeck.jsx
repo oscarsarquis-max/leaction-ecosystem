@@ -247,7 +247,7 @@ export default function SlideDeck({ slides, voltarPara, voltarRotulo, aviso = ''
         <Link to={voltarPara} className="text-sm font-semibold text-white/80 hover:text-white">
           ← {voltarRotulo}
         </Link>
-        <p className="text-sm text-white/70">{aviso || `Slide ${atual + 1} de ${n}`}</p>
+        <p className="text-sm text-white/70">{`Slide ${atual + 1} de ${n}`}</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -271,6 +271,10 @@ export default function SlideDeck({ slides, voltarPara, voltarRotulo, aviso = ''
           </button>
         </div>
       </div>
+
+      {aviso ? (
+        <p className="mx-4 mb-3 rounded-lg bg-amber-100 px-3 py-2 text-center text-xs font-semibold text-amber-900 print:hidden">{aviso}</p>
+      ) : null}
 
       <div ref={palco} className="flex flex-col items-center justify-center bg-stone-900 px-4 pb-4 print:hidden">
         <div className="w-full max-w-[min(100%,calc((100vh-9rem)*16/9))]">

@@ -92,6 +92,11 @@ export function gerarConteudoSugerido(payload) {
   })
 }
 
+/** Conteúdo da aula para a apresentação: cache do conteúdo sugerido + texto oficial (BNCC/ENEM) e ementa. Sem IA. */
+export function conteudoApresentacao(id) {
+  return request(`/api/daily/${encodeURIComponent(id)}/conteudo-apresentacao`)
+}
+
 export function listarDinamicasCatalogo() {
   return request('/api/daily/dinamicas')
 }

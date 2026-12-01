@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import SlideDeck, { SlideDeckMensagem, maiuscula } from '../components/SlideDeck'
-import { buscarAula, obterMetodologia } from '../services/dailyService'
+import { buscarAula, conteudoApresentacao, obterMetodologia } from '../services/dailyService'
 
 /**
- * Apresentação da aula do Dia a Dia — slides para projetar na turma, montados do plano
- * salvo (objetivo, conteúdo sugerido, metodologia, fechamento). Sem IA: a metodologia vem
- * do catálogo (/api/daily/metodologia, retrieval) e o conteúdo é o texto já gerado e salvo.
+ * Apresentação da aula do Dia a Dia — slides para projetar na turma. O conteúdo vem do vínculo
+ * curricular da aula (BNCC / ENEM / ementa): conteúdo sugerido já gerado para aquele tema (cache,
+ * compartilhado entre professores) e o texto oficial; o texto salvo no plano tem prioridade.
+ * Sem IA: metodologia e conteúdo são retrieval.
  */
 
 const limpar = (t) => String(t || '').replace(/\s+/g, ' ').trim()
@@ -88,15 +89,44 @@ export function lerConteudo(texto) {
   })
 }
 
+/** Converte um tema do /conteudo-apresentacao no mesmo formato de lerConteudo. */
+function blocoDeTema(t) {
+  const c = t?.conteudo && typeof t.conteudo === 'object' ? t.conteudo : null
+  const lista = (v) => (Array.isArray(v) ? v.map((x) => limpar(x)).filter(Boolean) : [])
+  return {
+    cabecalho: '',
+    codigo: t?.codigo || '',
+    tema: t?.tema || '',
+    fonte: t?.fonte || '',
+    textoOficial: limpar(t?.texto_oficial),
+    bruto: c ? '' : limpar(t?.texto_oficial),
+    estruturado: Boolean(c),
+    pontos: lista(c?.pontos_chave),
+    vocabulario: lista(c?.vocabulario),
+    checklist: lista(c?.checklist_material),
+    perguntas: (Array.isArray(c?.perguntas_alunos) ? c.perguntas_alunos : [])
+      .filter((p) => p && p.pergunta)
+      .map((p) => ({ pergunta: limpar(p.pergunta), resposta: limpar(p.resposta) })),
+    equivoco: limpar(c?.equivoco_comum),
+    analogia: limpar(c?.analogia),
+    abertura: limpar(c?.pergunta_abertura),
+  }
+}
+
 function termoCurto(t) {
   const s = limpar(t)
   const corte = s.split(/\s[—–-]\s|:\s/)[0]
   return corte.length <= 40 ? corte : `${corte.slice(0, 38).trimEnd()}…`
 }
 
-export function montarSlidesDiaADia(aula, metodologia) {
+export function montarSlidesDiaADia(aula, metodologia, temas = []) {
   const titulo = maiuscula(aula.tema_legivel || aula.tema_aula || aula.tema_rotulo || 'Aula do dia')
-  const blocos = lerConteudo(aula.conteudo_essencial)
+  const salvos = lerConteudo(aula.conteudo_essencial)
+  const doVinculo = (Array.isArray(temas) ? temas : []).map(blocoDeTema).filter((b) => b.estruturado || b.bruto || b.tema)
+  // O que o professor salvou no plano vale; o vínculo curricular completa (ou supre, se o plano está vazio).
+  const temEstruturaSalva = salvos.some((b) => b.estruturado)
+  const blocos = temEstruturaSalva || !doVinculo.length ? salvos : doVinculo
+  const oficiais = doVinculo.filter((b) => b.textoOficial)
   const dinamica = metodologia?.dinamica || null
   const passos = Array.isArray(dinamica?.passos) ? dinamica.passos : []
   const checklist = blocos.flatMap((b) => b.checklist)
@@ -126,12 +156,32 @@ export function montarSlidesDiaADia(aula, metodologia) {
     })
   }
 
+  const notasOficiais = oficiais
+    .map((b) => `${b.fonte === 'enem' ? 'ENEM' : b.fonte === 'ementa' ? 'Ementa' : 'BNCC'}${b.codigo ? ` ${b.codigo}` : ''}: ${b.textoOficial}`)
+    .join('\n\n')
   if (limpar(aula.objetivo_aprendizagem)) {
     slides.push({
       tipo: 'pergunta',
       titulo: 'Hoje vamos aprender',
       corpo: maiuscula(frases(aula.objetivo_aprendizagem, 280)),
-      notas: limpar(aula.objetivo_aprendizagem).length > 280 ? `Objetivo completo: ${limpar(aula.objetivo_aprendizagem)}` : '',
+      notas: [
+        limpar(aula.objetivo_aprendizagem).length > 280 ? `Objetivo completo: ${limpar(aula.objetivo_aprendizagem)}` : '',
+        notasOficiais,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+    })
+  } else if (doVinculo.length) {
+    // Sem objetivo escrito: o tema do vínculo curricular abre a aula.
+    const nomes = doVinculo.map((b) => maiuscula(b.tema || b.codigo)).filter(Boolean)
+    slides.push({
+      tipo: nomes.length > 1 ? 'lista' : 'pergunta',
+      rotulo: 'Hoje vamos estudar',
+      titulo: nomes.length > 1 ? 'Os temas da aula' : 'Hoje vamos estudar',
+      corpo: nomes[0] || titulo,
+      grande: true,
+      itens: nomes,
+      notas: notasOficiais,
     })
   }
 
@@ -139,7 +189,14 @@ export function montarSlidesDiaADia(aula, metodologia) {
     const rotulo = [b.codigo, b.tema].filter(Boolean).join(' · ') || titulo
     if (!b.estruturado) {
       if (!limpar(b.bruto)) return
-      slides.push({ tipo: 'pergunta', titulo: 'Conteúdo de hoje', corpo: maiuscula(frases(b.bruto, 300)), notas: b.bruto })
+      // Tópico da ementa sem texto além do próprio nome já aparece em "Os temas da aula".
+      if (b.fonte === 'ementa' && limpar(b.bruto) === limpar(b.tema) && !limpar(aula.objetivo_aprendizagem)) return
+      slides.push({
+        tipo: 'pergunta',
+        titulo: b.fonte === 'ementa' ? 'Da ementa' : b.codigo ? `${b.fonte === 'enem' ? 'Habilidade ENEM' : 'Habilidade BNCC'} ${b.codigo}` : 'Conteúdo de hoje',
+        corpo: maiuscula(frases(b.bruto, 300)),
+        notas: b.bruto,
+      })
       return
     }
     if (b.analogia) {
@@ -226,13 +283,20 @@ export function montarSlidesDiaADia(aula, metodologia) {
     })
   }
 
-  return { slides, titulo, vazio: blocos.length === 0 && !passos.length && !limpar(aula.objetivo_aprendizagem) }
+  const semConteudo = doVinculo.filter((b) => !b.estruturado && b.fonte !== 'ementa').map((b) => b.codigo).filter(Boolean)
+  return {
+    slides,
+    titulo,
+    vazio: blocos.length === 0 && !passos.length && !limpar(aula.objetivo_aprendizagem),
+    semConteudo: temEstruturaSalva ? [] : semConteudo,
+  }
 }
 
 export default function DiaADiaApresentacaoPage() {
   const { id } = useParams()
   const [aula, setAula] = useState(null)
   const [metodologia, setMetodologia] = useState(null)
+  const [temas, setTemas] = useState([])
   const [erro, setErro] = useState('')
 
   useEffect(() => {
@@ -240,16 +304,15 @@ export default function DiaADiaApresentacaoPage() {
     buscarAula(id)
       .then(async (res) => {
         const a = res?.aula || res
-        let met = null
-        if (a?.dinamica_ativa_id) {
-          try {
-            met = await obterMetodologia({ id: a.dinamica_ativa_id, turmaNome: a.turma_nome })
-          } catch {
-            met = null
-          }
-        }
+        const [met, cont] = await Promise.all([
+          a?.dinamica_ativa_id
+            ? obterMetodologia({ id: a.dinamica_ativa_id, turmaNome: a.turma_nome }).catch(() => null)
+            : Promise.resolve(null),
+          conteudoApresentacao(id).catch(() => null),
+        ])
         if (!cancel) {
           setMetodologia(met)
+          setTemas(Array.isArray(cont?.temas) ? cont.temas : [])
           setAula(a)
         }
       })
@@ -261,7 +324,7 @@ export default function DiaADiaApresentacaoPage() {
     }
   }, [id])
 
-  const montado = useMemo(() => (aula ? montarSlidesDiaADia(aula, metodologia) : null), [aula, metodologia])
+  const montado = useMemo(() => (aula ? montarSlidesDiaADia(aula, metodologia, temas) : null), [aula, metodologia, temas])
 
   useEffect(() => {
     if (montado) document.title = `${montado.titulo} · inove4us`
@@ -274,7 +337,13 @@ export default function DiaADiaApresentacaoPage() {
     <SlideDeck
       slides={montado.slides}
       {...voltar}
-      aviso={montado.vazio ? 'Plano ainda sem conteúdo — gere o conteúdo sugerido e escolha a metodologia para completar os slides.' : ''}
+      aviso={
+        montado.vazio
+          ? 'Esta aula ainda não tem tema (BNCC, ENEM ou ementa) nem metodologia — vincule no plano para gerar os slides.'
+          : montado.semConteudo.length
+            ? `Conteúdo sugerido ainda não gerado para ${montado.semConteudo.join(', ')} — os slides usam o texto oficial.`
+            : ''
+      }
     />
   )
 }
