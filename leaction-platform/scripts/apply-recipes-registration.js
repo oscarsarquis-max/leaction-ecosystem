@@ -113,12 +113,17 @@ async function main() {
   const DATABASE_URL =
     process.env.DATABASE_URL ||
     'postgresql://admin:password123@localhost:5433/leaction_hub';
-  const forceSsl =
-    /sslmode=(require|verify-full|verify-ca)/i.test(DATABASE_URL) ||
-    DATABASE_URL.includes('rds.amazonaws.com');
+  // Mesmo critério do gateway (server.js buildPoolConfig): fora de localhost,
+  // remove sslmode da URL e usa ssl sem verificação de cadeia (RDS).
+  const isLocal = /localhost|127\.0\.0\.1/i.test(DATABASE_URL);
+  const connectionString = isLocal
+    ? DATABASE_URL
+    : DATABASE_URL.replace(/([?&])sslmode=[^&]*/gi, '$1')
+        .replace(/\?&/, '?')
+        .replace(/[?&]$/, '');
   const client = new Client({
-    connectionString: DATABASE_URL,
-    ssl: forceSsl ? { rejectUnauthorized: false } : false,
+    connectionString,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
   });
 
   await client.connect();
