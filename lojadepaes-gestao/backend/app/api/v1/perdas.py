@@ -19,6 +19,7 @@ Lancar = Annotated[Contexto, Depends(exigir("lancar"))]
 
 class PadraoPerdaIn(BaseModel):
     tipo: Literal["processo", "coccao", "comercial"]
+    familia_id: UUID | None = None
     formato: Literal["forma", "forma_enriquecida", "livre", "assadeira", "pequeno"] | None = None
     peso_min_g: Decimal | None = None
     peso_max_g: Decimal | None = None

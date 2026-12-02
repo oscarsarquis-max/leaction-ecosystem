@@ -395,12 +395,19 @@ def _calcular(
             if em_gramas is not None:
                 inoculo_g += em_gramas
         elif ing is not None:
-            unitario = custo_por_base(db, visao, ing)
-            if unitario is None or not compativel(linha.unidade, ing.unidade_base):
-                faltam += 1
-            else:
-                custo = para_base(linha.quantidade, linha.unidade, ing.unidade_base) * unitario
+            if e_agua(ing.nome, ing.categoria):
+                # Água não é comprada (controla_estoque já a exclui): custo zero
+                # conhecido, nunca "sem custo" — senão toda receita com água
+                # nasceria marcada como custo parcial.
+                custo = _ZERO
                 conhecidos.append(custo)
+            else:
+                unitario = custo_por_base(db, visao, ing)
+                if unitario is None or not compativel(linha.unidade, ing.unidade_base):
+                    faltam += 1
+                else:
+                    custo = para_base(linha.quantidade, linha.unidade, ing.unidade_base) * unitario
+                    conhecidos.append(custo)
         saida_linhas.append(
             {
                 "id": str(linha.id),
