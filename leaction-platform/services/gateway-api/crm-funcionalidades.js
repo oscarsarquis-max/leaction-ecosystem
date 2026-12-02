@@ -154,6 +154,28 @@ const FUNCIONALIDADES = [
     tipos: ['pagamento_registrar'],
     paginas: [],
   },
+  // —— Recipes (Gestão) — mesmos eventos de funil do inove4us ———————————
+  {
+    chave: 'receitas',
+    rotulo: 'Receitas',
+    sistema: 'recipes',
+    tipos: ['receita_*'],
+    paginas: ['/receitas', '/gestao/receitas'],
+  },
+  {
+    chave: 'comercial',
+    rotulo: 'Checkout/pagamento',
+    sistema: 'recipes',
+    tipos: ['checkout_*', 'pagamento_*'],
+    paginas: ['/plano', '/gestao/plano'],
+  },
+  {
+    chave: 'acesso',
+    rotulo: 'Acesso/Cadastro',
+    sistema: 'recipes',
+    tipos: ['cadastro_*', 'login_sucesso'],
+    paginas: ['/cadastro', '/login', '/'],
+  },
 ];
 
 const OUTROS = {

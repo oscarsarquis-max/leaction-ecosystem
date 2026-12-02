@@ -216,6 +216,102 @@ const FUNIS = {
     ],
     ramos: [],
   },
+  recipes: {
+    sistema: 'recipes',
+    modelo: 'recipes_assinatura',
+    funilSql: `WITH base AS (
+               SELECT
+                 e.tipo_evento,
+                 e.id_sessao,
+                 split_part(
+                   regexp_replace(COALESCE(e.url_pagina, ''), '^https?://[^/]+', ''),
+                   '?',
+                   1
+                 ) AS path
+               FROM crm_eventos e
+               INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+               WHERE s.sistema_origem = $1
+                 AND ($2::uuid IS NULL OR s.instituicao_id = $2::uuid)
+                 AND e.tipo_evento <> 'conta_snapshot'
+             )
+             SELECT
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pageview'
+               ) AS visitas_home,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'cadastro_concluir'
+               ) AS cliques_mesa_inovador,
+               0::int AS cliques_solucionador,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'cadastro_concluir'
+               ) AS cliques_ferramentas,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pageview' AND path LIKE '/gestao%'
+               ) AS acesso_mesa_inovador,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'checkout_iniciar'
+               ) AS acesso_solucionador,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'checkout_iniciar'
+               ) AS acesso_ferramentas,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'cadastro_concluir'
+               ) AS desafios_estruturados,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'checkout_iniciar'
+               ) AS planos_gerados,
+               0::int AS desafios_erro,
+               0::int AS desafios_fallback,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'checkout_iniciar'
+               ) AS checkouts_iniciados,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pagamento_aprovado'
+               ) AS pagamentos_aprovados,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pagamento_pendente'
+               ) AS pagamentos_pendentes,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pagamento_erro'
+               ) AS pagamentos_erro,
+               COUNT(*) AS total_eventos,
+               COUNT(DISTINCT id_sessao) AS total_sessoes
+             FROM base`,
+    engagementSql: `WITH ev AS (
+               SELECT
+                 split_part(
+                   regexp_replace(COALESCE(e.url_pagina, ''), '^https?://[^/]+', ''),
+                   '?',
+                   1
+                 ) AS path,
+                 e.tempo_gasto_segundos
+               FROM crm_eventos e
+               INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+               WHERE s.sistema_origem = $1
+                 AND ($2::uuid IS NULL OR s.instituicao_id = $2::uuid)
+                 AND e.tipo_evento <> 'conta_snapshot'
+                 AND e.tempo_gasto_segundos > 0
+             )
+             SELECT
+               COALESCE(AVG(tempo_gasto_segundos) FILTER (
+                 WHERE path LIKE '/cadastro%' OR path LIKE '/gestao%'
+               ), 0) AS avg_mesa_segundos,
+               COALESCE(AVG(tempo_gasto_segundos) FILTER (
+                 WHERE path LIKE '/gestao/plano%'
+               ), 0) AS avg_solucionador_segundos,
+               COUNT(*) FILTER (
+                 WHERE path LIKE '/cadastro%' OR path LIKE '/gestao%'
+               ) AS amostras_mesa,
+               COUNT(*) FILTER (WHERE path LIKE '/gestao/plano%') AS amostras_solucionador
+             FROM ev`,
+    etapas: [
+      { chave: 'acesso', rotulo: 'Acesso', regra: 'pageview' },
+      { chave: 'cadastro', rotulo: 'Cadastro', tipo_evento: 'cadastro_concluir' },
+      { chave: 'checkout', rotulo: 'Início de checkout', tipo_evento: 'checkout_iniciar' },
+      { chave: 'pagamento', rotulo: 'Assinatura ativa', tipo_evento: 'pagamento_aprovado' },
+    ],
+    ramos: [],
+  },
   paneldx: {
     sistema: 'paneldx',
     modelo: 'paneldx_freemium',
