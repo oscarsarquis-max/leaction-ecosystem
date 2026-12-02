@@ -72,9 +72,21 @@ def test_semear_demo_cria_tudo_e_para_na_segunda_vez(arquivo, db):
     assert contagens["receitas"] == 1
     assert contagens["membros"] == 1
 
-    with pytest.raises(demo.DemoInvalida, match="já existe; nada foi gravado"):
+    with pytest.raises(demo.DemoInvalida, match="já tem dados; nada foi gravado"):
         demo.semear_demo(arquivo)
     assert demo.contagens_da_organizacao(db, "demo") == contagens
+
+
+def test_semear_demo_retoma_organizacao_recem_criada(arquivo, db):
+    """Organização 'demo' só com o nascimento (sem dado operacional): a semeadura continua."""
+    from tests.conftest import criar_usuario
+
+    criar_usuario(
+        "homologador@leaction.com.br", "senha-provisoria-123", "dono", org="demo", fonte_loja=False
+    )
+    tabela = demo.semear_demo(arquivo)
+    assert "Bolo simples" in tabela
+    assert demo.contagens_da_organizacao(db, "demo")["produtos"] == 1
 
 
 def test_semear_demo_nao_escreve_fora_da_demo(arquivo, db):

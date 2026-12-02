@@ -5,7 +5,8 @@ Dois comandos de administração (ver `app.cli`):
 * `semear-demo`: cria a organização `demo`, o usuário dono e todos os dados do arquivo
   YAML **pelas rotas da API**, em processo, com uma sessão interna do próprio dono —
   as mesmas validações e os mesmos cálculos das telas. Nada de INSERT direto.
-  Só escreve na organização `demo`; se ela já existir, para sem gravar nada.
+  Só escreve na organização `demo`; se ela já tiver dados, para sem gravar nada
+  (uma `demo` recém-criada e ainda vazia, de uma tentativa interrompida, é retomada).
 * `enviar-acesso`: gera uma senha forte dentro do processo, grava só o hash e envia
   a senha por e-mail (SES) para o próprio login. A senha nunca aparece em saída,
   log ou retorno — só existe dentro do processo e no corpo do e-mail.
@@ -150,15 +151,102 @@ def _criar_organizacao_e_usuario(db: Session, dados: dict) -> tuple[Organizacao,
     return org, usuario
 
 
+class _Resposta:
+    def __init__(self, status: int, corpo: bytes) -> None:
+        self.status_code = status
+        self.content = corpo
+
+    @property
+    def text(self) -> str:
+        return self.content.decode("utf-8", errors="replace")
+
+    def json(self):
+        import json
+
+        return json.loads(self.content.decode("utf-8"))
+
+
+class _ClienteEmProcesso:
+    """Transporte ASGI em processo, só com a biblioteca padrão.
+
+    A imagem de produção não tem cliente HTTP de teste (httpx é dependência de
+    desenvolvimento). Isto chama o aplicativo ASGI diretamente — as mesmas rotas,
+    dependências, cookie e CSRF das telas — sem sair do processo.
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+        self.cookies: dict[str, str] = {}
+
+    def request(self, metodo: str, url: str, json=None, headers: dict | None = None) -> _Resposta:
+        import asyncio
+        import json as json_mod
+        from urllib.parse import urlsplit
+
+        partes = urlsplit(url)
+        corpo = json_mod.dumps(json).encode("utf-8") if json is not None else b""
+        bruto = [
+            (b"host", b"testserver"),
+            (b"accept", b"application/json"),
+        ]
+        if corpo:
+            bruto.append((b"content-type", b"application/json"))
+            bruto.append((b"content-length", str(len(corpo)).encode()))
+        if self.cookies:
+            bruto.append(
+                (
+                    b"cookie",
+                    "; ".join(f"{k}={v}" for k, v in self.cookies.items()).encode(),
+                )
+            )
+        for nome, valor in (headers or {}).items():
+            bruto.append((nome.lower().encode(), str(valor).encode()))
+        scope = {
+            "type": "http",
+            "http_version": "1.1",
+            "method": metodo.upper(),
+            "scheme": "http",
+            "path": partes.path,
+            "raw_path": partes.path.encode(),
+            "query_string": partes.query.encode(),
+            "root_path": "",
+            "headers": bruto,
+            "client": ("testclient", 50000),
+            "server": ("testserver", 80),
+        }
+        mensagens: list[dict] = []
+        enviado = False
+
+        async def receive() -> dict:
+            nonlocal enviado
+            if not enviado:
+                enviado = True
+                return {"type": "http.request", "body": corpo, "more_body": False}
+            return {"type": "http.disconnect"}
+
+        async def send(mensagem: dict) -> None:
+            mensagens.append(mensagem)
+
+        asyncio.run(self.app(scope, receive, send))
+        status = 500
+        partes_corpo: list[bytes] = []
+        for mensagem in mensagens:
+            if mensagem["type"] == "http.response.start":
+                status = int(mensagem["status"])
+            elif mensagem["type"] == "http.response.body":
+                partes_corpo.append(mensagem.get("body", b""))
+        return _Resposta(status, b"".join(partes_corpo))
+
+
 class _Api:
     """Cliente HTTP em processo, autenticado com a sessão interna do dono da demo."""
 
-    def __init__(self, client, csrf: str) -> None:
+    def __init__(self, client: _ClienteEmProcesso, csrf: str) -> None:
         self.c = client
         self.h = {"X-CSRF-Token": csrf}
 
     def pedir(self, metodo: str, rota: str, corpo: dict | None = None, esperado=(200, 201)):
-        resposta = self.c.request(metodo, f"/api/v1{rota}", json=corpo, headers=self.h)
+        resposta = self.c.request(metodo, f"http://testserver/api/v1{rota}", json=corpo, headers=self.h)
         if resposta.status_code not in esperado:
             try:
                 detalhe = resposta.json().get("detail")
@@ -177,14 +265,42 @@ def semear_demo(arquivo: str | Path, *, hoje: date | None = None) -> str:
     login = normalizar_usuario(str((dados.get("usuario") or {})["login"]))
 
     with _sessao() as db:
-        if db.scalar(select(Organizacao).where(Organizacao.nome_curto == NOME_CURTO_DEMO)):
-            raise DemoInvalida("a organização 'demo' já existe; nada foi gravado")
-        if db.scalar(select(Usuario).where(Usuario.usuario == login)):
-            raise DemoInvalida(f"o usuário '{login}' já existe; nada foi gravado")
-        cnpj = cnpj_dom.normalizar(str(dados["organizacao"]["cnpj"]))
-        if db.scalar(select(Organizacao).where(Organizacao.cnpj == cnpj)):
-            raise DemoInvalida("já existe uma organização com o CNPJ da demonstração; nada foi gravado")
-        org, usuario = _criar_organizacao_e_usuario(db, dados)
+        existente = db.scalar(
+            select(Organizacao).where(Organizacao.nome_curto == NOME_CURTO_DEMO)
+        )
+        if existente is not None:
+            # Já semeada (ou interrompida no meio)? Com qualquer dado operacional,
+            # para sem gravar nada. Só o nascimento (organização + dono + sementes
+            # da casa, sem ingrediente/entrada/produto/receita) pode ser retomado.
+            contagens = contagens_da_organizacao(db, NOME_CURTO_DEMO)
+            if any(
+                contagens.get(chave)
+                for chave in ("ingredientes", "entradas", "produtos", "receitas")
+            ):
+                raise DemoInvalida("a organização 'demo' já tem dados; nada foi gravado")
+            org = existente
+            usuario = db.scalar(select(Usuario).where(Usuario.usuario == login))
+            if usuario is None:
+                raise DemoInvalida(
+                    "a organização 'demo' existe sem o usuário da demonstração; nada foi gravado"
+                )
+            if not db.scalar(
+                select(Membro).where(
+                    Membro.usuario_id == usuario.id, Membro.organizacao_id == org.id
+                )
+            ):
+                raise DemoInvalida(
+                    "o usuário da demonstração não é membro da 'demo'; nada foi gravado"
+                )
+        else:
+            if db.scalar(select(Usuario).where(Usuario.usuario == login)):
+                raise DemoInvalida(f"o usuário '{login}' já existe; nada foi gravado")
+            cnpj = cnpj_dom.normalizar(str(dados["organizacao"]["cnpj"]))
+            if db.scalar(select(Organizacao).where(Organizacao.cnpj == cnpj)):
+                raise DemoInvalida(
+                    "já existe uma organização com o CNPJ da demonstração; nada foi gravado"
+                )
+            org, usuario = _criar_organizacao_e_usuario(db, dados)
         org_id, usuario_id = org.id, usuario.id
 
     # Sessão interna do dono (sem senha: emitida em processo, como no login).
@@ -194,14 +310,12 @@ def semear_demo(arquivo: str | Path, *, hoje: date | None = None) -> str:
         token, csrf, _sessao_db = _emitir_sessao(db, settings, dono, cliente="cli-semear-demo")
         db.commit()
 
-    from fastapi.testclient import TestClient
-
     from app.main import create_app
 
-    with TestClient(create_app(), base_url="http://testserver") as client:
-        client.cookies.set(COOKIE_SESSAO, token)
-        api = _Api(client, csrf)
-        _semear_pelas_rotas(api, dados)
+    client = _ClienteEmProcesso(create_app())
+    client.cookies[COOKIE_SESSAO] = token
+    api = _Api(client, csrf)
+    _semear_pelas_rotas(api, dados)
 
     # gerar-ordens, só da demo (o comando `gerar-ordens` do CLI varre todas as organizações).
     from app.db.escopo import ativar_escopo
@@ -213,10 +327,7 @@ def semear_demo(arquivo: str | Path, *, hoje: date | None = None) -> str:
         garantir_ordens(db, org_id, hoje=hoje or hoje_em(settings.bakery_timezone))
         db.commit()
 
-    with TestClient(create_app(), base_url="http://testserver") as client:
-        client.cookies.set(COOKIE_SESSAO, token)
-        api = _Api(client, csrf)
-        return _tabela_de_custos(api, dados)
+    return _tabela_de_custos(api, dados)
 
 
 def _semear_pelas_rotas(api: _Api, dados: dict) -> None:
