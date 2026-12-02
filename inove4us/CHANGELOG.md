@@ -6,6 +6,11 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.18] - 2026-12-02
+
+### Added
+- **Manual do gestor do School** público em `/escola`: 5 partes, 21 tarefas, 8 prints (Escola Modelo), com o Editor Pedagógico em destaque e botão «Entrar no School»
+
 ## [2.3.17] - 2026-12-01
 
 ### Added
