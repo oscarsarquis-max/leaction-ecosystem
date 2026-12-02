@@ -154,11 +154,20 @@ def test_receita_com_agua_sem_lote_nao_e_custo_parcial(client):
     assert linha_agua["custo"] == 0
 
 
+def test_remetente_usa_gestao_ses_from(monkeypatch):
+    monkeypatch.setenv("GESTAO_SES_FROM", "nao-responda@gestao.lojadepaes.com.br")
+    monkeypatch.setenv("GESTAO_ACESSO_DE", "legado@leaction.com.br")
+    assert demo._remetente() == "nao-responda@gestao.lojadepaes.com.br"
+    monkeypatch.delenv("GESTAO_SES_FROM")
+    assert demo._remetente() == "legado@leaction.com.br"
+
+
 def test_enviar_acesso_sem_remetente_nao_muda_a_senha(db, monkeypatch):
     criar_usuario(
         "homologador@leaction.com.br", "senha-antiga-123", "dono", org="demo", fonte_loja=False
     )
     monkeypatch.delenv("GESTAO_SES_SIMULADO", raising=False)
+    monkeypatch.delenv("GESTAO_SES_FROM", raising=False)
     monkeypatch.delenv("GESTAO_ACESSO_DE", raising=False)
     hash_antes = db.scalar(
         select(Usuario.senha_hash).where(Usuario.usuario == "homologador@leaction.com.br")

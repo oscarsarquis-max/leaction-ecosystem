@@ -616,10 +616,13 @@ def _senha_forte() -> str:
 
 
 def _remetente() -> str:
-    de = (os.environ.get("GESTAO_ACESSO_DE") or "").strip()
+    de = (
+        (os.environ.get("GESTAO_SES_FROM") or "").strip()
+        or (os.environ.get("GESTAO_ACESSO_DE") or "").strip()
+    )
     if not de:
         raise DemoInvalida(
-            "remetente não configurado (GESTAO_ACESSO_DE); nada foi enviado e a senha não mudou"
+            "remetente não configurado (GESTAO_SES_FROM); nada foi enviado e a senha não mudou"
         )
     return de
 
@@ -637,7 +640,8 @@ def _enviar_email_ses(*, de: str, para: str, assunto: str, corpo: str) -> str:
             "a credencial do Gigio (GESTAO_GIGIO_AWS_*) não está no ambiente; nada foi enviado"
         )
     regiao = (
-        (os.environ.get("GESTAO_SES_REGIAO") or "").strip()
+        (os.environ.get("GESTAO_SES_REGION") or "").strip()
+        or (os.environ.get("GESTAO_SES_REGIAO") or "").strip()
         or (os.environ.get("GESTAO_GIGIO_BEDROCK_REGION") or "").strip()
         or (os.environ.get("AWS_REGION") or "").strip()
         or "us-east-2"
