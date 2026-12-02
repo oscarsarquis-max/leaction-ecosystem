@@ -10,7 +10,7 @@ from app.models.organizacao import Membro, Organizacao
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from tests.conftest import SENHA, criar_org, criar_usuario, entrar
+from tests.conftest import SENHA, abrir_sessao, criar_org, criar_usuario, entrar
 from tests.test_estoque import ONTEM, Api, farinha, validade_em
 
 
@@ -251,7 +251,7 @@ def test_quem_tem_duas_organizacoes_escolhe_no_login_e_troca_no_menu(client, db)
         s.add(Membro(usuario_id=usuario_id, organizacao_id=org_2, papel="operador"))
         s.commit()
 
-    dados = client.post("/api/v1/auth/entrar", json={"usuario": "dupla", "senha": SENHA}).json()
+    dados = abrir_sessao(client, "dupla")
     assert dados["precisa_escolher_organizacao"] is True and dados["organizacao"] is None
     assert {o["nome_curto"] for o in dados["organizacoes"]} == {"org-1", "org-2"}
     h = {"X-CSRF-Token": dados["csrf"]}
@@ -281,7 +281,7 @@ def test_membro_inativo_ou_organizacao_inativa_nao_entra(client, db):
     with Session(db.get_bind()) as s:
         s.execute(Membro.__table__.update().values(ativo=False))
         s.commit()
-    dados = client.post("/api/v1/auth/entrar", json={"usuario": "fora", "senha": SENHA}).json()
+    dados = abrir_sessao(client, "fora")
     assert dados["organizacao"] is None and dados["organizacoes"] == []
     assert client.get("/api/v1/ingredientes").status_code == 403
 

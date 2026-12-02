@@ -241,6 +241,11 @@ def criar_produto(
 ) -> Produto:
     db = ctx.db
     nome, nome_n = _limpar(nome, "Dê um nome ao produto.")
+    if modalidade == "produzido" and uso_venda:
+        # Receita nova de produto de venda conta no plano (preparo da casa, não).
+        from app.domain import assinatura
+
+        assinatura.conferir_limite_receitas(db, ctx.organizacao)
     if modalidade not in ("produzido", "comprado"):
         raise ErroDeDominio("modalidade_invalida", "Escolha Produzido ou Comprado.")
     if unidade_venda not in ("un", "kg"):

@@ -112,6 +112,7 @@ def _criar_organizacao_e_usuario(db: Session, dados: dict) -> tuple[Organizacao,
         nome_curto=NOME_CURTO_DEMO,
         cnpj=cnpj,
         fonte_loja=bool(org_d.get("fonte_loja", False)),
+        plano="casa",  # demonstração é isenta (GESTAO-030)
         email_contato=(str(org_d.get("email_contato") or "").strip() or None),
     )
     db.add(org)

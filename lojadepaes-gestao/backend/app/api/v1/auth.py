@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 from app.api.deps import AppSettings, ClientHost, DbSession, UsuarioLogado, erro
 from app.core.config import Settings
 from app.domain import cnpj as cnpj_dom
+from app.domain import codigos
 from app.domain.acessos import acessos
-from app.domain.auth import COOKIE_SESSAO, Principal, carregar_sessao, entrar, revogar
-from app.domain.errors import AuthDisabledError, AuthError, RateLimitError
+from app.domain.auth import COOKIE_SESSAO, Principal, carregar_sessao, revogar
+from app.domain.errors import AuthError
 from app.domain.papeis import permissoes_do_papel
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -21,12 +22,21 @@ class EntrarIn(BaseModel):
     senha: str = Field(min_length=1, max_length=200)
 
 
+class CodigoIn(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+
+
+class EntrarCodigoIn(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    codigo: str = Field(min_length=1, max_length=32)
+
+
 class OrganizacaoOut(BaseModel):
     id: UUID
     nome: str
     nome_curto: str
-    cnpj: str  # sem máscara (como é guardado)
-    cnpj_formatado: str
+    cnpj: str | None  # sem máscara (como é guardado); a padaria pode informar depois
+    cnpj_formatado: str | None
     fonte_loja: bool
     papel: str
 
@@ -94,7 +104,7 @@ def montar_sessao(
             nome=o.nome,
             nome_curto=o.nome_curto,
             cnpj=o.cnpj,
-            cnpj_formatado=cnpj_dom.formatar(o.cnpj),
+            cnpj_formatado=cnpj_dom.formatar(o.cnpj) if o.cnpj else None,
             fonte_loja=o.fonte_loja,
             papel=m.papel,
         )
@@ -131,28 +141,47 @@ def _de_principal(db: Session, settings: Settings, principal: Principal) -> Sess
 
 
 @router.post("/entrar", response_model=SessaoOut)
-def post_entrar(
-    dados: EntrarIn,
+def post_entrar(dados: EntrarIn) -> SessaoOut:
+    """A entrada por senha foi desligada (GESTAO-030): agora é só por código de e-mail."""
+    del dados
+    raise erro(
+        410,
+        "senha_desativada",
+        "A entrada por senha foi desativada. Peça um código pelo seu e-mail para entrar.",
+    )
+
+
+@router.post("/codigo", status_code=204)
+def post_codigo(
+    dados: CodigoIn, db: DbSession, settings: AppSettings, cliente: ClientHost
+) -> Response:
+    """Pede o código de entrada. Sempre 204: não revela se a conta existe."""
+    codigos.solicitar_codigo(db, settings, email=dados.email, ip=cliente)
+    return Response(status_code=204)
+
+
+class EntrarCodigoOut(SessaoOut):
+    precisa_padaria: bool
+
+
+@router.post("/entrar-codigo", response_model=EntrarCodigoOut)
+def post_entrar_codigo(
+    dados: EntrarCodigoIn,
     response: Response,
     db: DbSession,
     settings: AppSettings,
     cliente: ClientHost,
-) -> SessaoOut:
+) -> EntrarCodigoOut:
     _sem_cache(response)
     try:
-        token, csrf, usuario, sessao = entrar(
-            db, settings, usuario=dados.usuario, senha=dados.senha, cliente=cliente
+        token, csrf, usuario, sessao, precisa_padaria = codigos.entrar_com_codigo(
+            db, settings, email=dados.email, codigo=dados.codigo, cliente=cliente
         )
-    except AuthDisabledError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from None
-    except RateLimitError as exc:
-        db.commit()
-        raise HTTPException(status_code=429, detail=str(exc)) from None
     except AuthError as exc:
-        db.commit()  # a falha precisa ficar registrada para o limite de tentativas
+        db.commit()  # a tentativa errada precisa ficar registrada
         raise HTTPException(status_code=401, detail=str(exc)) from None
     _gravar_cookie(response, settings, token)
-    return montar_sessao(
+    base = montar_sessao(
         db,
         settings,
         usuario.id,
@@ -162,6 +191,7 @@ def post_entrar(
         organizacao_id=sessao.organizacao_id,
         csrf=csrf,
     )
+    return EntrarCodigoOut(**base.model_dump(), precisa_padaria=precisa_padaria)
 
 
 @router.get("/sessao", response_model=SessaoOut)

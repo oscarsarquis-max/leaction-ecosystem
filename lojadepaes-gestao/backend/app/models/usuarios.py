@@ -29,7 +29,8 @@ class Usuario(Base):
     # Identificador de login (pode ser um e-mail que ainda nem existe como caixa).
     usuario: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
     nome: Mapped[str] = mapped_column(String(120), nullable=False)
-    senha_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # Opcional desde a 0015: a entrada é por código de e-mail; quem nasce pelo código não tem senha.
+    senha_hash: Mapped[str | None] = mapped_column(Text)
     # Marca da plataforma (fora das organizações): cria organizações e usuários, redefine senhas.
     # Não opera dados de nenhuma organização.
     admin_plataforma: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

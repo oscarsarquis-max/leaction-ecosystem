@@ -3,7 +3,7 @@ from datetime import timedelta
 from app.core.config import Settings, get_settings
 from app.domain.auth import agora
 from app.main import create_app
-from app.models.usuarios import Sessao, TentativaLogin, Usuario
+from app.models.usuarios import Sessao, Usuario
 from sqlalchemy import select, update
 
 from tests.conftest import SENHA, criar_usuario, entrar
@@ -25,6 +25,18 @@ def test_login_define_cookie_estrito_e_devolve_csrf(client, db):
     )
 
 
+def _codigo_para(email: str) -> str:
+    from app.db.session import get_engine
+    from app.domain.codigos import solicitar_codigo
+    from sqlalchemy.orm import Session
+
+    with Session(get_engine()) as sessao:
+        codigo = solicitar_codigo(sessao, get_settings(), email=email, ip="testserver")
+        sessao.commit()
+    assert codigo
+    return codigo
+
+
 def test_cookie_e_httponly_samesite_strict_e_secure_em_producao():
     from fastapi.testclient import TestClient
 
@@ -32,9 +44,13 @@ def test_cookie_e_httponly_samesite_strict_e_secure_em_producao():
     app.dependency_overrides[get_settings] = lambda: Settings(
         session_secret="s" * 48, cookie_secure=True
     )
-    criar_usuario("bia", SENHA, "dono")
+    criar_usuario("bia@exemplo.com", SENHA, "dono")
+    codigo = _codigo_para("bia@exemplo.com")
     with TestClient(app, base_url="https://testserver") as c:
-        r = c.post("/api/v1/auth/entrar", json={"usuario": "bia", "senha": SENHA})
+        r = c.post(
+            "/api/v1/auth/entrar-codigo",
+            json={"email": "bia@exemplo.com", "codigo": codigo},
+        )
     assert r.status_code == 200
     cabecalho = r.headers["set-cookie"].lower()
     assert "gestao_session=" in cabecalho
@@ -46,69 +62,40 @@ def test_cookie_e_httponly_samesite_strict_e_secure_em_producao():
 
 
 def test_senha_e_guardada_com_argon2(client, db):
-    entrar(client, "caio", "operador")
+    criar_usuario("caio", SENHA, "operador")
     usuario = db.scalar(select(Usuario).where(Usuario.usuario == "caio"))
     assert usuario.senha_hash.startswith("$argon2")
     assert SENHA not in usuario.senha_hash
 
 
-def test_login_errado_nao_revela_se_o_usuario_existe(client):
+def test_entrar_por_senha_foi_desligado(client):
     criar_usuario("dani", SENHA, "dono")
-    errado = client.post(
-        "/api/v1/auth/entrar", json={"usuario": "dani", "senha": "outra-senha-errada"}
-    )
-    inexistente = client.post(
-        "/api/v1/auth/entrar", json={"usuario": "ninguem", "senha": "outra-senha-errada"}
-    )
-    assert errado.status_code == inexistente.status_code == 401
-    assert errado.json() == inexistente.json()
+    for usuario in ("dani", "ninguem"):
+        r = client.post(
+            "/api/v1/auth/entrar", json={"usuario": usuario, "senha": "qualquer-senha-123"}
+        )
+        assert r.status_code == 410
+        assert r.json()["detail"]["codigo"] == "senha_desativada"
+        assert "código" in r.json()["detail"]["mensagem"]
 
 
-def test_usuario_inativo_nao_entra(client):
-    criar_usuario("edu", SENHA, "dono", ativo=False)
-    r = client.post("/api/v1/auth/entrar", json={"usuario": "edu", "senha": SENHA})
+def test_usuario_inativo_nao_entra_nem_com_codigo(client):
+    criar_usuario("edu@exemplo.com", SENHA, "dono", ativo=False)
+    codigo = _codigo_para("edu@exemplo.com")
+    r = client.post(
+        "/api/v1/auth/entrar-codigo", json={"email": "edu@exemplo.com", "codigo": codigo}
+    )
     assert r.status_code == 401
 
 
-def test_usuario_e_normalizado_para_minusculas(client):
-    criar_usuario("fabi", SENHA, "dono")
-    r = client.post("/api/v1/auth/entrar", json={"usuario": "  FaBi ", "senha": SENHA})
+def test_email_e_normalizado_para_minusculas(client):
+    criar_usuario("fabi@exemplo.com", SENHA, "dono")
+    codigo = _codigo_para("fabi@exemplo.com")
+    r = client.post(
+        "/api/v1/auth/entrar-codigo",
+        json={"email": "  FaBi@Exemplo.COM ", "codigo": codigo},
+    )
     assert r.status_code == 200
-
-
-def test_cinco_falhas_em_quinze_minutos_bloqueiam_ate_com_senha_certa(client, db):
-    criar_usuario("gabi", SENHA, "dono")
-    for _ in range(5):
-        r = client.post(
-            "/api/v1/auth/entrar", json={"usuario": "gabi", "senha": "senha-errada-123"}
-        )
-        assert r.status_code == 401
-    bloqueado = client.post("/api/v1/auth/entrar", json={"usuario": "gabi", "senha": SENHA})
-    assert bloqueado.status_code == 429
-    falhas = db.scalars(select(TentativaLogin).where(TentativaLogin.sucesso.is_(False))).all()
-    assert len(falhas) == 5  # as falhas ficaram gravadas, mesmo com a resposta de erro
-
-
-def test_quatro_falhas_ainda_deixam_entrar(client):
-    criar_usuario("hugo", SENHA, "dono")
-    for _ in range(4):
-        client.post("/api/v1/auth/entrar", json={"usuario": "hugo", "senha": "senha-errada-123"})
-    assert (
-        client.post("/api/v1/auth/entrar", json={"usuario": "hugo", "senha": SENHA}).status_code
-        == 200
-    )
-
-
-def test_falhas_antigas_saem_da_janela(client, db):
-    criar_usuario("ivo", SENHA, "dono")
-    for _ in range(5):
-        client.post("/api/v1/auth/entrar", json={"usuario": "ivo", "senha": "senha-errada-123"})
-    db.execute(update(TentativaLogin).values(criada_em=agora() - timedelta(minutes=16)))
-    db.commit()
-    assert (
-        client.post("/api/v1/auth/entrar", json={"usuario": "ivo", "senha": SENHA}).status_code
-        == 200
-    )
 
 
 def test_sessao_devolve_novo_csrf_e_exige_login(client):

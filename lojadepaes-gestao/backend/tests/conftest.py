@@ -39,6 +39,8 @@ os.environ["GESTAO_SESSION_SECRET"] = "s" * 48
 os.environ["GESTAO_COOKIE_SECURE"] = "false"
 os.environ["GESTAO_ENV"] = "test"
 os.environ["GESTAO_SPA_DIR"] = ""
+os.environ["GESTAO_SES_SIMULADO"] = "1"
+os.environ["GESTAO_HUB_SECRET"] = "segredo-de-teste-do-hub"
 
 
 def _admin(dbname: str | None = None) -> psycopg.Connection:
@@ -131,7 +133,10 @@ def db():
 def limpar_gestao():
     yield
     with _admin("gestao_test") as conn:
-        conn.execute("TRUNCATE tentativas_login, sessoes, membros, usuarios, organizacoes CASCADE")
+        conn.execute(
+            "TRUNCATE hub_webhooks_processados, codigos_acesso, tentativas_login, "
+            "sessoes, membros, usuarios, organizacoes CASCADE"
+        )
     _CONTADOR_CNPJ[0] = 0
 
 
@@ -156,8 +161,18 @@ def cnpj_de_teste() -> str:
     return base + digitos_verificadores(base)
 
 
-def criar_org(nome_curto: str = "loja", *, fonte_loja: bool = True, cnpj: str | None = None):
-    """Cria (ou devolve) uma organização com o local padrão "Despensa". Devolve o id."""
+def criar_org(
+    nome_curto: str = "loja",
+    *,
+    fonte_loja: bool = True,
+    cnpj: str | None = None,
+    plano: str = "casa",
+):
+    """Cria (ou devolve) uma organização com o local padrão "Despensa". Devolve o id.
+
+    A organização de teste é a Loja (isenta, plano `casa`): os testes de plano
+    pedem o plano que querem explicitamente.
+    """
     from app.db.session import get_engine
     from app.domain.normalizacao import normalizar
     from app.models.estoque import Local
@@ -174,6 +189,7 @@ def criar_org(nome_curto: str = "loja", *, fonte_loja: bool = True, cnpj: str | 
             nome_curto=nome_curto,
             cnpj=cnpj or cnpj_de_teste(),
             fonte_loja=fonte_loja,
+            plano=plano,
         )
         sessao.add(org)
         sessao.flush()
@@ -233,12 +249,43 @@ def criar_usuario(
 SENHA = "senha-de-teste-123"
 
 
+def abrir_sessao(client, usuario: str):
+    """Abre a sessão de um usuário que já existe (a entrada real é por código; ver test_assinatura_030).
+
+    Emite a sessão pelo mesmo caminho do domínio e devolve o mesmo JSON de `/auth/entrar-codigo`.
+    """
+    from app.api.v1.auth import montar_sessao
+    from app.core.config import get_settings
+    from app.db.session import get_engine
+    from app.domain.auth import _emitir_sessao
+    from app.models.usuarios import Usuario
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    settings = get_settings()
+    with Session(get_engine(), expire_on_commit=False) as sessao:
+        registro = sessao.scalar(select(Usuario).where(Usuario.usuario == usuario))
+        assert registro is not None, f"usuário {usuario} não existe"
+        token, csrf, sessao_db = _emitir_sessao(sessao, settings, registro, "testclient")
+        dados = montar_sessao(
+            sessao,
+            settings,
+            registro.id,
+            nome=registro.nome,
+            login=registro.usuario,
+            admin=registro.admin_plataforma,
+            organizacao_id=sessao_db.organizacao_id,
+            csrf=csrf,
+        )
+        sessao.commit()
+    client.cookies.set("gestao_session", token)
+    return dados.model_dump(mode="json")
+
+
 def entrar(client, usuario: str, papel: str = "dono", senha: str = SENHA, **opcoes):
-    """Cria o usuário (por padrão dono da org "loja", que lê a demanda da Loja) e faz login."""
+    """Cria o usuário (por padrão dono da org "loja", que lê a demanda da Loja) e abre a sessão."""
     criar_usuario(usuario, senha, papel, **opcoes)
-    resposta = client.post("/api/v1/auth/entrar", json={"usuario": usuario, "senha": senha})
-    assert resposta.status_code == 200, resposta.text
-    return resposta.json()
+    return abrir_sessao(client, usuario)
 
 
 # --- dados sintéticos da Loja -------------------------------------------------------------
