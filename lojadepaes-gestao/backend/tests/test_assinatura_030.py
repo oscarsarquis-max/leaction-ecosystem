@@ -130,6 +130,7 @@ def test_codigo_vencido_nao_entra(client, db):
         "/api/v1/auth/entrar-codigo", json={"email": "velha@padaria.com", "codigo": codigo}
     )
     assert resposta.status_code == 401
+    assert resposta.json()["detail"]["codigo"] == "codigo_vencido"
 
 
 def test_tentativas_esgotam_o_codigo(client):
@@ -142,10 +143,12 @@ def test_tentativas_esgotam_o_codigo(client):
             json={"email": "tentou@padaria.com", "codigo": errado},
         )
         assert resposta.status_code == 401
+        assert resposta.json()["detail"]["codigo"] == "codigo_invalido"
     resposta = client.post(
         "/api/v1/auth/entrar-codigo", json={"email": "tentou@padaria.com", "codigo": codigo}
     )
-    assert resposta.status_code == 401  # nem o código certo entra depois de 5 erros
+    assert resposta.status_code == 401  # a 6ª, mesmo com o código certo
+    assert resposta.json()["detail"]["codigo"] == "tentativas_esgotadas"
 
 
 def test_limite_de_pedidos_por_email_e_por_ip(db):
@@ -561,6 +564,62 @@ def test_primeira_padaria_com_nome_da_pessoa(client, db):
     assert criada.json()["nome"] == "Ana Maria"
     usuario = db.scalar(select(Usuario).where(Usuario.usuario == "ana@padaria.com"))
     assert usuario.nome == "Ana Maria"
+
+
+def test_codigo_vencido_aos_31_minutos(client, db):
+    criar_usuario("trinta1@padaria.com", SENHA, "dono")
+    codigo = _codigo("trinta1@padaria.com")
+    db.execute(
+        update(CodigoAcesso)
+        .where(CodigoAcesso.email == "trinta1@padaria.com")
+        .values(expira_em=agora() - timedelta(minutes=1))  # 31 min de um código de 30
+    )
+    db.commit()
+    resposta = client.post(
+        "/api/v1/auth/entrar-codigo", json={"email": "trinta1@padaria.com", "codigo": codigo}
+    )
+    assert resposta.status_code == 401
+    assert resposta.json()["detail"] == {
+        "codigo": "codigo_vencido",
+        "mensagem": "Este código venceu. Peça um código novo.",
+    }
+
+
+def test_codigo_ainda_vale_aos_29_minutos(client, db):
+    criar_usuario("vinte9@padaria.com", SENHA, "dono")
+    codigo = _codigo("vinte9@padaria.com")
+    db.execute(
+        update(CodigoAcesso)
+        .where(CodigoAcesso.email == "vinte9@padaria.com")
+        .values(expira_em=agora() + timedelta(minutes=1))  # 29 min de um código de 30
+    )
+    db.commit()
+    resposta = client.post(
+        "/api/v1/auth/entrar-codigo", json={"email": "vinte9@padaria.com", "codigo": codigo}
+    )
+    assert resposta.status_code == 200, resposta.text
+
+
+def test_reenvio_depois_de_vencido_e_o_antigo_fica_invalido(client, db):
+    criar_usuario("reen@padaria.com", SENHA, "dono")
+    antigo = _codigo("reen@padaria.com")
+    db.execute(
+        update(CodigoAcesso)
+        .where(CodigoAcesso.email == "reen@padaria.com")
+        .values(expira_em=agora() - timedelta(minutes=1))
+    )
+    db.commit()
+    novo = _codigo("reen@padaria.com")
+    assert novo and novo != antigo
+    entra = client.post(
+        "/api/v1/auth/entrar-codigo", json={"email": "reen@padaria.com", "codigo": novo}
+    )
+    assert entra.status_code == 200, entra.text
+    velho = client.post(
+        "/api/v1/auth/entrar-codigo", json={"email": "reen@padaria.com", "codigo": antigo}
+    )
+    assert velho.status_code == 401
+    assert velho.json()["detail"]["codigo"] == "codigo_invalido"
 
 
 def test_get_padaria_devolve_os_dados(client, db):

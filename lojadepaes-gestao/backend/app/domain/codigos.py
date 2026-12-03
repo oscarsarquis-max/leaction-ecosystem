@@ -3,7 +3,7 @@
 As regras seguem a entrada por código do inove4us: um código ativo por conta (o
 pedido novo substitui o anterior), comparação normalizada e envio pelo SES. O que
 o inove4us não tem hoje e o desenho pede fica explícito nas configurações
-(`GESTAO_CODIGO_*`): validade de 15 minutos, 5 tentativas por código e limite de
+(`GESTAO_CODIGO_*`): validade de 30 minutos, 5 tentativas por código e limite de
 pedidos por identificador e por IP (limite estourado, a rota responde 429; em todos
 os outros casos, 204, sem revelar se a conta existe).
 
@@ -142,7 +142,7 @@ def _enviar_codigo_email(para: str, codigo: str) -> str:
     corpo = (
         "Seu código de entrada no Gestão é:\n\n"
         f"{codigo}\n\n"
-        "Ele vale por 15 minutos. Se você não pediu este código, ignore esta mensagem.\n"
+        "Ele vale por 30 minutos. Se você não pediu este código, ignore esta mensagem.\n"
     )
     return _enviar_email_ses(
         de=_remetente(), para=para, assunto="Seu código de entrada — Gestão", corpo=corpo
@@ -229,10 +229,11 @@ def entrar_com_codigo(
     """Confere o código e abre a sessão. Devolve (token, csrf, usuário, sessão, precisa_padaria).
 
     Sem conta para o e-mail, a pessoa nasce sem organização (`precisa_padaria`).
-    Erro é sempre a mesma mensagem, para não revelar se a conta ou o código existe.
+    Sem código ativo a resposta é `codigo_invalido`, para não revelar se a conta existe.
+    Código vencido e tentativas esgotadas têm código próprio, para a tela oferecer outro.
     """
     if not settings.session_ready:
-        raise AuthError("Código inválido ou vencido.")
+        raise AuthError("Código inválido.", "codigo_invalido")
     email = normalizar_usuario(email)
     codigo = (codigo or "").strip()
     registro = db.scalar(
@@ -241,22 +242,24 @@ def entrar_com_codigo(
         .order_by(CodigoAcesso.criado_em.desc())
         .limit(1)
     )
-    if registro is None or registro.expira_em <= agora():
-        raise AuthError("Código inválido ou vencido.")
+    if registro is None:
+        raise AuthError("Código inválido.", "codigo_invalido")
+    if registro.expira_em <= agora():
+        raise AuthError("Este código venceu. Peça um código novo.", "codigo_vencido")
     if registro.tentativas >= settings.codigo_max_tentativas:
-        raise AuthError("Código inválido ou vencido.")
+        raise AuthError("Foram muitas tentativas. Peça um código novo.", "tentativas_esgotadas")
     if not hmac.compare_digest(
         registro.codigo_hash, _hash_codigo(settings, email, codigo)
     ):
         registro.tentativas += 1
         db.flush()
-        raise AuthError("Código inválido ou vencido.")
+        raise AuthError("Código inválido.", "codigo_invalido")
     registro.usado_em = agora()
     db.flush()
 
     usuario = _usuario_do_email(db, email)
     if usuario is not None and not usuario.ativo:
-        raise AuthError("Código inválido ou vencido.")
+        raise AuthError("Código inválido.", "codigo_invalido")
     if usuario is None:
         nome = email.split("@")[0].replace(".", " ").replace("_", " ").strip() or email
         usuario = Usuario(usuario=email, nome=nome[:120], senha_hash=None)

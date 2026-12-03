@@ -24,8 +24,8 @@ class Settings(BaseSettings):
     session_ttl_hours: int = 8
     login_max_failures: int = 5
     login_window_minutes: int = 15
-    # Entrada por código de e-mail (GESTAO-030): validade, tentativas e limites de pedido.
-    codigo_validade_minutos: int = 15
+    # Entrada por código de e-mail (GESTAO-030/031A): validade, tentativas e limites de pedido.
+    codigo_validade_minutos: int = 30
     codigo_max_tentativas: int = 5
     codigo_max_por_email_hora: int = 5
     codigo_max_por_ip_hora: int = 20

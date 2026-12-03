@@ -190,7 +190,10 @@ def post_entrar_codigo(
         )
     except AuthError as exc:
         db.commit()  # a tentativa errada precisa ficar registrada
-        raise HTTPException(status_code=401, detail=str(exc)) from None
+        detalhe: str | dict[str, str] = (
+            {"codigo": exc.codigo, "mensagem": exc.mensagem} if exc.codigo else str(exc)
+        )
+        raise HTTPException(status_code=401, detail=detalhe) from None
     _gravar_cookie(response, settings, token)
     del precisa_padaria  # quem monta a sessão já calcula (sem organização = precisa de padaria)
     base = montar_sessao(

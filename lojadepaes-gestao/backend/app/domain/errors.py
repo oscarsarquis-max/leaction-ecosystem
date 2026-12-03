@@ -1,5 +1,10 @@
 class AuthError(Exception):
-    """Credenciais inválidas."""
+    """Credenciais inválidas. Com `codigo`, o 401 sai como `{codigo, mensagem}`."""
+
+    def __init__(self, mensagem: str, codigo: str = "") -> None:
+        super().__init__(mensagem)
+        self.mensagem = mensagem
+        self.codigo = codigo
 
 
 class RateLimitError(Exception):
