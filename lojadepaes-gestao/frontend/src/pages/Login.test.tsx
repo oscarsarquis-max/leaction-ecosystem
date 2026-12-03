@@ -121,6 +121,7 @@ describe("Entrar por código (GESTAO-030)", () => {
     await userEvent.type(screen.getByLabelText("E-mail ou usuário"), "homologador@leaction.com.br");
     await userEvent.click(screen.getByRole("button", { name: "Enviar código" }));
     expect(await screen.findByText(/vale por 30 minutos/)).toBeInTheDocument();
+    expect(screen.getByText(/este aparelho fica conectado por/)).toHaveTextContent("30 dias");
     await userEvent.type(screen.getByLabelText("Código de acesso"), "482913");
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Este código venceu.");

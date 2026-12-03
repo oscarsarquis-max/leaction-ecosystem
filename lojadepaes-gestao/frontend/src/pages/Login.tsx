@@ -172,6 +172,10 @@ export function Login({ onEntrou }: Props) {
                 )} Ele vale por {VALIDADE_CODIGO_MIN} minutos e serve
                 uma vez. Se não aparecer, olhe também o spam.
               </p>
+              <p className="gestao-login-novo">
+                Depois de entrar, este aparelho fica conectado por <strong>30 dias</strong>. Em computador de uso comum, clique em Sair ao
+                terminar.
+              </p>
               <label className="gestao-field">
                 <span>Código de acesso</span>
                 <input

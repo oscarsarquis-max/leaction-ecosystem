@@ -17,11 +17,11 @@ def test_login_define_cookie_estrito_e_devolve_csrf(client, db):
     sessao = db.scalar(select(Sessao))
     # o token nunca é guardado em claro
     assert sessao.token_hash != cookie and len(sessao.token_hash) == 64
-    # TTL de 8 horas
+    # Validade deslizante de 30 dias (GESTAO-032).
     assert (
-        timedelta(hours=7, minutes=59)
+        timedelta(days=29, hours=23)
         < sessao.expira_em - sessao.criada_em
-        <= timedelta(hours=8, seconds=5)
+        <= timedelta(days=30, seconds=5)
     )
 
 
@@ -65,7 +65,7 @@ def test_cookie_e_httponly_samesite_strict_e_secure_em_producao():
     assert "httponly" in cabecalho
     assert "samesite=strict" in cabecalho
     assert "secure" in cabecalho
-    assert "max-age=28800" in cabecalho
+    assert "max-age=2592000" in cabecalho
     assert r.headers["cache-control"] == "no-store"
 
 
@@ -132,6 +132,46 @@ def test_origem_de_outro_site_e_recusada_mesmo_com_csrf(client):
         headers={"X-CSRF-Token": dados["csrf"], "Origin": "https://outro-site.example"},
     )
     assert r.status_code == 403
+
+
+def test_sessao_vale_aos_29_dias_sem_uso_e_cai_aos_31(client, db):
+    entrar(client, "otto", "dono")
+    db.execute(
+        update(Sessao).values(
+            ultimo_uso_em=agora() - timedelta(days=29),
+            expira_em=agora() + timedelta(days=1),
+        )
+    )
+    db.commit()
+    assert client.get("/api/v1/auth/sessao").status_code == 200
+    db.execute(
+        update(Sessao).values(
+            ultimo_uso_em=agora() - timedelta(days=31),
+            expira_em=agora() - timedelta(days=1),
+        )
+    )
+    db.commit()
+    assert client.get("/api/v1/auth/sessao").status_code == 401
+
+
+def test_uso_renova_a_validade_e_nao_grava_de_novo_na_mesma_hora(client, db):
+    entrar(client, "pia", "dono")
+    db.execute(
+        update(Sessao).values(
+            ultimo_uso_em=agora() - timedelta(hours=2),
+            expira_em=agora() + timedelta(days=1),
+        )
+    )
+    db.commit()
+    assert client.get("/api/v1/auth/sessao").status_code == 200
+    db.expire_all()
+    sessao = db.scalar(select(Sessao))
+    assert sessao.expira_em - agora() > timedelta(days=29)
+    renovada = sessao.expira_em
+    assert client.get("/api/v1/auth/sessao").status_code == 200
+    db.expire_all()
+    de_novo = db.scalar(select(Sessao))
+    assert de_novo.expira_em == renovada
 
 
 def test_sessao_expirada_ou_revogada_nao_vale(client, db):

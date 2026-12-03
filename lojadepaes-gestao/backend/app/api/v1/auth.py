@@ -69,7 +69,7 @@ def _gravar_cookie(response: Response, settings: Settings, token: str) -> None:
         httponly=True,
         samesite="strict",
         secure=settings.cookie_secure,
-        max_age=settings.session_ttl_hours * 3600,
+        max_age=settings.session_ttl_days * 24 * 3600,
         path="/",
     )
 
@@ -223,6 +223,9 @@ def get_sessao(
         _limpar_cookie(response, settings)
         raise HTTPException(status_code=401, detail="não autenticado")
     principal, _sessao = carregado
+    # O cookie acompanha a sessão: fechar o navegador não desconecta, e o uso empurra o prazo.
+    if token:
+        _gravar_cookie(response, settings, token)
     return _de_principal(db, settings, principal)
 
 

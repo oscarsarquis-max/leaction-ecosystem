@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     # Sessão e login (desenho da Loja: argon2, HMAC em tabela, CSRF, 5 falhas em 15 minutos, 8 h).
     session_secret: str = ""
     cookie_secure: bool = True
-    session_ttl_hours: int = 8
+    # Sessão deslizante (GESTAO-032): último uso + estes dias. O cookie tem o mesmo prazo.
+    session_ttl_days: int = 30
     login_max_failures: int = 5
     login_window_minutes: int = 15
     # Entrada por código de e-mail (GESTAO-030/031A): validade, tentativas e limites de pedido.
