@@ -4,6 +4,7 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-12-02 | 1.0.0 | — | 8aec464e | prod | HUB-RECIPES-01: app `recipes` em `app_registry` (webhook do Gestão, segredo gerado no servidor), 3 planos recorrentes (`RECIPES_INDIVIDUAL`/`SITE`/`REDE`), vitrine `/checkout/recipes` (marca Loja de Pães · RECIPES), origem `recipes` no Sponge. Deploy cirúrgico (gateway + FE) com `pm2 reload`; backup em `.deploy-backups/hub-recipes-01/`. Sem compra real; Pay sem alteração. | Cursor |
 | 2026-09-02 | 1.0.0 | — | 6dea0b5 | prod | Página pública `/panne` (estática) + assistente comercial local (WhatsApp Hub). Publicação cirúrgica do FE; sem CMS/Demo/Gigio/auth. | Oscar |
 | 2026-07-20 | 1.0.0 | actionhub/v1.0.0 | 967a268 | prod | Baseline versionamento go-live | — |
 | 2026-07-20 | 1.0.0 | actionhub/v1.0.0 | 095a0b3+ | prod | Cutover MP APP_USR, gate simulação, catálogo R$1/2/3, webhook inove4us | — |

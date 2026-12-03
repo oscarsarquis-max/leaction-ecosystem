@@ -138,11 +138,37 @@ const INOVE4US_SCHOOL_BRAND: ClientBrandTheme = {
   },
 };
 
+/** Branding Recipes (Gestão) — logo do Gestão, creme e bordô. */
+const RECIPES_BRAND: ClientBrandTheme = {
+  id: 'recipes',
+  displayName: 'Loja de Pães · RECIPES',
+  productLabel: 'Recipes — gestão de receitas e custos',
+  checkoutTitle: 'Assinar o Recipes',
+  logo: '/brands/recipes.png',
+  logoAlt: 'Loja de Pães · RECIPES — Gestão',
+  colors: {
+    headerBg: '#fffaf2',
+    pageBg: '#faf6ee',
+    accent: '#7f1d1d',
+    accentHover: '#991b1b',
+    accentMuted: '#faf0e6',
+    textOnHeader: '#450a0a',
+    textMutedOnHeader: '#78716c',
+    cardBorder: '#e8ddcb',
+    infoBg: '#faf0e6',
+    infoBorder: '#d8b48f',
+    infoText: '#7f1d1d',
+    success: '#7f1d1d',
+    successHover: '#991b1b',
+  },
+};
+
 const BRAND_REGISTRY: Record<string, ClientBrandTheme> = {
   paneldx: PANELDX_BRAND,
   inove4us: INOVE4US_BRAND,
   'inove4us-school': INOVE4US_SCHOOL_BRAND,
   lojadepaes: LOJADEPAES_BRAND,
+  recipes: RECIPES_BRAND,
 };
 
 export function parseClientId(raw: string | null | undefined): string {

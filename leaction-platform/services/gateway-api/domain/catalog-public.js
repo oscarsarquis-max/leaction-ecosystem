@@ -393,4 +393,5 @@ function registerCatalogPublicRoutes(app, pool) {
 
 module.exports = {
   registerCatalogPublicRoutes,
+  serializePublicPlan,
 };
