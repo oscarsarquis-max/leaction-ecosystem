@@ -34,6 +34,16 @@ function CheckoutBrandLogo({ brand }: { brand: ClientBrandTheme }) {
       </span>
     );
   }
+  if (brand.id === 'recipes') {
+    const logoSrc = typeof brand.logo === 'string' ? brand.logo : brand.logo.src;
+    return (
+      <img
+        src={logoSrc}
+        alt={brand.logoAlt}
+        className="h-10 w-auto max-w-[220px] shrink-0 bg-white object-contain"
+      />
+    );
+  }
   return (
     <Image
       src={brand.logo}

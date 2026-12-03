@@ -618,13 +618,68 @@ function resolvePreferenceCheckoutUrl(preference) {
  * Cria assinatura recorrente via POST /preapproval (Checkout Transparente).
  * @see https://www.mercadopago.com.br/developers/pt/reference/subscriptions/_preapproval/post
  */
+function buildPreapprovalPayload({
+  payerEmail,
+  cardTokenId,
+  externalReference,
+  amount,
+  reason,
+  backUrl,
+}) {
+  const email = resolveSandboxPayerEmail(payerEmail);
+  const token = String(cardTokenId || '').trim();
+  const cfg = getSubscriptionConfig();
+  const transactionAmount = Math.round(Number(amount) * 100) / 100;
+  const back = String(backUrl || '').trim();
+  let parsedBack = null;
+  try {
+    parsedBack = new URL(back);
+  } catch {
+    parsedBack = null;
+  }
+  if (!parsedBack || parsedBack.protocol !== 'https:') {
+    const err = new Error('back_url HTTPS obrigatório');
+    err.statusCode = 422;
+    err.configuration = true;
+    throw err;
+  }
+
+  const payload = {
+    reason: String(reason || cfg.reason || 'Assinatura PanelDX').trim(),
+    payer_email: email,
+    card_token_id: token,
+    back_url: parsedBack.toString(),
+    auto_recurring: {
+      frequency: cfg.frequency,
+      frequency_type: cfg.frequency_type,
+      transaction_amount: transactionAmount,
+      currency_id: cfg.currency_id,
+    },
+    status: 'authorized',
+  };
+  if (externalReference) {
+    payload.external_reference = String(externalReference);
+  }
+  return { email, transactionAmount, payload };
+}
+
 async function createPreapprovalSubscription({
   payerEmail,
   cardTokenId,
   externalReference,
   amount,
   reason,
+  backUrl,
 }) {
+  const built = buildPreapprovalPayload({
+    payerEmail,
+    cardTokenId,
+    externalReference,
+    amount,
+    reason,
+    backUrl,
+  });
+
   const accessToken = getMercadoPagoAccessToken();
   if (!accessToken) {
     const err = new Error('MP_ACCESS_TOKEN não configurado no .env do gateway');
@@ -647,7 +702,6 @@ async function createPreapprovalSubscription({
     throw err;
   }
 
-  const cfg = getSubscriptionConfig();
   const transactionAmount = Math.round(Number(amount) * 100) / 100;
   if (!Number.isFinite(transactionAmount) || transactionAmount <= 0) {
     const err = new Error(
@@ -657,24 +711,10 @@ async function createPreapprovalSubscription({
     throw err;
   }
 
-  const payload = {
-    reason: String(reason || cfg.reason || 'Assinatura PanelDX').trim(),
-    payer_email: email,
-    card_token_id: token,
-    auto_recurring: {
-      frequency: cfg.frequency,
-      frequency_type: cfg.frequency_type,
-      transaction_amount: transactionAmount,
-      currency_id: cfg.currency_id,
-    },
-    status: 'authorized',
-  };
-
-  if (externalReference) {
-    payload.external_reference = String(externalReference);
-  }
-
-  console.log(`💳 [Mercado Pago] Criando preapproval para ${email} (R$ ${transactionAmount}/mês)`);
+  console.log(
+    `💳 [Mercado Pago] Criando preapproval para ${built.email} (R$ ${built.transactionAmount}/mês)`
+  );
+  const payload = built.payload;
 
   try {
     const { data } = await axios.post(
@@ -1240,6 +1280,7 @@ module.exports = {
   createCheckoutPreference,
   resolvePreferenceCheckoutUrl,
   createPreapprovalSubscription,
+  buildPreapprovalPayload,
   createCardPayment,
   createPixPayment,
   extractPixTransactionData,

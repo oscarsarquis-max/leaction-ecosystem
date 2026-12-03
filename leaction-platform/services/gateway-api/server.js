@@ -48,6 +48,11 @@ const { registerEntitlementsRoutes } = require('./domain/entitlements-api');
 const { registerCreditsRoutes } = require('./domain/credits-api');
 const { registerCheckoutSessionsRoutes } = require('./domain/checkout-sessions');
 const { registerAmountCheckoutRoutes, parseHubPayload } = require('./domain/amount-checkout');
+const {
+  CONFIGURATION_MESSAGE,
+  resolveSubscriptionBackUrl,
+  isMercadoPagoConfigurationError,
+} = require('./domain/subscription-back-url');
 const { registerSpiderPayLookupRoutes } = require('./domain/spider-pay-lookup');
 const { registerCatalogPublicRoutes } = require('./domain/catalog-public');
 const { registerCatalogSubscriptionRoutes } = require('./domain/catalog-subscription');
@@ -1071,12 +1076,37 @@ app.post('/subscriptions/preapproval', async (req, res) => {
     }
 
     const orderPaymentAmount = resolveOrderPaymentAmount(orderRow);
+    const hubPayload = parseHubPayload(orderRow.external_resource_id);
+    const appId = String(hubPayload.app_id || '').trim().toLowerCase();
+    let returnOrigins = [];
+    if (appId) {
+      const registry = await pool.query(
+        `SELECT return_origins FROM app_registry WHERE app_id = $1`,
+        [appId]
+      );
+      returnOrigins = registry.rows[0]?.return_origins || [];
+    }
+    const back = resolveSubscriptionBackUrl({
+      appId,
+      payload: hubPayload,
+      returnOrigins,
+    });
+    if (!back.ok) {
+      console.error(
+        `❌ [preapproval] sem back_url válido pedido=${orderId} app=${appId || '—'} motivo=${back.error}`
+      );
+      return res.status(422).json({
+        error: CONFIGURATION_MESSAGE,
+        configuration: true,
+      });
+    }
     const mpResponse = await createPreapprovalSubscription({
       payerEmail: email,
       cardTokenId: card_token_id,
       externalReference: orderId || undefined,
       amount: orderPaymentAmount,
       reason: orderRow?.product_name || undefined,
+      backUrl: back.backUrl,
     });
 
     if (!isPreapprovalSuccess(mpResponse)) {
@@ -1120,7 +1150,7 @@ app.post('/subscriptions/preapproval', async (req, res) => {
     let fulfillment = null;
 
     if (orderId) {
-      const catalogPayload = parseHubPayload(orderRow.external_resource_id);
+      const catalogPayload = hubPayload;
       const waitForCyclePayment =
         String(catalogPayload.checkout_mode || '') === 'subscription';
       if (waitForCyclePayment) {
@@ -1162,6 +1192,12 @@ app.post('/subscriptions/preapproval', async (req, res) => {
     console.error('❌ Erro em POST /subscriptions/preapproval:', err.message);
     if (err.mpResponse) {
       console.error('   MP response:', JSON.stringify(err.mpResponse));
+    }
+    if (err.configuration || isMercadoPagoConfigurationError(err)) {
+      return res.status(422).json({
+        error: CONFIGURATION_MESSAGE,
+        configuration: true,
+      });
     }
     if (status !== 500) {
       return res.status(status).json({

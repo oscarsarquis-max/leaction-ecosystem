@@ -5,6 +5,7 @@ import { initMercadoPago, CardPayment } from '@mercadopago/sdk-react';
 import axios from 'axios';
 import { Loader2 } from 'lucide-react';
 import { getHubApiBase, MP_PUBLIC_KEY } from '@/lib/hub-api';
+import { SUBSCRIPTION_CONFIGURATION } from '@/lib/recipes-checkout-copy';
 
 type MercadoPagoSubscriptionBrickProps = {
   payerEmail: string;
@@ -50,7 +51,9 @@ function formatBrickError(err: unknown): string {
       error?: string;
       mp_status_detail?: string;
       hint?: string;
+      configuration?: boolean;
     };
+    if (body.configuration) return SUBSCRIPTION_CONFIGURATION;
     if (body.error) {
       let msg = body.mp_status_detail ? `${body.error} (${body.mp_status_detail})` : body.error;
       if (body.hint) msg += ` — ${body.hint}`;

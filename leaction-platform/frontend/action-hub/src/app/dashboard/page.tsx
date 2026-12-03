@@ -28,6 +28,7 @@ import {
   lojaSuccessCopy,
   resolveLojaExperience,
 } from '@/lib/loja-checkout-copy';
+import { RECIPES_CYCLE_NOTICE, recipesPlanTitle } from '@/lib/recipes-checkout-copy';
 import { getHubApiBase, MP_PUBLIC_KEY, buildClientReturnUrl, parseCheckoutOrderId, parseReturnTo, parseReturnOrigin, MP_SUBSCRIPTION_AMOUNT } from '@/lib/hub-api';
 import { LoggedAreaFrame } from '@/components/logged-area/LoggedAreaFrame';
 
@@ -477,6 +478,8 @@ function DashboardContent() {
     () => parseOrderPlanLabel(checkoutOrder),
     [checkoutOrder]
   );
+  const recipesChromeTitle =
+    checkoutBrand?.id === 'recipes' ? recipesPlanTitle(checkoutPlanLabel) : null;
 
   useEffect(() => {
     if (!isCheckoutFlow || !checkoutParam || loading) return;
@@ -819,7 +822,7 @@ function DashboardContent() {
 
     return withCheckoutChrome(
       checkoutBrand,
-      lojaSubtitle || checkoutOrder?.product_name,
+      recipesChromeTitle || lojaSubtitle || checkoutOrder?.product_name,
       successBody,
       lojaTitle,
     );
@@ -1054,7 +1057,7 @@ function DashboardContent() {
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
                   {checkoutOrder
-                    ? `${checkoutPlanLabel || checkoutOrder.product_name || 'Plano escolhido'}`
+                    ? `${recipesChromeTitle || checkoutPlanLabel || checkoutOrder.product_name || 'Plano escolhido'}`
                     : 'Preparando seu pagamento'}
                   {checkoutPaymentAmount > 0 ? (
                     <>
@@ -1120,7 +1123,9 @@ function DashboardContent() {
                         </>
                       ) : (
                         <>
-                          {lojaExperience
+                          {checkoutBrand?.id === 'recipes' && mpCheckoutMode === 'subscription'
+                            ? `${RECIPES_CYCLE_NOTICE} Valor: R$ `
+                            : lojaExperience
                             ? `${lojaConsentBeforeCard(lojaExperience)} Valor: R$ `
                             : mpCheckoutMode === 'subscription'
                               ? 'Preencha o cartão para autorizar a cobrança mensal. Os créditos entram após o pagamento confirmado do ciclo. Valor: R$ '
@@ -1526,7 +1531,7 @@ function DashboardContent() {
 
   const chrome = withCheckoutChrome(
     checkoutBrand,
-    lojaSubtitle || checkoutOrder?.product_name,
+    recipesChromeTitle || lojaSubtitle || checkoutOrder?.product_name,
     dashboardBody,
     lojaTitle,
   );
