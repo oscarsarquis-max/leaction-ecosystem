@@ -17,6 +17,7 @@ from app.api.v1 import (
     producao,
     produtos,
     receitas,
+    tracking,
     usuarios,
 )
 from app.loja_reader.demanda import verificar_contrato
@@ -61,6 +62,7 @@ def ready(
 api_router.include_router(auth.router)
 api_router.include_router(assinatura.router)
 api_router.include_router(hub.router)
+api_router.include_router(tracking.router)
 api_router.include_router(hoje.router)
 api_router.include_router(estoque.router)
 api_router.include_router(produtos.router)

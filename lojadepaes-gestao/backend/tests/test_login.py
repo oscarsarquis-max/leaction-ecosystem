@@ -27,14 +27,22 @@ def test_login_define_cookie_estrito_e_devolve_csrf(client, db):
 
 def _codigo_para(email: str) -> str:
     from app.db.session import get_engine
-    from app.domain.codigos import solicitar_codigo
+    from app.domain import codigos
     from sqlalchemy.orm import Session
 
-    with Session(get_engine()) as sessao:
-        codigo = solicitar_codigo(sessao, get_settings(), email=email, ip="testserver")
-        sessao.commit()
-    assert codigo
-    return codigo
+    capturados: list[str] = []
+    original = codigos._enviar_codigo_email
+    codigos._enviar_codigo_email = (  # type: ignore[method-assign]
+        lambda para, codigo: capturados.append(codigo) or "ok"
+    )
+    try:
+        with Session(get_engine()) as sessao:
+            codigos.solicitar_codigo(sessao, get_settings(), email=email, ip="testserver")
+            sessao.commit()
+    finally:
+        codigos._enviar_codigo_email = original  # type: ignore[method-assign]
+    assert capturados
+    return capturados[0]
 
 
 def test_cookie_e_httponly_samesite_strict_e_secure_em_producao():

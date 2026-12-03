@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     codigo_max_por_ip_hora: int = 20
     # Segredo do webhook do Hub (app `recipes`); o mesmo valor fica no Hub.
     hub_secret: str = ""
+    # Sponge do Hub (funil `recipes`): para onde `/tracking/enviar` repassa os eventos.
+    # URL completa vence; senão deriva de `hub_api_url`; senão, a vitrine pública do Hub.
+    hub_tracking_url: str = ""
+    hub_api_url: str = ""
+    crm_tracking_secret: str = ""
+    tracking_max_por_ip_minuto: int = 120
     # Origens extras aceitas em requisições que gravam (CSV). Vazio = só a própria origem.
     allowed_origins: str = ""
 

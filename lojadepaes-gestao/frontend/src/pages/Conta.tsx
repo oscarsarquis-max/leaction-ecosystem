@@ -1,4 +1,6 @@
-import type { Organizacao, SessaoInfo } from "../lib/api";
+import { useState, type FormEvent } from "react";
+import { criarPadaria, textoDoErro, type Organizacao, type SessaoInfo } from "../lib/api";
+import { registrarEvento } from "../lib/rastreio";
 import { Button } from "../shell/Button";
 import { Card } from "../shell/Card";
 import { Marca } from "../shell/Marca";
@@ -58,7 +60,7 @@ export function EscolherOrganizacao({
                 <li key={org.id}>
                   <button type="button" className="gestao-org-opcao" onClick={() => onEscolher(org)}>
                     <strong>{org.nome}</strong>
-                    <span>CNPJ {org.cnpj_formatado}</span>
+                    {org.cnpj_formatado ? <span>CNPJ {org.cnpj_formatado}</span> : null}
                   </button>
                 </li>
               ))}
@@ -72,6 +74,99 @@ export function EscolherOrganizacao({
               Sair
             </Button>
           </div>
+        </Card>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * GESTAO-030 — quem entrou por código pela primeira vez: só o nome da padaria (e o da pessoa).
+ * A padaria nasce no plano Gratuito; os dados completos ficam para a hora de assinar.
+ */
+export function PrimeiraPadaria({
+  sessao,
+  onCriada,
+  onSair,
+}: {
+  sessao: SessaoInfo;
+  onCriada: (sessao: SessaoInfo) => void;
+  onSair: () => void;
+}) {
+  const sugestaoNome = sessao.nome && !sessao.nome.includes("@") ? sessao.nome : "";
+  const [nomePessoa, setNomePessoa] = useState(sugestaoNome);
+  const [padaria, setPadaria] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const pronto = nomePessoa.trim().length >= 2 && padaria.trim().length >= 2;
+
+  async function criar(event: FormEvent) {
+    event.preventDefault();
+    if (!pronto || enviando) return;
+    setEnviando(true);
+    setErro(null);
+    try {
+      const nova = await criarPadaria(padaria.trim(), nomePessoa.trim());
+      registrarEvento("cadastro_concluir", { plano: "gratuito" });
+      onCriada(nova);
+    } catch (falha) {
+      setErro(textoDoErro(falha, "Não foi possível criar a padaria agora. Tente de novo em instantes."));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="gestao-frame gestao-login-frame">
+      <main className="gestao-login">
+        <p className="gestao-login-brand">
+          <Marca altura={72} />
+        </p>
+        <Card className="gestao-login-card">
+          <form onSubmit={criar} noValidate>
+            <h1>Bem-vindo ao Recipes</h1>
+            <p className="gestao-login-help">Falta só dizer quem você é e como se chama a sua padaria.</p>
+            <label className="gestao-field">
+              <span>Seu nome</span>
+              <input
+                name="nome_pessoa"
+                type="text"
+                autoComplete="name"
+                value={nomePessoa}
+                onChange={(event) => setNomePessoa(event.target.value)}
+                maxLength={120}
+                required
+              />
+            </label>
+            <label className="gestao-field">
+              <span>Nome da padaria</span>
+              <input
+                name="padaria"
+                type="text"
+                autoComplete="organization"
+                value={padaria}
+                onChange={(event) => setPadaria(event.target.value)}
+                maxLength={160}
+                aria-describedby="padaria-ajuda"
+                required
+              />
+            </label>
+            <p id="padaria-ajuda" className="gestao-login-plano">
+              Você começa no plano <strong>Gratuito</strong>: até 5 receitas e 1 usuário, sem prazo. CNPJ e endereço só são pedidos se você
+              assinar.
+            </p>
+            {erro ? (
+              <p role="alert" className="gestao-login-erro">
+                {erro}
+              </p>
+            ) : null}
+            <Button type="submit" variant="primary" className="gestao-login-submit" disabled={!pronto || enviando}>
+              {enviando ? "Criando…" : "Começar"}
+            </Button>
+            <button type="button" className="gestao-link gestao-login-sair" onClick={onSair}>
+              Sair
+            </button>
+          </form>
         </Card>
       </main>
     </div>

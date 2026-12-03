@@ -732,3 +732,71 @@
 .gestao-drawer-head .gestao-brand-sub {
   padding-left: 0;
 }
+
+/* ---------- GESTAO-030: link de texto e convite para assinar ---------- */
+.gestao-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gestao-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.gestao-link:hover {
+  color: var(--gestao-accent-hover);
+}
+.gestao-link:disabled {
+  color: var(--gestao-ink-muted);
+  text-decoration: none;
+  cursor: default;
+}
+.gestao-assinar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-height: var(--gestao-control);
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--gestao-accent);
+  border-radius: 999px;
+  background: var(--gestao-surface);
+  color: var(--gestao-ink-soft);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gestao-assinar-acao {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--gestao-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.gestao-assinar:hover .gestao-assinar-acao {
+  background: var(--gestao-accent-hover);
+}
+.gestao-assinar.is-perto {
+  border-color: var(--gestao-stage-warn-ink);
+  background: var(--gestao-stage-warn-bg);
+  color: var(--gestao-stage-warn-ink);
+}
+.gestao-assinar.is-compacto {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 44px;
+}
+.gestao-assinar.is-compacto .gestao-assinar-acao {
+  min-height: 36px;
+}
+.gestao-assinar:focus-visible {
+  outline: 2px solid var(--gestao-accent);
+  outline-offset: 2px;
+}

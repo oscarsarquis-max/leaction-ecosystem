@@ -1,10 +1,16 @@
-"""Entrada por código de e-mail (GESTAO-030) — um jeito só de entrar, para todos.
+"""Entrada por código de e-mail (GESTAO-030/031) — um jeito só de entrar, para todos.
 
 As regras seguem a entrada por código do inove4us: um código ativo por conta (o
 pedido novo substitui o anterior), comparação normalizada e envio pelo SES. O que
 o inove4us não tem hoje e o desenho pede fica explícito nas configurações
 (`GESTAO_CODIGO_*`): validade de 15 minutos, 5 tentativas por código e limite de
-pedidos por e-mail e por IP (a rota responde sempre 204, sem revelar nada).
+pedidos por identificador e por IP (limite estourado, a rota responde 429; em todos
+os outros casos, 204, sem revelar se a conta existe).
+
+O campo de entrada aceita e-mail ou usuário (o admin entra com `oscar`): o código
+vai para o `email_contato` da conta, quando existe. Se o que foi digitado é a caixa
+de contato de mais de uma conta, não nasce código: a caixa recebe um e-mail com os
+usuários ligados a ela.
 
 Só o HMAC do código fica guardado, como o token de sessão.
 """
@@ -60,6 +66,53 @@ def _destino(db: Session, email: str) -> str:
     return email
 
 
+def _usuarios_do_contato(db: Session, email: str) -> list[Usuario]:
+    """As contas ativas cuja caixa de contato é este e-mail (pode ser mais de uma)."""
+    return list(
+        db.scalars(
+            select(Usuario)
+            .where(Usuario.email_contato == email, Usuario.ativo.is_(True))
+            .order_by(Usuario.usuario)
+        ).all()
+    )
+
+
+def _descricao_da_conta(db: Session, usuario: Usuario) -> str:
+    """Como a conta aparece no e-mail de orientação: a padaria dela, ou o papel de plataforma."""
+    if usuario.admin_plataforma:
+        return "admin da plataforma"
+    nomes = [org.nome for _membro, org in acessos(db, usuario.id)]
+    return ", ".join(nomes)
+
+
+def _lista_de_usuarios(db: Session, usuarios: list[Usuario]) -> str:
+    partes = []
+    for usuario in usuarios:
+        descricao = _descricao_da_conta(db, usuario)
+        partes.append(f"{usuario.usuario} ({descricao})" if descricao else usuario.usuario)
+    if len(partes) <= 2:
+        return " ou ".join(partes)
+    return ", ".join(partes[:-1]) + " ou " + partes[-1]
+
+
+def _enviar_orientacao(db: Session, usuarios: list[Usuario], destino: str) -> str:
+    """Caixa compartilhada: em vez de código, os usuários ligados a ela (GESTAO-031)."""
+    if (os.environ.get("GESTAO_SES_SIMULADO") or "").strip() == "1":
+        return "simulado"
+    from app.domain.demo import _enviar_email_ses, _remetente
+
+    corpo = (
+        "Esta caixa de e-mail é o contato de mais de uma conta do Gestão, "
+        "por isso não enviamos um código para ela.\n\n"
+        f"Para entrar, use: {_lista_de_usuarios(db, usuarios)}.\n\n"
+        "Informe um desses usuários na tela de entrada e peça o código de novo: "
+        "ele chega nesta caixa.\n"
+    )
+    return _enviar_email_ses(
+        de=_remetente(), para=destino, assunto="Como entrar no Gestão", corpo=corpo
+    )
+
+
 def _dentro_do_limite(db: Session, settings: Settings, email: str, ip: str) -> bool:
     janela = agora() - timedelta(hours=1)
     por_email = db.scalar(
@@ -96,40 +149,78 @@ def _enviar_codigo_email(para: str, codigo: str) -> str:
     )
 
 
-def solicitar_codigo(db: Session, settings: Settings, *, email: str, ip: str) -> str | None:
-    """Gera e envia o código. Devolve o código (a rota ignora) ou `None` se nada foi enviado.
+def _registrar_pedido(db: Session, settings: Settings, email: str, ip: str) -> None:
+    """Um pedido que não vira código (caixa compartilhada): conta no limite, nunca entra."""
+    db.add(
+        CodigoAcesso(
+            email=email,
+            codigo_hash=_hash_codigo(settings, email, f"orientacao:{secrets.token_hex(8)}"),
+            ip=(ip or "")[:80] or None,
+            expira_em=agora(),
+            usado_em=agora(),
+        )
+    )
+    db.flush()
 
-    Nunca levanta: e-mail inválido, sessão não configurada, limite de pedidos ou
-    falha de envio terminam em `None`/log — a rota responde sempre 204.
+
+def solicitar_codigo(db: Session, settings: Settings, *, email: str, ip: str) -> str:
+    """Pede o código de entrada. Devolve `"enviado"`, `"silencioso"` ou `"limite"`.
+
+    O identificador pode ser o e-mail ou o usuário (o admin entra com `oscar`).
+    Nunca levanta: identificador sem conta nem caixa, sessão não configurada ou
+    falha de envio terminam em `"silencioso"`/log — a rota responde 204. Só o
+    limite de pedidos vira `"limite"` (a rota responde 429).
     """
-    email = normalizar_usuario(email)
-    if not email_valido(email) or not settings.session_ready:
-        return None
-    if not _dentro_do_limite(db, settings, email, ip):
-        log.info("código não enviado para %s: limite de pedidos", email)
-        return None
-    # Um código ativo por e-mail: o novo substitui o anterior.
+    entrada = normalizar_usuario(email)
+    if not settings.session_ready:
+        return "silencioso"
+    conta = db.scalar(select(Usuario).where(Usuario.usuario == entrada))
+    compartilhada: list[Usuario] = []
+    if conta is None and email_valido(entrada):
+        compartilhada = _usuarios_do_contato(db, entrada)
+        if len(compartilhada) == 1:
+            conta = compartilhada[0]
+    if conta is None and not compartilhada and not email_valido(entrada):
+        return "silencioso"  # nem usuário conhecido, nem e-mail: nada a fazer
+    if not _dentro_do_limite(db, settings, entrada, ip):
+        log.info("código não enviado para %s: limite de pedidos", entrada)
+        return "limite"
+    if len(compartilhada) >= 2:
+        # Caixa de contato de mais de uma conta: sem código; a caixa recebe os usuários.
+        _registrar_pedido(db, settings, entrada, ip)
+        try:
+            _enviar_orientacao(db, compartilhada, entrada)
+        except Exception:
+            log.exception("falha ao enviar a orientação para %s", entrada)
+        return "silencioso"
+    if conta is not None:
+        destino = (conta.email_contato or "").strip().lower() or entrada
+    else:
+        destino = entrada
+    if "@" not in destino:
+        return "silencioso"  # usuário sem caixa de contato: não há para onde mandar
+    # Um código ativo por identificador: o novo substitui o anterior.
     for anterior in db.scalars(
         select(CodigoAcesso).where(
-            CodigoAcesso.email == email, CodigoAcesso.usado_em.is_(None)
+            CodigoAcesso.email == entrada, CodigoAcesso.usado_em.is_(None)
         )
     ).all():
         anterior.usado_em = agora()
     codigo = f"{secrets.randbelow(1_000_000):06d}"
     db.add(
         CodigoAcesso(
-            email=email,
-            codigo_hash=_hash_codigo(settings, email, codigo),
+            email=entrada,
+            codigo_hash=_hash_codigo(settings, entrada, codigo),
             ip=(ip or "")[:80] or None,
             expira_em=agora() + timedelta(minutes=settings.codigo_validade_minutos),
         )
     )
     db.flush()
     try:
-        _enviar_codigo_email(_destino(db, email), codigo)
+        _enviar_codigo_email(destino, codigo)
     except Exception:
-        log.exception("falha ao enviar o código para %s", email)
-    return codigo
+        log.exception("falha ao enviar o código para %s", destino)
+    return "enviado"
 
 
 def entrar_com_codigo(
@@ -141,7 +232,7 @@ def entrar_com_codigo(
     Erro é sempre a mesma mensagem, para não revelar se a conta ou o código existe.
     """
     if not settings.session_ready:
-        raise AuthError("código inválido ou vencido")
+        raise AuthError("Código inválido ou vencido.")
     email = normalizar_usuario(email)
     codigo = (codigo or "").strip()
     registro = db.scalar(
@@ -151,21 +242,21 @@ def entrar_com_codigo(
         .limit(1)
     )
     if registro is None or registro.expira_em <= agora():
-        raise AuthError("código inválido ou vencido")
+        raise AuthError("Código inválido ou vencido.")
     if registro.tentativas >= settings.codigo_max_tentativas:
-        raise AuthError("código inválido ou vencido")
+        raise AuthError("Código inválido ou vencido.")
     if not hmac.compare_digest(
         registro.codigo_hash, _hash_codigo(settings, email, codigo)
     ):
         registro.tentativas += 1
         db.flush()
-        raise AuthError("código inválido ou vencido")
+        raise AuthError("Código inválido ou vencido.")
     registro.usado_em = agora()
     db.flush()
 
     usuario = _usuario_do_email(db, email)
     if usuario is not None and not usuario.ativo:
-        raise AuthError("código inválido ou vencido")
+        raise AuthError("Código inválido ou vencido.")
     if usuario is None:
         nome = email.split("@")[0].replace(".", " ").replace("_", " ").strip() or email
         usuario = Usuario(usuario=email, nome=nome[:120], senha_hash=None)

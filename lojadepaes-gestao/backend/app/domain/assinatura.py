@@ -118,24 +118,26 @@ def resumo_assinatura(db: Session, org: Organizacao) -> dict:
 
 def conferir_limite_receitas(db: Session, org: Organizacao) -> None:
     """Bloqueia criar receita nova acima do limite (409 `limite_plano`)."""
-    limite = limites_do_plano(plano_efetivo(org))["receitas"]
+    plano = plano_efetivo(org)
+    limite = limites_do_plano(plano)["receitas"]
     if limite is not None and uso_receitas(db) >= limite:
         raise ErroDeDominio(
             "limite_plano",
-            "Você atingiu o limite de receitas do seu plano. "
-            "Assine um plano maior para criar novas receitas.",
+            f"Seu plano {plano.capitalize()} permite até {limite} "
+            f"{'receita' if limite == 1 else 'receitas'}.",
             status=409,
         )
 
 
 def conferir_limite_usuarios(db: Session, org: Organizacao) -> None:
     """Bloqueia convidar usuário acima do limite (409 `limite_plano`)."""
-    limite = limites_do_plano(plano_efetivo(org))["usuarios"]
+    plano = plano_efetivo(org)
+    limite = limites_do_plano(plano)["usuarios"]
     if limite is not None and uso_usuarios(db, org.id) >= limite:
         raise ErroDeDominio(
             "limite_plano",
-            "Você atingiu o limite de usuários do seu plano. "
-            "Assine um plano maior para convidar mais pessoas.",
+            f"Seu plano {plano.capitalize()} permite até {limite} "
+            f"{'usuário' if limite == 1 else 'usuários'}.",
             status=409,
         )
 

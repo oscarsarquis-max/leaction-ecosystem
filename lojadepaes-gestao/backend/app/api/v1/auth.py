@@ -54,6 +54,8 @@ class SessaoOut(BaseModel):
     # Todas as organizações que a pessoa opera (para escolher ao entrar e trocar no menu).
     organizacoes: list[OrganizacaoOut]
     precisa_escolher_organizacao: bool
+    # Entrou e ainda não tem padaria (a primeira tela é criar a dela). Admin da plataforma não.
+    precisa_padaria: bool = False
 
 
 class EscolherOrganizacaoIn(BaseModel):
@@ -124,6 +126,7 @@ def montar_sessao(
         organizacao=atual,
         organizacoes=organizacoes,
         precisa_escolher_organizacao=atual is None and len(organizacoes) > 1,
+        precisa_padaria=not admin and len(organizacoes) == 0,
     )
 
 
@@ -155,8 +158,16 @@ def post_entrar(dados: EntrarIn) -> SessaoOut:
 def post_codigo(
     dados: CodigoIn, db: DbSession, settings: AppSettings, cliente: ClientHost
 ) -> Response:
-    """Pede o código de entrada. Sempre 204: não revela se a conta existe."""
-    codigos.solicitar_codigo(db, settings, email=dados.email, ip=cliente)
+    """Pede o código de entrada (e-mail ou usuário). 204: não revela se a conta existe.
+
+    Só o limite de pedidos responde diferente: 429 (GESTAO-031).
+    """
+    if codigos.solicitar_codigo(db, settings, email=dados.email, ip=cliente) == "limite":
+        raise erro(
+            429,
+            "limite_pedidos",
+            "Muitos pedidos de código. Aguarde alguns minutos e tente de novo.",
+        )
     return Response(status_code=204)
 
 
@@ -181,6 +192,7 @@ def post_entrar_codigo(
         db.commit()  # a tentativa errada precisa ficar registrada
         raise HTTPException(status_code=401, detail=str(exc)) from None
     _gravar_cookie(response, settings, token)
+    del precisa_padaria  # quem monta a sessão já calcula (sem organização = precisa de padaria)
     base = montar_sessao(
         db,
         settings,
@@ -191,7 +203,7 @@ def post_entrar_codigo(
         organizacao_id=sessao.organizacao_id,
         csrf=csrf,
     )
-    return EntrarCodigoOut(**base.model_dump(), precisa_padaria=precisa_padaria)
+    return EntrarCodigoOut(**base.model_dump())
 
 
 @router.get("/sessao", response_model=SessaoOut)

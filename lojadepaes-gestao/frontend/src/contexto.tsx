@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { SessaoInfo } from "./lib/api";
+import type { Assinatura, SessaoInfo } from "./lib/api";
 
 export type GestaoCtx = {
   sessao: SessaoInfo;
@@ -12,6 +12,9 @@ export type GestaoCtx = {
   /** Nome da tela de segundo nível, quando ele não está no endereço (Receitas / Bolo). */
   definirTitulo?: (titulo: string | null) => void;
   tituloPagina?: string | null;
+  /** GESTAO-030: plano da padaria (só carregado para o dono). */
+  assinatura?: Assinatura | null;
+  atualizarAssinatura?: () => void;
 };
 
 export const GestaoContext = createContext<GestaoCtx | null>(null);

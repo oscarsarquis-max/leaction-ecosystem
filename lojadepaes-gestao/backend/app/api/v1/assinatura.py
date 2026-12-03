@@ -21,6 +21,8 @@ router = APIRouter(tags=["assinatura"])
 
 class PadariaIn(BaseModel):
     nome: str = Field(min_length=1, max_length=160)
+    # O nome de quem está criando (opcional): grava o nome do usuário.
+    nome_pessoa: str | None = Field(default=None, max_length=120)
 
 
 class PadariaDadosIn(BaseModel):
@@ -67,7 +69,7 @@ def _exigir_dono(ctx: ContextoOrg) -> None:
         raise erro(403, "papel_insuficiente", "Só o dono da padaria faz isso.")
 
 
-@router.post("/padarias", response_model=SessaoOut)
+@router.post("/padarias", response_model=SessaoOut, status_code=201)
 def post_padaria(
     dados: PadariaIn,
     response: Response,
@@ -87,6 +89,8 @@ def post_padaria(
     nome = dados.nome.strip()
     if not nome:
         raise erro(422, "nome_obrigatorio", "Dê um nome à padaria.")
+    if (dados.nome_pessoa or "").strip():
+        usuario.nome = dados.nome_pessoa.strip()[:120]
     org = assinatura.criar_padaria(db, nome=nome, usuario=usuario)
     carregado = carregar_sessao(db, settings, token, rotacionar_csrf=False)
     assert carregado is not None
@@ -109,6 +113,12 @@ def post_padaria(
 def get_assinatura(ctx: ContextoOrg) -> dict:
     """Plano efetivo, limites, uso, validade, isenção e se os dados estão completos."""
     return assinatura.resumo_assinatura(ctx.db, ctx.organizacao)
+
+
+@router.get("/padaria", response_model=PadariaOut)
+def get_padaria(ctx: ContextoOrg) -> PadariaOut:
+    """Os dados da padaria atual (a tela de plano/conta lê daqui)."""
+    return _padaria_out(ctx.organizacao)
 
 
 @router.put("/padaria", response_model=PadariaOut)

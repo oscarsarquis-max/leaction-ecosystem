@@ -5,8 +5,9 @@ export type Organizacao = {
   id: string;
   nome: string;
   nome_curto: string;
-  cnpj: string;
-  cnpj_formatado: string;
+  /** GESTAO-030: o CNPJ é opcional (a padaria do Gratuito informa depois). */
+  cnpj: string | null;
+  cnpj_formatado: string | null;
   fonte_loja: boolean;
   papel: Papel | string;
 };
@@ -22,6 +23,8 @@ export type SessaoInfo = {
   organizacao: Organizacao | null;
   organizacoes: Organizacao[];
   precisa_escolher_organizacao: boolean;
+  /** GESTAO-030: entrou por código e ainda não tem padaria. */
+  precisa_padaria?: boolean;
 };
 
 export type EstadoEtapa = "em_dia" | "atencao" | "falta" | null;
@@ -520,6 +523,12 @@ export class ApiError extends Error {
 
 let csrf = "";
 let onSessaoPerdida: (() => void) | null = null;
+let onLimitePlano: ((mensagem: string) => void) | null = null;
+
+/** GESTAO-030: qualquer 409 `limite_plano` abre o aviso de plano (uma vez, no App). */
+export function aoAtingirLimite(callback: ((mensagem: string) => void) | null) {
+  onLimitePlano = callback;
+}
 
 export function definirCsrf(valor: string) {
   csrf = valor;
@@ -584,8 +593,11 @@ async function pedir<T>(method: string, caminho: string, corpo?: unknown, tentou
       return pedir<T>(method, caminho, corpo, true);
     }
   }
-  if (resposta.status === 401 && caminho !== "/auth/entrar" && caminho !== "/auth/sessao") {
+  if (resposta.status === 401 && !caminho.startsWith("/auth/entrar") && caminho !== "/auth/sessao") {
     onSessaoPerdida?.();
+  }
+  if (erro.codigo === "limite_plano") {
+    onLimitePlano?.(erro.message);
   }
   throw erro;
 }
@@ -614,6 +626,27 @@ export async function carregarSessao(): Promise<SessaoInfo | null> {
 
 export async function entrar(usuario: string, senha: string): Promise<SessaoInfo> {
   const sessao = await pedir<SessaoInfo>("POST", "/auth/entrar", { usuario, senha });
+  definirCsrf(sessao.csrf);
+  return sessao;
+}
+
+// ---------------------------------------------------------------- entrada por código (GESTAO-030)
+
+/** Sempre 204: o servidor não revela se o e-mail já tem conta. */
+export async function pedirCodigo(email: string): Promise<void> {
+  await pedir<void>("POST", "/auth/codigo", { email });
+}
+
+export async function entrarComCodigo(email: string, codigo: string): Promise<SessaoInfo> {
+  const sessao = await pedir<SessaoInfo>("POST", "/auth/entrar-codigo", { email, codigo });
+  definirCsrf(sessao.csrf);
+  return sessao;
+}
+
+/** Primeira padaria de quem acabou de entrar. Devolve a sessão já com a organização escolhida. */
+export async function criarPadaria(nome: string, nomePessoa: string): Promise<SessaoInfo> {
+  await pedir<unknown>("POST", "/padarias", { nome, nome_pessoa: nomePessoa });
+  const sessao = await pedir<SessaoInfo>("GET", "/auth/sessao?rotacionar=true");
   definirCsrf(sessao.csrf);
   return sessao;
 }
@@ -1315,3 +1348,31 @@ export const definirRegraProduto = (id: string, regra: RegraPreco | null) =>
   pedir<CustosVisao>("PUT", `/custos/produtos/${id}/regra`, { regra });
 export const definirPrecoProduto = (id: string, preco: number | null) =>
   pedir<CustosVisao>("PUT", `/custos/produtos/${id}/preco`, { preco });
+
+// ---------------------------------------------------------------- plano e assinatura (GESTAO-030)
+
+export type NomePlano = "gratuito" | "individual" | "site" | "rede" | "casa";
+
+export type Assinatura = {
+  plano: NomePlano | string;
+  /** `null` = sem limite. */
+  limites: { receitas: number | null; usuarios: number | null; unidades: number | null };
+  uso: { receitas: number; usuarios: number };
+  valido_ate: string | null;
+  isenta: boolean;
+  dados_completos: boolean;
+};
+
+export type DadosPadaria = {
+  nome: string;
+  razao_social: string | null;
+  cnpj: string | null;
+  endereco: string | null;
+  telefone: string | null;
+  responsavel: string | null;
+};
+
+export const carregarAssinatura = () => pedir<Assinatura>("GET", "/assinatura");
+export const carregarPadaria = () => pedir<DadosPadaria>("GET", "/padaria");
+export const salvarPadaria = (dados: DadosPadaria) => pedir<DadosPadaria>("PUT", "/padaria", dados);
+export const urlDosPlanos = () => pedir<{ url: string }>("GET", "/assinatura/planos-url");

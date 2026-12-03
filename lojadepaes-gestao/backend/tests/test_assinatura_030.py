@@ -23,10 +23,19 @@ SEGREDO_HUB = "segredo-de-teste-do-hub"
 
 
 def _codigo(email: str, ip: str = "testclient") -> str | None:
-    with Session(get_engine()) as sessao:
-        codigo = codigos.solicitar_codigo(sessao, get_settings(), email=email, ip=ip)
-        sessao.commit()
-    return codigo
+    """Pede o código pelo domínio e captura o que iria pelo e-mail."""
+    capturados: list[str] = []
+    original = codigos._enviar_codigo_email
+    codigos._enviar_codigo_email = (  # type: ignore[method-assign]
+        lambda para, codigo: capturados.append(codigo) or "ok"
+    )
+    try:
+        with Session(get_engine()) as sessao:
+            codigos.solicitar_codigo(sessao, get_settings(), email=email, ip=ip)
+            sessao.commit()
+    finally:
+        codigos._enviar_codigo_email = original  # type: ignore[method-assign]
+    return capturados[0] if capturados else None
 
 
 def _entrar_com_codigo(client, email: str):
@@ -84,7 +93,7 @@ def test_entrar_com_codigo_cria_usuario_sem_padaria(client, db):
     criada = client.post(
         "/api/v1/padarias", json={"nome": "Padaria da Nova"}, headers=csrf
     )
-    assert criada.status_code == 200, criada.text
+    assert criada.status_code == 201, criada.text
     sessao = criada.json()
     assert sessao["organizacao"]["nome"] == "Padaria da Nova"
     assert sessao["organizacao"]["cnpj"] is None and sessao["papel"] == "dono"
@@ -150,7 +159,7 @@ def test_limite_de_pedidos_por_email_e_por_ip(db):
             codigos.solicitar_codigo(
                 sessao, get_settings(), email="lotada@padaria.com", ip="9.9.9.9"
             )
-            is None
+            == "limite"
         )
         for i in range(20):
             assert codigos.solicitar_codigo(
@@ -161,7 +170,7 @@ def test_limite_de_pedidos_por_email_e_por_ip(db):
             codigos.solicitar_codigo(
                 sessao, get_settings(), email="ip21@padaria.com", ip="8.8.8.8"
             )
-            is None
+            == "limite"
         )
 
 
@@ -198,6 +207,7 @@ def test_limite_de_receitas_e_preparo_fora_da_conta(client):
     )
     assert sexto.status_code == 409, sexto.text
     assert sexto.json()["detail"]["codigo"] == "limite_plano"
+    assert sexto.json()["detail"]["mensagem"] == "Seu plano Gratuito permite até 5 receitas."
     # preparo da casa não conta e não é bloqueado
     _produto(
         api,
@@ -223,6 +233,7 @@ def test_limite_de_usuarios(client, db):
     )
     assert convite.status_code == 409, convite.text
     assert convite.json()["detail"]["codigo"] == "limite_plano"
+    assert convite.json()["detail"]["mensagem"] == "Seu plano Gratuito permite até 1 usuário."
     org = _org(db, "limitada-usuarios")
     org.plano = "site"
     db.commit()
@@ -431,3 +442,134 @@ def test_webhook_evento_desconhecido_responde_200(client):
     )
     assert resposta.status_code == 200
     assert resposta.json()["result"]["handled"] is False
+
+
+# --------------------------------------------------------------------- GESTAO-031
+
+
+def _definir_contato(usuario_login: str, contato: str) -> None:
+    with Session(get_engine()) as sessao:
+        usuario = sessao.scalar(select(Usuario).where(Usuario.usuario == usuario_login))
+        usuario.email_contato = contato
+        sessao.commit()
+
+
+def test_codigo_aceita_usuario_sem_arroba(client, monkeypatch):
+    """O admin entra com `oscar`: o código vai para a caixa de contato dele."""
+    criar_usuario("oscar", SENHA, org=None, admin_plataforma=True)
+    _definir_contato("oscar", "caixa.real@exemplo.com")
+    envios: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        codigos,
+        "_enviar_codigo_email",
+        lambda para, codigo: envios.append((para, codigo)) or "ok",
+    )
+    resposta = client.post("/api/v1/auth/codigo", json={"email": "oscar"})
+    assert resposta.status_code == 204, resposta.text
+    assert [para for para, _ in envios] == ["caixa.real@exemplo.com"]
+
+    entrada = client.post(
+        "/api/v1/auth/entrar-codigo", json={"email": "oscar", "codigo": envios[0][1]}
+    )
+    assert entrada.status_code == 200, entrada.text
+    assert entrada.json()["usuario"] == "oscar"
+    assert entrada.json()["precisa_padaria"] is False  # admin da plataforma não cria padaria
+
+
+def test_codigo_para_contato_unico_entra_na_conta(client, db, monkeypatch):
+    """Quem digita a caixa de contato (de uma conta só) entra nessa conta."""
+    criar_usuario("bia@padaria.com", SENHA, "dono")
+    _definir_contato("bia@padaria.com", "caixa@exemplo.com")
+    envios: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        codigos,
+        "_enviar_codigo_email",
+        lambda para, codigo: envios.append((para, codigo)) or "ok",
+    )
+    resposta = client.post("/api/v1/auth/codigo", json={"email": "caixa@exemplo.com"})
+    assert resposta.status_code == 204, resposta.text
+    assert [para for para, _ in envios] == ["caixa@exemplo.com"]
+
+    entrada = client.post(
+        "/api/v1/auth/entrar-codigo",
+        json={"email": "caixa@exemplo.com", "codigo": envios[0][1]},
+    )
+    assert entrada.status_code == 200, entrada.text
+    assert entrada.json()["usuario"] == "bia@padaria.com"
+    assert db.scalar(select(Usuario).where(Usuario.usuario == "caixa@exemplo.com")) is None
+
+
+def test_codigo_para_contato_compartilhado_nao_gera_codigo(client, db, monkeypatch):
+    """Caixa de duas contas: nada de código; a caixa recebe os usuários ligados a ela."""
+    criar_usuario("mae@padaria.com", SENHA, "dono")
+    criar_usuario("filho@padaria.com", SENHA, "operador")
+    _definir_contato("mae@padaria.com", "familia@exemplo.com")
+    _definir_contato("filho@padaria.com", "familia@exemplo.com")
+    codigos_enviados: list[str] = []
+    orientacoes: list[tuple[list[str], str]] = []
+    monkeypatch.setattr(
+        codigos,
+        "_enviar_codigo_email",
+        lambda para, codigo: codigos_enviados.append(para) or "ok",
+    )
+    monkeypatch.setattr(
+        codigos,
+        "_enviar_orientacao",
+        lambda db_, usuarios, destino: orientacoes.append(
+            ([u.usuario for u in usuarios], destino)
+        )
+        or "ok",
+    )
+    resposta = client.post("/api/v1/auth/codigo", json={"email": "familia@exemplo.com"})
+    assert resposta.status_code == 204, resposta.text
+    assert codigos_enviados == []
+    assert orientacoes == [
+        (["filho@padaria.com", "mae@padaria.com"], "familia@exemplo.com")
+    ]
+    usaveis = db.scalars(
+        select(CodigoAcesso).where(
+            CodigoAcesso.email == "familia@exemplo.com", CodigoAcesso.usado_em.is_(None)
+        )
+    ).all()
+    assert usaveis == []
+    entrada = client.post(
+        "/api/v1/auth/entrar-codigo",
+        json={"email": "familia@exemplo.com", "codigo": "123456"},
+    )
+    assert entrada.status_code == 401
+    assert db.scalar(select(Usuario).where(Usuario.usuario == "familia@exemplo.com")) is None
+
+
+def test_limite_de_pedidos_responde_429(client):
+    criar_usuario("dona@padaria.com", SENHA, "dono")
+    for _ in range(5):
+        assert client.post("/api/v1/auth/codigo", json={"email": "dona@padaria.com"}).status_code == 204
+    sexta = client.post("/api/v1/auth/codigo", json={"email": "dona@padaria.com"})
+    assert sexta.status_code == 429
+    assert sexta.json()["detail"]["codigo"] == "limite_pedidos"
+
+
+def test_primeira_padaria_com_nome_da_pessoa(client, db):
+    resposta = _entrar_com_codigo(client, "ana@padaria.com")
+    csrf = {"X-CSRF-Token": resposta.json()["csrf"]}
+    criada = client.post(
+        "/api/v1/padarias",
+        json={"nome": "Padaria da Ana", "nome_pessoa": "Ana Maria"},
+        headers=csrf,
+    )
+    assert criada.status_code == 201, criada.text
+    assert criada.json()["nome"] == "Ana Maria"
+    usuario = db.scalar(select(Usuario).where(Usuario.usuario == "ana@padaria.com"))
+    assert usuario.nome == "Ana Maria"
+
+
+def test_get_padaria_devolve_os_dados(client, db):
+    api = _api_org_gratuita(client, "leitura")
+    _completar_dados(api)
+    resposta = api.get("/padaria")
+    assert resposta.status_code == 200, resposta.text
+    corpo = resposta.json()
+    assert corpo["razao_social"] == "Padaria Exemplo LTDA"
+    assert corpo["cnpj_formatado"] and corpo["cnpj_formatado"].count(".") == 2
+    assert corpo["endereco"] == "Rua das Flores, 100"
+    assert corpo["dados_completos"] is True

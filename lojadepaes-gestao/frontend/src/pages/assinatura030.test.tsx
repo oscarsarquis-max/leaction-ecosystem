@@ -1,0 +1,272 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import type { Assinatura, Organizacao, SessaoInfo } from "../lib/api";
+
+const ORG: Organizacao = {
+  id: "org-9",
+  nome: "Padaria da Ana",
+  nome_curto: "padaria-da-ana",
+  cnpj: null,
+  cnpj_formatado: null,
+  fonte_loja: false,
+  papel: "dono",
+};
+
+function sessao(sobre: Partial<SessaoInfo> = {}): SessaoInfo {
+  return {
+    usuario: "ana@padaria.com",
+    nome: "Ana",
+    admin_plataforma: false,
+    papel: "dono",
+    permissoes: ["ver_hoje", "ver_estoque", "lancar", "ajustar", "juntar", "gerenciar_usuarios"],
+    csrf: "c",
+    fuso: "America/Sao_Paulo",
+    organizacao: ORG,
+    organizacoes: [ORG],
+    precisa_escolher_organizacao: false,
+    ...sobre,
+  };
+}
+
+function assinatura(sobre: Partial<Assinatura> = {}): Assinatura {
+  return {
+    plano: "gratuito",
+    limites: { receitas: 5, usuarios: 1, unidades: 1 },
+    uso: { receitas: 4, usuarios: 1 },
+    valido_ate: null,
+    isenta: false,
+    dados_completos: false,
+    ...sobre,
+  };
+}
+
+const FLUXO = { entradas_total: 0, entradas_pendentes: 0, proximo_passo: null, etapas: [] };
+const PADARIA = { nome: "Padaria da Ana", razao_social: null, cnpj: null, endereco: null, telefone: null, responsavel: null };
+
+type Resp = { status?: number; corpo: unknown };
+
+function servir(rotas: Record<string, unknown | Resp | (() => unknown)>) {
+  const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+    const caminho = url.split("?")[0];
+    const chave = `${init?.method ?? "GET"} ${caminho}`;
+    if (caminho === "/api/v1/tracking/enviar") return { ok: true, status: 204, json: async () => ({}) };
+    const bruto = chave in rotas ? rotas[chave] : rotas[caminho];
+    if (bruto === undefined) return { ok: false, status: 404, json: async () => ({ detail: "não achei" }) };
+    const valor = typeof bruto === "function" ? (bruto as () => unknown)() : bruto;
+    if (valor && typeof valor === "object" && "corpo" in (valor as Resp)) {
+      const r = valor as Resp;
+      const status = r.status ?? 200;
+      return { ok: status < 300, status, json: async () => r.corpo };
+    }
+    return { ok: true, status: 200, json: async () => valor };
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function mediaQuery(estreito: boolean) {
+  vi.stubGlobal("matchMedia", (consulta: string) => ({
+    matches: estreito && consulta.includes("max-width: 959px"),
+    media: consulta,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+  mediaQuery(false);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Primeira padaria", () => {
+  it("quem entrou sem padaria informa o nome e a padaria nasce no Gratuito", async () => {
+    const semPadaria = sessao({ nome: "ana@padaria.com", organizacao: null, organizacoes: [], papel: null, permissoes: [], precisa_padaria: true });
+    let criada = false;
+    const fetchMock = servir({
+      "/api/v1/auth/sessao": () => (criada ? sessao() : semPadaria),
+      "POST /api/v1/padarias": () => {
+        criada = true;
+        return { corpo: { id: ORG.id } };
+      },
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/hoje": { corpo: { detail: "x" }, status: 500 },
+      "/api/v1/assinatura": assinatura({ uso: { receitas: 0, usuarios: 1 } }),
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Bem-vindo ao Recipes" })).toBeInTheDocument();
+    // o login (um e-mail) não vira sugestão de nome
+    expect(screen.getByLabelText("Seu nome")).toHaveValue("");
+    expect(screen.getByText(/até 5 receitas e 1 usuário/)).toBeInTheDocument();
+    const comecar = screen.getByRole("button", { name: "Começar" });
+    expect(comecar).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Seu nome"), "Ana Souza");
+    await userEvent.type(screen.getByLabelText("Nome da padaria"), "Padaria da Ana");
+    await userEvent.click(comecar);
+    expect(await screen.findByLabelText("Organização atual")).toHaveTextContent("Padaria da Ana");
+    const post = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/padarias") && i?.method === "POST");
+    expect(JSON.parse(post![1]!.body!)).toEqual({ nome: "Padaria da Ana", nome_pessoa: "Ana Souza" });
+    // sem CNPJ, a barra não mostra "CNPJ null"
+    expect(screen.getByLabelText("Organização atual")).not.toHaveTextContent("CNPJ");
+    const track = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/tracking/enviar") && String(i?.body).includes("cadastro_concluir"));
+    expect(track).toBeTruthy();
+  });
+
+  it("o admin da plataforma continua vendo que não opera organização", async () => {
+    servir({ "/api/v1/auth/sessao": sessao({ admin_plataforma: true, papel: null, permissoes: [], organizacao: null, organizacoes: [] }) });
+    render(<App />);
+    expect(await screen.findByText("Sua conta não opera nenhuma organização")).toBeInTheDocument();
+  });
+});
+
+describe("Assinar no topo", () => {
+  it("o dono no Gratuito vê o convite com o uso; perto do limite ele muda de cor", async () => {
+    servir({ "/api/v1/auth/sessao": sessao(), "/api/v1/fluxo": FLUXO, "/api/v1/hoje": { status: 500, corpo: {} }, "/api/v1/assinatura": assinatura() });
+    render(<App />);
+    const botao = await screen.findByRole("button", { name: "Assinar. Plano Gratuito: 4 de 5 receitas." });
+    expect(botao).toHaveTextContent("4/5 receitas");
+    expect(botao).toHaveClass("is-perto");
+    await userEvent.click(botao);
+    expect(await screen.findByRole("heading", { name: "Plano", level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/gestao/plano");
+  });
+
+  it("plano pago ou da casa não mostra o convite; operador nem carrega o plano", async () => {
+    servir({ "/api/v1/auth/sessao": sessao(), "/api/v1/fluxo": FLUXO, "/api/v1/hoje": { status: 500, corpo: {} }, "/api/v1/assinatura": assinatura({ plano: "casa", isenta: true }) });
+    const { unmount } = render(<App />);
+    await screen.findByLabelText("Organização atual");
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Assinar/ })).not.toBeInTheDocument());
+    unmount();
+
+    const fetchMock = servir({
+      "/api/v1/auth/sessao": sessao({ papel: "operador", permissoes: ["ver_hoje", "ver_estoque", "lancar"] }),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/hoje": { status: 500, corpo: {} },
+    });
+    render(<App />);
+    const menu = await screen.findByRole("navigation", { name: "Menu da Gestão" });
+    expect(within(menu).queryByRole("link", { name: "Plano" })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/assinatura"))).toBe(false);
+  });
+});
+
+describe("Tela Plano", () => {
+  it("mostra uso, planos e só libera assinar com os dados completos", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    let completos = false;
+    const fetchMock = servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": () => assinatura({ dados_completos: completos }),
+      "GET /api/v1/padaria": PADARIA,
+      "PUT /api/v1/padaria": () => {
+        completos = true;
+        return { ...PADARIA, razao_social: "Ana Pães LTDA", cnpj: "11.222.333/0001-81", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
+      },
+      "/api/v1/assinatura/planos-url": { url: "https://actionhub.com.br/checkout/recipes?email=ana%40padaria.com" },
+    });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign, pathname: "/gestao/plano", search: "", origin: "http://localhost" });
+    render(<App />);
+    expect(await screen.findByText("Gratuito", { selector: ".plano-nome" })).toBeInTheDocument();
+    expect(screen.getByRole("meter", { name: "Receitas" })).toHaveAttribute("aria-valuenow", "4");
+    const grade = screen.getByRole("list", { name: "Planos do Recipes" });
+    expect(within(grade).getByText("R$ 29,90")).toBeInTheDocument();
+    expect(within(grade).getByText("R$ 139,90")).toBeInTheDocument();
+    expect(within(grade).getByText("R$ 329,00")).toBeInTheDocument();
+    expect(within(grade).getByText("Várias unidades em breve")).toBeInTheDocument();
+    expect(within(grade).getByText("Atual")).toBeInTheDocument();
+
+    const assinar = screen.getByRole("button", { name: "Escolher plano e assinar" });
+    expect(assinar).toBeDisabled();
+    expect(screen.getByText("Para assinar, complete os dados da padaria abaixo.")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Razão social"), "Ana Pães LTDA");
+    await userEvent.type(screen.getByLabelText("CNPJ"), "11222333000181");
+    await userEvent.type(screen.getByLabelText("Endereço"), "Rua A, 1");
+    await userEvent.type(screen.getByLabelText("Telefone"), "11 99999-0000");
+    await userEvent.type(screen.getByLabelText("Responsável"), "Ana");
+    await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
+    expect(await screen.findByText("Dados gravados.")).toBeInTheDocument();
+    const put = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/padaria") && i?.method === "PUT");
+    expect(JSON.parse(put![1]!.body!)).toMatchObject({ razao_social: "Ana Pães LTDA", cnpj: "11222333000181", endereco: "Rua A, 1" });
+    expect(screen.getByLabelText("CNPJ")).toHaveValue("11.222.333/0001-81");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Escolher plano e assinar" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Escolher plano e assinar" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://actionhub.com.br/checkout/recipes?email=ana%40padaria.com"));
+    expect(fetchMock.mock.calls.some(([u, i]) => String(u).endsWith("/tracking/enviar") && String(i?.body).includes("checkout_iniciar"))).toBe(true);
+  });
+
+  it("na volta do pagamento confere até o plano mudar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    window.history.replaceState(null, "", "/gestao/plano?pago=1");
+    let vezes = 0;
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": () => {
+        vezes += 1;
+        return vezes < 4
+          ? assinatura({ dados_completos: true })
+          : assinatura({ plano: "site", limites: { receitas: 100, usuarios: 5, unidades: 1 }, valido_ate: "2027-01-02", dados_completos: true });
+      },
+      "GET /api/v1/padaria": PADARIA,
+    });
+    render(<App />);
+    expect(await screen.findByText(/Pagamento enviado/)).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(16000);
+    expect(await screen.findByText(/o plano Site está ativo/)).toBeInTheDocument();
+    expect(screen.getByText(/R\$ 139,90 por mês · pago até 02\/01\/2027/)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("plano da casa não oferece assinar", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura({ plano: "casa", isenta: true, limites: { receitas: null, usuarios: null, unidades: null }, uso: { receitas: 12, usuarios: 2 } }),
+      "GET /api/v1/padaria": PADARIA,
+    });
+    render(<App />);
+    expect(await screen.findByText("Plano da casa", { selector: ".plano-nome" })).toBeInTheDocument();
+    expect(screen.getByText("Sem limite e sem cobrança.")).toBeInTheDocument();
+    expect(screen.getByText("12 · sem limite")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /assinar/i })).not.toBeInTheDocument();
+  });
+
+  it("operador que abre /gestao/plano volta para Hoje", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    servir({
+      "/api/v1/auth/sessao": sessao({ papel: "operador", permissoes: ["ver_hoje", "ver_estoque", "lancar"] }),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/hoje": { status: 500, corpo: {} },
+    });
+    render(<App />);
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+  });
+});
+
+describe("Limite do plano", () => {
+  it("um 409 limite_plano em qualquer tela abre o aviso com Ver planos", async () => {
+    window.history.replaceState(null, "", "/gestao/locais");
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura(),
+      "/api/v1/locais": {
+        status: 409,
+        corpo: { detail: { codigo: "limite_plano", mensagem: "Seu plano permite até 5 receitas." } },
+      },
+    });
+    render(<App />);
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo).toHaveTextContent("Seu plano permite até 5 receitas.");
+    expect(dialogo).toHaveTextContent("O que já existe continua funcionando.");
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Ver planos" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/gestao/plano"));
+  });
+});
