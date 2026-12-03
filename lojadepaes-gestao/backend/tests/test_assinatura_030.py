@@ -320,7 +320,8 @@ def test_put_padaria_valida_cnpj_e_so_dono(client, db):
         "/api/v1/padaria", json={"cnpj": "11.111.111/1111-11"}, headers=api.h
     )
     assert invalido.status_code == 422
-    assert invalido.json()["detail"]["codigo"] == "cnpj_invalido"
+    assert invalido.json()["detail"]["codigo"] == "documento_invalido"
+    assert invalido.json()["detail"]["mensagem"].startswith("CNPJ inválido")
 
     criar_usuario("operador@dados.com", SENHA, "operador", org="dados")
     from app.main import create_app

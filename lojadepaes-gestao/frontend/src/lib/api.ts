@@ -1365,8 +1365,10 @@ export type Assinatura = {
 
 export type DadosPadaria = {
   nome: string;
+  /** Razão social (empresa ou MEI) ou nome completo (pessoa física). */
   razao_social: string | null;
-  cnpj: string | null;
+  /** GESTAO-034: CPF (pessoa física) ou CNPJ (empresa ou MEI). O servidor devolve formatado. */
+  documento: string | null;
   endereco: string | null;
   telefone: string | null;
   responsavel: string | null;

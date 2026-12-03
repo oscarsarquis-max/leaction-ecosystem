@@ -27,6 +27,10 @@ class Organizacao(Base):
     __tablename__ = "organizacoes"
     __table_args__ = (
         CheckConstraint("cnpj ~ '^[0-9A-Z]{12}[0-9]{2}$'", name="ck_organizacoes_cnpj"),
+        CheckConstraint(
+            "cpf IS NULL OR cpf ~ '^[0-9]{11}$'",
+            name="ck_organizacoes_cpf",
+        ),
         CheckConstraint("nome_curto = lower(nome_curto)", name="ck_organizacoes_nome_curto"),
         CheckConstraint(
             "plano IN ('gratuito','individual','site','rede','casa')",
@@ -39,6 +43,8 @@ class Organizacao(Base):
     nome_curto: Mapped[str] = mapped_column(String(40), nullable=False, unique=True)
     # Opcional desde a 0015: a padaria pode informar depois. Único quando existe.
     cnpj: Mapped[str | None] = mapped_column(String(14), unique=True)
+    # Pessoa física (GESTAO-034). Único quando existe. Nunca vai para a sessão nem ao Hub.
+    cpf: Mapped[str | None] = mapped_column(String(11), unique=True)
     fonte_loja: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Assinatura (GESTAO-030): plano contratado e validade vinda do Hub.
     plano: Mapped[str] = mapped_column(

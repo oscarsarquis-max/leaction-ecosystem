@@ -11,6 +11,7 @@ from app.api.deps import AppSettings, ContextoOrg, DbSession, UsuarioLogado, err
 from app.api.v1.auth import SessaoOut, montar_sessao
 from app.domain import assinatura
 from app.domain import cnpj as cnpj_dom
+from app.domain import documento as documento_dom
 from app.domain.acessos import acessos
 from app.domain.auth import COOKIE_SESSAO, carregar_sessao
 from app.models.organizacao import Organizacao
@@ -28,6 +29,8 @@ class PadariaIn(BaseModel):
 class PadariaDadosIn(BaseModel):
     nome: str | None = Field(default=None, min_length=1, max_length=160)
     razao_social: str | None = Field(default=None, max_length=200)
+    # GESTAO-034: CPF ou CNPJ. `cnpj` continua aceito por um ciclo.
+    documento: str | None = Field(default=None, max_length=25)
     cnpj: str | None = Field(default=None, max_length=25)
     endereco: str | None = Field(default=None, max_length=300)
     telefone: str | None = Field(default=None, max_length=40)
@@ -39,6 +42,9 @@ class PadariaOut(BaseModel):
     nome: str
     nome_curto: str
     razao_social: str | None
+    documento: str | None
+    documento_tipo: str | None
+    # Só o CNPJ. O CPF não entra aqui: a barra e a sessão leem estes campos.
     cnpj: str | None
     cnpj_formatado: str | None
     endereco: str | None
@@ -49,11 +55,14 @@ class PadariaOut(BaseModel):
 
 
 def _padaria_out(org: Organizacao) -> PadariaOut:
+    documento, tipo = documento_dom.apresentar(org)
     return PadariaOut(
         id=org.id,
         nome=org.nome,
         nome_curto=org.nome_curto,
         razao_social=org.razao_social,
+        documento=documento,
+        documento_tipo=tipo,
         cnpj=org.cnpj,
         cnpj_formatado=cnpj_dom.formatar(org.cnpj) if org.cnpj else None,
         endereco=org.endereco,
@@ -121,22 +130,33 @@ def get_padaria(ctx: ContextoOrg) -> PadariaOut:
     return _padaria_out(ctx.organizacao)
 
 
+def _aplicar_documento(ctx: ContextoOrg, bruto: str | None) -> None:
+    org = ctx.organizacao
+    if not (bruto or "").strip():
+        documento_dom.gravar(org, None)
+        return
+    try:
+        tipo, limpo = documento_dom.classificar(str(bruto))
+    except documento_dom.DocumentoInvalido as exc:
+        raise erro(422, "documento_invalido", exc.mensagem) from None
+    coluna = Organizacao.cpf if tipo == "cpf" else Organizacao.cnpj
+    outra = ctx.db.scalar(select(Organizacao).where(coluna == limpo, Organizacao.id != org.id))
+    if outra is not None:
+        qual = "CPF" if tipo == "cpf" else "CNPJ"
+        raise erro(409, "documento_ja_usado", f"Esse {qual} já está em outra padaria.")
+    documento_dom.gravar(org, limpo)
+
+
 @router.put("/padaria", response_model=PadariaOut)
 def put_padaria(dados: PadariaDadosIn, ctx: ContextoOrg) -> PadariaOut:
-    """Grava os dados da padaria (só o dono). O CNPJ é validado e único quando existe."""
+    """Grava os dados da padaria (só o dono). CPF ou CNPJ, único quando existe."""
     _exigir_dono(ctx)
     org = ctx.organizacao
     informados = dados.model_dump(exclude_unset=True)
-    if informados.get("cnpj"):
-        try:
-            cnpj = cnpj_dom.normalizar(str(informados["cnpj"]))
-        except cnpj_dom.CnpjInvalido as exc:
-            raise erro(422, "cnpj_invalido", str(exc)) from None
-        outra = ctx.db.scalar(
-            select(Organizacao).where(Organizacao.cnpj == cnpj, Organizacao.id != org.id)
-        )
-        if outra is not None:
-            raise erro(409, "cnpj_ja_usado", "Esse CNPJ já está em outra padaria.")
+    if "documento" in informados:
+        _aplicar_documento(ctx, informados.get("documento"))
+    elif "cnpj" in informados:
+        _aplicar_documento(ctx, informados.get("cnpj"))
     assinatura.atualizar_padaria(org, informados)
     ctx.db.flush()
     return _padaria_out(org)
@@ -151,8 +171,8 @@ def get_planos_url(ctx: ContextoOrg) -> dict:
         raise erro(
             422,
             "dados_incompletos",
-            "Complete os dados da padaria (razão social, CNPJ, endereço, telefone e "
-            "responsável) para assinar.",
+            "Complete os dados da padaria (razão social ou nome completo, CPF ou CNPJ, "
+            "endereço, telefone e responsável) para assinar.",
         )
     from app.models.assinatura import AssinaturaPendente
 

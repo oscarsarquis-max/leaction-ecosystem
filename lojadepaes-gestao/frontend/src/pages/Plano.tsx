@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useGestao } from "../contexto";
 import {
+  ApiError,
   carregarAssinatura,
   carregarPadaria,
   salvarPadaria,
@@ -38,16 +39,39 @@ export function nomeDoPlano(plano: string): string {
   return PLANOS.find((p) => p.id === plano)?.nome ?? plano;
 }
 
-const VAZIO: DadosPadaria = { nome: "", razao_social: "", cnpj: "", endereco: "", telefone: "", responsavel: "" };
+const VAZIO: DadosPadaria = { nome: "", razao_social: "", documento: "", endereco: "", telefone: "", responsavel: "" };
 
 const CAMPOS: { chave: keyof DadosPadaria; rotulo: string; auto?: string; dica?: string; largo?: boolean }[] = [
   { chave: "nome", rotulo: "Nome da padaria", auto: "organization" },
-  { chave: "razao_social", rotulo: "Razão social" },
-  { chave: "cnpj", rotulo: "CNPJ", dica: "Com ou sem pontos, barra e traço." },
+  { chave: "razao_social", rotulo: "Razão social ou nome completo" },
+  { chave: "documento", rotulo: "CPF ou CNPJ", dica: "CPF se você trabalha como pessoa física; CNPJ se for empresa ou MEI." },
   { chave: "telefone", rotulo: "Telefone", auto: "tel" },
   { chave: "endereco", rotulo: "Endereço", auto: "street-address", largo: true },
   { chave: "responsavel", rotulo: "Responsável", auto: "name" },
 ];
+
+/**
+ * O GET devolve também `dados_completos` (booleano) e outros campos.
+ * Só os do formulário entram no estado e no PUT: chamar `.trim()` no booleano
+ * quebrava o "Gravar dados" antes do pedido sair (GESTAO-033).
+ */
+function soFormulario(origem: object): DadosPadaria {
+  const registro = origem as Record<string, unknown>;
+  return Object.fromEntries(
+    CAMPOS.map(({ chave }) => [chave, typeof registro[chave] === "string" ? registro[chave] : ""]),
+  ) as DadosPadaria;
+}
+
+/** Nunca um "não foi possível" mudo: sem mensagem do servidor, diz o que houve e o código. */
+function erroAoGravar(falha: unknown): string {
+  if (falha instanceof ApiError) {
+    if (falha.message) return falha.message;
+    if (falha.status >= 500) return `O servidor falhou ao gravar (erro ${falha.status}). Seus dados continuam na tela: tente de novo em instantes.`;
+    if (falha.status === 403) return "Só o dono da padaria pode gravar estes dados.";
+    return `Não foi possível gravar (erro ${falha.status}). Confira os campos e tente de novo.`;
+  }
+  return "Sem conexão com o servidor. Seus dados continuam na tela: tente de novo em instantes.";
+}
 
 const ESPERA_CONFIRMACAO_MS = 5000;
 const TENTATIVAS_CONFIRMACAO = 24; // ~2 minutos
@@ -104,7 +128,7 @@ export function Plano() {
       .then(([a, p]) => {
         if (!vivo) return;
         setAssinatura(a);
-        const limpo = { ...VAZIO, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? ""])) } as DadosPadaria;
+        const limpo = soFormulario(p);
         setDados(limpo);
         setSalvo(limpo);
       })
@@ -150,16 +174,20 @@ export function Plano() {
     setOkDados(false);
     try {
       const corpo = Object.fromEntries(
-        Object.entries(dados).map(([k, v]) => [k, typeof v === "string" && v.trim() === "" && k !== "nome" ? null : (v ?? "").trim()]),
+        CAMPOS.map(({ chave }) => {
+          const valor = dados[chave];
+          const texto = typeof valor === "string" ? valor.trim() : "";
+          return [chave, texto === "" && chave !== "nome" ? null : texto];
+        }),
       ) as DadosPadaria;
       const volta = await salvarPadaria(corpo);
-      const limpo = { ...VAZIO, ...Object.fromEntries(Object.entries(volta).map(([k, v]) => [k, v ?? ""])) } as DadosPadaria;
+      const limpo = soFormulario(volta);
       setDados(limpo);
       setSalvo(limpo);
       setOkDados(true);
       await recarregar();
     } catch (falha) {
-      setErroDados(textoDoErro(falha, "Não foi possível gravar os dados agora."));
+      setErroDados(erroAoGravar(falha));
     } finally {
       setSalvando(false);
     }

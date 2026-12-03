@@ -43,7 +43,7 @@ function assinatura(sobre: Partial<Assinatura> = {}): Assinatura {
 }
 
 const FLUXO = { entradas_total: 0, entradas_pendentes: 0, proximo_passo: null, etapas: [] };
-const PADARIA = { nome: "Padaria da Ana", razao_social: null, cnpj: null, endereco: null, telefone: null, responsavel: null };
+const PADARIA = { nome: "Padaria da Ana", razao_social: null, documento: null, endereco: null, telefone: null, responsavel: null };
 
 type Resp = { status?: number; corpo: unknown };
 
@@ -163,7 +163,7 @@ describe("Tela Plano", () => {
       "GET /api/v1/padaria": PADARIA,
       "PUT /api/v1/padaria": () => {
         completos = true;
-        return { ...PADARIA, razao_social: "Ana Pães LTDA", cnpj: "11.222.333/0001-81", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
+        return { ...PADARIA, razao_social: "Ana Pães LTDA", documento: "11.222.333/0001-81", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
       },
       "/api/v1/assinatura/planos-url": { url: "https://actionhub.com.br/checkout/recipes?email=ana%40padaria.com" },
     });
@@ -183,16 +183,16 @@ describe("Tela Plano", () => {
     expect(assinar).toBeDisabled();
     expect(screen.getByText("Para assinar, complete os dados da padaria abaixo.")).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText("Razão social"), "Ana Pães LTDA");
-    await userEvent.type(screen.getByLabelText("CNPJ"), "11222333000181");
+    await userEvent.type(screen.getByLabelText("Razão social ou nome completo"), "Ana Pães LTDA");
+    await userEvent.type(screen.getByLabelText("CPF ou CNPJ"), "11222333000181");
     await userEvent.type(screen.getByLabelText("Endereço"), "Rua A, 1");
     await userEvent.type(screen.getByLabelText("Telefone"), "11 99999-0000");
     await userEvent.type(screen.getByLabelText("Responsável"), "Ana");
     await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
     expect(await screen.findByText("Dados gravados.")).toBeInTheDocument();
     const put = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/padaria") && i?.method === "PUT");
-    expect(JSON.parse(put![1]!.body!)).toMatchObject({ razao_social: "Ana Pães LTDA", cnpj: "11222333000181", endereco: "Rua A, 1" });
-    expect(screen.getByLabelText("CNPJ")).toHaveValue("11.222.333/0001-81");
+    expect(JSON.parse(put![1]!.body!)).toMatchObject({ razao_social: "Ana Pães LTDA", documento: "11222333000181", endereco: "Rua A, 1" });
+    expect(screen.getByLabelText("CPF ou CNPJ")).toHaveValue("11.222.333/0001-81");
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Escolher plano e assinar" })).toBeEnabled());
     await userEvent.click(screen.getByRole("button", { name: "Escolher plano e assinar" }));
@@ -268,5 +268,54 @@ describe("Limite do plano", () => {
     expect(dialogo).toHaveTextContent("O que já existe continua funcionando.");
     await userEvent.click(within(dialogo).getByRole("button", { name: "Ver planos" }));
     await waitFor(() => expect(window.location.pathname).toBe("/gestao/plano"));
+  });
+});
+
+describe("Dados da padaria: CPF e erros", () => {
+  it("aceita CPF (pessoa física) e mostra a mensagem do servidor quando recusa", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    let vez = 0;
+    const fetchMock = servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura(),
+      "GET /api/v1/padaria": PADARIA,
+      "PUT /api/v1/padaria": () => {
+        vez += 1;
+        return vez === 1
+          ? { status: 422, corpo: { detail: { codigo: "documento_invalido", mensagem: "CPF inválido: confira os dígitos." } } }
+          : { corpo: { ...PADARIA, razao_social: "Ana Souza", documento: "529.982.247-25" } };
+      },
+    });
+    render(<App />);
+    const campo = await screen.findByLabelText("CPF ou CNPJ");
+    expect(screen.getByText(/CPF se você trabalha como pessoa física/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Razão social ou nome completo"), "Ana Souza");
+    await userEvent.type(campo, "52998224700");
+    await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("CPF inválido: confira os dígitos.");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "52998224725");
+    await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
+    expect(await screen.findByText("Dados gravados.")).toBeInTheDocument();
+    expect(campo).toHaveValue("529.982.247-25");
+    const puts = fetchMock.mock.calls.filter(([u, i]) => String(u).endsWith("/padaria") && i?.method === "PUT");
+    expect(JSON.parse(puts[1][1]!.body!)).toMatchObject({ documento: "52998224725" });
+  });
+
+  it("erro do servidor sem mensagem diz o código e que os dados continuam na tela", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura(),
+      "GET /api/v1/padaria": PADARIA,
+      "PUT /api/v1/padaria": { status: 500, corpo: {} },
+    });
+    render(<App />);
+    await userEvent.type(await screen.findByLabelText("Responsável"), "Ana");
+    await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("O servidor falhou ao gravar (erro 500). Seus dados continuam na tela");
+    expect(screen.getByLabelText("Responsável")).toHaveValue("Ana");
   });
 });

@@ -17,7 +17,6 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.domain import cnpj as cnpj_dom
 from app.domain.auth import agora
 from app.domain.errors import ErroDeDominio
 from app.domain.normalizacao import normalizar
@@ -94,9 +93,10 @@ def uso_usuarios(db: Session, organizacao_id: UUID) -> int:
 
 
 def dados_completos(org: Organizacao) -> bool:
+    documento = org.cpf or org.cnpj
     return all(
         (valor or "").strip()
-        for valor in (org.razao_social, org.cnpj, org.endereco, org.telefone, org.responsavel)
+        for valor in (org.razao_social, documento, org.endereco, org.telefone, org.responsavel)
     )
 
 
@@ -191,13 +191,11 @@ def criar_padaria(db: Session, *, nome: str, usuario: Usuario) -> Organizacao:
 
 
 def atualizar_padaria(org: Organizacao, dados: dict) -> None:
-    """Grava os dados da padaria (só o que veio). CNPJ é validado por quem chama."""
+    """Grava os dados da padaria (só o que veio). O documento é gravado por quem chama."""
     for campo in ("razao_social", "nome", "endereco", "telefone", "responsavel"):
         if campo in dados and dados[campo] is not None:
             valor = str(dados[campo]).strip()
             setattr(org, campo, valor if campo == "nome" else (valor or None))
-    if dados.get("cnpj"):
-        org.cnpj = cnpj_dom.normalizar(str(dados["cnpj"]))
 
 
 def url_da_vitrine(email: str) -> str:
