@@ -21,9 +21,23 @@ class Settings(BaseSettings):
     # Sessão e login (desenho da Loja: argon2, HMAC em tabela, CSRF, 5 falhas em 15 minutos, 8 h).
     session_secret: str = ""
     cookie_secure: bool = True
-    session_ttl_hours: int = 8
+    # Sessão deslizante (GESTAO-032): último uso + estes dias. O cookie tem o mesmo prazo.
+    session_ttl_days: int = 30
     login_max_failures: int = 5
     login_window_minutes: int = 15
+    # Entrada por código de e-mail (GESTAO-030/031A): validade, tentativas e limites de pedido.
+    codigo_validade_minutos: int = 30
+    codigo_max_tentativas: int = 5
+    codigo_max_por_email_hora: int = 5
+    codigo_max_por_ip_hora: int = 20
+    # Segredo do webhook do Hub (app `recipes`); o mesmo valor fica no Hub.
+    hub_secret: str = ""
+    # Sponge do Hub (funil `recipes`): para onde `/tracking/enviar` repassa os eventos.
+    # URL completa vence; senão deriva de `hub_api_url`; senão, a vitrine pública do Hub.
+    hub_tracking_url: str = ""
+    hub_api_url: str = ""
+    crm_tracking_secret: str = ""
+    tracking_max_por_ip_minuto: int = 120
     # Origens extras aceitas em requisições que gravam (CSV). Vazio = só a própria origem.
     allowed_origins: str = ""
 

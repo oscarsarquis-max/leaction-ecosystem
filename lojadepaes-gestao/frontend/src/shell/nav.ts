@@ -17,6 +17,7 @@ export const GESTAO_ITENS: GestaoItem[] = [
   { id: "padroes", label: "Padrões", href: "/gestao/padroes" },
   { id: "locais", label: "Locais", href: "/gestao/locais" },
   { id: "usuarios", label: "Usuários", href: "/gestao/usuarios", permissao: "gerenciar_usuarios" },
+  { id: "plano", label: "Plano", href: "/gestao/plano", permissao: "gerenciar_usuarios" },
 ];
 
 export function activeNavId(path: string): string {
@@ -29,6 +30,7 @@ export function activeNavId(path: string): string {
   if (path.startsWith("/gestao/padroes")) return "padroes";
   if (path.startsWith("/gestao/locais")) return "locais";
   if (path.startsWith("/gestao/usuarios")) return "usuarios";
+  if (path.startsWith("/gestao/plano")) return "plano";
   return "hoje";
 }
 

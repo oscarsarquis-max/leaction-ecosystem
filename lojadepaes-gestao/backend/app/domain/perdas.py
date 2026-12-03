@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.errors import ErroDeDominio
 from app.models.perdas import FORMATOS, TIPOS_PERDA, PerdaMedicao, PerdaPadrao, PerdaReferencia
-from app.models.produtos import Receita
+from app.models.produtos import Familia, Receita
 
 CAMINHO_PADRAO = Path(__file__).resolve().parent.parent / "catalogo" / "referencia-perdas.yaml"
 OBS_SEMENTE = "informado pelo Oscar, 06/11"
@@ -780,6 +780,17 @@ def _aplicar_padrao(padrao: PerdaPadrao, dados: dict) -> None:
         raise ErroDeDominio("percentual_invalido", "O percentual fica entre 0 e menos de 100.")
     padrao.tipo = tipo
     padrao.formato = formato
+    if "familia_id" in dados:
+        bruto = dados.get("familia_id")
+        if bruto is None or str(bruto).strip() == "":
+            padrao.familia_id = None
+        else:
+            try:
+                padrao.familia_id = bruto if isinstance(bruto, UUID) else UUID(str(bruto))
+            except (TypeError, ValueError):
+                raise ErroDeDominio(
+                    "familia_invalida", "A família do padrão não foi reconhecida."
+                ) from None
     padrao.peso_min_g = _d(dados.get("peso_min_g"))
     padrao.peso_max_g = _d(dados.get("peso_max_g"))
     padrao.percentual = percentual
@@ -788,10 +799,19 @@ def _aplicar_padrao(padrao: PerdaPadrao, dados: dict) -> None:
         padrao.ativo = bool(dados.get("ativo"))
 
 
+def _conferir_familia(db: Session, organizacao_id: UUID, familia_id: UUID | None) -> None:
+    if familia_id is None:
+        return
+    familia = db.get(Familia, familia_id)
+    if familia is None or familia.organizacao_id != organizacao_id:
+        raise ErroDeDominio("familia_inexistente", "Essa família não existe.", status=404)
+
+
 def criar_padrao(db: Session, organizacao_id: UUID, dados: dict) -> dict:
     semear(db, organizacao_id)
     padrao = PerdaPadrao(organizacao_id=organizacao_id, tipo="processo", percentual=Decimal(0), ativo=True)
     _aplicar_padrao(padrao, dados)
+    _conferir_familia(db, organizacao_id, padrao.familia_id)
     db.add(padrao)
     db.flush()
     return _publicar_padrao(padrao)
@@ -802,6 +822,7 @@ def alterar_padrao(db: Session, padrao_id: UUID, dados: dict) -> dict:
     if padrao is None:
         raise ErroDeDominio("padrao_inexistente", "Esse padrão de perda não existe.", status=404)
     _aplicar_padrao(padrao, dados)
+    _conferir_familia(db, padrao.organizacao_id, padrao.familia_id)
     db.flush()
     return _publicar_padrao(padrao)
 

@@ -34,10 +34,14 @@ export function OrganizacaoNaBarra({ sessao }: { sessao: SessaoInfo }) {
   return (
     <p className="gestao-topbar-org" aria-label="Organização atual">
       <span className="org-nome">{org.nome}</span>
-      <span className="org-sep" aria-hidden="true">
-        ·
-      </span>
-      <span className="org-cnpj">CNPJ {org.cnpj_formatado}</span>
+      {org.cnpj_formatado ? (
+        <>
+          <span className="org-sep" aria-hidden="true">
+            ·
+          </span>
+          <span className="org-cnpj">CNPJ {org.cnpj_formatado}</span>
+        </>
+      ) : null}
     </p>
   );
 }
@@ -105,7 +109,7 @@ export function MenuDaPessoa({
                   }}
                 >
                   <span>{org.nome}</span>
-                  <span className="sub">CNPJ {org.cnpj_formatado}</span>
+                  {org.cnpj_formatado ? <span className="sub">CNPJ {org.cnpj_formatado}</span> : null}
                 </button>
               ))}
               <hr />
@@ -117,6 +121,33 @@ export function MenuDaPessoa({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * GESTAO-030 — o convite para assinar, no topo, só para o dono de padaria no plano Gratuito.
+ * Mostra o uso de receitas quando ele está perto do limite.
+ */
+export function BotaoAssinar({ compacto = false }: { compacto?: boolean }) {
+  const { assinatura, navegar } = useGestao();
+  if (!assinatura || assinatura.isenta || assinatura.plano !== "gratuito") return null;
+  const { receitas } = assinatura.limites;
+  const usadas = assinatura.uso.receitas;
+  const perto = receitas !== null && usadas >= receitas - 1;
+  return (
+    <button
+      type="button"
+      className={["gestao-assinar", perto ? "is-perto" : "", compacto ? "is-compacto" : ""].filter(Boolean).join(" ")}
+      onClick={() => navegar("/gestao/plano")}
+      aria-label={receitas !== null ? `Assinar. Plano Gratuito: ${usadas} de ${receitas} receitas.` : "Assinar"}
+    >
+      {!compacto && receitas !== null ? (
+        <span className="gestao-assinar-uso" aria-hidden="true">
+          {usadas}/{receitas} receitas
+        </span>
+      ) : null}
+      <span className="gestao-assinar-acao">Assinar</span>
+    </button>
   );
 }
 
@@ -155,6 +186,7 @@ export function Topbar({
               <span className="etapa-botao-nome">{trail.secao}</span>
               <Chevron />
             </Button>
+            <BotaoAssinar compacto />
           </div>
         </div>
         <OrganizacaoNaBarra sessao={sessao} />
@@ -176,6 +208,7 @@ export function Topbar({
           </p>
         </div>
         <div className="gestao-topbar-actions">
+          <BotaoAssinar />
           <OrganizacaoNaBarra sessao={sessao} />
           <MenuDaPessoa sessao={sessao} onSair={onSair} onTrocarOrganizacao={onTrocarOrganizacao} />
         </div>

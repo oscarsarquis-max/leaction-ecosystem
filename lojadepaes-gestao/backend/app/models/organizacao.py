@@ -17,6 +17,9 @@ from app.db.base import Base
 
 PAPEIS = ("dono", "operador", "somente_leitura")
 
+# Planos do Recipes (GESTAO-030). `casa` é isento: sem limite e sem cobrança.
+PLANOS = ("gratuito", "individual", "site", "rede", "casa")
+
 
 class Organizacao(Base):
     """O cliente. Os dados operacionais pertencem a ela, não ao dono do sistema."""
@@ -25,13 +28,28 @@ class Organizacao(Base):
     __table_args__ = (
         CheckConstraint("cnpj ~ '^[0-9A-Z]{12}[0-9]{2}$'", name="ck_organizacoes_cnpj"),
         CheckConstraint("nome_curto = lower(nome_curto)", name="ck_organizacoes_nome_curto"),
+        CheckConstraint(
+            "plano IN ('gratuito','individual','site','rede','casa')",
+            name="ck_organizacoes_plano",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     nome: Mapped[str] = mapped_column(String(160), nullable=False)
     nome_curto: Mapped[str] = mapped_column(String(40), nullable=False, unique=True)
-    cnpj: Mapped[str] = mapped_column(String(14), nullable=False, unique=True)
+    # Opcional desde a 0015: a padaria pode informar depois. Único quando existe.
+    cnpj: Mapped[str | None] = mapped_column(String(14), unique=True)
     fonte_loja: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Assinatura (GESTAO-030): plano contratado e validade vinda do Hub.
+    plano: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="gratuito", server_default="gratuito"
+    )
+    plano_valido_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Dados da padaria para contratar (Gestão › Plano). Nulos até a pessoa completar.
+    razao_social: Mapped[str | None] = mapped_column(String(200))
+    endereco: Mapped[str | None] = mapped_column(String(300))
+    telefone: Mapped[str | None] = mapped_column(String(40))
+    responsavel: Mapped[str | None] = mapped_column(String(160))
     # A 1ª visita a Produtos oferece famílias. Apagar as sugestões não as cria de novo.
     familias_sugestoes_dispensadas: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"

@@ -13,9 +13,12 @@
     python -m app.cli carregar-perdas [--arquivo caminho.yaml]
     python -m app.cli importar-produtos-loja --organizacao boulangerie
     python -m app.cli importar-produtos-loja --organizacao boulangerie --executar --confirm boulangerie
+    python -m app.cli semear-demo --arquivo demo-padaria-modelo.yaml
+    python -m app.cli enviar-acesso --usuario homologador@leaction.com.br
 
 A senha é sempre lida do stdin (sem eco no terminal; ou uma linha, quando vem por pipe).
-Nunca é aceita por argumento, nem gravada em arquivo ou log. Nenhum comando envia e-mail.
+Nunca é aceita por argumento, nem gravada em arquivo ou log. Só o `enviar-acesso`
+(GESTAO-029) envia e-mail: a senha nova nasce e morre dentro do processo.
 """
 
 from __future__ import annotations
@@ -433,6 +436,32 @@ def gigio_ensaio(args: argparse.Namespace) -> int:
     return 0
 
 
+def semear_demo(args: argparse.Namespace) -> int:
+    """GESTAO-029: semeia a Padaria Modelo (demonstração) pelas rotas da API. Ver app.domain.demo."""
+    from app.domain import demo
+
+    try:
+        tabela = demo.semear_demo(args.arquivo)
+    except demo.DemoInvalida as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(tabela)
+    return 0
+
+
+def enviar_acesso(args: argparse.Namespace) -> int:
+    """GESTAO-029: nova senha ao usuário, por e-mail (SES). A senha nunca aparece aqui."""
+    from app.domain import demo
+
+    try:
+        message_id = demo.enviar_acesso(args.usuario)
+    except demo.DemoInvalida as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(f"enviado: {message_id}")
+    return 0
+
+
 def gerar_ordens(_args: argparse.Namespace) -> int:
     from app.core.config import get_settings
     from app.db.escopo import ativar_escopo
@@ -504,6 +533,14 @@ def main(argv: list[str] | None = None) -> int:
     perdas.set_defaults(func=carregar_perdas)
 
     sub.add_parser("gerar-ordens").set_defaults(func=gerar_ordens)
+
+    demo = sub.add_parser("semear-demo")
+    demo.add_argument("--arquivo", required=True, help="YAML da Padaria Modelo (GESTAO-029)")
+    demo.set_defaults(func=semear_demo)
+
+    acesso = sub.add_parser("enviar-acesso")
+    acesso.add_argument("--usuario", required=True)
+    acesso.set_defaults(func=enviar_acesso)
 
     args = parser.parse_args(argv)
     return args.func(args)

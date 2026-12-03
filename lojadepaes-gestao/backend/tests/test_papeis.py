@@ -2,12 +2,15 @@ import io
 
 import pytest
 from app import cli
+from app.db.session import get_engine
+from app.domain.auth import _conferir_senha
 from app.domain.papeis import PAPEIS, pode
 from app.models.organizacao import Membro, Organizacao
 from app.models.usuarios import Usuario
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from tests.conftest import SENHA, cnpj_de_teste, criar_org, entrar
+from tests.conftest import SENHA, abrir_sessao, cnpj_de_teste, criar_org, entrar
 
 
 def test_matriz_de_permissoes():
@@ -169,9 +172,8 @@ def test_organizacao_e_primeiro_membro_pelos_comandos(monkeypatch, capsys, clien
     assert usuario.senha_hash.startswith("$argon2") and not usuario.admin_plataforma
     assert usuario.email_contato == "contato@x.test"
     assert db.scalar(select(Membro).where(Membro.usuario_id == usuario.id)).papel == "dono"
-    entrada = client.post("/api/v1/auth/entrar", json={"usuario": "dono@teste.com", "senha": SENHA})
-    assert entrada.status_code == 200
-    corpo = entrada.json()
+    # A entrada por senha foi desligada (GESTAO-030): a sessão abre por código.
+    corpo = abrir_sessao(client, "dono@teste.com")
     assert corpo["papel"] == "dono" and corpo["organizacao"]["cnpj_formatado"].count(".") == 2
 
 
@@ -296,16 +298,13 @@ def test_redefinir_senha_pelo_comando(monkeypatch, client):
     nova = "outra-senha-longa-456"
     _cmd(monkeypatch, ["redefinir-senha", "--usuario", "esquecido"], nova)
     client.cookies.clear()
-    assert (
-        client.post(
-            "/api/v1/auth/entrar", json={"usuario": "esquecido", "senha": SENHA}
-        ).status_code
-        == 401
-    )
-    assert (
-        client.post("/api/v1/auth/entrar", json={"usuario": "esquecido", "senha": nova}).status_code
-        == 200
-    )
+    # O comando troca o hash; a entrada por senha está desligada (GESTAO-030),
+    # então a prova é o hash novo — e a sessão abre pelo caminho real.
+    with Session(get_engine()) as sessao:
+        usuario = sessao.scalar(select(Usuario).where(Usuario.usuario == "esquecido"))
+        assert _conferir_senha(usuario.senha_hash, nova)
+        assert not _conferir_senha(usuario.senha_hash, SENHA)
+    assert abrir_sessao(client, "esquecido")["usuario"] == "esquecido"
 
 
 def test_comando_nao_aceita_senha_por_argumento():

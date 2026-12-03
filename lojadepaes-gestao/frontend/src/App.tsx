@@ -2,16 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { podeSair } from "./lib/guardaSaida";
 import { GestaoContext, type GestaoCtx } from "./contexto";
 import {
+  aoAtingirLimite,
   aoPerderSessao,
+  carregarAssinatura,
   carregarFluxo,
   carregarSessao,
   escolherOrganizacao,
   sair,
   textoDoErro,
+  type Assinatura,
   type Etapa,
   type SessaoInfo,
 } from "./lib/api";
-import { EscolherOrganizacao, SemOrganizacao } from "./pages/Conta";
+import { EscolherOrganizacao, PrimeiraPadaria, SemOrganizacao } from "./pages/Conta";
+import { Plano } from "./pages/Plano";
+import { Button } from "./shell/Button";
+import { Modal } from "./shell/Modal";
 import { EntradaSemNota } from "./pages/EntradaSemNota";
 import { Entradas } from "./pages/Entradas";
 import { Hoje } from "./pages/Hoje";
@@ -34,7 +40,10 @@ type Estado =
   | { fase: "logado"; sessao: SessaoInfo }
   | { fase: "erro" };
 
-const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingredientes", "/produtos", "/receitas", "/producao", "/producao/dia", "/producao/programacoes", "/producao/comanda", "/gestao/custos", "/gestao/padroes", "/gestao/locais", "/gestao/usuarios"];
+const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingredientes", "/produtos", "/receitas", "/producao", "/producao/dia", "/producao/programacoes", "/producao/comanda", "/gestao/custos", "/gestao/padroes", "/gestao/locais", "/gestao/usuarios", "/gestao/plano"];
+
+/** Telas só do dono (a permissão que o servidor dá só a ele). */
+const SO_DONO = ["/gestao/usuarios", "/gestao/plano"];
 
 function enderecoAtual(): { path: string; search: string } {
   return { path: window.location.pathname || "/", search: window.location.search || "" };
@@ -47,6 +56,8 @@ export function App() {
   const [erroOrg, setErroOrg] = useState<string | null>(null);
   const [tituloPagina, setTituloPagina] = useState<string | null>(null);
   const definirTitulo = useCallback((titulo: string | null) => setTituloPagina(titulo), []);
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
+  const [limite, setLimite] = useState<string | null>(null);
 
   const navegar = useCallback((para: string, substituir = false) => {
     const alvo = new URL(para, window.location.origin);
@@ -74,7 +85,11 @@ export function App() {
 
   useEffect(() => {
     aoPerderSessao(() => setEstado({ fase: "anonimo" }));
-    return () => aoPerderSessao(null);
+    aoAtingirLimite((mensagem) => setLimite(mensagem || "Você chegou ao limite do seu plano."));
+    return () => {
+      aoPerderSessao(null);
+      aoAtingirLimite(null);
+    };
   }, []);
 
   useEffect(() => {
@@ -94,6 +109,19 @@ export function App() {
   const sessao = estado.fase === "logado" ? estado.sessao : null;
   const operando = Boolean(sessao?.organizacao) && !sessao?.precisa_escolher_organizacao;
   const organizacaoId = sessao?.organizacao?.id ?? null;
+  const ehDono = Boolean(sessao?.permissoes.includes("gerenciar_usuarios"));
+
+  const atualizarAssinatura = useCallback(() => {
+    carregarAssinatura()
+      .then(setAssinatura)
+      .catch(() => setAssinatura(null));
+  }, []);
+
+  // Só o dono vê o plano (o "Assinar" no topo e a tela Plano).
+  useEffect(() => {
+    if (operando && ehDono) atualizarAssinatura();
+    else setAssinatura(null);
+  }, [operando, ehDono, organizacaoId, atualizarAssinatura]);
 
   const atualizarFluxo = useCallback(() => {
     carregarFluxo()
@@ -112,7 +140,7 @@ export function App() {
   useEffect(() => {
     if (!operando || !sessao) return;
     const conhecida = ROTAS.includes(local.path) || /^\/receitas\/[^/]+$/.test(local.path);
-    const permitida = local.path !== "/gestao/usuarios" || sessao.permissoes.includes("gerenciar_usuarios");
+    const permitida = !SO_DONO.includes(local.path) || sessao.permissoes.includes("gerenciar_usuarios");
     if (!conhecida || !permitida) navegar("/", true);
   }, [operando, sessao, local.path, navegar]);
 
@@ -149,9 +177,11 @@ export function App() {
             pode: (acao: string) => sessao.permissoes.includes(acao),
             definirTitulo,
             tituloPagina,
+            assinatura,
+            atualizarAssinatura,
           }
         : null,
-    [sessao, local.search, navegar, atualizarFluxo, definirTitulo, tituloPagina],
+    [sessao, local.search, navegar, atualizarFluxo, definirTitulo, tituloPagina, assinatura, atualizarAssinatura],
   );
 
   if (estado.fase === "carregando") {
@@ -189,6 +219,21 @@ export function App() {
         sessao={estado.sessao}
         erro={erroOrg}
         onEscolher={(org) => void trocarOrganizacao(org.id)}
+        onSair={() => void aoSair()}
+      />
+    );
+  }
+
+  const semPadaria =
+    !estado.sessao.admin_plataforma && (estado.sessao.precisa_padaria || estado.sessao.organizacoes.length === 0);
+  if (semPadaria) {
+    return (
+      <PrimeiraPadaria
+        sessao={estado.sessao}
+        onCriada={(nova) => {
+          setEstado({ fase: "logado", sessao: nova });
+          navegar("/", true);
+        }}
         onSair={() => void aoSair()}
       />
     );
@@ -244,6 +289,9 @@ export function App() {
     case "/gestao/usuarios":
       pagina = <Usuarios />;
       break;
+    case "/gestao/plano":
+      pagina = <Plano />;
+      break;
     default:
       pagina = local.path.startsWith("/receitas/") ? (
         <EditorReceita produtoId={decodeURIComponent(local.path.slice("/receitas/".length))} />
@@ -264,6 +312,35 @@ export function App() {
       >
         {pagina}
       </Shell>
+      {limite ? (
+        <Modal
+          titulo="Limite do plano"
+          onFechar={() => setLimite(null)}
+          rodape={
+            <>
+              <Button onClick={() => setLimite(null)}>Agora não</Button>
+              {ehDono ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setLimite(null);
+                    navegar("/gestao/plano");
+                  }}
+                >
+                  Ver planos
+                </Button>
+              ) : null}
+            </>
+          }
+        >
+          <p className="plano-limite-texto">{limite}</p>
+          <p className="plano-limite-texto">
+            {ehDono
+              ? "O que já existe continua funcionando. Para criar mais, mude de plano."
+              : "O que já existe continua funcionando. Para criar mais, fale com o dono da padaria."}
+          </p>
+        </Modal>
+      ) : null}
     </GestaoContext.Provider>
   );
 }

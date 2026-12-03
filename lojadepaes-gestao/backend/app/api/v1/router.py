@@ -5,7 +5,21 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.deps import AppSettings, DbSession, LojaSession
-from app.api.v1 import auth, custos, estoque, gigio, hoje, perdas, producao, produtos, receitas, usuarios
+from app.api.v1 import (
+    assinatura,
+    auth,
+    custos,
+    estoque,
+    gigio,
+    hoje,
+    hub,
+    perdas,
+    producao,
+    produtos,
+    receitas,
+    tracking,
+    usuarios,
+)
 from app.loja_reader.demanda import verificar_contrato
 
 api_router = APIRouter()
@@ -46,6 +60,9 @@ def ready(
 
 
 api_router.include_router(auth.router)
+api_router.include_router(assinatura.router)
+api_router.include_router(hub.router)
+api_router.include_router(tracking.router)
 api_router.include_router(hoje.router)
 api_router.include_router(estoque.router)
 api_router.include_router(produtos.router)

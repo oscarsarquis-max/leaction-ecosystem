@@ -81,6 +81,9 @@ def listar_membros(ctx: Dono) -> list[MembroOut]:
 @router.post("", response_model=MembroOut, status_code=201)
 def criar_membro(dados: NovoMembroIn, ctx: Dono) -> MembroOut:
     """Cria uma pessoa nova já vinculada a esta organização. Nenhuma mensagem é enviada a ninguém."""
+    from app.domain import assinatura
+
+    assinatura.conferir_limite_usuarios(ctx.db, ctx.organizacao)
     login = normalizar_usuario(dados.usuario)
     if ctx.db.scalar(select(Usuario).where(Usuario.usuario == login)) is not None:
         raise erro(

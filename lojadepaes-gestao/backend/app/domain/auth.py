@@ -87,7 +87,7 @@ def _emitir_sessao(
         token_hash=digest(settings.session_secret, token),
         csrf_hash=digest(settings.session_secret, csrf),
         usuario_id=usuario.id,
-        expira_em=agora_ + timedelta(hours=settings.session_ttl_hours),
+        expira_em=agora_ + timedelta(days=settings.session_ttl_days),
         ultimo_uso_em=agora_,
         cliente=cliente,
         # Um vínculo só: já entra nele. Vários: a pessoa escolhe (POST /auth/organizacao).
@@ -157,8 +157,17 @@ def carregar_sessao(
     if rotacionar_csrf:
         csrf = secrets.token_urlsafe(32)
         sessao.csrf_hash = digest(settings.session_secret, csrf)
-    sessao.ultimo_uso_em = agora_
-    db.flush()
+    # Renova no uso (último uso + a validade), no máximo uma gravação por hora.
+    # Sessão antiga, com prazo mais curto, entra na regra nova já no próximo uso.
+    validade = timedelta(days=settings.session_ttl_days)
+    renovar = agora_ - sessao.ultimo_uso_em >= timedelta(hours=1) or (
+        sessao.expira_em < agora_ + validade - timedelta(hours=1)
+    )
+    if renovar:
+        sessao.ultimo_uso_em = agora_
+        sessao.expira_em = agora_ + validade
+    if rotacionar_csrf or renovar:
+        db.flush()
     principal = Principal(
         usuario_id=usuario.id,
         usuario=usuario.usuario,
