@@ -99,7 +99,7 @@ const RECIPES_PLANS = [
 
 const SPONGE_ORIGEM = {
   slug: 'recipes',
-  nome: 'Loja de Pães · RECIPES',
+  nome: 'Recipes',
   descricao: 'Gestão de receitas e custos para padarias (assinatura)',
 };
 

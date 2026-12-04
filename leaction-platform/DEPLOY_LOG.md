@@ -4,6 +4,9 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-12-04 10:32 | 1.0.0 | hub-prod-2026-12-04 | — | prod | HUB-RECIPES-04: rótulo da origem `recipes` no Sponge de "Loja de Pães · RECIPES" para "Recipes" (`UPDATE crm_origens SET nome = 'Recipes' WHERE slug = 'recipes'`, 1 linha). Sem deploy de código. | Cursor |
+| 2026-12-04 09:56 | 1.0.0 | hub-prod-2026-12-04 | 77001e52 | prod | HUB-RECIPES-04: sessão recipes com payer e recorrente; mês avulso (Pix ou cartão, `period_months` 1) ou preapproval; Brick com identificação; tema verde só da marca recipes. `pm2 reload`; backup `backups/hub-recipes-04-20261204T125653Z`. Sem compra. | Cursor |
+| 2026-12-03 13:49 | 1.0.0 | — | a64eb788 | prod | HUB-RECIPES-03: `back_url` HTTPS na assinatura e vitrine do Recipes. Backup `backups/hub-recipes-03-20261203T164918Z`. | Cursor |
 | 2026-12-02 | 1.0.0 | — | 8aec464e | prod | HUB-RECIPES-01: app `recipes` em `app_registry` (webhook do Gestão, segredo gerado no servidor), 3 planos recorrentes (`RECIPES_INDIVIDUAL`/`SITE`/`REDE`), vitrine `/checkout/recipes` (marca Loja de Pães · RECIPES), origem `recipes` no Sponge. Deploy cirúrgico (gateway + FE) com `pm2 reload`; backup em `.deploy-backups/hub-recipes-01/`. Sem compra real; Pay sem alteração. | Cursor |
 | 2026-09-02 | 1.0.0 | — | 6dea0b5 | prod | Página pública `/panne` (estática) + assistente comercial local (WhatsApp Hub). Publicação cirúrgica do FE; sem CMS/Demo/Gigio/auth. | Oscar |
 | 2026-07-20 | 1.0.0 | actionhub/v1.0.0 | 967a268 | prod | Baseline versionamento go-live | — |

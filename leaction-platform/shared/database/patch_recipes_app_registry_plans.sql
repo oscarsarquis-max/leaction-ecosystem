@@ -134,7 +134,7 @@ ON CONFLICT (app_id, sku) DO UPDATE SET
 INSERT INTO crm_origens (slug, nome, descricao)
 VALUES (
     'recipes',
-    'Loja de Pães · RECIPES',
+    'Recipes',
     'Gestão de receitas e custos para padarias (assinatura)'
 )
 ON CONFLICT (slug) DO UPDATE SET
