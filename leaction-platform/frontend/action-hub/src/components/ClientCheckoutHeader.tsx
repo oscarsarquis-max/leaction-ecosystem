@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import type { ClientBrandTheme } from '@/lib/client-branding';
 import { BackToHubHome } from '@/components/BackToHubHome';
+import { buildClientReturnUrl } from '@/lib/hub-api';
 import { lojaReturnHref } from '@/lib/loja-return';
 
 type ClientCheckoutHeaderProps = {
@@ -66,31 +67,79 @@ function LojaReturnChip() {
   );
 }
 
+function RecipesReturnLink({ brand }: { brand: ClientBrandTheme }) {
+  const searchParams = useSearchParams();
+  const origin = searchParams.get('return_origin');
+  const path = searchParams.get('return_to') || '/gestao/plano?pago=1';
+  const href = origin
+    ? buildClientReturnUrl(origin, path)
+    : `https://gestao.lojadepaes.com.br${path.startsWith('/') ? path : '/gestao/plano?pago=1'}`;
+  return (
+    <a
+      href={href}
+      className="rounded-full border px-3 py-1.5 text-xs font-semibold transition"
+      style={{
+        borderColor: brand.colors.cardBorder,
+        color: brand.colors.textOnHeader,
+        backgroundColor: brand.colors.headerBg,
+      }}
+    >
+      Voltar ao Recipes
+    </a>
+  );
+}
+
 /**
  * Cabeçalho de checkout — padrão ActionHub (logo inline, sem suspensão).
  * White-label só nos textos/cores do parceiro.
  */
 export function ClientCheckoutHeader({ brand, title, subtitle }: ClientCheckoutHeaderProps) {
+  const recipes = brand.id === 'recipes';
   return (
     <header
-      className="fixed left-0 top-0 z-[60] h-[60px] w-full border-b border-stone-200/80 bg-white/95 shadow-sm backdrop-blur-md"
+      className={
+        recipes
+          ? 'fixed left-0 top-0 z-[60] min-h-[60px] w-full border-b bg-white shadow-sm'
+          : 'fixed left-0 top-0 z-[60] h-[60px] w-full border-b border-stone-200/80 bg-white/95 shadow-sm backdrop-blur-md'
+      }
+      style={
+        recipes
+          ? {
+              backgroundColor: brand.colors.headerBg,
+              borderColor: brand.colors.cardBorder,
+            }
+          : undefined
+      }
     >
-      <div className="mx-auto flex h-[60px] w-full max-w-6xl items-center justify-between gap-4 px-4 md:px-5">
+      <div
+        className={
+          recipes
+            ? 'mx-auto flex min-h-[60px] w-full max-w-6xl items-center justify-between gap-3 px-4 py-2 md:px-5'
+            : 'mx-auto flex h-[60px] w-full max-w-6xl items-center justify-between gap-4 px-4 md:px-5'
+        }
+      >
         <div className="flex min-w-0 items-center gap-3">
           <CheckoutBrandLogo brand={brand} />
           <div className="min-w-0">
             <p
               className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400"
+              style={recipes ? { color: brand.colors.textMutedOnHeader } : undefined}
             >
-              {`Pagamento seguro · ${brand.displayName}`}
+              {recipes ? 'Pagamento seguro · Recipes' : `Pagamento seguro · ${brand.displayName}`}
             </p>
             <h1
               className={
-                brand.id === 'lojadepaes'
-                  ? 'truncate text-base font-bold tracking-tight md:text-lg'
-                  : 'truncate text-base font-bold tracking-tight text-emerald-950 md:text-lg'
+                recipes
+                  ? 'text-base font-bold leading-tight tracking-tight md:text-lg'
+                  : brand.id === 'lojadepaes'
+                    ? 'truncate text-base font-bold tracking-tight md:text-lg'
+                    : 'truncate text-base font-bold tracking-tight text-emerald-950 md:text-lg'
               }
-              style={brand.id === 'lojadepaes' ? { color: brand.colors.textOnHeader } : undefined}
+              style={
+                brand.id === 'lojadepaes' || recipes
+                  ? { color: brand.colors.textOnHeader }
+                  : undefined
+              }
             >
               {title || brand.checkoutTitle}
             </h1>
@@ -111,6 +160,8 @@ export function ClientCheckoutHeader({ brand, title, subtitle }: ClientCheckoutH
             </a>
           ) : brand.id === 'lojadepaes' ? (
             <LojaReturnChip />
+          ) : recipes ? (
+            <RecipesReturnLink brand={brand} />
           ) : (
             <BackToHubHome variant="chip" label="Início" />
           )}
@@ -118,7 +169,7 @@ export function ClientCheckoutHeader({ brand, title, subtitle }: ClientCheckoutH
             className="hidden rounded-full px-3 py-1 text-xs font-semibold sm:inline-flex"
             style={{
               backgroundColor: brand.colors.accentMuted || '#fff7ed',
-              color: brand.colors.accent || '#c2410c',
+              color: recipes ? brand.colors.infoText : brand.colors.accent || '#c2410c',
             }}
           >
             {brand.displayName}

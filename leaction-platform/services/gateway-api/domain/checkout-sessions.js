@@ -12,6 +12,12 @@
 
 const { isMercadoPagoConfigured } = require('../mercadopago');
 const { authenticateApp, extractCallerSecret } = require('./entitlements-api');
+const {
+  parseCheckoutPayer,
+  resolveSessionRecurrence,
+  applyPayerToHubPayload,
+  checkoutSessionLogLine,
+} = require('./recipes-direct-pay');
 
 const BRIDGE_PRODUCT_SKU = 'HUB_CATALOG';
 
@@ -230,6 +236,15 @@ function registerCheckoutSessionsRoutes(app, pool) {
         });
       }
 
+      const payerCheck = parseCheckoutPayer(body.payer);
+      if (!payerCheck.ok) {
+        return res.status(payerCheck.status).json({ error: payerCheck.error });
+      }
+      const recurrence = resolveSessionRecurrence(appId, body.recorrente);
+      if (!recurrence.ok) {
+        return res.status(recurrence.status).json({ error: recurrence.error });
+      }
+
       const subjectLooksLikeEmail = subjectId.includes('@');
       const payerEmail = subjectLooksLikeEmail
         ? subjectId.toLowerCase()
@@ -276,10 +291,40 @@ function registerCheckoutSessionsRoutes(app, pool) {
         direitos: meta.direitos || meta.entitlements || undefined,
         source: 'catalog_checkout',
       };
-
-      Object.keys(hubPayload).forEach((k) => {
-        if (hubPayload[k] === undefined) delete hubPayload[k];
+      if (recurrence.recipes) {
+        hubPayload.recorrente = recurrence.recorrente;
+        hubPayload.checkout_mode = recurrence.checkoutMode;
+        if (recurrence.periodMonths) hubPayload.period_months = recurrence.periodMonths;
+      }
+      const withPayer = applyPayerToHubPayload(hubPayload, payerCheck.payer);
+      Object.keys(withPayer).forEach((k) => {
+        if (withPayer[k] === undefined) delete withPayer[k];
       });
+
+      const appFrontend = resolveAppFrontendBase(appId);
+      let returnOrigin =
+        String(body.return_origin || appFrontend || '').trim() || undefined;
+      let returnTo = String(
+        body.return_to ||
+          (appId === 'recipes' ? '/gestao/plano?pago=1' : '/mesa-do-inovador?paid=1')
+      ).trim();
+      if (appId === 'recipes') {
+        const { returnOriginAllowed, returnPathAllowed } = require('./amount-checkout');
+        const pathCheck = returnPathAllowed(returnTo);
+        if (!pathCheck.ok) {
+          return res.status(422).json({ error: pathCheck.error });
+        }
+        returnTo = pathCheck.path;
+        if (returnOrigin) {
+          const originCheck = returnOriginAllowed(returnOrigin, auth.app.return_origins);
+          if (!originCheck.ok) {
+            return res.status(422).json({ error: originCheck.error });
+          }
+          returnOrigin = originCheck.origin;
+          withPayer.return_origin = returnOrigin;
+        }
+        withPayer.return_to = returnTo;
+      }
 
       const orderResult = await pool.query(
         `INSERT INTO orders (user_id, product_id, status, payment_url, external_resource_id)
@@ -289,7 +334,7 @@ function registerCheckoutSessionsRoutes(app, pool) {
           user.id,
           bridgeProduct.id,
           body.webhook_url ? String(body.webhook_url).trim() : null,
-          JSON.stringify(hubPayload),
+          JSON.stringify(withPayer),
         ]
       );
       const order = orderResult.rows[0];
@@ -299,13 +344,6 @@ function registerCheckoutSessionsRoutes(app, pool) {
         order.id,
       ]);
 
-      const appFrontend = resolveAppFrontendBase(appId);
-      const returnOrigin =
-        String(body.return_origin || appFrontend || '').trim() || undefined;
-      const returnTo =
-        String(body.return_to || '/mesa-do-inovador?paid=1').trim() ||
-        '/mesa-do-inovador?paid=1';
-
       const checkoutUrl = buildHubBrickCheckoutUrl({
         orderId: order.id,
         customerEmail: userEmail,
@@ -313,21 +351,29 @@ function registerCheckoutSessionsRoutes(app, pool) {
         hubPublicBase: body.hub_public_url,
         returnTo,
         returnOrigin,
+        checkoutMode: recurrence.checkoutMode,
       });
 
       console.log(
-        `📥 [CHECKOUT SESSION] app=${appId} sku=${plan.sku} order=${order.id} brick=${checkoutUrl}`
+        checkoutSessionLogLine({
+          appId,
+          sku: plan.sku,
+          orderId: order.id,
+          checkoutUrl,
+        })
       );
 
-      return res.status(200).json({
+      const response = {
         checkout_url: checkoutUrl,
         order_id: order.id,
         amount: price,
         currency: plan.currency || 'BRL',
         sku: plan.sku,
         plan_name: plan.name,
-        checkout_mode: 'hub_brick',
-      });
+        checkout_mode: recurrence.recipes ? recurrence.checkoutMode : 'hub_brick',
+      };
+      if (recurrence.recipes) response.recorrente = recurrence.recorrente;
+      return res.status(200).json(response);
     } catch (err) {
       console.error('❌ Erro em POST /v1/checkout/sessions:', err.message);
       const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;

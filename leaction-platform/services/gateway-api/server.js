@@ -22,6 +22,8 @@ const {
   createPreapprovalSubscription,
   updatePreapprovalStatus,
   createCardPayment,
+  createPixPayment,
+  extractPixTransactionData,
   createCardPaymentWithSandboxFallback,
   createSandboxCardTokenServerSide,
   validateBrickCredentialPair,
@@ -47,6 +49,7 @@ const { registerCrmTrackingRoutes } = require('./crm-tracking');
 const { registerEntitlementsRoutes } = require('./domain/entitlements-api');
 const { registerCreditsRoutes } = require('./domain/credits-api');
 const { registerCheckoutSessionsRoutes } = require('./domain/checkout-sessions');
+const { oneMonthPixAllowed } = require('./domain/recipes-direct-pay');
 const { registerAmountCheckoutRoutes, parseHubPayload } = require('./domain/amount-checkout');
 const {
   CONFIGURATION_MESSAGE,
@@ -872,6 +875,72 @@ app.post('/payments/card', async (req, res) => {
         error: err.message,
         mp_response: err.mpResponse || undefined,
       });
+    }
+    return res.status(500).json({ error: 'Erro interno no servidor' });
+  }
+});
+
+/**
+ * Pix de um mês do Recipes. O cartão continua em POST /payments/card.
+ * A Loja e a assinatura recorrente não entram aqui.
+ */
+app.post('/payments/catalog-pix', async (req, res) => {
+  const orderId = String(req.body?.order_id || '').trim();
+  const bodyEmail = String(req.body?.payer_email || '').trim().toLowerCase();
+  if (!isUuid(orderId)) {
+    return res.status(400).json({ error: 'order_id inválido' });
+  }
+
+  try {
+    const orderResult = await pool.query(
+      `SELECT o.id, o.status, o.external_resource_id
+       FROM orders o
+       WHERE o.id = $1`,
+      [orderId]
+    );
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Pedido não encontrado' });
+    }
+    const orderRow = orderResult.rows[0];
+    if (orderRow.status === 'PAID') {
+      return res.status(200).json({
+        success: true,
+        already_paid: true,
+        order: { id: orderRow.id, status: orderRow.status },
+      });
+    }
+    const payload = parseHubPayload(orderRow.external_resource_id);
+    const allowed = oneMonthPixAllowed(payload);
+    if (!allowed.ok) {
+      return res.status(allowed.status).json({ error: allowed.error });
+    }
+    const email = String(payload?.payer?.email || bodyEmail || '').trim().toLowerCase();
+    const cents = Math.round(Number(payload.valor_negociado) * 100);
+    if (!Number.isInteger(cents) || cents <= 0) {
+      return res.status(422).json({ error: 'Pedido sem valor para o Pix' });
+    }
+    const payment = await createPixPayment({
+      payerEmail: email,
+      amountCents: cents,
+      externalReference: orderId,
+      description: String(payload.plano_nome || 'Recipes').slice(0, 120),
+    });
+    const pix = extractPixTransactionData(payment);
+    console.log(`💠 [Recipes] Pix do mês pedido=${orderId}`);
+    return res.status(201).json({
+      success: true,
+      pending: true,
+      pix: {
+        qr_code: pix.qr_code,
+        qr_code_base64: pix.qr_code_base64,
+        ticket_url: pix.ticket_url,
+      },
+    });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    console.error('❌ Erro em POST /payments/catalog-pix:', err.message);
+    if (status !== 500) {
+      return res.status(status).json({ error: err.message });
     }
     return res.status(500).json({ error: 'Erro interno no servidor' });
   }

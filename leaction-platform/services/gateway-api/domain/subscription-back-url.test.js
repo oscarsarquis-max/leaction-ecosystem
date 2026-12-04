@@ -111,7 +111,7 @@ test('400 de configuração vira a mensagem nova, sem Pix', () => {
   );
   assert.match(dashboard, /RECIPES_CYCLE_NOTICE/);
   assert.match(dashboard, /recipesPlanTitle\(checkoutPlanLabel\)/);
-  assert.match(copy, /Recipes · \$\{name\}/);
+  assert.match(copy, /Assinar o plano \$\{name\}/);
 });
 
 test('recusa real do cartão continua no mapa cc_rejected', () => {

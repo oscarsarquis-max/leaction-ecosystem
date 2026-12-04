@@ -138,28 +138,28 @@ const INOVE4US_SCHOOL_BRAND: ClientBrandTheme = {
   },
 };
 
-/** Branding Recipes (Gestão) — logo do Gestão, creme e bordô. */
+/** Branding Recipes (Gestão) — verde do Gestão, só esta marca. */
 const RECIPES_BRAND: ClientBrandTheme = {
   id: 'recipes',
-  displayName: 'Loja de Pães · RECIPES',
+  displayName: 'Recipes',
   productLabel: 'Recipes — gestão de receitas e custos',
-  checkoutTitle: 'Assinar o Recipes',
+  checkoutTitle: 'Assinar o plano',
   logo: '/brands/recipes.png',
-  logoAlt: 'Loja de Pães · RECIPES — Gestão',
+  logoAlt: 'Recipes — Gestão',
   colors: {
-    headerBg: '#fffaf2',
-    pageBg: '#faf6ee',
-    accent: '#7f1d1d',
-    accentHover: '#991b1b',
-    accentMuted: '#faf0e6',
-    textOnHeader: '#450a0a',
-    textMutedOnHeader: '#78716c',
-    cardBorder: '#e8ddcb',
-    infoBg: '#faf0e6',
-    infoBorder: '#d8b48f',
-    infoText: '#7f1d1d',
-    success: '#7f1d1d',
-    successHover: '#991b1b',
+    headerBg: '#ffffff',
+    pageBg: '#f4f6f3',
+    accent: '#2f5d4b',
+    accentHover: '#254c3d',
+    accentMuted: '#e0eee6',
+    textOnHeader: '#17201b',
+    textMutedOnHeader: '#4a574f',
+    cardBorder: '#dde3dc',
+    infoBg: '#e0eee6',
+    infoBorder: '#dde3dc',
+    infoText: '#1d4636',
+    success: '#2f5d4b',
+    successHover: '#254c3d',
   },
 };
 

@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { initMercadoPago, CardPayment } from '@mercadopago/sdk-react';
+import { initMercadoPago, CardPayment, Payment } from '@mercadopago/sdk-react';
 import axios from 'axios';
 import { Loader2 } from 'lucide-react';
 import { getHubApiBase, MP_PUBLIC_KEY } from '@/lib/hub-api';
 import { presentCardFailure, UNMAPPED } from '@/lib/card-refusal';
-import { SUBSCRIPTION_CONFIGURATION } from '@/lib/recipes-checkout-copy';
+import { SUBSCRIPTION_CONFIGURATION, subscriptionCardMessage } from '@/lib/recipes-checkout-copy';
 import { CPF_FORM_MESSAGE, cardDocumentForSubmit } from '@/lib/card-payer';
 
 type MercadoPagoSubscriptionBrickProps = {
@@ -25,6 +25,10 @@ type MercadoPagoSubscriptionBrickProps = {
   /** CPF digitado no formulário. Na Loja ele é obrigatório. */
   payerDocument?: string;
   requirePayerDocument?: boolean;
+  /** Identificação vinda do pedido. O Brick deixa o campo editável. */
+  payerIdentification?: { type: 'CPF' | 'CNPJ'; number: string } | null;
+  /** Um mês do Recipes: Pix e cartão. A assinatura continua só no cartão. */
+  offerPixAndCard?: boolean;
 };
 
 type CardPaymentFormData = {
@@ -84,6 +88,8 @@ export function MercadoPagoSubscriptionBrick({
   onCardRefused,
   payerDocument = '',
   requirePayerDocument = false,
+  payerIdentification = null,
+  offerPixAndCard = false,
 }: MercadoPagoSubscriptionBrickProps) {
   const [ready, setReady] = useState(false);
   const [showBrick, setShowBrick] = useState(false);
@@ -91,6 +97,7 @@ export function MercadoPagoSubscriptionBrick({
   const [submitting, setSubmitting] = useState(false);
   const [brickTimedOut, setBrickTimedOut] = useState(false);
   const [brickNonce, setBrickNonce] = useState(0);
+  const [pixCode, setPixCode] = useState<{ qr_code?: string | null; qr_code_base64?: string | null } | null>(null);
   const onErrorRef = useRef(onError);
   const onSuccessRef = useRef(onSuccess);
   const onCardRefusedRef = useRef(onCardRefused);
@@ -111,9 +118,12 @@ export function MercadoPagoSubscriptionBrick({
       amount: brickAmount,
       payer: {
         email: stableEmail,
+        ...(payerIdentification?.number
+          ? { identification: { type: payerIdentification.type, number: payerIdentification.number } }
+          : {}),
       },
     }),
-    [brickAmount, stableEmail]
+    [brickAmount, stableEmail, payerIdentification]
   );
 
   const customization = useMemo(
@@ -249,12 +259,13 @@ export function MercadoPagoSubscriptionBrick({
         onSuccessRef.current();
       } catch (err: unknown) {
         const formatted = formatBrickError(err);
+        const message = isCardMode ? formatted.message : subscriptionCardMessage(formatted.message);
         if (formatted.refused && onCardRefusedRef.current) {
-          onCardRefusedRef.current(formatted.message);
+          onCardRefusedRef.current(message);
         } else {
-          onErrorRef.current(formatted.message);
+          onErrorRef.current(message);
         }
-        throw err instanceof Error ? err : new Error(formatted.message);
+        throw err instanceof Error ? err : new Error(message);
       } finally {
         setSubmitting(false);
       }
@@ -275,14 +286,46 @@ export function MercadoPagoSubscriptionBrick({
       if (ignoredWhileTyping.has(message) || message === CPF_FORM_MESSAGE) {
         return;
       }
-      const msg =
+      const raw =
         message.includes('Secure Fields') || message.includes('secure_fields')
           ? 'Não foi possível carregar o formulário de pagamento. Tente novamente ou fale com o suporte.'
           : UNMAPPED;
+      const msg = isCardMode ? raw : subscriptionCardMessage(raw);
       if (onCardRefusedRef.current) onCardRefusedRef.current(msg);
       else onErrorRef.current(msg);
     },
-    []
+    [isCardMode]
+  );
+
+  const handlePaymentBrick = useCallback(
+    async (param: {
+      paymentType?: string;
+      selectedPaymentMethod?: string;
+      formData?: CardPaymentFormData & { payment_method_id?: string };
+    }) => {
+      const formData = (param?.formData || param) as CardPaymentFormData & { payment_method_id?: string };
+      const paymentType = String(param?.paymentType || param?.selectedPaymentMethod || '');
+      if (paymentType === 'bank_transfer' || formData.payment_method_id === 'pix') {
+        setSubmitting(true);
+        try {
+          const { data } = await axios.post(
+            `${getHubApiBase()}/payments/catalog-pix`,
+            { order_id: orderId, payer_email: stableEmail },
+            { timeout: 45000 }
+          );
+          setPixCode(data?.pix || null);
+          return;
+        } catch (err: unknown) {
+          const formatted = formatBrickError(err);
+          onErrorRef.current(formatted.message);
+          throw err instanceof Error ? err : new Error(formatted.message);
+        } finally {
+          setSubmitting(false);
+        }
+      }
+      await handleSubmit(formData);
+    },
+    [handleSubmit, orderId, stableEmail]
   );
 
   if (!publicKey) {
@@ -338,6 +381,10 @@ export function MercadoPagoSubscriptionBrick({
             Ambiente de teste: use o cartão de demonstração indicado pelo suporte para simular o
             pagamento.
           </p>
+        ) : offerPixAndCard ? (
+          <p className="mb-4 text-xs text-slate-500">
+            Pague este mês com Pix ou cartão. Os dados vão direto ao Mercado Pago.
+          </p>
         ) : (
           <p className="mb-4 text-xs text-slate-500">
             Ambiente seguro — os dados do cartão vão direto ao Mercado Pago.
@@ -368,17 +415,50 @@ export function MercadoPagoSubscriptionBrick({
           </div>
         ) : null}
 
+        {pixCode?.qr_code ? (
+          <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            {pixCode.qr_code_base64 ? (
+              <img
+                alt="Código Pix"
+                src={`data:image/png;base64,${pixCode.qr_code_base64}`}
+                className="mx-auto mb-3 h-40 w-40"
+              />
+            ) : null}
+            <p className="break-all text-xs text-slate-700">{pixCode.qr_code}</p>
+          </div>
+        ) : null}
+
         {showBrick ? (
-          <CardPayment
-            key={`${brickContainerId}-${brickNonce}`}
-            id={`${brickContainerId}_${brickNonce}`}
-            locale="pt-BR"
-            initialization={initialization}
-            customization={customization}
-            onSubmit={handleSubmit}
-            onError={handleBrickError}
-            onReady={handleReady}
-          />
+          offerPixAndCard ? (
+            <Payment
+              key={`${brickContainerId}-${brickNonce}`}
+              id={`${brickContainerId}_${brickNonce}`}
+              locale="pt-BR"
+              initialization={initialization}
+              customization={{
+                paymentMethods: {
+                  creditCard: 'all',
+                  debitCard: 'all',
+                  bankTransfer: 'all',
+                  maxInstallments: brickAmount < 10 ? 1 : 12,
+                },
+              }}
+              onSubmit={handlePaymentBrick}
+              onError={handleBrickError}
+              onReady={handleReady}
+            />
+          ) : (
+            <CardPayment
+              key={`${brickContainerId}-${brickNonce}`}
+              id={`${brickContainerId}_${brickNonce}`}
+              locale="pt-BR"
+              initialization={initialization}
+              customization={customization}
+              onSubmit={handleSubmit}
+              onError={handleBrickError}
+              onReady={handleReady}
+            />
+          )
         ) : null}
       </div>
     </div>

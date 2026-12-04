@@ -28,7 +28,7 @@ import {
   lojaSuccessCopy,
   resolveLojaExperience,
 } from '@/lib/loja-checkout-copy';
-import { RECIPES_CYCLE_NOTICE, recipesPlanTitle } from '@/lib/recipes-checkout-copy';
+import { RECIPES_CYCLE_NOTICE, RECIPES_MONTH_NOTICE, recipesPlanTitle } from '@/lib/recipes-checkout-copy';
 import { CardRefusalNotice } from '@/lib/card-refusal';
 import { PayerCpf } from '@/lib/card-payer';
 import { getHubApiBase, MP_PUBLIC_KEY, buildClientReturnUrl, parseCheckoutOrderId, parseReturnTo, parseReturnOrigin, MP_SUBSCRIPTION_AMOUNT } from '@/lib/hub-api';
@@ -116,6 +116,33 @@ function parseOrderPaymentAmount(order: Order | null): number | null {
     const parsed = JSON.parse(raw) as { valor_negociado?: unknown; plano_nome?: string };
     const v = Number(parsed.valor_negociado);
     return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseOrderPayer(order: Order | null): {
+  email: string;
+  identification: { type: 'CPF' | 'CNPJ'; number: string } | null;
+} | null {
+  if (!order?.external_resource_id) return null;
+  const raw = String(order.external_resource_id).trim();
+  if (!raw.startsWith('{')) return null;
+  try {
+    const parsed = JSON.parse(raw) as {
+      payer?: { email?: string; documento_tipo?: string; documento?: string };
+    };
+    const payer = parsed.payer;
+    if (!payer || typeof payer !== 'object') return null;
+    const email = String(payer.email || '').trim();
+    const tipo = String(payer.documento_tipo || '').trim().toLowerCase();
+    const number = String(payer.documento || '').trim();
+    const identification =
+      (tipo === 'cpf' || tipo === 'cnpj') && /^\d+$/.test(number)
+        ? { type: (tipo === 'cnpj' ? 'CNPJ' : 'CPF') as 'CPF' | 'CNPJ', number }
+        : null;
+    if (!email && !identification) return null;
+    return { email, identification };
   } catch {
     return null;
   }
@@ -479,8 +506,10 @@ function DashboardContent() {
     checkoutOrder?.status !== 'PAID';
 
   // E-mail do cliente (query) — NÃO trocar pelo comprador sandbox no Brick/UI.
-  // O gateway já reescreve payer_email para a conta de teste no POST /payments/card.
-  const mpPayerEmail = email;
+  // No Recipes, a identificação vem do pedido e continua editável no Brick.
+  const orderPayer = useMemo(() => parseOrderPayer(checkoutOrder), [checkoutOrder]);
+  const mpPayerEmail =
+    checkoutBrand?.id === 'recipes' && orderPayer?.email ? orderPayer.email : email;
 
   const checkoutPlanLabel = useMemo(
     () => parseOrderPlanLabel(checkoutOrder),
@@ -834,9 +863,9 @@ function DashboardContent() {
 
     return withCheckoutChrome(
       checkoutBrand,
-      recipesChromeTitle || lojaSubtitle || checkoutOrder?.product_name,
+      checkoutBrand?.id === 'recipes' ? undefined : lojaSubtitle || checkoutOrder?.product_name,
       successBody,
-      lojaTitle,
+      checkoutBrand?.id === 'recipes' ? recipesChromeTitle || undefined : lojaTitle,
     );
   }
 
@@ -1128,10 +1157,10 @@ function DashboardContent() {
                           Ambiente de teste: use o cartão indicado pelo suporte para simular o
                           pagamento. Valor: R${' '}
                           {checkoutPaymentAmount.toFixed(2).replace('.', ',')}.
-                          {email ? (
+                          {email && !(checkoutBrand?.id === 'recipes' && email.endsWith('@hub.local')) ? (
                             <>
                               {' '}
-                              Conta: <strong>{email}</strong>.
+                              Conta: <strong>{checkoutBrand?.id === 'recipes' ? mpPayerEmail : email}</strong>.
                             </>
                           ) : null}
                         </>
@@ -1139,19 +1168,24 @@ function DashboardContent() {
                         <>
                           {checkoutBrand?.id === 'recipes' && mpCheckoutMode === 'subscription'
                             ? `${RECIPES_CYCLE_NOTICE} Valor: R$ `
+                            : checkoutBrand?.id === 'recipes'
+                            ? `${RECIPES_MONTH_NOTICE} Valor: R$ `
                             : lojaExperience
                             ? `${lojaConsentBeforeCard(lojaExperience)} Valor: R$ `
                             : mpCheckoutMode === 'subscription'
                               ? 'Preencha o cartão para autorizar a cobrança mensal. Os créditos entram após o pagamento confirmado do ciclo. Valor: R$ '
                               : 'Pagamento seguro. Valor: R$ '}
                           {checkoutPaymentAmount.toFixed(2).replace('.', ',')}.
-                          {email ? (
+                          {(checkoutBrand?.id === 'recipes' ? mpPayerEmail : email) &&
+                          !(checkoutBrand?.id === 'recipes' && mpPayerEmail.endsWith('@hub.local')) ? (
                             <>
                               {' '}
-                              Conta: <strong>{email}</strong>.
+                              Conta: <strong>{checkoutBrand?.id === 'recipes' ? mpPayerEmail : email}</strong>.
                             </>
                           ) : null}
-                          {lojaExperience ? null : ' Use o cartão do titular da compra.'}
+                          {lojaExperience || (checkoutBrand?.id === 'recipes' && mpCheckoutMode !== 'subscription')
+                            ? null
+                            : ' Use o cartão do titular da compra.'}
                         </>
                       )}
                     </p>
@@ -1205,6 +1239,12 @@ function DashboardContent() {
                           sandboxMode={mpSandboxMode}
                           payerDocument={payerCpf}
                           requirePayerDocument={lojaExperience === 'bread'}
+                          payerIdentification={
+                            checkoutBrand?.id === 'recipes' ? orderPayer?.identification : null
+                          }
+                          offerPixAndCard={
+                            checkoutBrand?.id === 'recipes' && mpCheckoutMode !== 'subscription'
+                          }
                           onSuccess={() => {
                             setCheckoutOutcome(
                               lojaExperience === 'subscription' && checkoutOrder?.status !== 'PAID'
@@ -1557,9 +1597,9 @@ function DashboardContent() {
 
   const chrome = withCheckoutChrome(
     checkoutBrand,
-    recipesChromeTitle || lojaSubtitle || checkoutOrder?.product_name,
+    checkoutBrand?.id === 'recipes' ? undefined : lojaSubtitle || checkoutOrder?.product_name,
     dashboardBody,
-    lojaTitle,
+    checkoutBrand?.id === 'recipes' ? recipesChromeTitle || undefined : lojaTitle,
   );
 
   // Action-Pay (área do cliente) mantém o menu da área logada.

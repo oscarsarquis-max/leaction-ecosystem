@@ -7,6 +7,7 @@
 
 const crypto = require('crypto');
 const { classifyCatalogItemType, mergeEntitlement } = require('./credits-ops');
+const { activationRecurrence } = require('./recipes-direct-pay');
 
 const LOG = '[ContractService]';
 
@@ -201,6 +202,7 @@ function createContractService(pool) {
           quantity: i.quantity,
         })),
         valid_until: endsAt,
+        ...activationRecurrence(hubPayload),
       };
 
       await client.query(
@@ -648,4 +650,5 @@ async function computeEntitlementUpsert(client, appId, subjectId, items, endsAt,
 
 module.exports = {
   createContractService,
+  resolveEndsAt,
 };
