@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FormEvent, type MouseEvent } from "react";
-import { cancelLibrarySubscription, identifyLibrary, verifyLibrary } from "../features/baker-library/libraryApi";
+import { useEffect, useId, useState, type MouseEvent } from "react";
+import { cancelLibrarySubscription } from "../features/baker-library/libraryApi";
 import { fetchHouseFidelity, logoutHouseFidelity } from "../shop/houseFidelityApi";
+import { CodeSignIn } from "./CodeSignIn";
 
 type Situation = {
   identified: boolean;
@@ -32,39 +33,12 @@ const STATUS_LABEL: Record<string, string> = {
   none: "sem assinatura",
 };
 
-type IdKind = "email" | "cpf";
-
-function onlyDigits(value: string): string {
-  return value.replace(/\D/g, "").slice(0, 11);
-}
-
-function isValidCpf(value: string): boolean {
-  const digits = onlyDigits(value);
-  if (digits.length !== 11 || new Set(digits).size === 1) {
-    return false;
-  }
-  const numbers = digits.split("").map(Number);
-  const check = (limit: number) => {
-    const total = numbers.slice(0, limit).reduce((sum, item, index) => sum + item * (limit + 1 - index), 0);
-    const rest = (total * 10) % 11;
-    return (rest === 10 ? 0 : rest) === numbers[limit];
-  };
-  return check(9) && check(10);
-}
-
 export function HeaderCustomerStatus() {
   const [situation, setSituation] = useState<Situation | null>(null);
   const [open, setOpen] = useState(false);
-  const [idKind, setIdKind] = useState<IdKind>("email");
-  const [email, setEmail] = useState("");
-  const [cpf, setCpf] = useState("");
-  const [code, setCode] = useState("");
   const [hint, setHint] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"enter" | "code" | "cancel" | "logout" | null>(null);
+  const [busy, setBusy] = useState<"cancel" | "logout" | null>(null);
   const panelId = useId();
-  const emailFieldId = useId();
-  const cpfFieldId = useId();
-  const codeFieldId = useId();
 
   useEffect(() => {
     let cancelled = false;
@@ -104,66 +78,6 @@ export function HeaderCustomerStatus() {
     }
   }
 
-  async function onReceiveCode() {
-    if (idKind === "cpf") {
-      if (!isValidCpf(cpf)) {
-        setHint("Informe um CPF válido. Este campo é o documento, não o código de acesso.");
-        return;
-      }
-    } else if (!email.trim()) {
-      setHint("Informe o e-mail cadastrado para receber o código.");
-      return;
-    }
-    setBusy("code");
-    setHint(null);
-    try {
-      const result =
-        idKind === "cpf"
-          ? await identifyLibrary({ cpf: onlyDigits(cpf) })
-          : await identifyLibrary({ email: email.trim() });
-      setHint(
-        result.email_masked
-          ? `Código enviado para ${result.email_masked}. Ele vale por 15 minutos e só pode ser usado uma vez.`
-          : result.message || "Se o cadastro existir, o código foi enviado ao e-mail cadastrado.",
-      );
-    } catch {
-      setHint("Não foi possível enviar o código agora. Tente de novo em instantes.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function onEnter(event: FormEvent) {
-    event.preventDefault();
-    if (!code.trim()) {
-      setHint("Informe o código de acesso. Se ainda não tiver, use Receber código.");
-      return;
-    }
-    if (idKind === "cpf") {
-      if (!isValidCpf(cpf)) {
-        setHint("Informe um CPF válido. Este campo é o documento, não o código de acesso.");
-        return;
-      }
-    } else if (!email.trim()) {
-      setHint("Informe o e-mail cadastrado e o código para entrar. Se ainda não tiver código, use Receber código.");
-      return;
-    }
-    setBusy("enter");
-    setHint(null);
-    try {
-      await verifyLibrary(
-        idKind === "cpf" ? { cpf: onlyDigits(cpf), code: code.trim() } : { email: email.trim(), code: code.trim() },
-      );
-      await refreshSituation();
-      setOpen(false);
-      setCode("");
-    } catch {
-      setHint("Código inválido, expirado ou já usado. Use Receber código se precisar de outro. Isso não inicia o envio sozinho.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function onCancelRenewal() {
     if (!situation?.assinatura?.cancelable) {
       return;
@@ -190,7 +104,6 @@ export function HeaderCustomerStatus() {
     try {
       await logoutHouseFidelity();
       setSituation({ identified: false });
-      setCode("");
       setOpen(false);
     } catch {
       setHint("Não foi possível sair agora. Tente de novo em instantes.");
@@ -279,83 +192,21 @@ export function HeaderCustomerStatus() {
               </button>
             </>
           ) : (
-            <form onSubmit={(event) => void onEnter(event)}>
-              <p>
-                Entre com o e-mail ou o CPF cadastrado e um código ainda válido. Receber código envia um
-                código temporário só ao e-mail do cadastro.
+            <>
+              <p className="header-customer-note">
+                <strong>Para comprar não precisa entrar.</strong> Entre para a compra contar ponto na
+                fidelidade e para usar a sua assinatura.
               </p>
-              <fieldset className="header-customer-idkind">
-                <legend>Como se identificar</legend>
-                <label>
-                  <input
-                    type="radio"
-                    name="customer-idkind"
-                    checked={idKind === "email"}
-                    onChange={() => setIdKind("email")}
-                  />
-                  E-mail
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    name="customer-idkind"
-                    checked={idKind === "cpf"}
-                    onChange={() => setIdKind("cpf")}
-                  />
-                  CPF
-                </label>
-              </fieldset>
-              {idKind === "email" ? (
-                <label htmlFor={emailFieldId}>
-                  E-mail cadastrado
-                  <input
-                    id={emailFieldId}
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    type="email"
-                    autoComplete="username"
-                    inputMode="email"
-                    name="customer-email"
-                  />
-                </label>
-              ) : (
-                <label htmlFor={cpfFieldId}>
-                  CPF do cadastro
-                  <input
-                    id={cpfFieldId}
-                    value={cpf}
-                    onChange={(event) => setCpf(onlyDigits(event.target.value))}
-                    inputMode="numeric"
-                    autoComplete="off"
-                    name="cpf"
-                    placeholder="Somente o documento"
-                  />
-                </label>
-              )}
-              <label htmlFor={codeFieldId}>
-                Código de acesso
-                <input
-                  id={codeFieldId}
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  name="one-time-code"
-                  placeholder="Código recebido por e-mail"
-                />
-              </label>
-              <div className="header-customer-actions">
-                <button type="submit" className="primary" disabled={busy !== null}>
-                  {busy === "enter" ? "Entrando…" : "Entrar"}
-                </button>
-                <button type="button" className="text-button" disabled={busy !== null} onClick={() => void onReceiveCode()}>
-                  {busy === "code" ? "Enviando…" : "Receber código"}
-                </button>
-              </div>
+              <CodeSignIn
+                onSignedIn={async () => {
+                  await refreshSituation();
+                  setOpen(false);
+                }}
+              />
               <a className="header-admin-link" href="#acesso" onClick={goToAdmin}>
                 Acesso administrativo
               </a>
-            </form>
+            </>
           )}
           {hint ? <p role="status">{hint}</p> : null}
         </div>

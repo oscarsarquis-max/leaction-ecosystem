@@ -308,6 +308,9 @@ input[type="checkbox"]{width:1.125rem;height:1.125rem;min-width:1.125rem;min-hei
 .house-fidelity-offer-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .house-fidelity-checkout fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
 .house-fidelity-checkout label{display:flex;gap:8px;align-items:flex-start;min-height:44px}
+.house-fidelity-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0}
+.house-fidelity-entry button{min-height:44px;padding:10px 16px;border:1px solid var(--terra);background:#fff;color:var(--terra);border-radius:3px;font-size:14px;font-weight:600;cursor:pointer}
+.house-fidelity-checkout .code-sign-in label{min-height:0}
 .week-recipe{container-type:inline-size;container-name:week-recipe;background:#faf6ee;border:1px solid #e4ddd0;border-radius:6px;padding:16px;min-width:0;overflow:visible;color:var(--ink)}
 .week-recipe-seal{margin:0 0 10px;font-size:11px;letter-spacing:2.2px;font-weight:600;color:var(--terra)}
 .week-recipe-body{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}

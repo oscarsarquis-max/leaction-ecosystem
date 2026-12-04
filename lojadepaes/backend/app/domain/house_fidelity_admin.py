@@ -9,19 +9,30 @@ from app.core.config import Settings
 from app.domain.bakery_time import bakery_now
 from app.domain.capacity import utc_now
 from app.domain.cpf import mask_cpf
-from app.domain.errors import ConfirmationError, NotFoundError
+from app.domain.errors import ConfirmationError, ConflictError, NotFoundError
 from app.domain.house_fidelity import (
     campaign_is_publicly_active,
     current_campaign,
     cycle_of,
+    order_lines_qualify_for_stamp,
     real_balance,
 )
+from app.domain.house_fidelity_ledger import (
+    CLOSED_STATUSES,
+    _payments,
+    bread_net_paid,
+    closed_at,
+    order_is_redemption,
+    reconcile_order,
+)
 from app.models.customers import CustomerAccount
+from app.models.enums import OrderStatus
 from app.models.house_fidelity import (
     HouseFidelityAdjustment,
     HouseFidelityCredit,
     HouseFidelityEvent,
 )
+from app.models.orders import Order
 
 
 def _month_qualifies(session: Session, campaign_id, account_id, year: int, month: int) -> int:
@@ -219,8 +230,7 @@ def participant_detail(session: Session, settings: Settings, account_id: str) ->
                 }
             )
         history.sort(key=lambda item: item.get("at") or "", reverse=True)
-    from app.domain.house_fidelity_ledger import _payments, qualify_block_reason
-    from app.models.orders import Order
+    from app.domain.house_fidelity_ledger import qualify_block_reason
 
     month_orders = []
     manual_adjustments = [row for row in history if str(row.get("kind", "")).startswith("adjustment_")]
@@ -273,7 +283,163 @@ def participant_detail(session: Session, settings: Settings, account_id: str) ->
         "grant_block_reason": None
         if account.email_verified_at is not None
         else "Só é possível conceder crédito a um cadastro com e-mail verificado.",
+        "unlinked_orders": _unlinked_orders(session, account, campaign),
     }
+
+
+def _countable_now(session: Session, order: Order, records) -> bool:
+    """As regras de can_qualify, como se a compra já estivesse ligada a este cadastro."""
+    if closed_at(order) is None or order.status == OrderStatus.CANCELLED.value:
+        return False
+    if not order_lines_qualify_for_stamp(session, order):
+        return False
+    if order_is_redemption(order) and (order.total_cents or 0) <= (order.delivery_fee_cents or 0):
+        return False
+    return bread_net_paid(order, records) > 0
+
+
+def _status_label(order: Order, records) -> str:
+    commercial = "Aceito" if order.status in CLOSED_STATUSES else "Aberto"
+    payment = "Pago" if bread_net_paid(order, records) > 0 else "Pagamento pendente"
+    return f"{commercial} · {payment}"
+
+
+def _unlinked_note(session: Session, order: Order, records) -> str:
+    if order_is_redemption(order) and (order.total_cents or 0) <= (order.delivery_fee_cents or 0):
+        return "Resgate não gera carimbo."
+    if not order_lines_qualify_for_stamp(session, order):
+        return "Este pedido não tem pão da vitrine que gere carimbo."
+    accepted = closed_at(order) is not None
+    paid = bread_net_paid(order, records) > 0
+    if not accepted and not paid:
+        return "Conta quando a Loja aceitar e o pagamento for confirmado."
+    if not accepted:
+        return "O carimbo abre depois do aceite de A Loja."
+    if not paid:
+        return "Pagamento ainda não confirmado."
+    return "Esta compra ainda não pode contar ponto."
+
+
+def _unlinked_orders(session: Session, account: CustomerAccount, campaign) -> list[dict]:
+    if campaign is None or campaign.starts_at is None or not account.email:
+        return []
+    orders = list(
+        session.scalars(
+            select(Order)
+            .where(
+                func.lower(Order.customer_email) == account.email.strip().lower(),
+                Order.fidelity_account_id.is_(None),
+                Order.status != OrderStatus.CANCELLED.value,
+                Order.order_kind != "redemption",
+                Order.fidelity_credit_id.is_(None),
+                Order.created_at >= campaign.starts_at,
+            )
+            .order_by(Order.created_at.desc())
+            .limit(20)
+        )
+    )
+    rows = []
+    for order in orders:
+        records = _payments(session, order)
+        countable = _countable_now(session, order, records)
+        rows.append(
+            {
+                "public_reference": order.public_reference,
+                "requested_date": (
+                    order.requested_date.isoformat() if order.requested_date else None
+                ),
+                "status_label": _status_label(order, records),
+                "countable_now": countable,
+                "note": None if countable else _unlinked_note(session, order, records),
+            }
+        )
+    return rows
+
+
+def link_unlinked_order(
+    session: Session,
+    settings: Settings,
+    *,
+    account_id: str,
+    public_reference: str,
+    actor_ref: str,
+) -> dict:
+    from app.domain.customer_identity import _ensure_enrollment
+
+    account = session.get(CustomerAccount, UUID(account_id))
+    if account is None:
+        raise NotFoundError("participante não encontrado")
+    if account.email_verified_at is None:
+        raise ConfirmationError("Só é possível contar ponto de um cadastro com e-mail verificado.")
+    campaign = current_campaign(session)
+    if campaign is None or not campaign_is_publicly_active(settings, campaign):
+        raise ConfirmationError("a fidelidade da casa ainda não está em vigor")
+    reference = public_reference.strip()
+    order = session.scalar(select(Order).where(Order.public_reference == reference))
+    if order is None:
+        raise NotFoundError("compra não encontrada")
+    order_email = (order.customer_email or "").strip().lower()
+    account_email = (account.email or "").strip().lower()
+    if not order_email or order_email != account_email:
+        raise ConflictError("Esta compra foi feita com outro e-mail.")
+    if order.fidelity_account_id is not None and order.fidelity_account_id != account.id:
+        raise ConflictError("Esta compra já está ligada a outro cadastro.")
+    if order.status == OrderStatus.CANCELLED.value:
+        raise ConfirmationError("Pedido cancelado não pontua.")
+    if order_is_redemption(order):
+        raise ConfirmationError("Resgate não gera carimbo.")
+    if (
+        campaign.starts_at is None
+        or order.created_at is None
+        or order.created_at < campaign.starts_at
+    ):
+        raise ConfirmationError("Esta compra é de antes da campanha.")
+    order.fidelity_opt_in = True
+    order.fidelity_account_id = account.id
+    order.fidelity_campaign_id = campaign.id
+    order.fidelity_rules_version = campaign.rules_version
+    _ensure_enrollment(session, settings, account)
+    session.flush()
+    reconcile_order(session, settings, order)
+    reason = f"Compra {order.public_reference} ligada no backoffice"
+    already = session.scalar(
+        select(HouseFidelityAdjustment.id).where(
+            HouseFidelityAdjustment.campaign_id == campaign.id,
+            HouseFidelityAdjustment.account_id == account.id,
+            HouseFidelityAdjustment.kind == "link_order",
+            HouseFidelityAdjustment.reason == reason,
+        )
+    )
+    if already is None:
+        session.add(
+            HouseFidelityAdjustment(
+                campaign_id=campaign.id,
+                account_id=account.id,
+                kind="link_order",
+                reason=reason,
+                actor_ref=actor_ref,
+            )
+        )
+    session.flush()
+    stamped = (
+        session.scalar(
+            select(HouseFidelityEvent.id).where(
+                HouseFidelityEvent.campaign_id == campaign.id,
+                HouseFidelityEvent.order_id == order.id,
+                HouseFidelityEvent.kind == "qualify",
+                HouseFidelityEvent.status == "applied",
+            )
+        )
+        is not None
+    )
+    if stamped:
+        message = f"Ponto contado para a compra {order.public_reference}."
+    else:
+        message = (
+            f"Compra {order.public_reference} ligada. "
+            "O ponto entra quando a Loja aceitar e o pagamento for confirmado."
+        )
+    return {"ok": True, "stamped": stamped, "message": message}
 
 
 def apply_manual_adjustment(

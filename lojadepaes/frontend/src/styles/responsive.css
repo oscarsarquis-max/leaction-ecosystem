@@ -347,7 +347,7 @@ button,
   right: 0;
   top: calc(100% + 8px);
   z-index: 40;
-  width: min(300px, calc(100vw - 24px));
+  width: min(320px, calc(100vw - 24px));
   max-height: min(80vh, 560px);
   overflow: auto;
   padding: 14px;
@@ -378,6 +378,17 @@ button,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.header-customer-note {
+  margin: 0;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.header-customer-note strong {
+  display: block;
+  color: var(--ink);
 }
 
 .header-admin-link {

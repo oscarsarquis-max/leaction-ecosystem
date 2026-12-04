@@ -249,3 +249,25 @@ def admin_adjust(
         actor_ref=principal.actor_ref,
         credit_id=payload.credit_id,
     )
+
+
+class LinkOrderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    account_id: str
+    public_reference: str = Field(min_length=1, max_length=20)
+
+
+@router.post("/admin/link-order")
+def admin_link_order(
+    payload: LinkOrderIn, db: DbSession, settings: AppSettings, principal: AdminUser
+) -> dict:
+    from app.domain.house_fidelity_admin import link_unlinked_order
+
+    return link_unlinked_order(
+        db,
+        settings,
+        account_id=payload.account_id,
+        public_reference=payload.public_reference,
+        actor_ref=principal.actor_ref,
+    )

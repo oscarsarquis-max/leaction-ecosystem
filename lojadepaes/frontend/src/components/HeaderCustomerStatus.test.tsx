@@ -33,29 +33,48 @@ describe("HeaderCustomerStatus", () => {
     vi.mocked(logoutHouseFidelity).mockReset();
   });
 
-  it("mostra Entrar e Receber código juntos, sem enviar código ao abrir", async () => {
+  it("abre no passo 1: avisa que comprar não exige entrar e não envia código ao abrir", async () => {
     vi.stubGlobal("fetch", unidentifiedFetch());
     const user = userEvent.setup();
     render(<HeaderCustomerStatus />);
     await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
-    expect(screen.getByLabelText("E-mail cadastrado")).toBeInTheDocument();
-    expect(screen.queryByLabelText("CPF do cadastro")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Código de acesso")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Receber código" })).toBeEnabled();
+    expect(screen.getByText("Para comprar não precisa entrar.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Seu e-mail do cadastro")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Código do e-mail")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Receber código no e-mail" })).toBeEnabled();
     expect(screen.getByRole("link", { name: "Acesso administrativo" })).toHaveAttribute("href", "#acesso");
     expect(identifyLibrary).not.toHaveBeenCalled();
     expect(verifyLibrary).not.toHaveBeenCalled();
   });
 
-  it("entra com código já disponível sem pedir outro", async () => {
+  it("CPF → Receber código → código → Entrar (o caso da cliente)", async () => {
+    vi.stubGlobal("fetch", unidentifiedFetch());
+    vi.mocked(identifyLibrary).mockResolvedValue({ ok: true, email_masked: "r***@gmail.com" });
+    vi.mocked(verifyLibrary).mockResolvedValue({ ok: true, identified: true } as never);
+    const user = userEvent.setup();
+    render(<HeaderCustomerStatus />);
+    await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
+    await user.click(screen.getByRole("button", { name: "CPF" }));
+    await user.type(screen.getByLabelText("Seu CPF"), "39053344705");
+    await user.click(screen.getByRole("button", { name: "Receber código no e-mail" }));
+    await waitFor(() => expect(identifyLibrary).toHaveBeenCalledWith({ cpf: "39053344705" }));
+    expect(await screen.findByText(/Enviamos um código para r\*\*\*@gmail.com/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Código do e-mail"), "654321");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    await waitFor(() => {
+      expect(verifyLibrary).toHaveBeenCalledWith({ cpf: "39053344705", code: "654321" });
+    });
+  });
+
+  it("quem já tem o código entra sem pedir outro", async () => {
     vi.stubGlobal("fetch", unidentifiedFetch());
     vi.mocked(verifyLibrary).mockResolvedValue({ ok: true, identified: true } as never);
     const user = userEvent.setup();
     render(<HeaderCustomerStatus />);
     await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
-    await user.type(screen.getByLabelText("E-mail cadastrado"), "ana@example.com");
-    await user.type(screen.getByLabelText("Código de acesso"), "123456");
+    await user.type(screen.getByLabelText("Seu e-mail do cadastro"), "ana@example.com");
+    await user.click(screen.getByRole("button", { name: "Já tenho um código" }));
+    await user.type(screen.getByLabelText("Código do e-mail"), "123456");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
     await waitFor(() => {
       expect(verifyLibrary).toHaveBeenCalledWith({ email: "ana@example.com", code: "123456" });
@@ -63,62 +82,30 @@ describe("HeaderCustomerStatus", () => {
     expect(identifyLibrary).not.toHaveBeenCalled();
   });
 
-  it("entra pelo CPF sem exigir e-mail e sem enviar código", async () => {
+  it("CPF inválido não envia código", async () => {
     vi.stubGlobal("fetch", unidentifiedFetch());
-    vi.mocked(verifyLibrary).mockResolvedValue({ ok: true, identified: true } as never);
     const user = userEvent.setup();
     render(<HeaderCustomerStatus />);
     await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
-    await user.click(screen.getByRole("radio", { name: "CPF" }));
-    expect(screen.queryByLabelText("E-mail cadastrado")).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText("CPF do cadastro"), "39053344705");
-    await user.type(screen.getByLabelText("Código de acesso"), "654321");
-    await user.click(screen.getByRole("button", { name: "Entrar" }));
-    await waitFor(() => {
-      expect(verifyLibrary).toHaveBeenCalledWith({ cpf: "39053344705", code: "654321" });
-    });
+    await user.click(screen.getByRole("button", { name: "CPF" }));
+    await user.type(screen.getByLabelText("Seu CPF"), "12345678900");
+    await user.click(screen.getByRole("button", { name: "Receber código no e-mail" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Confira o CPF");
     expect(identifyLibrary).not.toHaveBeenCalled();
   });
 
-  it("recusa CPF inválido como se fosse senha e não envia código", async () => {
-    vi.stubGlobal("fetch", unidentifiedFetch());
-    const user = userEvent.setup();
-    render(<HeaderCustomerStatus />);
-    await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
-    await user.click(screen.getByRole("radio", { name: "CPF" }));
-    await user.type(screen.getByLabelText("CPF do cadastro"), "senha123");
-    await user.click(screen.getByRole("button", { name: "Receber código" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Informe um CPF válido");
-    expect(identifyLibrary).not.toHaveBeenCalled();
-  });
-
-  it("Receber código pelo CPF não manda e-mail digitado", async () => {
-    vi.stubGlobal("fetch", unidentifiedFetch());
-    vi.mocked(identifyLibrary).mockResolvedValue({ ok: true, email_masked: "a***@example.com" });
-    const user = userEvent.setup();
-    render(<HeaderCustomerStatus />);
-    await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
-    await user.type(screen.getByLabelText("E-mail cadastrado"), "outro@example.com");
-    await user.click(screen.getByRole("radio", { name: "CPF" }));
-    await user.type(screen.getByLabelText("CPF do cadastro"), "39053344705");
-    await user.click(screen.getByRole("button", { name: "Receber código" }));
-    await waitFor(() => {
-      expect(identifyLibrary).toHaveBeenCalledWith({ cpf: "39053344705" });
-    });
-    expect(identifyLibrary).not.toHaveBeenCalledWith(expect.objectContaining({ email: "outro@example.com" }));
-  });
-
-  it("código inválido oferece Receber código sem disparar envio e preserva o e-mail", async () => {
+  it("código errado explica e oferece reenviar sem disparar envio sozinho", async () => {
     vi.stubGlobal("fetch", unidentifiedFetch());
     vi.mocked(verifyLibrary).mockRejectedValue(new Error("código inválido"));
     const user = userEvent.setup();
     render(<HeaderCustomerStatus />);
     await user.click(await screen.findByRole("button", { name: "Identifique-se" }));
-    await user.type(screen.getByLabelText("E-mail cadastrado"), "ana@example.com");
-    await user.type(screen.getByLabelText("Código de acesso"), "000000");
+    await user.type(screen.getByLabelText("Seu e-mail do cadastro"), "ana@example.com");
+    await user.click(screen.getByRole("button", { name: "Já tenho um código" }));
+    await user.type(screen.getByLabelText("Código do e-mail"), "000000");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Código inválido, expirado ou já usado");
-    expect(screen.getByLabelText("E-mail cadastrado")).toHaveValue("ana@example.com");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Esse código não vale mais");
+    expect(screen.getByRole("button", { name: "Reenviar código" })).toBeEnabled();
     expect(identifyLibrary).not.toHaveBeenCalled();
   });
 

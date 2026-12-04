@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CodeSignIn } from "../components/CodeSignIn";
 import { formatCents } from "../lib/money";
 import { fetchHouseFidelity } from "./houseFidelityApi";
 import type { HouseFidelityStatus } from "./houseFidelity";
@@ -42,6 +43,7 @@ export function HouseFidelityCheckout({
   const [status, setStatus] = useState<HouseFidelityStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
   function load() {
     setFailed(false);
@@ -181,16 +183,31 @@ export function HouseFidelityCheckout({
 
   return (
     <fieldset className="house-fidelity-checkout">
-      <legend>Quer participar das promoções?</legend>
+      <legend>Quer que esta compra conte ponto?</legend>
       <p>
-        Identifique-se na peça Carimbos da casa se quiser pontuar. Sem cadastro, a compra segue
-        normalmente, sem carimbo.
+        Na fidelidade, 4 compras no mês dão um pão grátis. Para contar, entre com o código que enviamos
+        ao seu e-mail. Sem entrar, a compra segue normalmente, só não conta ponto.
       </p>
-      <p>
-        <a href="/#fidelidade-cadastro">Quero participar</a>
-        {" · "}
-        <a href="/#fidelidade">Já tenho cadastro</a>
-      </p>
+      {signingIn ? (
+        <CodeSignIn
+          enterLabel="Entrar e contar ponto"
+          onSignedIn={async () => {
+            const next = await fetchHouseFidelity();
+            setStatus(next);
+            setSigningIn(false);
+            if (next?.verified && next.campaign_active) {
+              onOptIn(true);
+            }
+          }}
+        />
+      ) : (
+        <p className="house-fidelity-entry">
+          <button type="button" className="secondary" onClick={() => setSigningIn(true)}>
+            Já tenho cadastro: entrar
+          </button>
+          <a href="/#fidelidade-cadastro">Ainda não tenho cadastro</a>
+        </p>
+      )}
     </fieldset>
   );
 }

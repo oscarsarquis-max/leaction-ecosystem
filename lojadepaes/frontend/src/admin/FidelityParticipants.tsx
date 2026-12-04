@@ -36,6 +36,15 @@ type MonthOrder = {
   block_reason: string | null;
 };
 
+/** Compra do mesmo e-mail que não está ligada à fidelidade (cliente comprou sem entrar). */
+type UnlinkedOrder = {
+  public_reference: string;
+  requested_date: string | null;
+  status_label: string;
+  countable_now: boolean;
+  note: string | null;
+};
+
 type Detail = {
   id: string;
   name: string;
@@ -51,6 +60,7 @@ type Detail = {
   month_orders?: MonthOrder[];
   manual_adjustments?: HistoryRow[];
   manual_adjustments_count?: number;
+  unlinked_orders?: UnlinkedOrder[];
   can_grant: boolean;
   grant_block_reason: string | null;
 };
@@ -69,6 +79,12 @@ type ListPayload = {
 
 type FormMode = "grant" | "reverse" | null;
 
+function dateLabel(iso: string | null): string {
+  if (!iso) return "";
+  const [year, month, day] = iso.slice(0, 10).split("-");
+  return year && month && day ? `${day}/${month}` : "";
+}
+
 function statusLabel(status: string): string {
   if (status === "available") return "disponível";
   if (status === "reserved") return "reservado";
@@ -78,9 +94,10 @@ function statusLabel(status: string): string {
 }
 
 function historyLabel(kind: string): string {
-  if (kind === "qualify") return "Crédito conquistado pela promoção";
-  if (kind === "manual_grant" || kind === "adjustment_grant") return "Concessão manual";
-  if (kind === "manual_reverse" || kind === "adjustment_reverse") return "Reversão manual";
+  if (kind === "qualify") return "Ponto de compra";
+  if (kind === "adjustment_link_order") return "Compra vinculada no backoffice";
+  if (kind === "manual_grant" || kind === "adjustment_grant") return "Pão grátis dado à mão";
+  if (kind === "manual_reverse" || kind === "adjustment_reverse") return "Pão grátis revertido";
   if (kind === "partial_review") return "Revisão de estorno parcial";
   if (kind === "reverse") return "Reversão por cancelamento ou estorno";
   return kind;
@@ -102,6 +119,8 @@ export function FidelityParticipants() {
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [searchNote, setSearchNote] = useState<string | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const reasonRef = useRef<HTMLTextAreaElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -153,6 +172,7 @@ export function FidelityParticipants() {
     setReason("");
     setReasonError(null);
     setSuccess(null);
+    setLinkError(null);
     try {
       const payload = await adminRequest<Detail>(`/api/v1/promotions/house-fidelity/admin/participants/${id}`);
       setDetail(payload);
@@ -212,12 +232,45 @@ export function FidelityParticipants() {
       setDetail(refreshed);
       setFormMode(null);
       setReason("");
-      setSuccess(formMode === "grant" ? "Crédito concedido." : "Crédito revertido.");
+      setSuccess(formMode === "grant" ? "Pão grátis dado." : "Pão grátis revertido.");
       await loadList();
     } catch (err: unknown) {
       setReasonError(err instanceof AdminApiError || err instanceof Error ? err.message : "não foi possível ajustar");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function linkOrder(reference: string) {
+    if (!detail || linking) {
+      return;
+    }
+    setLinking(reference);
+    setLinkError(null);
+    setSuccess(null);
+    try {
+      const result = await adminRequest<{ ok: boolean; stamped: boolean; message?: string }>(
+        "/api/v1/promotions/house-fidelity/admin/link-order",
+        {
+          method: "POST",
+          body: JSON.stringify({ account_id: detail.id, public_reference: reference }),
+        },
+      );
+      const refreshed = await adminRequest<Detail>(
+        `/api/v1/promotions/house-fidelity/admin/participants/${detail.id}`,
+      );
+      setDetail(refreshed);
+      setSuccess(
+        result.message ||
+          (result.stamped
+            ? `Ponto contado para a compra ${reference}.`
+            : `Compra ${reference} ligada. O ponto entra quando a Loja aceitar e o pagamento for confirmado.`),
+      );
+      await loadList();
+    } catch (err: unknown) {
+      setLinkError(err instanceof Error ? err.message : "não foi possível contar o ponto desta compra");
+    } finally {
+      setLinking(null);
     }
   }
 
@@ -233,8 +286,8 @@ export function FidelityParticipants() {
         <span className={`fidelity-status ${list?.campaign_active ? "is-on" : "is-off"}`}>
           {list?.campaign_active ? "Campanha ativa" : "Campanha inativa"}
         </span>
-        <span>4 pedidos válidos no mês → 1 crédito</span>
-        <span>Créditos conquistados permanecem</span>
+        <span>4 pontos no mês → 1 pão grátis</span>
+        <span>1 compra aceita e paga = 1 ponto</span>
       </div>
       <p className="fidelity-reward">
         O crédito vale um pão de 500 g da vitrine. Focaccia conta para acumular e não pode ser o prêmio.{" "}
@@ -308,8 +361,8 @@ export function FidelityParticipants() {
                 <tr>
                   <th>Participante</th>
                   <th>CPF</th>
-                  <th className="is-num">Pedidos válidos no mês</th>
-                  <th className="is-num">Créditos disponíveis</th>
+                  <th className="is-num">Pontos no mês</th>
+                  <th className="is-num">Pão grátis</th>
                   <th> </th>
                 </tr>
               </thead>
@@ -347,9 +400,9 @@ export function FidelityParticipants() {
                 <dl>
                   <dt>CPF</dt>
                   <dd>{item.cpf_masked}</dd>
-                  <dt>Pedidos válidos no mês</dt>
+                  <dt>Pontos no mês</dt>
                   <dd>{item.valid_orders}</dd>
-                  <dt>Créditos disponíveis</dt>
+                  <dt>Pão grátis</dt>
                   <dd>{item.credits_available}</dd>
                 </dl>
                 <button
@@ -404,16 +457,20 @@ export function FidelityParticipants() {
                 <p>
                   {detail.email} · CPF {detail.cpf_masked}
                 </p>
-                <p>
-                  {detail.valid_orders_month} pedidos válidos neste mês · {detail.credits_available} crédito
-                  {detail.credits_available === 1 ? "" : "s"} disponível
-                  {detail.credits_available === 1 ? "" : "is"} · {detail.manual_adjustments_count ?? 0} ajuste
-                  {(detail.manual_adjustments_count ?? 0) === 1 ? "" : "s"} manual
-                  {(detail.manual_adjustments_count ?? 0) === 1 ? "" : "is"}
-                </p>
-                {detail.progress ? <p>{detail.progress.progress_label}</p> : null}
+                <dl className="fidelity-summary">
+                  <div>
+                    <dt>Pontos neste mês</dt>
+                    <dd>
+                      {detail.valid_orders_month} <span>de 4</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Pão grátis disponível</dt>
+                    <dd>{detail.credits_available}</dd>
+                  </div>
+                </dl>
                 {!detail.verified ? <p>Este cadastro ainda não confirmou o e-mail.</p> : null}
-                <h3>Pedidos deste participante</h3>
+                <h3>Compras que contam ponto</h3>
                 {detail.month_orders && detail.month_orders.length > 0 ? (
                   <ul className="fidelity-history">
                     {detail.month_orders.map((row) => (
@@ -421,15 +478,50 @@ export function FidelityParticipants() {
                         {row.public_reference}
                         {row.stamped
                           ? row.in_current_month
-                            ? " · carimbo neste mês"
-                            : " · carimbo em outro mês"
-                          : ` · ${row.block_reason || "ainda sem carimbo"}`}
+                            ? " · ponto neste mês"
+                            : " · ponto em outro mês"
+                          : ` · ${row.block_reason || "ainda sem ponto"}`}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p>Nenhum pedido vinculado a este cadastro.</p>
+                  <p>Nenhuma compra ligada a este cadastro ainda.</p>
                 )}
+                {detail.unlinked_orders && detail.unlinked_orders.length > 0 ? (
+                  <section className="fidelity-unlinked" aria-labelledby={`${titleId}-unlinked`}>
+                    <h3 id={`${titleId}-unlinked`}>Compras sem ponto</h3>
+                    <p>
+                      Compras feitas com o e-mail {detail.email} sem entrar no site. Conte o ponto de cada uma
+                      aqui: valem as mesmas regras da promoção.
+                    </p>
+                    <ul>
+                      {detail.unlinked_orders.map((row) => (
+                        <li key={row.public_reference}>
+                          <div>
+                            <strong>{row.public_reference}</strong>
+                            <span>
+                              {[dateLabel(row.requested_date), row.status_label].filter(Boolean).join(" · ")}
+                            </span>
+                            {row.note ? <span className="fidelity-unlinked-note">{row.note}</span> : null}
+                          </div>
+                          <button
+                            type="button"
+                            className="admin-primary"
+                            disabled={linking !== null}
+                            onClick={() => void linkOrder(row.public_reference)}
+                          >
+                            {linking === row.public_reference ? "Contando…" : "Contar ponto"}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {linkError ? (
+                      <p className="admin-error" role="alert">
+                        {linkError}
+                      </p>
+                    ) : null}
+                  </section>
+                ) : null}
                 <h3>Ajustes manuais</h3>
                 {detail.manual_adjustments && detail.manual_adjustments.length > 0 ? (
                   <ul className="fidelity-history">
@@ -443,12 +535,9 @@ export function FidelityParticipants() {
                 ) : (
                   <p>Nenhum ajuste manual neste cadastro.</p>
                 )}
-                {detail.valid_orders_month === 0 && detail.credits_available === 0 ? (
-                  <p>Ainda não há compras válidas neste mês. Um crédito manual pode ser uma cortesia.</p>
-                ) : null}
-                <h3>Créditos</h3>
+                <h3>Pães grátis (créditos)</h3>
                 {detail.credit_rows.length === 0 ? (
-                  <p>Nenhum crédito ainda.</p>
+                  <p>Nenhum pão grátis ainda.</p>
                 ) : (
                   <ul className="fidelity-credit-list">
                     {detail.credit_rows.map((row) => (
@@ -469,7 +558,7 @@ export function FidelityParticipants() {
                                 setSuccess(null);
                               }}
                             >
-                              Reverter este crédito
+                              Reverter este pão grátis
                             </button>
                           </>
                         ) : null}
@@ -477,15 +566,15 @@ export function FidelityParticipants() {
                     ))}
                   </ul>
                 )}
-                <h3>Ajuste manual</h3>
+                <h3>Cortesia</h3>
                 <p>
-                  Use para uma cortesia ou correção excepcional. Os créditos da promoção são gerados
-                  automaticamente.
+                  Dá 1 pão grátis de 500 g agora, sem compra. Não é ponto: para uma compra que não contou,
+                  use Contar ponto. A cada 4 pontos no mês o pão grátis sai sozinho.
                 </p>
                 {detail.can_grant ? (
                   <button
                     type="button"
-                    className="admin-primary"
+                    className="admin-secondary"
                     onClick={() => {
                       setFormMode("grant");
                       setReason("");
@@ -493,7 +582,7 @@ export function FidelityParticipants() {
                       setSuccess(null);
                     }}
                   >
-                    Conceder crédito manualmente
+                    Dar 1 pão grátis
                   </button>
                 ) : (
                   <p>{detail.grant_block_reason}</p>
@@ -502,20 +591,20 @@ export function FidelityParticipants() {
                 {formMode ? (
                   <form className="fidelity-form" onSubmit={submitAdjust}>
                     <h3>
-                      {formMode === "grant" ? "Conceder 1 crédito" : "Reverter crédito disponível"}
+                      {formMode === "grant" ? "Dar 1 pão grátis" : "Reverter pão grátis"}
                     </h3>
                     <p>
                       {detail.name} · CPF {detail.cpf_masked}
                     </p>
                     <p>
                       {formMode === "grant"
-                        ? "Um crédito disponível será acrescentado agora, sem pedido associado."
-                        : "O crédito volta a não estar disponível. Pedidos e cobranças existentes não mudam."}
+                        ? "O cliente passa a ter 1 pão grátis de 500 g para usar num próximo pedido."
+                        : "O pão grátis deixa de estar disponível. Pedidos e cobranças existentes não mudam."}
                     </p>
                     <label htmlFor={reasonId}>
                       {formMode === "grant"
-                        ? "Por que está concedendo este crédito?"
-                        : "Por que está revertendo este crédito?"}
+                        ? "Por que está dando este pão grátis?"
+                        : "Por que está revertendo este pão grátis?"}
                     </label>
                     <textarea
                       id={reasonId}

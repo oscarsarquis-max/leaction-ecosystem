@@ -1,0 +1,125 @@
+/* Entrada por código em dois passos (topo e carrinho). */
+.code-sign-in {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+.code-sign-in form {
+  display: grid;
+  gap: 8px;
+}
+.code-sign-in label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.code-sign-in input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 8px 10px;
+  font-size: 16px; /* evita zoom no celular */
+  background: #fff;
+  color: var(--ink);
+}
+.code-sign-in input:focus-visible {
+  outline: 2px solid var(--terra);
+  outline-offset: 1px;
+}
+.code-sign-in .csi-code {
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  text-align: center;
+}
+
+.csi-steps {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.csi-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.csi-steps span {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+}
+.csi-steps .is-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+.csi-steps .is-current span {
+  background: var(--terra);
+  border-color: var(--terra);
+  color: #fff;
+}
+.csi-steps .is-done span {
+  border-color: var(--terra);
+  color: var(--terra);
+}
+
+.csi-kind {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.csi-kind button {
+  min-height: 40px;
+  border: 0;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.csi-kind button + button {
+  border-left: 1px solid var(--line);
+}
+.csi-kind button[aria-pressed="true"] {
+  background: var(--sage);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--terra);
+}
+
+.code-sign-in .csi-main {
+  justify-content: center;
+  width: 100%;
+  margin-top: 4px;
+}
+.code-sign-in .csi-skip {
+  justify-self: start;
+  font-size: 13px;
+}
+.csi-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.csi-sent {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--sage);
+  border-radius: 3px;
+  line-height: 1.45;
+}
+.csi-error {
+  margin: 0;
+  color: var(--terra);
+  line-height: 1.45;
+}
