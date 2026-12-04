@@ -5,7 +5,9 @@ import { initMercadoPago, CardPayment } from '@mercadopago/sdk-react';
 import axios from 'axios';
 import { Loader2 } from 'lucide-react';
 import { getHubApiBase, MP_PUBLIC_KEY } from '@/lib/hub-api';
+import { presentCardFailure, UNMAPPED } from '@/lib/card-refusal';
 import { SUBSCRIPTION_CONFIGURATION } from '@/lib/recipes-checkout-copy';
+import { CPF_FORM_MESSAGE, cardDocumentForSubmit } from '@/lib/card-payer';
 
 type MercadoPagoSubscriptionBrickProps = {
   payerEmail: string;
@@ -18,6 +20,11 @@ type MercadoPagoSubscriptionBrickProps = {
   sandboxMode?: boolean;
   onSuccess: () => void;
   onError: (message: string) => void;
+  /** Recusa do cartão: a tela pai mostra o aviso uma vez e o caminho de Pix. */
+  onCardRefused?: (message: string) => void;
+  /** CPF digitado no formulário. Na Loja ele é obrigatório. */
+  payerDocument?: string;
+  requirePayerDocument?: boolean;
 };
 
 type CardPaymentFormData = {
@@ -45,23 +52,24 @@ function ensureMercadoPagoInit(publicKey: string) {
   mercadoPagoPublicKey = publicKey;
 }
 
-function formatBrickError(err: unknown): string {
+function formatBrickError(err: unknown): { message: string; refused: boolean } {
   if (axios.isAxiosError(err) && err.response?.data) {
     const body = err.response.data as {
-      error?: string;
       mp_status_detail?: string;
-      hint?: string;
+      pending?: boolean;
       configuration?: boolean;
     };
-    if (body.configuration) return SUBSCRIPTION_CONFIGURATION;
-    if (body.error) {
-      let msg = body.mp_status_detail ? `${body.error} (${body.mp_status_detail})` : body.error;
-      if (body.hint) msg += ` — ${body.hint}`;
-      return msg;
+    if (body.configuration) {
+      return { message: SUBSCRIPTION_CONFIGURATION, refused: false };
     }
+    const detail = String(body.mp_status_detail || '').trim();
+    if (detail) console.warn('[pagamento] status_detail', detail);
+    if (err.response.status === 202 || body.pending) {
+      return presentCardFailure({ status: 202, mp_status_detail: detail });
+    }
+    return presentCardFailure({ status: err.response.status, mp_status_detail: detail });
   }
-  if (err instanceof Error && err.message) return err.message;
-  return 'Não foi possível processar o pagamento. Verifique os dados do cartão.';
+  return { message: UNMAPPED, refused: true };
 }
 
 export function MercadoPagoSubscriptionBrick({
@@ -73,16 +81,20 @@ export function MercadoPagoSubscriptionBrick({
   sandboxMode = false,
   onSuccess,
   onError,
+  onCardRefused,
+  payerDocument = '',
+  requirePayerDocument = false,
 }: MercadoPagoSubscriptionBrickProps) {
   const [ready, setReady] = useState(false);
   const [showBrick, setShowBrick] = useState(false);
   const [brickMounted, setBrickMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [brickIssue, setBrickIssue] = useState('');
   const [brickTimedOut, setBrickTimedOut] = useState(false);
   const [brickNonce, setBrickNonce] = useState(0);
   const onErrorRef = useRef(onError);
   const onSuccessRef = useRef(onSuccess);
+  const onCardRefusedRef = useRef(onCardRefused);
+  const payerDocumentRef = useRef(payerDocument);
 
   const publicKey = (publicKeyProp || MP_PUBLIC_KEY || '').trim();
   const stableEmail = payerEmail.trim();
@@ -117,7 +129,9 @@ export function MercadoPagoSubscriptionBrick({
   useEffect(() => {
     onErrorRef.current = onError;
     onSuccessRef.current = onSuccess;
-  }, [onError, onSuccess]);
+    onCardRefusedRef.current = onCardRefused;
+    payerDocumentRef.current = payerDocument;
+  }, [onError, onSuccess, onCardRefused, payerDocument]);
 
   useEffect(() => {
     if (!publicKey) {
@@ -180,16 +194,25 @@ export function MercadoPagoSubscriptionBrick({
         throw new Error(msg);
       }
 
+      const documentGate = cardDocumentForSubmit(
+        payerDocumentRef.current,
+        isCardMode && requirePayerDocument,
+      );
+      if (!documentGate.ok) {
+        onErrorRef.current(documentGate.message);
+        throw new Error(documentGate.message);
+      }
+
       setSubmitting(true);
-      setBrickIssue('');
       try {
         if (isCardMode) {
           const brickForm = formData as CardPaymentFormData & {
             payer?: { identification?: { type?: string; number?: string } };
             identification?: { type?: string; number?: string };
           };
-          const payerId =
-            brickForm.payer?.identification || brickForm.identification || null;
+          const payerId = requirePayerDocument
+            ? null
+            : brickForm.payer?.identification || brickForm.identification || null;
           const { data } = await axios.post(
             `${getHubApiBase()}/payments/card`,
             {
@@ -199,6 +222,7 @@ export function MercadoPagoSubscriptionBrick({
               order_id: orderId,
               installments: formData.installments || 1,
               ...(payerId ? { payer_identification: payerId } : {}),
+              ...(documentGate.digits ? { payer_document: documentGate.digits } : {}),
             },
             { timeout: 45000 }
           );
@@ -224,15 +248,18 @@ export function MercadoPagoSubscriptionBrick({
         );
         onSuccessRef.current();
       } catch (err: unknown) {
-        const msg = formatBrickError(err);
-        setBrickIssue(msg);
-        onErrorRef.current(msg);
-        throw err instanceof Error ? err : new Error(msg);
+        const formatted = formatBrickError(err);
+        if (formatted.refused && onCardRefusedRef.current) {
+          onCardRefusedRef.current(formatted.message);
+        } else {
+          onErrorRef.current(formatted.message);
+        }
+        throw err instanceof Error ? err : new Error(formatted.message);
       } finally {
         setSubmitting(false);
       }
     },
-    [isCardMode, orderId, stableEmail]
+    [isCardMode, orderId, requirePayerDocument, stableEmail]
   );
 
   const handleBrickError = useCallback(
@@ -245,15 +272,15 @@ export function MercadoPagoSubscriptionBrick({
         'missing_payment_information',
       ]);
       const message = String(error?.message || error?.cause || '').trim();
-      if (ignoredWhileTyping.has(message)) {
+      if (ignoredWhileTyping.has(message) || message === CPF_FORM_MESSAGE) {
         return;
       }
       const msg =
         message.includes('Secure Fields') || message.includes('secure_fields')
           ? 'Não foi possível carregar o formulário de pagamento. Tente novamente ou fale com o suporte.'
-          : message || 'Erro ao carregar o formulário Mercado Pago. Recarregue a página e tente novamente.';
-      setBrickIssue(msg);
-      onErrorRef.current(msg);
+          : UNMAPPED;
+      if (onCardRefusedRef.current) onCardRefusedRef.current(msg);
+      else onErrorRef.current(msg);
     },
     []
   );
@@ -313,14 +340,9 @@ export function MercadoPagoSubscriptionBrick({
           </p>
         ) : (
           <p className="mb-4 text-xs text-slate-500">
-            Ambiente seguro — informe os dados do cartão do titular da compra.
+            Ambiente seguro — os dados do cartão vão direto ao Mercado Pago.
           </p>
         )}
-        {brickIssue ? (
-          <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-            {brickIssue}
-          </p>
-        ) : null}
 
         {!brickMounted && !brickTimedOut ? (
           <div className="mb-3 flex items-center gap-2 py-6 text-sm text-slate-500">

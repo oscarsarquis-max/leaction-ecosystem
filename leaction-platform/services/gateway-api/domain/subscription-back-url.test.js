@@ -105,7 +105,10 @@ test('400 de configuração vira a mensagem nova, sem Pix', () => {
     isMercadoPagoConfigurationError({ statusCode: 400, message: 'back_url is required' }),
     true
   );
-  assert.match(brick, /body\.configuration\) return SUBSCRIPTION_CONFIGURATION/);
+  assert.match(
+    brick,
+    /body\.configuration\s*\)\s*\{\s*return\s*\{\s*message:\s*SUBSCRIPTION_CONFIGURATION/,
+  );
   assert.match(dashboard, /RECIPES_CYCLE_NOTICE/);
   assert.match(dashboard, /recipesPlanTitle\(checkoutPlanLabel\)/);
   assert.match(copy, /Recipes · \$\{name\}/);
