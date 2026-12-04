@@ -3,6 +3,7 @@ import { BakerLibrary } from "../features/baker-library/BakerLibrary";
 import { BreadBuilder } from "../features/bread-builder/BreadBuilder";
 import { HOME_VITRINE } from "../features/bread-builder/catalog";
 import { InspirationWall } from "../features/inspiration/InspirationWall";
+import { HolidayGarland } from "../components/HolidayGarland";
 import { HomeContact } from "../components/HomeContact";
 import { StorefrontLayout } from "../components/StorefrontLayout";
 import { ProductShelf } from "../shop/ProductShelf";
@@ -26,6 +27,8 @@ export function App() {
 
   return (
     <StorefrontLayout>
+      {/* Natal: some sozinha depois de 06/01. Para tirar antes, apague esta linha. */}
+      <HolidayGarland />
       <main id="inicio">
         <section className="intro">
           <div className="intro-copy">

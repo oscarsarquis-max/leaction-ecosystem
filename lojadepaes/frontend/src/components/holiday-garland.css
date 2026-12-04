@@ -1,0 +1,85 @@
+/* Guirlanda de Natal da página principal. Só decoração: não recebe clique e rola com a página. */
+.xg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.xg svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/*
+ * Margem esquerda: o desenho ocupa no máximo 62 de 80 unidades de largura,
+ * então a largura acompanha o espaço livre à esquerda do conteúdo (main tem 1320 px + 40 px de respiro).
+ */
+.xg-side {
+  width: clamp(48px, calc((50vw - 624px) * 1.29), 80px);
+  height: auto;
+  aspect-ratio: 80 / 600;
+}
+
+/* Festão de cima: só na faixa clara do topo, à esquerda do texto central. */
+.xg-top {
+  left: 24px !important;
+  width: calc(260px * 0.85);
+  height: auto;
+  aspect-ratio: 260 / 50;
+}
+
+.xg-ball {
+  animation: xg-sway 5s ease-in-out infinite;
+}
+@keyframes xg-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .xg-top {
+    width: calc(260px * 0.7);
+  }
+}
+@media (max-width: 1000px) {
+  /* Tablet: margem de 28 px. */
+  .xg-side {
+    width: 32px;
+  }
+  .xg-top {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  /*
+   * Celular: não há margem livre ao lado do logo. A guirlanda vira um festão no alto, à esquerda,
+   * e a faixa do topo desce o texto para ele caber sem cobrir nada.
+   */
+  .xg-side {
+    display: none;
+  }
+  .xg-top {
+    display: block;
+    left: 0 !important;
+    width: 180px;
+  }
+  .has-garland .topline {
+    padding-top: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xg-ball {
+    animation: none;
+  }
+}
