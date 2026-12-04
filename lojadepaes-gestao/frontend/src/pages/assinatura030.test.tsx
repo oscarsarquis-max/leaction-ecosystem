@@ -342,6 +342,21 @@ describe("Limite do plano", () => {
   });
 });
 
+describe("Validade do plano", () => {
+  it("validade com data e hora (UTC) aparece como o dia em Brasília, sem NaN", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura({ plano: "individual", limites: { receitas: 20, usuarios: 1, unidades: 1 }, valido_ate: "2027-01-04T02:30:00+00:00", recorrente: false, dados_completos: true }),
+      "GET /api/v1/padaria": PADARIA,
+    });
+    render(<App />);
+    expect(await screen.findByText(/pago até 03\/01\/2027 · renovação manual/)).toBeInTheDocument();
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+  });
+});
+
 describe("Dados da padaria: CPF e erros", () => {
   it("GET com campos extras (booleano, tipo do documento) não quebra o Gravar e não vão no PUT", async () => {
     window.history.replaceState(null, "", "/gestao/plano");

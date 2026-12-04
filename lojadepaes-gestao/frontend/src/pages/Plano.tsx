@@ -90,6 +90,18 @@ function erroAoGravar(falha: unknown): string {
   return "Sem conexão com o servidor. Seus dados continuam na tela: tente de novo em instantes.";
 }
 
+/**
+ * O servidor pode mandar a validade como data ("2027-01-04") ou como data e hora em UTC
+ * ("2027-01-04T15:20:00+00:00"). Sempre vira o dia em Brasília, no formato AAAA-MM-DD.
+ */
+export function diaDaValidade(valor: string | null | undefined): string | null {
+  if (!valor) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+  const instante = new Date(valor);
+  if (Number.isNaN(instante.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(instante);
+}
+
 const ESPERA_CONFIRMACAO_MS = 5000;
 const TENTATIVAS_CONFIRMACAO = 24; // ~2 minutos
 
@@ -387,8 +399,9 @@ export function Plano() {
   const atual = PLANOS.find((p) => p.id === assinatura.plano);
   const ordemAtual = atual ? PLANOS.indexOf(atual) : -1;
   const pagoPorPeriodo = Boolean(atual?.sku) && assinatura.recorrente === false;
-  const diasRestantes = assinatura.valido_ate
-    ? Math.ceil((new Date(`${assinatura.valido_ate}T23:59:59`).getTime() - Date.now()) / 86_400_000)
+  const validoAte = diaDaValidade(assinatura.valido_ate);
+  const diasRestantes = validoAte
+    ? Math.ceil((new Date(`${validoAte}T23:59:59-03:00`).getTime() - Date.now()) / 86_400_000)
     : null;
   const venceLogo = pagoPorPeriodo && diasRestantes !== null && diasRestantes <= 7;
 
@@ -423,7 +436,7 @@ export function Plano() {
         <p role="status" className="plano-faixa is-aviso">
           {diasRestantes !== null && diasRestantes < 0
             ? `O plano ${atual.nome} venceu. Renove para continuar criando acima do Gratuito.`
-            : `O plano ${atual.nome} vale até ${dataBr(assinatura.valido_ate!)}.`}{" "}
+            : `O plano ${atual.nome} vale até ${validoAte ? dataBr(validoAte) : "o fim do período pago"}.`}{" "}
           <button type="button" className="gestao-link" onClick={() => setEscolhido({ plano: atual, renovacao: true })}>
             Renovar
           </button>
@@ -440,7 +453,7 @@ export function Plano() {
             ) : atual && atual.preco > 0 ? (
               <p className="plano-sub">
                 {dinheiro(atual.preco)} por mês
-                {assinatura.valido_ate ? ` · pago até ${dataBr(assinatura.valido_ate)}` : ""}
+                {validoAte ? ` · pago até ${dataBr(validoAte)}` : ""}
                 {assinatura.recorrente === true ? " · renova sozinho" : assinatura.recorrente === false ? " · renovação manual" : ""}
               </p>
             ) : (
