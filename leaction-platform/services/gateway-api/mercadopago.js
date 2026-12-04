@@ -2,6 +2,7 @@ const axios = require('axios');
 const https = require('https');
 const tls = require('tls');
 const { centsToMercadoPagoAmount } = require('./lib/money-cents');
+const { buildLegacyCardPaymentBody, formCpfIdentification } = require('./domain/payer-data');
 
 const MP_PREAPPROVAL_URL = 'https://api.mercadopago.com/preapproval';
 const MP_PAYMENTS_URL = 'https://api.mercadopago.com/v1/payments';
@@ -618,13 +619,68 @@ function resolvePreferenceCheckoutUrl(preference) {
  * Cria assinatura recorrente via POST /preapproval (Checkout Transparente).
  * @see https://www.mercadopago.com.br/developers/pt/reference/subscriptions/_preapproval/post
  */
+function buildPreapprovalPayload({
+  payerEmail,
+  cardTokenId,
+  externalReference,
+  amount,
+  reason,
+  backUrl,
+}) {
+  const email = resolveSandboxPayerEmail(payerEmail);
+  const token = String(cardTokenId || '').trim();
+  const cfg = getSubscriptionConfig();
+  const transactionAmount = Math.round(Number(amount) * 100) / 100;
+  const back = String(backUrl || '').trim();
+  let parsedBack = null;
+  try {
+    parsedBack = new URL(back);
+  } catch {
+    parsedBack = null;
+  }
+  if (!parsedBack || parsedBack.protocol !== 'https:') {
+    const err = new Error('back_url HTTPS obrigatório');
+    err.statusCode = 422;
+    err.configuration = true;
+    throw err;
+  }
+
+  const payload = {
+    reason: String(reason || cfg.reason || 'Assinatura PanelDX').trim(),
+    payer_email: email,
+    card_token_id: token,
+    back_url: parsedBack.toString(),
+    auto_recurring: {
+      frequency: cfg.frequency,
+      frequency_type: cfg.frequency_type,
+      transaction_amount: transactionAmount,
+      currency_id: cfg.currency_id,
+    },
+    status: 'authorized',
+  };
+  if (externalReference) {
+    payload.external_reference = String(externalReference);
+  }
+  return { email, transactionAmount, payload };
+}
+
 async function createPreapprovalSubscription({
   payerEmail,
   cardTokenId,
   externalReference,
   amount,
   reason,
+  backUrl,
 }) {
+  const built = buildPreapprovalPayload({
+    payerEmail,
+    cardTokenId,
+    externalReference,
+    amount,
+    reason,
+    backUrl,
+  });
+
   const accessToken = getMercadoPagoAccessToken();
   if (!accessToken) {
     const err = new Error('MP_ACCESS_TOKEN não configurado no .env do gateway');
@@ -647,7 +703,6 @@ async function createPreapprovalSubscription({
     throw err;
   }
 
-  const cfg = getSubscriptionConfig();
   const transactionAmount = Math.round(Number(amount) * 100) / 100;
   if (!Number.isFinite(transactionAmount) || transactionAmount <= 0) {
     const err = new Error(
@@ -657,24 +712,10 @@ async function createPreapprovalSubscription({
     throw err;
   }
 
-  const payload = {
-    reason: String(reason || cfg.reason || 'Assinatura PanelDX').trim(),
-    payer_email: email,
-    card_token_id: token,
-    auto_recurring: {
-      frequency: cfg.frequency,
-      frequency_type: cfg.frequency_type,
-      transaction_amount: transactionAmount,
-      currency_id: cfg.currency_id,
-    },
-    status: 'authorized',
-  };
-
-  if (externalReference) {
-    payload.external_reference = String(externalReference);
-  }
-
-  console.log(`💳 [Mercado Pago] Criando preapproval para ${email} (R$ ${transactionAmount}/mês)`);
+  console.log(
+    `💳 [Mercado Pago] Criando preapproval para ${built.email} (R$ ${built.transactionAmount}/mês)`
+  );
+  const payload = built.payload;
 
   try {
     const { data } = await axios.post(
@@ -715,6 +756,7 @@ async function createCardPayment({
   description,
   installments = 1,
   payerIdentification = null,
+  payerDocument = null,
 }) {
   const accessToken = getMercadoPagoAccessToken();
   if (!accessToken) {
@@ -753,30 +795,27 @@ async function createCardPayment({
   const safeInstallments =
     transactionAmount < 10 ? 1 : Math.max(1, Math.min(12, Number(installments) || 1));
 
-  // CPF fixo só no sandbox TEST. Em produção: usa identificação do Brick, se houver.
-  let identification = normalizePayerIdentification(payerIdentification);
+  // O CPF do formulário prevalece. Sem ele, vale a identificação do Brick.
+  // CPF fixo só no sandbox TEST, quando nenhum dos dois veio.
+  let identification = formCpfIdentification(payerDocument);
+  if (!identification) identification = normalizePayerIdentification(payerIdentification);
   if (!identification && isSandboxAccessToken()) {
     const sandboxCpf = (process.env.MP_SANDBOX_PAYER_CPF || '12345678909').replace(/\D/g, '');
     identification = { type: 'CPF', number: sandboxCpf || '12345678909' };
   }
 
-  const payload = {
-    transaction_amount: transactionAmount,
+  // NÃO usar binary_mode no sandbox TEST: o cartão APRO passa a
+  // retornar cc_rejected_other_reason em vez de approved/in_process.
+  const payload = buildLegacyCardPaymentBody({
+    transactionAmount,
     token,
-    description: description || 'Action Hub — pagamento',
+    description,
     installments: safeInstallments,
-    payment_method_id: methodId,
-    // NÃO usar binary_mode no sandbox TEST: o cartão APRO passa a
-    // retornar cc_rejected_other_reason em vez de approved/in_process.
-    payer: {
-      email,
-      ...(identification ? { identification } : {}),
-    },
-  };
-
-  if (externalReference) {
-    payload.external_reference = String(externalReference);
-  }
+    methodId,
+    email,
+    identification,
+    externalReference,
+  });
 
   const idempotencyKey = `hub-card-${externalReference || 'na'}-${Date.now()}`;
 
@@ -784,17 +823,17 @@ async function createCardPayment({
     `💳 [Mercado Pago] Pagamento único R$ ${transactionAmount} para ${email} (pedido ${externalReference || '—'})`
   );
 
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json',
+    'X-Idempotency-Key': idempotencyKey,
+  };
+
   try {
     const { data } = await axios.post(
       MP_PAYMENTS_URL,
       payload,
-      buildMpAxiosConfig({
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-          'X-Idempotency-Key': idempotencyKey,
-        },
-      })
+      buildMpAxiosConfig({ headers })
     );
     return settleCardPaymentIfPending(data);
   } catch (err) {
@@ -1240,6 +1279,7 @@ module.exports = {
   createCheckoutPreference,
   resolvePreferenceCheckoutUrl,
   createPreapprovalSubscription,
+  buildPreapprovalPayload,
   createCardPayment,
   createPixPayment,
   extractPixTransactionData,
@@ -1266,6 +1306,7 @@ module.exports = {
   isPaymentSimulationAllowed,
   normalizePayerIdentification,
   mapMpStatusDetailHint,
+  buildLegacyCardPaymentBody,
   MP_OK_STATUSES,
   MP_PAYMENT_OK_STATUSES,
 };
