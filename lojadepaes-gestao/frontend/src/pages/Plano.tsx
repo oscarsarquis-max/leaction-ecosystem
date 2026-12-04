@@ -4,9 +4,9 @@ import {
   ApiError,
   carregarAssinatura,
   carregarPadaria,
+  iniciarAssinatura,
   salvarPadaria,
   textoDoErro,
-  urlDosPlanos,
   type Assinatura,
   type DadosPadaria,
 } from "../lib/api";
@@ -14,11 +14,14 @@ import { dataBr, dinheiro } from "../lib/format";
 import { registrarEvento } from "../lib/rastreio";
 import { Button } from "../shell/Button";
 import { Card } from "../shell/Card";
+import { Modal } from "../shell/Modal";
 import { PageHeader } from "../shell/PageHeader";
 import "./pages.css";
 
 type InfoPlano = {
   id: string;
+  /** SKU no catálogo do Hub (HUB-RECIPES-01). O Gratuito não tem. */
+  sku: string | null;
   nome: string;
   preco: number;
   receitas: number | null;
@@ -26,12 +29,11 @@ type InfoPlano = {
   nota?: string;
 };
 
-/** O que a vitrine do Hub vende (HUB-RECIPES-01). O Gratuito só existe aqui. */
 export const PLANOS: InfoPlano[] = [
-  { id: "gratuito", nome: "Gratuito", preco: 0, receitas: 5, usuarios: 1 },
-  { id: "individual", nome: "Individual", preco: 29.9, receitas: 20, usuarios: 1 },
-  { id: "site", nome: "Site", preco: 139.9, receitas: 100, usuarios: 5 },
-  { id: "rede", nome: "Rede", preco: 329, receitas: null, usuarios: null, nota: "Várias unidades em breve" },
+  { id: "gratuito", sku: null, nome: "Gratuito", preco: 0, receitas: 5, usuarios: 1 },
+  { id: "individual", sku: "RECIPES_INDIVIDUAL", nome: "Individual", preco: 29.9, receitas: 20, usuarios: 1 },
+  { id: "site", sku: "RECIPES_SITE", nome: "Site", preco: 139.9, receitas: 100, usuarios: 5 },
+  { id: "rede", sku: "RECIPES_REDE", nome: "Rede", preco: 329, receitas: null, usuarios: null, nota: "Várias unidades em breve" },
 ];
 
 export function nomeDoPlano(plano: string): string {
@@ -41,7 +43,9 @@ export function nomeDoPlano(plano: string): string {
 
 const VAZIO: DadosPadaria = { nome: "", razao_social: "", documento: "", endereco: "", telefone: "", responsavel: "" };
 
-const CAMPOS: { chave: keyof DadosPadaria; rotulo: string; auto?: string; dica?: string; largo?: boolean }[] = [
+type Campo = { chave: keyof DadosPadaria; rotulo: string; auto?: string; dica?: string; largo?: boolean };
+
+const CAMPOS: Campo[] = [
   { chave: "nome", rotulo: "Nome da padaria", auto: "organization" },
   { chave: "razao_social", rotulo: "Razão social ou nome completo" },
   { chave: "documento", rotulo: "CPF ou CNPJ", dica: "CPF se você trabalha como pessoa física; CNPJ se for empresa ou MEI." },
@@ -49,6 +53,9 @@ const CAMPOS: { chave: keyof DadosPadaria; rotulo: string; auto?: string; dica?:
   { chave: "endereco", rotulo: "Endereço", auto: "street-address", largo: true },
   { chave: "responsavel", rotulo: "Responsável", auto: "name" },
 ];
+
+/** O que a assinatura exige (o servidor confirma em `dados_completos`). */
+const OBRIGATORIOS: (keyof DadosPadaria)[] = ["razao_social", "documento", "endereco", "telefone", "responsavel"];
 
 /**
  * O GET devolve também `dados_completos` (booleano) e outros campos.
@@ -59,6 +66,16 @@ function soFormulario(origem: object): DadosPadaria {
   const registro = origem as Record<string, unknown>;
   return Object.fromEntries(
     CAMPOS.map(({ chave }) => [chave, typeof registro[chave] === "string" ? registro[chave] : ""]),
+  ) as DadosPadaria;
+}
+
+function paraEnvio(dados: DadosPadaria): DadosPadaria {
+  return Object.fromEntries(
+    CAMPOS.map(({ chave }) => {
+      const valor = dados[chave];
+      const texto = typeof valor === "string" ? valor.trim() : "";
+      return [chave, texto === "" && chave !== "nome" ? null : texto];
+    }),
   ) as DadosPadaria;
 }
 
@@ -103,6 +120,172 @@ function Medidor({ rotulo, usado, limite, avisar = true }: { rotulo: string; usa
   );
 }
 
+function CamposPadaria({
+  dados,
+  onMudar,
+  prefixo,
+}: {
+  dados: DadosPadaria;
+  onMudar: (chave: keyof DadosPadaria, valor: string) => void;
+  prefixo: string;
+}) {
+  return (
+    <div className="plano-campos">
+      {CAMPOS.map((c) => (
+        <div key={c.chave} className={["gestao-field", c.largo ? "is-largo" : ""].filter(Boolean).join(" ")}>
+          <label htmlFor={`${prefixo}-${c.chave}`}>{c.rotulo}</label>
+          <input
+            id={`${prefixo}-${c.chave}`}
+            name={c.chave}
+            type={c.chave === "telefone" ? "tel" : "text"}
+            autoComplete={c.auto}
+            value={dados[c.chave] ?? ""}
+            onChange={(event) => onMudar(c.chave, event.target.value)}
+            aria-describedby={c.dica ? `${prefixo}-dica-${c.chave}` : undefined}
+          />
+          {c.dica ? (
+            <small id={`${prefixo}-dica-${c.chave}`} className="plano-dica">
+              {c.dica}
+            </small>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * GESTAO-035 — escolher o plano é aqui, não numa segunda vitrine.
+ * O cartão do plano abre o passo de cobrança (dados da padaria, já preenchidos se houver)
+ * e segue direto para o pagamento daquele plano no Hub, com nome, e-mail e documento preenchidos.
+ */
+function PassoCobranca({
+  plano,
+  dadosIniciais,
+  renovacao,
+  onFechar,
+  onGravou,
+}: {
+  plano: InfoPlano;
+  dadosIniciais: DadosPadaria;
+  /** Renovar o mesmo plano pago por período: já sugere "pagar mais um mês". */
+  renovacao?: boolean;
+  onFechar: () => void;
+  onGravou: (dados: DadosPadaria) => void;
+}) {
+  const faltando = OBRIGATORIOS.filter((k) => !(dadosIniciais[k] ?? "").trim());
+  const [editando, setEditando] = useState(faltando.length > 0);
+  const [dados, setDados] = useState<DadosPadaria>(dadosIniciais);
+  const [indo, setIndo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  // A recorrência é escolha de quem assina, nunca obrigação (decisão do Oscar).
+  const [forma, setForma] = useState<"recorrente" | "mes" | null>(renovacao ? "mes" : null);
+  const prontos = OBRIGATORIOS.every((k) => (dados[k] ?? "").trim()) && forma !== null;
+
+  async function continuar(event?: FormEvent) {
+    event?.preventDefault();
+    if (indo || !prontos || !plano.sku) return;
+    setIndo(true);
+    setErro(null);
+    try {
+      if (editando) {
+        const volta = soFormulario(await salvarPadaria(paraEnvio(dados)));
+        setDados(volta);
+        onGravou(volta);
+      }
+      const { url } = await iniciarAssinatura(plano.sku, forma === "recorrente");
+      registrarEvento("checkout_iniciar", { sku: plano.sku, recorrente: forma === "recorrente" });
+      window.location.assign(url);
+    } catch (falha) {
+      setErro(editando ? erroAoGravar(falha) : textoDoErro(falha, "Não foi possível abrir o pagamento agora. Tente de novo em instantes."));
+      setIndo(false);
+    }
+  }
+
+  return (
+    <Modal
+      titulo={renovacao ? `Renovar o plano ${plano.nome}` : `Assinar o plano ${plano.nome}`}
+      subtitulo={`${dinheiro(plano.preco)} por mês`}
+      onFechar={onFechar}
+      rodape={
+        <>
+          <Button onClick={onFechar} disabled={indo}>
+            Voltar
+          </Button>
+          <Button variant="primary" onClick={() => void continuar()} disabled={!prontos || indo}>
+            {indo ? "Abrindo o pagamento…" : "Continuar para o pagamento"}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={continuar} noValidate className="plano-passo">
+        <ol className="plano-etapas" aria-label="Etapas da assinatura">
+          <li className="is-feito">Plano</li>
+          <li className="is-atual" aria-current="step">
+            Dados de cobrança
+          </li>
+          <li>Pagamento</li>
+        </ol>
+        {editando ? (
+          <>
+            <p className="plano-nota">
+              {faltando.length > 0
+                ? "Complete os dados da padaria. Eles vão preenchidos para o pagamento: lá você digita só o cartão."
+                : "Altere o que precisar. Os dados vão preenchidos para o pagamento."}
+            </p>
+            <CamposPadaria dados={dados} prefixo="cobranca" onMudar={(k, v) => setDados((d) => ({ ...d, [k]: v }))} />
+          </>
+        ) : (
+          <>
+            <dl className="plano-resumo">
+              <div>
+                <dt>Padaria</dt>
+                <dd>{dados.razao_social || dados.nome}</dd>
+              </div>
+              <div>
+                <dt>CPF ou CNPJ</dt>
+                <dd>{dados.documento}</dd>
+              </div>
+              <div>
+                <dt>Responsável</dt>
+                <dd>{dados.responsavel}</dd>
+              </div>
+              <div>
+                <dt>Telefone</dt>
+                <dd>{dados.telefone}</dd>
+              </div>
+            </dl>
+            <button type="button" className="gestao-link" onClick={() => setEditando(true)}>
+              Alterar dados
+            </button>
+            <p className="plano-nota">Esses dados vão preenchidos para o pagamento: lá você digita só o cartão.</p>
+          </>
+        )}
+        <fieldset className="plano-forma">
+          <legend>Como você quer pagar?</legend>
+          <label htmlFor="forma-mes" className={["plano-forma-opcao", forma === "mes" ? "is-marcada" : ""].filter(Boolean).join(" ")}>
+            <input id="forma-mes" type="radio" name="forma" value="mes" checked={forma === "mes"} onChange={() => setForma("mes")} />
+            <strong>Pagar um mês</strong>
+            <small>Pix ou cartão. Vale por 30 dias; você renova quando quiser, sem compromisso.</small>
+          </label>
+          <label htmlFor="forma-recorrente" className={["plano-forma-opcao", forma === "recorrente" ? "is-marcada" : ""].filter(Boolean).join(" ")}>
+            <input id="forma-recorrente" type="radio" name="forma" value="recorrente" checked={forma === "recorrente"} onChange={() => setForma("recorrente")} />
+            <strong>Renovar automaticamente todo mês</strong>
+            <small>Cartão de crédito. Cobra todo mês até você cancelar, sem precisar lembrar.</small>
+          </label>
+        </fieldset>
+        {erro ? (
+          <p role="alert" className="gestao-login-erro">
+            {erro}
+          </p>
+        ) : null}
+        {/* Enter no formulário segue para o pagamento */}
+        <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
+  );
+}
+
 export function Plano() {
   const { search, navegar } = useGestao();
   const pago = new URLSearchParams(search).get("pago") === "1";
@@ -113,7 +296,8 @@ export function Plano() {
   const [erroDados, setErroDados] = useState<string | null>(null);
   const [okDados, setOkDados] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [indo, setIndo] = useState(false);
+  const [escolhido, setEscolhido] = useState<{ plano: InfoPlano; renovacao: boolean } | null>(null);
+  const [verDados, setVerDados] = useState(false);
   const [confirmacao, setConfirmacao] = useState<"esperando" | "ativo" | "demorou" | null>(pago ? "esperando" : null);
 
   const recarregar = useCallback(async () => {
@@ -173,15 +357,7 @@ export function Plano() {
     setErroDados(null);
     setOkDados(false);
     try {
-      const corpo = Object.fromEntries(
-        CAMPOS.map(({ chave }) => {
-          const valor = dados[chave];
-          const texto = typeof valor === "string" ? valor.trim() : "";
-          return [chave, texto === "" && chave !== "nome" ? null : texto];
-        }),
-      ) as DadosPadaria;
-      const volta = await salvarPadaria(corpo);
-      const limpo = soFormulario(volta);
+      const limpo = soFormulario(await salvarPadaria(paraEnvio(dados)));
       setDados(limpo);
       setSalvo(limpo);
       setOkDados(true);
@@ -190,20 +366,6 @@ export function Plano() {
       setErroDados(erroAoGravar(falha));
     } finally {
       setSalvando(false);
-    }
-  }
-
-  async function assinar() {
-    if (indo) return;
-    setIndo(true);
-    setErro(null);
-    try {
-      const { url } = await urlDosPlanos();
-      registrarEvento("checkout_iniciar", { plano_atual: assinatura?.plano ?? null });
-      window.location.assign(url);
-    } catch (falha) {
-      setErro(textoDoErro(falha, "Não foi possível abrir os planos agora."));
-      setIndo(false);
     }
   }
 
@@ -222,8 +384,13 @@ export function Plano() {
     );
   }
 
-  const gratuito = assinatura.plano === "gratuito";
   const atual = PLANOS.find((p) => p.id === assinatura.plano);
+  const ordemAtual = atual ? PLANOS.indexOf(atual) : -1;
+  const pagoPorPeriodo = Boolean(atual?.sku) && assinatura.recorrente === false;
+  const diasRestantes = assinatura.valido_ate
+    ? Math.ceil((new Date(`${assinatura.valido_ate}T23:59:59`).getTime() - Date.now()) / 86_400_000)
+    : null;
+  const venceLogo = pagoPorPeriodo && diasRestantes !== null && diasRestantes <= 7;
 
   return (
     <main className="plano">
@@ -252,121 +419,153 @@ export function Plano() {
           {erro}
         </p>
       ) : null}
+      {venceLogo && atual ? (
+        <p role="status" className="plano-faixa is-aviso">
+          {diasRestantes !== null && diasRestantes < 0
+            ? `O plano ${atual.nome} venceu. Renove para continuar criando acima do Gratuito.`
+            : `O plano ${atual.nome} vale até ${dataBr(assinatura.valido_ate!)}.`}{" "}
+          <button type="button" className="gestao-link" onClick={() => setEscolhido({ plano: atual, renovacao: true })}>
+            Renovar
+          </button>
+        </p>
+      ) : null}
 
-      <div className="plano-topo">
-        <Card className="plano-cartao">
-          <p className="plano-rotulo">Seu plano</p>
-          <p className="plano-nome">{nomeDoPlano(assinatura.plano)}</p>
-          {assinatura.isenta ? (
-            <p className="plano-sub">Sem limite e sem cobrança.</p>
-          ) : atual && atual.preco > 0 ? (
-            <p className="plano-sub">
-              {dinheiro(atual.preco)} por mês
-              {assinatura.valido_ate ? ` · pago até ${dataBr(assinatura.valido_ate)}` : ""}
-            </p>
-          ) : (
-            <p className="plano-sub">Sem prazo e sem cobrança.</p>
-          )}
+      <Card className="plano-cartao plano-atual">
+        <div className="plano-atual-cabeca">
+          <div>
+            <p className="plano-rotulo">Seu plano</p>
+            <p className="plano-nome">{nomeDoPlano(assinatura.plano)}</p>
+            {assinatura.isenta ? (
+              <p className="plano-sub">Sem limite e sem cobrança.</p>
+            ) : atual && atual.preco > 0 ? (
+              <p className="plano-sub">
+                {dinheiro(atual.preco)} por mês
+                {assinatura.valido_ate ? ` · pago até ${dataBr(assinatura.valido_ate)}` : ""}
+                {assinatura.recorrente === true ? " · renova sozinho" : assinatura.recorrente === false ? " · renovação manual" : ""}
+              </p>
+            ) : (
+              <p className="plano-sub">Sem prazo e sem cobrança.</p>
+            )}
+          </div>
           <div className="plano-medidores">
             <Medidor rotulo="Receitas" usado={assinatura.uso.receitas} limite={assinatura.limites.receitas} />
             <Medidor rotulo="Usuários" usado={assinatura.uso.usuarios} limite={assinatura.limites.usuarios} avisar={false} />
           </div>
-          <p className="plano-nota">Preparos da casa (levain, PFF, massa-base) não contam como receita.</p>
-        </Card>
+        </div>
+        <p className="plano-nota">Preparos da casa (levain, PFF, massa-base) não contam como receita.</p>
+      </Card>
 
-        {!assinatura.isenta ? (
-          <Card className="plano-cartao plano-assinar">
-            <p className="plano-rotulo">{gratuito ? "Assinar" : "Mudar de plano"}</p>
-            <p className="plano-chamada">
-              {gratuito
-                ? "Mais receitas e mais pessoas da equipe, com pagamento mensal pelo Mercado Pago (Pix ou cartão)."
-                : "Troque de plano quando quiser. O pagamento é mensal, pelo Mercado Pago."}
+      {!assinatura.isenta ? (
+        <section className="plano-escolha" aria-labelledby="plano-escolha-titulo">
+          <div className="plano-escolha-cabeca">
+            <h2 id="plano-escolha-titulo" className="plano-titulo">
+              {assinatura.plano === "gratuito" ? "Escolha um plano" : "Mudar de plano"}
+            </h2>
+            <p className="plano-nota">Pague um mês por vez (Pix ou cartão) ou deixe renovar sozinho no cartão. Você escolhe.</p>
+          </div>
+          <ul className="plano-grade" aria-label="Planos do Recipes">
+            {PLANOS.map((p, indice) => {
+              const eAtual = p.id === assinatura.plano;
+              const acima = indice > ordemAtual;
+              return (
+                <li
+                  key={p.id}
+                  className={["plano-opcao", eAtual ? "is-atual" : "", p.id === "site" && !eAtual ? "is-destaque" : ""].filter(Boolean).join(" ")}
+                  aria-current={eAtual ? "true" : undefined}
+                >
+                  <div className="plano-opcao-topo">
+                    <strong>{p.nome}</strong>
+                    {eAtual ? <span className="plano-selo">Atual</span> : p.id === "site" ? <span className="plano-selo is-claro">Para equipes</span> : null}
+                  </div>
+                  <p className="plano-opcao-preco">
+                    {p.preco === 0 ? "Grátis" : dinheiro(p.preco)}
+                    {p.preco > 0 ? <span>/mês</span> : null}
+                  </p>
+                  <ul className="plano-opcao-itens">
+                    <li>{p.receitas === null ? "Receitas sem limite" : `Até ${p.receitas} receitas`}</li>
+                    <li>{p.usuarios === null ? "Usuários sem limite" : p.usuarios === 1 ? "1 usuário" : `Até ${p.usuarios} usuários`}</li>
+                    {p.nota ? <li>{p.nota}</li> : null}
+                  </ul>
+                  <div className="plano-opcao-acao">
+                    {eAtual && pagoPorPeriodo ? (
+                      <Button className="plano-opcao-botao" onClick={() => setEscolhido({ plano: p, renovacao: true })}>
+                        Renovar mais um mês
+                      </Button>
+                    ) : eAtual ? (
+                      <span className="plano-opcao-estado">Seu plano hoje</span>
+                    ) : p.sku ? (
+                      <Button variant={acima ? "primary" : "secondary"} className="plano-opcao-botao" onClick={() => setEscolhido({ plano: p, renovacao: false })}>
+                        {acima ? `Assinar ${p.nome}` : `Mudar para ${p.nome}`}
+                      </Button>
+                    ) : (
+                      <span className="plano-opcao-estado">
+                        {assinatura.recorrente ? "Para voltar, cancele a renovação no Mercado Pago" : "Volta sozinho quando o período pago acabar"}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <Card className="plano-cartao">
+        <div className="plano-dados-cabeca">
+          <div>
+            <h2 className="plano-titulo">Dados da padaria</h2>
+            <p className="plano-nota">
+              {assinatura.dados_completos
+                ? `${salvo.razao_social || salvo.nome} · ${salvo.documento}`
+                : "Pedidos só para assinar. Vão preenchidos para o pagamento."}
             </p>
-            <Button variant="primary" className="plano-botao" disabled={!assinatura.dados_completos || indo} onClick={() => void assinar()}>
-              {indo ? "Abrindo…" : gratuito ? "Escolher plano e assinar" : "Ver planos"}
-            </Button>
-            {!assinatura.dados_completos ? (
-              <p className="plano-nota" id="plano-falta-dados">
-                Para assinar, complete os dados da padaria abaixo.
+          </div>
+          <Button onClick={() => setVerDados((v) => !v)} aria-expanded={verDados} aria-controls="plano-dados-form">
+            {verDados ? "Fechar" : assinatura.dados_completos ? "Alterar" : "Preencher"}
+          </Button>
+        </div>
+        {verDados ? (
+          <form id="plano-dados-form" onSubmit={gravar} noValidate className="plano-dados">
+            <CamposPadaria
+              dados={dados}
+              prefixo="padaria"
+              onMudar={(k, v) => {
+                setOkDados(false);
+                setDados((d) => ({ ...d, [k]: v }));
+              }}
+            />
+            {erroDados ? (
+              <p role="alert" className="gestao-login-erro">
+                {erroDados}
               </p>
-            ) : (
-              <p className="plano-nota">Você escolhe o plano na página segura do ActionHub e volta para cá.</p>
-            )}
-          </Card>
-        ) : null}
-      </div>
-
-      <Card className="plano-cartao">
-        <h2 className="plano-titulo">Planos</h2>
-        <ul className="plano-grade" aria-label="Planos do Recipes">
-          {PLANOS.map((p) => {
-            const eAtual = p.id === assinatura.plano;
-            return (
-              <li key={p.id} className={["plano-opcao", eAtual ? "is-atual" : ""].filter(Boolean).join(" ")} aria-current={eAtual ? "true" : undefined}>
-                <div className="plano-opcao-topo">
-                  <strong>{p.nome}</strong>
-                  {eAtual ? <span className="plano-selo">Atual</span> : null}
-                </div>
-                <p className="plano-opcao-preco">
-                  {p.preco === 0 ? "Grátis" : dinheiro(p.preco)}
-                  {p.preco > 0 ? <span>/mês</span> : null}
-                </p>
-                <ul className="plano-opcao-itens">
-                  <li>{p.receitas === null ? "Receitas sem limite" : `Até ${p.receitas} receitas`}</li>
-                  <li>{p.usuarios === null ? "Usuários sem limite" : p.usuarios === 1 ? "1 usuário" : `Até ${p.usuarios} usuários`}</li>
-                  {p.nota ? <li>{p.nota}</li> : null}
-                </ul>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-
-      <Card className="plano-cartao">
-        <form onSubmit={gravar} noValidate className="plano-dados">
-          <h2 className="plano-titulo">Dados da padaria</h2>
-          <p className="plano-nota">Pedidos só para assinar. O CPF e o cartão de quem paga ficam com o Mercado Pago, não aqui.</p>
-          <div className="plano-campos">
-            {CAMPOS.map((c) => (
-              <div key={c.chave} className={["gestao-field", c.largo ? "is-largo" : ""].filter(Boolean).join(" ")}>
-                <label htmlFor={`padaria-${c.chave}`}>{c.rotulo}</label>
-                <input
-                  id={`padaria-${c.chave}`}
-                  name={c.chave}
-                  type={c.chave === "telefone" ? "tel" : "text"}
-                  autoComplete={c.auto}
-                  value={dados[c.chave] ?? ""}
-                  onChange={(event) => {
-                    setOkDados(false);
-                    setDados((d) => ({ ...d, [c.chave]: event.target.value }));
-                  }}
-                  aria-describedby={c.dica ? `dica-${c.chave}` : undefined}
-                />
-                {c.dica ? (
-                  <small id={`dica-${c.chave}`} className="plano-dica">
-                    {c.dica}
-                  </small>
-                ) : null}
-              </div>
-            ))}
-          </div>
-          {erroDados ? (
-            <p role="alert" className="gestao-login-erro">
-              {erroDados}
-            </p>
-          ) : null}
-          <div className="plano-dados-acoes">
-            <Button type="submit" variant="primary" disabled={!mudou || salvando}>
-              {salvando ? "Gravando…" : "Gravar dados"}
-            </Button>
-            {okDados ? (
-              <span role="status" className="plano-gravado">
-                Dados gravados.
-              </span>
             ) : null}
-          </div>
-        </form>
+            <div className="plano-dados-acoes">
+              <Button type="submit" variant="primary" disabled={!mudou || salvando}>
+                {salvando ? "Gravando…" : "Gravar dados"}
+              </Button>
+              {okDados ? (
+                <span role="status" className="plano-gravado">
+                  Dados gravados.
+                </span>
+              ) : null}
+            </div>
+          </form>
+        ) : null}
       </Card>
+
+      {escolhido ? (
+        <PassoCobranca
+          plano={escolhido.plano}
+          renovacao={escolhido.renovacao}
+          dadosIniciais={salvo}
+          onFechar={() => setEscolhido(null)}
+          onGravou={(novo) => {
+            setDados(novo);
+            setSalvo(novo);
+            void recarregar();
+          }}
+        />
+      ) : null}
     </main>
   );
 }

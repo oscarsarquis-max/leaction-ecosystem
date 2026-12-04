@@ -51,6 +51,8 @@ class Organizacao(Base):
         String(20), nullable=False, default="gratuito", server_default="gratuito"
     )
     plano_valido_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # GESTAO-035: true = renovação automática; false = pago por período; null = ainda não veio do Hub.
+    recorrente: Mapped[bool | None] = mapped_column(Boolean)
     # Dados da padaria para contratar (Gestão › Plano). Nulos até a pessoa completar.
     razao_social: Mapped[str | None] = mapped_column(String(200))
     endereco: Mapped[str | None] = mapped_column(String(300))

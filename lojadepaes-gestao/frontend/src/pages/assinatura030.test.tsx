@@ -153,51 +153,122 @@ describe("Assinar no topo", () => {
 });
 
 describe("Tela Plano", () => {
-  it("mostra uso, planos e só libera assinar com os dados completos", async () => {
+  it("escolhe o plano aqui: sem dados, o passo pede os dados, grava e abre o pagamento daquele plano", async () => {
     window.history.replaceState(null, "", "/gestao/plano");
-    let completos = false;
     const fetchMock = servir({
       "/api/v1/auth/sessao": sessao(),
       "/api/v1/fluxo": FLUXO,
-      "/api/v1/assinatura": () => assinatura({ dados_completos: completos }),
+      "/api/v1/assinatura": assinatura(),
       "GET /api/v1/padaria": PADARIA,
-      "PUT /api/v1/padaria": () => {
-        completos = true;
-        return { ...PADARIA, razao_social: "Ana Pães LTDA", documento: "11.222.333/0001-81", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
-      },
-      "/api/v1/assinatura/planos-url": { url: "https://actionhub.com.br/checkout/recipes?email=ana%40padaria.com" },
+      "PUT /api/v1/padaria": () => ({ ...PADARIA, razao_social: "Ana Pães LTDA", documento: "11.222.333/0001-81", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" }),
+      "POST /api/v1/assinatura/checkout": { url: "https://actionhub.com.br/dashboard?checkout=abc" },
     });
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign, pathname: "/gestao/plano", search: "", origin: "http://localhost" });
     render(<App />);
     expect(await screen.findByText("Gratuito", { selector: ".plano-nome" })).toBeInTheDocument();
     expect(screen.getByRole("meter", { name: "Receitas" })).toHaveAttribute("aria-valuenow", "4");
+    expect(screen.getByRole("heading", { name: "Escolha um plano" })).toBeInTheDocument();
     const grade = screen.getByRole("list", { name: "Planos do Recipes" });
     expect(within(grade).getByText("R$ 29,90")).toBeInTheDocument();
     expect(within(grade).getByText("R$ 139,90")).toBeInTheDocument();
     expect(within(grade).getByText("R$ 329,00")).toBeInTheDocument();
     expect(within(grade).getByText("Várias unidades em breve")).toBeInTheDocument();
-    expect(within(grade).getByText("Atual")).toBeInTheDocument();
+    expect(within(grade).getByText("Seu plano hoje")).toBeInTheDocument();
+    // o formulário não fica aberto no fim da página
+    expect(screen.queryByRole("button", { name: "Gravar dados" })).not.toBeInTheDocument();
 
-    const assinar = screen.getByRole("button", { name: "Escolher plano e assinar" });
-    expect(assinar).toBeDisabled();
-    expect(screen.getByText("Para assinar, complete os dados da padaria abaixo.")).toBeInTheDocument();
+    await userEvent.click(within(grade).getByRole("button", { name: "Assinar Individual" }));
+    const passo = await screen.findByRole("dialog");
+    expect(passo).toHaveTextContent("Assinar o plano Individual");
+    expect(passo).toHaveTextContent("R$ 29,90 por mês");
+    expect(within(passo).getByRole("list", { name: "Etapas da assinatura" })).toHaveTextContent("PlanoDados de cobrançaPagamento");
+    const seguir = within(passo).getByRole("button", { name: "Continuar para o pagamento" });
+    expect(seguir).toBeDisabled();
+    await userEvent.type(within(passo).getByLabelText("Razão social ou nome completo"), "Ana Pães LTDA");
+    await userEvent.type(within(passo).getByLabelText("CPF ou CNPJ"), "11222333000181");
+    await userEvent.type(within(passo).getByLabelText("Endereço"), "Rua A, 1");
+    await userEvent.type(within(passo).getByLabelText("Telefone"), "11 99999-0000");
+    await userEvent.type(within(passo).getByLabelText("Responsável"), "Ana");
+    // a recorrência é escolha: sem escolher a forma de pagar, não segue
+    expect(seguir).toBeDisabled();
+    expect(within(passo).getByRole("group", { name: "Como você quer pagar?" })).toBeInTheDocument();
+    expect(within(passo).getByRole("radio", { name: /Pagar um mês/ })).not.toBeChecked();
+    expect(within(passo).getByRole("radio", { name: /Renovar automaticamente/ })).not.toBeChecked();
+    await userEvent.click(within(passo).getByRole("radio", { name: /Pagar um mês/ }));
+    expect(seguir).toBeEnabled();
+    await userEvent.click(seguir);
 
-    await userEvent.type(screen.getByLabelText("Razão social ou nome completo"), "Ana Pães LTDA");
-    await userEvent.type(screen.getByLabelText("CPF ou CNPJ"), "11222333000181");
-    await userEvent.type(screen.getByLabelText("Endereço"), "Rua A, 1");
-    await userEvent.type(screen.getByLabelText("Telefone"), "11 99999-0000");
-    await userEvent.type(screen.getByLabelText("Responsável"), "Ana");
-    await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
-    expect(await screen.findByText("Dados gravados.")).toBeInTheDocument();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://actionhub.com.br/dashboard?checkout=abc"));
     const put = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/padaria") && i?.method === "PUT");
     expect(JSON.parse(put![1]!.body!)).toMatchObject({ razao_social: "Ana Pães LTDA", documento: "11222333000181", endereco: "Rua A, 1" });
-    expect(screen.getByLabelText("CPF ou CNPJ")).toHaveValue("11.222.333/0001-81");
-
-    await waitFor(() => expect(screen.getByRole("button", { name: "Escolher plano e assinar" })).toBeEnabled());
-    await userEvent.click(screen.getByRole("button", { name: "Escolher plano e assinar" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://actionhub.com.br/checkout/recipes?email=ana%40padaria.com"));
+    const checkout = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/assinatura/checkout") && i?.method === "POST");
+    expect(JSON.parse(checkout![1]!.body!)).toEqual({ sku: "RECIPES_INDIVIDUAL", recorrente: false });
+    // gravar vem antes de abrir o pagamento
+    expect(fetchMock.mock.calls.indexOf(put!)).toBeLessThan(fetchMock.mock.calls.indexOf(checkout!));
     expect(fetchMock.mock.calls.some(([u, i]) => String(u).endsWith("/tracking/enviar") && String(i?.body).includes("checkout_iniciar"))).toBe(true);
+  });
+
+  it("com os dados completos, o passo só confirma (sem gravar de novo) e abre o pagamento", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    const COMPLETA = { ...PADARIA, razao_social: "Ana Pães LTDA", documento: "529.982.247-25", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
+    const fetchMock = servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura({ dados_completos: true }),
+      "GET /api/v1/padaria": COMPLETA,
+      "POST /api/v1/assinatura/checkout": { url: "https://actionhub.com.br/dashboard?checkout=site" },
+    });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign, pathname: "/gestao/plano", search: "", origin: "http://localhost" });
+    render(<App />);
+    expect(await screen.findByText("Ana Pães LTDA · 529.982.247-25")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Assinar Site" }));
+    const passo = await screen.findByRole("dialog");
+    expect(passo).toHaveTextContent("529.982.247-25");
+    expect(within(passo).queryByLabelText("CPF ou CNPJ")).not.toBeInTheDocument();
+    await userEvent.click(within(passo).getByRole("radio", { name: /Renovar automaticamente/ }));
+    await userEvent.click(within(passo).getByRole("button", { name: "Continuar para o pagamento" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://actionhub.com.br/dashboard?checkout=site"));
+    const checkout = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/assinatura/checkout") && i?.method === "POST");
+    expect(JSON.parse(checkout![1]!.body!)).toEqual({ sku: "RECIPES_SITE", recorrente: true });
+    expect(fetchMock.mock.calls.some(([u, i]) => String(u).endsWith("/padaria") && i?.method === "PUT")).toBe(false);
+  });
+
+  it("no plano pago: mudar para baixo é secundário, para cima é principal; Gratuito explica o cancelamento", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura({ plano: "site", limites: { receitas: 100, usuarios: 5, unidades: 1 }, uso: { receitas: 12, usuarios: 3 }, valido_ate: "2027-01-02", dados_completos: true }),
+      "GET /api/v1/padaria": PADARIA,
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Mudar de plano" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mudar para Individual" })).not.toHaveClass("is-primary");
+    expect(screen.getByRole("button", { name: "Assinar Rede" })).toHaveClass("is-primary");
+    // recorrente indefinido: o Gratuito diz que volta quando o período acabar
+    expect(screen.getByText("Volta sozinho quando o período pago acabar")).toBeInTheDocument();
+  });
+
+  it("pago por período e perto de vencer: aviso com Renovar e o passo já sugere pagar mais um mês", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    const em3dias = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    const COMPLETA = { ...PADARIA, razao_social: "Ana Pães LTDA", documento: "529.982.247-25", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura({ plano: "individual", limites: { receitas: 20, usuarios: 1, unidades: 1 }, valido_ate: em3dias, recorrente: false, dados_completos: true }),
+      "GET /api/v1/padaria": COMPLETA,
+    });
+    render(<App />);
+    expect(await screen.findByText(/renovação manual/)).toBeInTheDocument();
+    expect(screen.getByText(/O plano Individual vale até/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Renovar mais um mês" }));
+    const passo = await screen.findByRole("dialog");
+    expect(passo).toHaveTextContent("Renovar o plano Individual");
+    expect(within(passo).getByRole("radio", { name: /Pagar um mês/ })).toBeChecked();
+    expect(within(passo).getByRole("button", { name: "Continuar para o pagamento" })).toBeEnabled();
   });
 
   it("na volta do pagamento confere até o plano mudar", async () => {
@@ -272,6 +343,26 @@ describe("Limite do plano", () => {
 });
 
 describe("Dados da padaria: CPF e erros", () => {
+  it("GET com campos extras (booleano, tipo do documento) não quebra o Gravar e não vão no PUT", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    const fetchMock = servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura(),
+      "GET /api/v1/padaria": { ...PADARIA, dados_completos: false, documento_tipo: null },
+      "PUT /api/v1/padaria": { ...PADARIA, telefone: "85 99999-0000", dados_completos: false, documento_tipo: null },
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Preencher" }));
+    await userEvent.type(screen.getByLabelText("Telefone"), "85 99999-0000");
+    await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
+    expect(await screen.findByText("Dados gravados.")).toBeInTheDocument();
+    const put = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/padaria") && i?.method === "PUT");
+    const corpo = JSON.parse(put![1]!.body!);
+    expect(Object.keys(corpo).sort()).toEqual(["documento", "endereco", "nome", "razao_social", "responsavel", "telefone"]);
+    expect(corpo.telefone).toBe("85 99999-0000");
+  });
+
   it("aceita CPF (pessoa física) e mostra a mensagem do servidor quando recusa", async () => {
     window.history.replaceState(null, "", "/gestao/plano");
     let vez = 0;
@@ -288,7 +379,8 @@ describe("Dados da padaria: CPF e erros", () => {
       },
     });
     render(<App />);
-    const campo = await screen.findByLabelText("CPF ou CNPJ");
+    await userEvent.click(await screen.findByRole("button", { name: "Preencher" }));
+    const campo = screen.getByLabelText("CPF ou CNPJ");
     expect(screen.getByText(/CPF se você trabalha como pessoa física/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Razão social ou nome completo"), "Ana Souza");
     await userEvent.type(campo, "52998224700");
@@ -313,7 +405,8 @@ describe("Dados da padaria: CPF e erros", () => {
       "PUT /api/v1/padaria": { status: 500, corpo: {} },
     });
     render(<App />);
-    await userEvent.type(await screen.findByLabelText("Responsável"), "Ana");
+    await userEvent.click(await screen.findByRole("button", { name: "Preencher" }));
+    await userEvent.type(screen.getByLabelText("Responsável"), "Ana");
     await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("O servidor falhou ao gravar (erro 500). Seus dados continuam na tela");
     expect(screen.getByLabelText("Responsável")).toHaveValue("Ana");

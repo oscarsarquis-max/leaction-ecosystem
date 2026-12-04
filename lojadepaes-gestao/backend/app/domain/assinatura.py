@@ -8,8 +8,12 @@ criar receita nova e convidar usuário acima do limite.
 
 from __future__ import annotations
 
+import calendar
+import json
 import logging
 import re
+import urllib.error
+import urllib.request
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 from uuid import UUID
@@ -41,6 +45,9 @@ PLANOS_POR_SKU = {
     "RECIPES_SITE": "site",
     "RECIPES_REDE": "rede",
 }
+
+# GESTAO-036 troca esta lista pelo catálogo do Hub. Por ora fica só aqui.
+SKUS_DE_CHECKOUT = tuple(PLANOS_POR_SKU)
 
 VITRINE_URL = "https://actionhub.com.br/checkout/recipes"
 RETURN_ORIGIN = "https://gestao.lojadepaes.com.br"
@@ -113,6 +120,7 @@ def resumo_assinatura(db: Session, org: Organizacao) -> dict:
         "valido_ate": org.plano_valido_ate.isoformat() if org.plano_valido_ate else None,
         "isenta": plano == "casa",
         "dados_completos": dados_completos(org),
+        "recorrente": org.recorrente,
     }
 
 
@@ -205,6 +213,98 @@ def url_da_vitrine(email: str) -> str:
     return f"{VITRINE_URL}?{consulta}"
 
 
+class HubIndisponivel(Exception):
+    """O Hub não abriu a sessão. Nenhuma cobrança foi feita."""
+
+
+def plano_atual_bloqueado(org: Organizacao, sku: str) -> bool:
+    """O mesmo plano, já em renovação automática, não abre outra sessão."""
+    plano = PLANOS_POR_SKU.get(sku)
+    return plano is not None and plano_efetivo(org) == plano and org.recorrente is True
+
+
+def _email_do_pagador(login: str, email_contato: str | None) -> str:
+    candidato = (login or "").strip().lower()
+    if "@" not in candidato:
+        candidato = (email_contato or "").strip().lower()
+    return candidato
+
+
+def _documento_do_pagador(org: Organizacao) -> tuple[str, str]:
+    """Tipo e só os dígitos. O CNPJ alfanumérico perde as letras: o Hub só aceita dígitos."""
+    if org.cpf:
+        return "cpf", re.sub(r"\D", "", org.cpf)
+    return "cnpj", re.sub(r"\D", "", org.cnpj or "")
+
+
+def corpo_da_sessao(org: Organizacao, *, login: str, email_contato: str | None, sku: str, recorrente: bool) -> dict:
+    tipo, documento = _documento_do_pagador(org)
+    return {
+        "app_id": "recipes",
+        "subject_id": login,
+        "sku": sku,
+        "recorrente": recorrente,
+        "return_origin": RETURN_ORIGIN,
+        "return_to": RETURN_TO,
+        "payer": {
+            "email": _email_do_pagador(login, email_contato),
+            "documento_tipo": tipo,
+            "documento": documento,
+        },
+    }
+
+
+def abrir_sessao_no_hub(settings, corpo: dict) -> str:
+    """POST servidor a servidor. Não registra o corpo: ele traz o documento."""
+    base = (settings.hub_api_url or "").strip().rstrip("/")
+    segredo = (settings.hub_secret or "").strip()
+    if not base or not segredo:
+        log.warning("checkout: Hub não configurado")
+        raise HubIndisponivel()
+    pedido = urllib.request.Request(
+        f"{base}/v1/checkout/sessions",
+        data=json.dumps(corpo).encode(),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {segredo}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=30) as resposta:
+            status = getattr(resposta, "status", 200)
+            bruto = resposta.read()
+    except urllib.error.HTTPError as exc:
+        log.warning("checkout: Hub respondeu %s", exc.code)
+        raise HubIndisponivel() from None
+    except urllib.error.URLError:
+        log.warning("checkout: Hub fora do ar")
+        raise HubIndisponivel() from None
+    try:
+        payload = json.loads(bruto.decode() or "{}")
+    except json.JSONDecodeError:
+        log.warning("checkout: Hub respondeu sem JSON (status %s)", status)
+        raise HubIndisponivel() from None
+    url = payload.get("checkout_url") if isinstance(payload, dict) else None
+    if status != 200 or not isinstance(url, str) or not url:
+        log.warning("checkout: Hub sem checkout_url (status %s)", status)
+        raise HubIndisponivel()
+    log.info("checkout: sessão aberta sku=%s recorrente=%s", corpo.get("sku"), corpo.get("recorrente"))
+    return url
+
+
+def somar_um_mes(valor: datetime) -> datetime:
+    """Um mês de calendário, no mesmo fuso. O dia 31 cai no último dia do mês seguinte."""
+    mes = valor.month + 1
+    ano = valor.year
+    if mes == 13:
+        mes = 1
+        ano += 1
+    dia = min(valor.day, calendar.monthrange(ano, mes)[1])
+    return valor.replace(year=ano, month=mes, day=dia)
+
+
 # ------------------------------------------------------------------ webhook do Hub
 
 
@@ -277,12 +377,33 @@ def aplicar_contract_activated(db: Session, payload: dict) -> dict:
     if org is None:
         log.warning("webhook CONTRACT_ACTIVATED sem organização certa para %s", email)
         return {"handled": False, "reason": "organizacao_incerta"}
+    plano_anterior = org.plano
+    validade_anterior = org.plano_valido_ate
     org.plano = plano
+    recorrente = payload.get("recorrente", None)
+    if isinstance(recorrente, bool):
+        org.recorrente = recorrente
     validade = _validade_do_evento(payload)
-    if validade is not None:
+    if (
+        plano_anterior == plano
+        and plano not in ("gratuito", "casa")
+        and recorrente is False
+        and validade_anterior is not None
+    ):
+        base = validade_anterior if validade_anterior.tzinfo else validade_anterior.replace(tzinfo=UTC)
+        if base <= agora():
+            base = agora()
+        org.plano_valido_ate = somar_um_mes(base)
+    elif validade is not None:
         org.plano_valido_ate = validade
     db.flush()
-    log.info("webhook: %s agora é %s até %s", org.nome_curto, plano, org.plano_valido_ate)
+    log.info(
+        "webhook: %s agora é %s até %s recorrente=%s",
+        org.nome_curto,
+        plano,
+        org.plano_valido_ate,
+        org.recorrente,
+    )
     return {"handled": True, "organizacao": org.nome_curto, "plano": plano}
 
 

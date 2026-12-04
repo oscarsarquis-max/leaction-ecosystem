@@ -181,3 +181,56 @@ def get_planos_url(ctx: ContextoOrg) -> dict:
     )
     ctx.db.flush()
     return {"url": assinatura.url_da_vitrine(ctx.principal.usuario)}
+
+
+class CheckoutIn(BaseModel):
+    sku: str = ""
+    recorrente: bool | None = None
+
+
+@router.post("/assinatura/checkout")
+def post_checkout(dados: CheckoutIn, ctx: ContextoOrg, settings: AppSettings) -> dict:
+    """Abre o pagamento do plano escolhido. O documento vai ao Hub e não entra em log."""
+    _exigir_dono(ctx)
+    org = ctx.organizacao
+    if not assinatura.dados_completos(org):
+        raise erro(
+            409,
+            "dados_incompletos",
+            "Complete os dados da padaria para assinar.",
+        )
+    sku = (dados.sku or "").strip().upper()
+    if sku not in assinatura.SKUS_DE_CHECKOUT:
+        raise erro(422, "sku_invalido", "Escolha Individual, Site ou Rede.")
+    if dados.recorrente is not True and dados.recorrente is not False:
+        raise erro(
+            422,
+            "recorrente_obrigatorio",
+            "Escolha pagar um mês ou renovar automaticamente.",
+        )
+    if assinatura.plano_atual_bloqueado(org, sku):
+        raise erro(
+            409,
+            "plano_atual",
+            "Este plano já renova automaticamente. Não é preciso assinar de novo.",
+        )
+    from app.models.assinatura import AssinaturaPendente
+
+    ctx.db.add(AssinaturaPendente(organizacao_id=org.id, email=ctx.principal.usuario))
+    ctx.db.flush()
+    corpo = assinatura.corpo_da_sessao(
+        org,
+        login=ctx.principal.usuario,
+        email_contato=ctx.principal.email_contato,
+        sku=sku,
+        recorrente=dados.recorrente,
+    )
+    try:
+        url = assinatura.abrir_sessao_no_hub(settings, corpo)
+    except assinatura.HubIndisponivel:
+        raise erro(
+            502,
+            "hub_indisponivel",
+            "Não foi possível abrir o pagamento agora. Nenhuma cobrança foi feita.",
+        ) from None
+    return {"url": url}
