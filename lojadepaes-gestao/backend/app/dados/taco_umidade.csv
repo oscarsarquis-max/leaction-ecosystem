@@ -1,0 +1,598 @@
+numero,grupo,descricao,umidade_pct,fonte,nome_normalizado
+1,Cereais e derivados,"Arroz, integral, cozido",70.1,TACO 4ª ed.,arroz integral cozido
+2,Cereais e derivados,"Arroz, integral, cru",12.2,TACO 4ª ed.,arroz integral cru
+3,Cereais e derivados,"Arroz, tipo 1, cozido",69.1,TACO 4ª ed.,arroz tipo 1 cozido
+4,Cereais e derivados,"Arroz, tipo 1, cru",13.2,TACO 4ª ed.,arroz tipo 1 cru
+5,Cereais e derivados,"Arroz, tipo 2, cozido",68.7,TACO 4ª ed.,arroz tipo 2 cozido
+6,Cereais e derivados,"Arroz, tipo 2, cru",13.2,TACO 4ª ed.,arroz tipo 2 cru
+7,Cereais e derivados,"Aveia, flocos, crua",9.1,TACO 4ª ed.,aveia flocos crua
+8,Cereais e derivados,"Biscoito, doce, maisena",3.2,TACO 4ª ed.,biscoito doce maisena
+9,Cereais e derivados,"Biscoito, doce, recheado com chocolate",2.2,TACO 4ª ed.,biscoito doce recheado com chocolate
+10,Cereais e derivados,"Biscoito, doce, recheado com morango",2.7,TACO 4ª ed.,biscoito doce recheado com morango
+11,Cereais e derivados,"Biscoito, doce, wafer, recheado de chocolate",1.2,TACO 4ª ed.,biscoito doce wafer recheado de chocolate
+12,Cereais e derivados,"Biscoito, doce, wafer, recheado de morango",1.2,TACO 4ª ed.,biscoito doce wafer recheado de morango
+13,Cereais e derivados,"Biscoito, salgado, cream cracker",4.1,TACO 4ª ed.,biscoito salgado cream cracker
+14,Cereais e derivados,"Bolo, mistura para",1.0,TACO 4ª ed.,bolo mistura para
+15,Cereais e derivados,"Bolo, pronto, aipim",34.1,TACO 4ª ed.,bolo pronto aipim
+16,Cereais e derivados,"Bolo, pronto, chocolate",19.3,TACO 4ª ed.,bolo pronto chocolate
+17,Cereais e derivados,"Bolo, pronto, coco",29.3,TACO 4ª ed.,bolo pronto coco
+18,Cereais e derivados,"Bolo, pronto, milho",36.7,TACO 4ª ed.,bolo pronto milho
+19,Cereais e derivados,"Canjica, branca, crua",13.6,TACO 4ª ed.,canjica branca crua
+20,Cereais e derivados,"Canjica, com leite integral",72.5,TACO 4ª ed.,canjica com leite integral
+21,Cereais e derivados,"Cereais, milho, flocos, com sal",9.3,TACO 4ª ed.,cereais milho flocos com sal
+22,Cereais e derivados,"Cereais, milho, flocos, sem sal",11.2,TACO 4ª ed.,cereais milho flocos sem sal
+23,Cereais e derivados,"Cereais, mingau, milho, infantil",4.7,TACO 4ª ed.,cereais mingau milho infantil
+24,Cereais e derivados,"Cereais, mistura para vitamina, trigo, cevada e aveia",4.4,TACO 4ª ed.,cereais mistura para vitamina trigo cevada e aveia
+25,Cereais e derivados,"Cereal matinal, milho",5.5,TACO 4ª ed.,cereal matinal milho
+26,Cereais e derivados,"Cereal matinal, milho, açúcar",4.3,TACO 4ª ed.,cereal matinal milho acucar
+27,Cereais e derivados,"Creme de arroz, pó",7.3,TACO 4ª ed.,creme de arroz po
+28,Cereais e derivados,"Creme de milho, pó",5.7,TACO 4ª ed.,creme de milho po
+29,Cereais e derivados,"Curau, milho verde",81.6,TACO 4ª ed.,curau milho verde
+30,Cereais e derivados,"Curau, milho verde, mistura para",3.9,TACO 4ª ed.,curau milho verde mistura para
+31,Cereais e derivados,"Farinha, de arroz, enriquecida",12.7,TACO 4ª ed.,farinha de arroz enriquecida
+32,Cereais e derivados,"Farinha, de centeio, integral",10.8,TACO 4ª ed.,farinha de centeio integral
+33,Cereais e derivados,"Farinha, de milho, amarela",11.8,TACO 4ª ed.,farinha de milho amarela
+34,Cereais e derivados,"Farinha, de rosca",9.8,TACO 4ª ed.,farinha de rosca
+35,Cereais e derivados,"Farinha, de trigo",13.0,TACO 4ª ed.,farinha de trigo
+36,Cereais e derivados,"Farinha, láctea, de cereais",2.7,TACO 4ª ed.,farinha lactea de cereais
+37,Cereais e derivados,"Lasanha, massa fresca, cozida",59.6,TACO 4ª ed.,lasanha massa fresca cozida
+38,Cereais e derivados,"Lasanha, massa fresca, crua",45.0,TACO 4ª ed.,lasanha massa fresca crua
+39,Cereais e derivados,"Macarrão, instantâneo",6.0,TACO 4ª ed.,macarrao instantaneo
+40,Cereais e derivados,"Macarrão, trigo, cru",10.2,TACO 4ª ed.,macarrao trigo cru
+41,Cereais e derivados,"Macarrão, trigo, cru, com ovos",10.6,TACO 4ª ed.,macarrao trigo cru com ovos
+42,Cereais e derivados,"Milho, amido, cru",12.2,TACO 4ª ed.,milho amido cru
+43,Cereais e derivados,"Milho, fubá, cru",11.5,TACO 4ª ed.,milho fuba cru
+44,Cereais e derivados,"Milho, verde, cru",63.5,TACO 4ª ed.,milho verde cru
+45,Cereais e derivados,"Milho, verde, enlatado, drenado",76.2,TACO 4ª ed.,milho verde enlatado drenado
+46,Cereais e derivados,"Mingau tradicional, pó",8.1,TACO 4ª ed.,mingau tradicional po
+47,Cereais e derivados,"Pamonha, barra para cozimento, pré-cozida",61.3,TACO 4ª ed.,pamonha barra para cozimento pre cozida
+48,Cereais e derivados,"Pão, aveia, forma",19.9,TACO 4ª ed.,pao aveia forma
+49,Cereais e derivados,"Pão, de soja",26.0,TACO 4ª ed.,pao de soja
+50,Cereais e derivados,"Pão, glúten, forma",40.7,TACO 4ª ed.,pao gluten forma
+51,Cereais e derivados,"Pão, milho, forma",30.4,TACO 4ª ed.,pao milho forma
+52,Cereais e derivados,"Pão, trigo, forma, integral",34.7,TACO 4ª ed.,pao trigo forma integral
+53,Cereais e derivados,"Pão, trigo, francês",28.5,TACO 4ª ed.,pao trigo frances
+54,Cereais e derivados,"Pão, trigo, sovado",25.8,TACO 4ª ed.,pao trigo sovado
+55,Cereais e derivados,"Pastel, de carne, cru",34.4,TACO 4ª ed.,pastel de carne cru
+56,Cereais e derivados,"Pastel, de carne, frito",22.9,TACO 4ª ed.,pastel de carne frito
+57,Cereais e derivados,"Pastel, de queijo, cru",31.3,TACO 4ª ed.,pastel de queijo cru
+58,Cereais e derivados,"Pastel, de queijo, frito",17.5,TACO 4ª ed.,pastel de queijo frito
+59,Cereais e derivados,"Pastel, massa, crua",27.1,TACO 4ª ed.,pastel massa crua
+60,Cereais e derivados,"Pastel, massa, frita",1.0,TACO 4ª ed.,pastel massa frita
+61,Cereais e derivados,"Pipoca, com óleo de soja, sem sal",2.8,TACO 4ª ed.,pipoca com oleo de soja sem sal
+62,Cereais e derivados,"Polenta, pré-cozida",72.7,TACO 4ª ed.,polenta pre cozida
+63,Cereais e derivados,"Torrada, pão francês",9.0,TACO 4ª ed.,torrada pao frances
+64,"Verduras, hortaliças e derivados","Abóbora, cabotian, cozida",86.4,TACO 4ª ed.,abobora cabotian cozida
+65,"Verduras, hortaliças e derivados","Abóbora, cabotian, crua",88.5,TACO 4ª ed.,abobora cabotian crua
+66,"Verduras, hortaliças e derivados","Abóbora, menina brasileira, crua",95.7,TACO 4ª ed.,abobora menina brasileira crua
+67,"Verduras, hortaliças e derivados","Abóbora, moranga, crua",95.9,TACO 4ª ed.,abobora moranga crua
+68,"Verduras, hortaliças e derivados","Abóbora, moranga, refogada",92.5,TACO 4ª ed.,abobora moranga refogada
+69,"Verduras, hortaliças e derivados","Abobora, pescoço, crua",92.5,TACO 4ª ed.,abobora pescoco crua
+70,"Verduras, hortaliças e derivados","Abobrinha, italiana, cozida",95.3,TACO 4ª ed.,abobrinha italiana cozida
+71,"Verduras, hortaliças e derivados","Abobrinha, italiana, crua",93.9,TACO 4ª ed.,abobrinha italiana crua
+72,"Verduras, hortaliças e derivados","Abobrinha, italiana, refogada",93.5,TACO 4ª ed.,abobrinha italiana refogada
+73,"Verduras, hortaliças e derivados","Abobrinha, paulista, crua",90.9,TACO 4ª ed.,abobrinha paulista crua
+74,"Verduras, hortaliças e derivados","Acelga, crua",93.2,TACO 4ª ed.,acelga crua
+75,"Verduras, hortaliças e derivados","Agrião, cru",93.9,TACO 4ª ed.,agriao cru
+76,"Verduras, hortaliças e derivados","Aipo, cru",93.8,TACO 4ª ed.,aipo cru
+77,"Verduras, hortaliças e derivados","Alface, americana, crua",97.2,TACO 4ª ed.,alface americana crua
+78,"Verduras, hortaliças e derivados","Alface, crespa, crua",96.1,TACO 4ª ed.,alface crespa crua
+79,"Verduras, hortaliças e derivados","Alface, lisa, crua",95.0,TACO 4ª ed.,alface lisa crua
+80,"Verduras, hortaliças e derivados","Alface, roxa, crua",95.7,TACO 4ª ed.,alface roxa crua
+81,"Verduras, hortaliças e derivados","Alfavaca, crua",90.2,TACO 4ª ed.,alfavaca crua
+82,"Verduras, hortaliças e derivados","Alho, cru",67.5,TACO 4ª ed.,alho cru
+83,"Verduras, hortaliças e derivados","Alho-poró, cru",91.0,TACO 4ª ed.,alho poro cru
+84,"Verduras, hortaliças e derivados","Almeirão, cru",93.7,TACO 4ª ed.,almeirao cru
+85,"Verduras, hortaliças e derivados","Almeirão, refogado",86.5,TACO 4ª ed.,almeirao refogado
+86,"Verduras, hortaliças e derivados","Batata, baroa, cozida",79.3,TACO 4ª ed.,batata baroa cozida
+87,"Verduras, hortaliças e derivados","Batata, baroa, crua",73.7,TACO 4ª ed.,batata baroa crua
+88,"Verduras, hortaliças e derivados","Batata, doce, cozida",80.4,TACO 4ª ed.,batata doce cozida
+89,"Verduras, hortaliças e derivados","Batata, doce, crua",69.5,TACO 4ª ed.,batata doce crua
+90,"Verduras, hortaliças e derivados","Batata, frita, tipo chips, industrializada",2.7,TACO 4ª ed.,batata frita tipo chips industrializada
+91,"Verduras, hortaliças e derivados","Batata, inglesa, cozida",86.4,TACO 4ª ed.,batata inglesa cozida
+92,"Verduras, hortaliças e derivados","Batata, inglesa, crua",82.9,TACO 4ª ed.,batata inglesa crua
+93,"Verduras, hortaliças e derivados","Batata, inglesa, frita",44.1,TACO 4ª ed.,batata inglesa frita
+94,"Verduras, hortaliças e derivados","Batata, inglesa, sauté",83.1,TACO 4ª ed.,batata inglesa saute
+95,"Verduras, hortaliças e derivados","Berinjela, cozida",94.4,TACO 4ª ed.,berinjela cozida
+96,"Verduras, hortaliças e derivados","Berinjela, crua",93.8,TACO 4ª ed.,berinjela crua
+97,"Verduras, hortaliças e derivados","Beterraba, cozida",90.6,TACO 4ª ed.,beterraba cozida
+98,"Verduras, hortaliças e derivados","Beterraba, crua",86.0,TACO 4ª ed.,beterraba crua
+99,"Verduras, hortaliças e derivados","Biscoito, polvilho doce",5.4,TACO 4ª ed.,biscoito polvilho doce
+100,"Verduras, hortaliças e derivados","Brócolis, cozido",92.6,TACO 4ª ed.,brocolis cozido
+101,"Verduras, hortaliças e derivados","Brócolis, cru",91.2,TACO 4ª ed.,brocolis cru
+102,"Verduras, hortaliças e derivados","Cará, cozido",78.9,TACO 4ª ed.,cara cozido
+103,"Verduras, hortaliças e derivados","Cará, cru",73.7,TACO 4ª ed.,cara cru
+104,"Verduras, hortaliças e derivados","Caruru, cru",87.6,TACO 4ª ed.,caruru cru
+105,"Verduras, hortaliças e derivados","Catalonha, crua",91.8,TACO 4ª ed.,catalonha crua
+106,"Verduras, hortaliças e derivados","Catalonha, refogada",87.4,TACO 4ª ed.,catalonha refogada
+107,"Verduras, hortaliças e derivados","Cebola, crua",88.9,TACO 4ª ed.,cebola crua
+108,"Verduras, hortaliças e derivados","Cebolinha, crua",93.9,TACO 4ª ed.,cebolinha crua
+109,"Verduras, hortaliças e derivados","Cenoura, cozida",91.7,TACO 4ª ed.,cenoura cozida
+110,"Verduras, hortaliças e derivados","Cenoura, crua",90.1,TACO 4ª ed.,cenoura crua
+111,"Verduras, hortaliças e derivados","Chicória, crua",95.1,TACO 4ª ed.,chicoria crua
+112,"Verduras, hortaliças e derivados","Chuchu, cozido",94.6,TACO 4ª ed.,chuchu cozido
+113,"Verduras, hortaliças e derivados","Chuchu, cru",94.8,TACO 4ª ed.,chuchu cru
+114,"Verduras, hortaliças e derivados","Coentro, folhas desidratadas",10.6,TACO 4ª ed.,coentro folhas desidratadas
+115,"Verduras, hortaliças e derivados","Couve, manteiga, crua",90.9,TACO 4ª ed.,couve manteiga crua
+116,"Verduras, hortaliças e derivados","Couve, manteiga, refogada",81.5,TACO 4ª ed.,couve manteiga refogada
+117,"Verduras, hortaliças e derivados","Couve-flor, crua",92.8,TACO 4ª ed.,couve flor crua
+118,"Verduras, hortaliças e derivados","Couve-flor, cozida",94.3,TACO 4ª ed.,couve flor cozida
+119,"Verduras, hortaliças e derivados","Espinafre, Nova Zelândia, cru",94.0,TACO 4ª ed.,espinafre nova zelandia cru
+120,"Verduras, hortaliças e derivados","Espinafre, Nova Zelândia, refogado",86.6,TACO 4ª ed.,espinafre nova zelandia refogado
+121,"Verduras, hortaliças e derivados","Farinha, de mandioca, crua",9.4,TACO 4ª ed.,farinha de mandioca crua
+122,"Verduras, hortaliças e derivados","Farinha, de mandioca, torrada",8.3,TACO 4ª ed.,farinha de mandioca torrada
+123,"Verduras, hortaliças e derivados","Farinha, de puba",9.8,TACO 4ª ed.,farinha de puba
+124,"Verduras, hortaliças e derivados","Fécula, de mandioca",17.8,TACO 4ª ed.,fecula de mandioca
+125,"Verduras, hortaliças e derivados","Feijão, broto, cru",87.5,TACO 4ª ed.,feijao broto cru
+126,"Verduras, hortaliças e derivados","Inhame, cru",73.3,TACO 4ª ed.,inhame cru
+127,"Verduras, hortaliças e derivados","Jiló, cru",91.6,TACO 4ª ed.,jilo cru
+128,"Verduras, hortaliças e derivados","Jurubeba, crua",66.6,TACO 4ª ed.,jurubeba crua
+129,"Verduras, hortaliças e derivados","Mandioca, cozida",68.7,TACO 4ª ed.,mandioca cozida
+130,"Verduras, hortaliças e derivados","Mandioca, crua",61.8,TACO 4ª ed.,mandioca crua
+131,"Verduras, hortaliças e derivados","Mandioca, farofa, temperada",6.4,TACO 4ª ed.,mandioca farofa temperada
+132,"Verduras, hortaliças e derivados","Mandioca, frita",36.6,TACO 4ª ed.,mandioca frita
+133,"Verduras, hortaliças e derivados","Manjericão, cru",93.0,TACO 4ª ed.,manjericao cru
+134,"Verduras, hortaliças e derivados","Maxixe, cru",95.1,TACO 4ª ed.,maxixe cru
+135,"Verduras, hortaliças e derivados","Mostarda, folha, crua",93.4,TACO 4ª ed.,mostarda folha crua
+136,"Verduras, hortaliças e derivados","Nhoque, batata, cozido",55.0,TACO 4ª ed.,nhoque batata cozido
+137,"Verduras, hortaliças e derivados","Nabo, cru",93.8,TACO 4ª ed.,nabo cru
+138,"Verduras, hortaliças e derivados","Palmito, juçara, em conserva",91.4,TACO 4ª ed.,palmito jucara em conserva
+139,"Verduras, hortaliças e derivados","Palmito, pupunha, em conserva",89.4,TACO 4ª ed.,palmito pupunha em conserva
+140,"Verduras, hortaliças e derivados","Pão, de queijo, assado",33.7,TACO 4ª ed.,pao de queijo assado
+141,"Verduras, hortaliças e derivados","Pão, de queijo, cru",41.8,TACO 4ª ed.,pao de queijo cru
+142,"Verduras, hortaliças e derivados","Pepino, cru",96.8,TACO 4ª ed.,pepino cru
+143,"Verduras, hortaliças e derivados","Pimentão, amarelo, cru",91.9,TACO 4ª ed.,pimentao amarelo cru
+144,"Verduras, hortaliças e derivados","Pimentão, verde, cru",93.5,TACO 4ª ed.,pimentao verde cru
+145,"Verduras, hortaliças e derivados","Pimentão, vermelho, cru",92.9,TACO 4ª ed.,pimentao vermelho cru
+146,"Verduras, hortaliças e derivados","Polvilho, doce",12.6,TACO 4ª ed.,polvilho doce
+147,"Verduras, hortaliças e derivados","Quiabo, cru",90.6,TACO 4ª ed.,quiabo cru
+148,"Verduras, hortaliças e derivados","Rabanete, cru",95.1,TACO 4ª ed.,rabanete cru
+149,"Verduras, hortaliças e derivados","Repolho, branco, cru",94.7,TACO 4ª ed.,repolho branco cru
+150,"Verduras, hortaliças e derivados","Repolho, roxo, cru",90.1,TACO 4ª ed.,repolho roxo cru
+151,"Verduras, hortaliças e derivados","Repolho, roxo, refogado",88.7,TACO 4ª ed.,repolho roxo refogado
+152,"Verduras, hortaliças e derivados","Rúcula, crua",94.8,TACO 4ª ed.,rucula crua
+153,"Verduras, hortaliças e derivados","Salsa, crua",88.7,TACO 4ª ed.,salsa crua
+154,"Verduras, hortaliças e derivados","Seleta de legumes, enlatada",82.1,TACO 4ª ed.,seleta de legumes enlatada
+155,"Verduras, hortaliças e derivados","Serralha, crua",90.2,TACO 4ª ed.,serralha crua
+156,"Verduras, hortaliças e derivados","Taioba, crua",89.2,TACO 4ª ed.,taioba crua
+157,"Verduras, hortaliças e derivados","Tomate, com semente, cru",95.1,TACO 4ª ed.,tomate com semente cru
+158,"Verduras, hortaliças e derivados","Tomate, extrato",79.7,TACO 4ª ed.,tomate extrato
+159,"Verduras, hortaliças e derivados","Tomate, molho industrializado",88.1,TACO 4ª ed.,tomate molho industrializado
+160,"Verduras, hortaliças e derivados","Tomate, purê",90.8,TACO 4ª ed.,tomate pure
+161,"Verduras, hortaliças e derivados","Tomate, salada",93.6,TACO 4ª ed.,tomate salada
+162,"Verduras, hortaliças e derivados","Vagem, crua",92.2,TACO 4ª ed.,vagem crua
+163,Frutas e derivados,"Abacate, cru",83.8,TACO 4ª ed.,abacate cru
+164,Frutas e derivados,"Abacaxi, cru",86.3,TACO 4ª ed.,abacaxi cru
+165,Frutas e derivados,"Abacaxi, polpa, congelada",91.3,TACO 4ª ed.,abacaxi polpa congelada
+166,Frutas e derivados,"Abiu, cru",83.1,TACO 4ª ed.,abiu cru
+167,Frutas e derivados,"Açaí, polpa, com xarope de guaraná e glucose",73.9,TACO 4ª ed.,acai polpa com xarope de guarana e glucose
+168,Frutas e derivados,"Açaí, polpa, congelada",88.7,TACO 4ª ed.,acai polpa congelada
+169,Frutas e derivados,"Acerola, crua",90.5,TACO 4ª ed.,acerola crua
+170,Frutas e derivados,"Acerola, polpa, congelada",93.6,TACO 4ª ed.,acerola polpa congelada
+171,Frutas e derivados,"Ameixa, calda, enlatada",52.2,TACO 4ª ed.,ameixa calda enlatada
+172,Frutas e derivados,"Ameixa, crua",84.8,TACO 4ª ed.,ameixa crua
+173,Frutas e derivados,"Ameixa, em calda, enlatada, drenada",50.3,TACO 4ª ed.,ameixa em calda enlatada drenada
+174,Frutas e derivados,"Atemóia, crua",72.7,TACO 4ª ed.,atemoia crua
+175,Frutas e derivados,"Banana, da terra, crua",63.9,TACO 4ª ed.,banana da terra crua
+176,Frutas e derivados,"Banana, doce em barra",21.1,TACO 4ª ed.,banana doce em barra
+177,Frutas e derivados,"Banana, figo, crua",70.1,TACO 4ª ed.,banana figo crua
+178,Frutas e derivados,"Banana, maçã, crua",75.2,TACO 4ª ed.,banana maca crua
+179,Frutas e derivados,"Banana, nanica, crua",73.8,TACO 4ª ed.,banana nanica crua
+180,Frutas e derivados,"Banana, ouro, crua",68.2,TACO 4ª ed.,banana ouro crua
+181,Frutas e derivados,"Banana, pacova, crua",77.7,TACO 4ª ed.,banana pacova crua
+182,Frutas e derivados,"Banana, prata, crua",71.9,TACO 4ª ed.,banana prata crua
+183,Frutas e derivados,"Cacau, cru",79.2,TACO 4ª ed.,cacau cru
+184,Frutas e derivados,"Cajá-Manga, cru",86.9,TACO 4ª ed.,caja manga cru
+185,Frutas e derivados,"Cajá, polpa, congelada",92.4,TACO 4ª ed.,caja polpa congelada
+186,Frutas e derivados,"Caju, cru",88.1,TACO 4ª ed.,caju cru
+187,Frutas e derivados,"Caju, polpa, congelada",89.8,TACO 4ª ed.,caju polpa congelada
+188,Frutas e derivados,"Caju, suco concentrado, envasado",88.4,TACO 4ª ed.,caju suco concentrado envasado
+189,Frutas e derivados,"Caqui, chocolate, cru",79.7,TACO 4ª ed.,caqui chocolate cru
+190,Frutas e derivados,"Carambola, crua",87.1,TACO 4ª ed.,carambola crua
+191,Frutas e derivados,"Ciriguela, crua",78.7,TACO 4ª ed.,ciriguela crua
+192,Frutas e derivados,"Cupuaçu, cru",86.2,TACO 4ª ed.,cupuacu cru
+193,Frutas e derivados,"Cupuaçu, polpa, congelada",86.6,TACO 4ª ed.,cupuacu polpa congelada
+194,Frutas e derivados,"Figo, cru",88.2,TACO 4ª ed.,figo cru
+195,Frutas e derivados,"Figo, enlatado, em calda",48.8,TACO 4ª ed.,figo enlatado em calda
+196,Frutas e derivados,"Fruta-pão, crua",80.9,TACO 4ª ed.,fruta pao crua
+197,Frutas e derivados,"Goiaba, branca, com casca, crua",85.7,TACO 4ª ed.,goiaba branca com casca crua
+198,Frutas e derivados,"Goiaba, doce em pasta",24.8,TACO 4ª ed.,goiaba doce em pasta
+199,Frutas e derivados,"Goiaba, doce, cascão",20.3,TACO 4ª ed.,goiaba doce cascao
+200,Frutas e derivados,"Goiaba, vermelha, com casca, crua",85.0,TACO 4ª ed.,goiaba vermelha com casca crua
+201,Frutas e derivados,"Graviola, crua",82.2,TACO 4ª ed.,graviola crua
+202,Frutas e derivados,"Graviola, polpa, congelada",89.2,TACO 4ª ed.,graviola polpa congelada
+203,Frutas e derivados,"Jabuticaba, crua",83.6,TACO 4ª ed.,jabuticaba crua
+204,Frutas e derivados,"Jaca, crua",75.1,TACO 4ª ed.,jaca crua
+205,Frutas e derivados,"Jambo, cru",92.1,TACO 4ª ed.,jambo cru
+206,Frutas e derivados,"Jamelão, cru",87.7,TACO 4ª ed.,jamelao cru
+207,Frutas e derivados,"Kiwi, cru",85.9,TACO 4ª ed.,kiwi cru
+208,Frutas e derivados,"Laranja, baía, crua",87.1,TACO 4ª ed.,laranja baia crua
+209,Frutas e derivados,"Laranja, baía, suco",90.2,TACO 4ª ed.,laranja baia suco
+210,Frutas e derivados,"Laranja, da terra, crua",85.4,TACO 4ª ed.,laranja da terra crua
+211,Frutas e derivados,"Laranja, da terra, suco",89.2,TACO 4ª ed.,laranja da terra suco
+212,Frutas e derivados,"Laranja, lima, crua",87.0,TACO 4ª ed.,laranja lima crua
+213,Frutas e derivados,"Laranja, lima, suco",89.7,TACO 4ª ed.,laranja lima suco
+214,Frutas e derivados,"Laranja, pêra, crua",89.6,TACO 4ª ed.,laranja pera crua
+215,Frutas e derivados,"Laranja, pêra, suco",91.3,TACO 4ª ed.,laranja pera suco
+216,Frutas e derivados,"Laranja, valência, crua",86.9,TACO 4ª ed.,laranja valencia crua
+217,Frutas e derivados,"Laranja, valência, suco",90.5,TACO 4ª ed.,laranja valencia suco
+218,Frutas e derivados,"Limão, cravo, suco",94.2,TACO 4ª ed.,limao cravo suco
+219,Frutas e derivados,"Limão, galego, suco",91.8,TACO 4ª ed.,limao galego suco
+220,Frutas e derivados,"Limão, tahiti, cru",87.4,TACO 4ª ed.,limao tahiti cru
+221,Frutas e derivados,"Maçã, Argentina, com casca, crua",82.6,TACO 4ª ed.,maca argentina com casca crua
+222,Frutas e derivados,"Maçã, Fuji, com casca, crua",84.3,TACO 4ª ed.,maca fuji com casca crua
+223,Frutas e derivados,"Macaúba, crua",41.5,TACO 4ª ed.,macauba crua
+224,Frutas e derivados,"Mamão, doce em calda, drenado",45.5,TACO 4ª ed.,mamao doce em calda drenado
+225,Frutas e derivados,"Mamão, Formosa, cru",86.9,TACO 4ª ed.,mamao formosa cru
+226,Frutas e derivados,"Mamão, Papaia, cru",88.6,TACO 4ª ed.,mamao papaia cru
+227,Frutas e derivados,"Mamão verde, doce em calda, drenado",41.9,TACO 4ª ed.,mamao verde doce em calda drenado
+228,Frutas e derivados,"Manga, Haden, crua",82.3,TACO 4ª ed.,manga haden crua
+229,Frutas e derivados,"Manga, Palmer, crua",79.7,TACO 4ª ed.,manga palmer crua
+230,Frutas e derivados,"Manga, polpa, congelada",86.5,TACO 4ª ed.,manga polpa congelada
+231,Frutas e derivados,"Manga, Tommy Atkins, crua",85.8,TACO 4ª ed.,manga tommy atkins crua
+232,Frutas e derivados,"Maracujá, cru",82.9,TACO 4ª ed.,maracuja cru
+233,Frutas e derivados,"Maracujá, polpa, congelada",88.9,TACO 4ª ed.,maracuja polpa congelada
+234,Frutas e derivados,"Maracujá, suco concentrado, envasado",88.9,TACO 4ª ed.,maracuja suco concentrado envasado
+235,Frutas e derivados,"Melancia, crua",90.7,TACO 4ª ed.,melancia crua
+236,Frutas e derivados,"Melão, cru",91.3,TACO 4ª ed.,melao cru
+237,Frutas e derivados,"Mexerica, Murcote, crua",83.7,TACO 4ª ed.,mexerica murcote crua
+238,Frutas e derivados,"Mexerica, Rio, crua",89.6,TACO 4ª ed.,mexerica rio crua
+239,Frutas e derivados,"Morango, cru",91.5,TACO 4ª ed.,morango cru
+240,Frutas e derivados,"Nêspera, crua",87.8,TACO 4ª ed.,nespera crua
+241,Frutas e derivados,"Pequi, cru",65.9,TACO 4ª ed.,pequi cru
+242,Frutas e derivados,"Pêra, Park, crua",83.2,TACO 4ª ed.,pera park crua
+243,Frutas e derivados,"Pêra, Williams, crua",85.0,TACO 4ª ed.,pera williams crua
+244,Frutas e derivados,"Pêssego, Aurora, cru",89.3,TACO 4ª ed.,pessego aurora cru
+245,Frutas e derivados,"Pêssego, enlatado, em calda",82.2,TACO 4ª ed.,pessego enlatado em calda
+246,Frutas e derivados,"Pinha, crua",75.0,TACO 4ª ed.,pinha crua
+247,Frutas e derivados,"Pitanga, crua",88.3,TACO 4ª ed.,pitanga crua
+248,Frutas e derivados,"Pitanga, polpa, congelada",94.6,TACO 4ª ed.,pitanga polpa congelada
+249,Frutas e derivados,"Romã, crua",84.0,TACO 4ª ed.,roma crua
+250,Frutas e derivados,"Tamarindo, cru",22.0,TACO 4ª ed.,tamarindo cru
+251,Frutas e derivados,"Tangerina, Poncã, crua",89.2,TACO 4ª ed.,tangerina ponca crua
+252,Frutas e derivados,"Tangerina, Poncã, suco",90.4,TACO 4ª ed.,tangerina ponca suco
+253,Frutas e derivados,"Tucumã, cru",51.3,TACO 4ª ed.,tucuma cru
+254,Frutas e derivados,"Umbu, cru",89.3,TACO 4ª ed.,umbu cru
+255,Frutas e derivados,"Umbu, polpa, congelada",90.2,TACO 4ª ed.,umbu polpa congelada
+256,Frutas e derivados,"Uva, Itália, crua",85.0,TACO 4ª ed.,uva italia crua
+257,Frutas e derivados,"Uva, Rubi, crua",86.1,TACO 4ª ed.,uva rubi crua
+258,Frutas e derivados,"Uva, suco concentrado, envasado",85.1,TACO 4ª ed.,uva suco concentrado envasado
+259,Gorduras e óleos,"Azeite, de dendê",,TACO 4ª ed.,azeite de dende
+260,Gorduras e óleos,"Azeite, de oliva, extra virgem",,TACO 4ª ed.,azeite de oliva extra virgem
+261,Gorduras e óleos,"Manteiga, com sal",15.8,TACO 4ª ed.,manteiga com sal
+262,Gorduras e óleos,"Manteiga, sem sal",13.6,TACO 4ª ed.,manteiga sem sal
+263,Gorduras e óleos,"Margarina, com óleo hidrogenado, com sal (65% de lipídeos)",32.2,TACO 4ª ed.,margarina com oleo hidrogenado com sal 65 de lipideos
+264,Gorduras e óleos,"Margarina, com óleo hidrogenado, sem sal (80% de lipídeos)",19.6,TACO 4ª ed.,margarina com oleo hidrogenado sem sal 80 de lipideos
+265,Gorduras e óleos,"Margarina, com óleo interesterificado, com sal (65% de lipídeos)",32.0,TACO 4ª ed.,margarina com oleo interesterificado com sal 65 de lipideos
+266,Gorduras e óleos,"Margarina, com óleo interesterificado, sem sal (65% de lipídeos)",33.4,TACO 4ª ed.,margarina com oleo interesterificado sem sal 65 de lipideos
+267,Gorduras e óleos,"Óleo, de babaçu",,TACO 4ª ed.,oleo de babacu
+268,Gorduras e óleos,"Óleo, de canola",,TACO 4ª ed.,oleo de canola
+269,Gorduras e óleos,"Óleo, de girassol",,TACO 4ª ed.,oleo de girassol
+270,Gorduras e óleos,"Óleo, de milho",,TACO 4ª ed.,oleo de milho
+271,Gorduras e óleos,"Óleo, de pequi",,TACO 4ª ed.,oleo de pequi
+272,Gorduras e óleos,"Óleo, de soja",,TACO 4ª ed.,oleo de soja
+273,Pescados e frutos do mar,"Abadejo, filé, congelado, assado",74.3,TACO 4ª ed.,abadejo file congelado assado
+274,Pescados e frutos do mar,"Abadejo, filé, congelado,cozido",79.7,TACO 4ª ed.,abadejo file congelado cozido
+275,Pescados e frutos do mar,"Abadejo, filé, congelado, cru",86.4,TACO 4ª ed.,abadejo file congelado cru
+276,Pescados e frutos do mar,"Abadejo, filé, congelado, grelhado",71.0,TACO 4ª ed.,abadejo file congelado grelhado
+277,Pescados e frutos do mar,"Atum, conserva em óleo",64.5,TACO 4ª ed.,atum conserva em oleo
+278,Pescados e frutos do mar,"Atum, fresco, cru",73.1,TACO 4ª ed.,atum fresco cru
+279,Pescados e frutos do mar,"Bacalhau, salgado, cru",47.9,TACO 4ª ed.,bacalhau salgado cru
+280,Pescados e frutos do mar,"Bacalhau, salgado, refogado",65.9,TACO 4ª ed.,bacalhau salgado refogado
+281,Pescados e frutos do mar,"Cação, posta, com farinha de trigo, frita",60.6,TACO 4ª ed.,cacao posta com farinha de trigo frita
+282,Pescados e frutos do mar,"Cação, posta, cozida",75.9,TACO 4ª ed.,cacao posta cozida
+283,Pescados e frutos do mar,"Cação, posta, crua",81.4,TACO 4ª ed.,cacao posta crua
+284,Pescados e frutos do mar,"Camarão, Rio Grande, grande, cozido",78.7,TACO 4ª ed.,camarao rio grande grande cozido
+285,Pescados e frutos do mar,"Camarão, Rio Grande, grande, cru",89.1,TACO 4ª ed.,camarao rio grande grande cru
+286,Pescados e frutos do mar,"Camarão, Sete Barbas, sem cabeça, com casca, frito",61.0,TACO 4ª ed.,camarao sete barbas sem cabeca com casca frito
+287,Pescados e frutos do mar,"Caranguejo, cozido",77.0,TACO 4ª ed.,caranguejo cozido
+288,Pescados e frutos do mar,"Corimba, cru",75.6,TACO 4ª ed.,corimba cru
+289,Pescados e frutos do mar,"Corimbatá, assado",59.9,TACO 4ª ed.,corimbata assado
+290,Pescados e frutos do mar,"Corimbatá, cozido",64.6,TACO 4ª ed.,corimbata cozido
+291,Pescados e frutos do mar,"Corvina de água doce, crua",79.2,TACO 4ª ed.,corvina de agua doce crua
+292,Pescados e frutos do mar,"Corvina do mar, crua",79.4,TACO 4ª ed.,corvina do mar crua
+293,Pescados e frutos do mar,"Corvina grande, assada",69.0,TACO 4ª ed.,corvina grande assada
+294,Pescados e frutos do mar,"Corvina grande, cozida",73.6,TACO 4ª ed.,corvina grande cozida
+295,Pescados e frutos do mar,"Dourada de água doce, fresca",76.2,TACO 4ª ed.,dourada de agua doce fresca
+296,Pescados e frutos do mar,"Lambari, congelado, cru",71.9,TACO 4ª ed.,lambari congelado cru
+297,Pescados e frutos do mar,"Lambari, congelado, frito",40.1,TACO 4ª ed.,lambari congelado frito
+298,Pescados e frutos do mar,"Lambari, fresco, cru",72.2,TACO 4ª ed.,lambari fresco cru
+299,Pescados e frutos do mar,"Manjuba, com farinha de trigo, frita",41.3,TACO 4ª ed.,manjuba com farinha de trigo frita
+300,Pescados e frutos do mar,"Manjuba, frita",40.7,TACO 4ª ed.,manjuba frita
+301,Pescados e frutos do mar,"Merluza, filé, assado",70.7,TACO 4ª ed.,merluza file assado
+302,Pescados e frutos do mar,"Merluza, filé, cru",82.1,TACO 4ª ed.,merluza file cru
+303,Pescados e frutos do mar,"Merluza, filé, frito",63.5,TACO 4ª ed.,merluza file frito
+304,Pescados e frutos do mar,"Pescada, branca, crua",79.6,TACO 4ª ed.,pescada branca crua
+305,Pescados e frutos do mar,"Pescada, branca, frita",57.0,TACO 4ª ed.,pescada branca frita
+306,Pescados e frutos do mar,"Pescada, filé, com farinha de trigo, frito",53.2,TACO 4ª ed.,pescada file com farinha de trigo frito
+307,Pescados e frutos do mar,"Pescada, filé, cru",79.5,TACO 4ª ed.,pescada file cru
+308,Pescados e frutos do mar,"Pescada, filé, frito",66.8,TACO 4ª ed.,pescada file frito
+309,Pescados e frutos do mar,"Pescada, filé, molho escabeche",74.5,TACO 4ª ed.,pescada file molho escabeche
+310,Pescados e frutos do mar,"Pescadinha, crua",80.6,TACO 4ª ed.,pescadinha crua
+311,Pescados e frutos do mar,"Pintado, assado",57.0,TACO 4ª ed.,pintado assado
+312,Pescados e frutos do mar,"Pintado, cru",80.3,TACO 4ª ed.,pintado cru
+313,Pescados e frutos do mar,"Pintado, grelhado",65.5,TACO 4ª ed.,pintado grelhado
+314,Pescados e frutos do mar,"Porquinho, cru",79.2,TACO 4ª ed.,porquinho cru
+315,Pescados e frutos do mar,"Salmão, filé, com pele, fresco, grelhado",60.9,TACO 4ª ed.,salmao file com pele fresco grelhado
+316,Pescados e frutos do mar,"Salmão, sem pele, fresco, cru",69.0,TACO 4ª ed.,salmao sem pele fresco cru
+317,Pescados e frutos do mar,"Salmão, sem pele, fresco, grelhado",58.1,TACO 4ª ed.,salmao sem pele fresco grelhado
+318,Pescados e frutos do mar,"Sardinha, assada",60.1,TACO 4ª ed.,sardinha assada
+319,Pescados e frutos do mar,"Sardinha, conserva em óleo",55.1,TACO 4ª ed.,sardinha conserva em oleo
+320,Pescados e frutos do mar,"Sardinha, frita",48.5,TACO 4ª ed.,sardinha frita
+321,Pescados e frutos do mar,"Sardinha, inteira, crua",76.6,TACO 4ª ed.,sardinha inteira crua
+322,Pescados e frutos do mar,"Tucunaré, filé, congelado, cru",79.9,TACO 4ª ed.,tucunare file congelado cru
+323,Carnes e derivados,Apresuntado,73.7,TACO 4ª ed.,apresuntado
+324,Carnes e derivados,"Caldo de carne, tablete",2.9,TACO 4ª ed.,caldo de carne tablete
+325,Carnes e derivados,"Caldo de galinha, tablete",3.4,TACO 4ª ed.,caldo de galinha tablete
+326,Carnes e derivados,"Carne, bovina, acém, moído, cozido",61.6,TACO 4ª ed.,carne bovina acem moido cozido
+327,Carnes e derivados,"Carne, bovina, acém, moído, cru",72.7,TACO 4ª ed.,carne bovina acem moido cru
+328,Carnes e derivados,"Carne, bovina, acém, sem gordura, cozido",60.4,TACO 4ª ed.,carne bovina acem sem gordura cozido
+329,Carnes e derivados,"Carne, bovina, acém, sem gordura, cru",71.5,TACO 4ª ed.,carne bovina acem sem gordura cru
+330,Carnes e derivados,"Carne, bovina, almôndegas, cruas",64.3,TACO 4ª ed.,carne bovina almondegas cruas
+331,Carnes e derivados,"Carne, bovina, almôndegas, fritas",48.1,TACO 4ª ed.,carne bovina almondegas fritas
+332,Carnes e derivados,"Carne, bovina, bucho, cozido",74.1,TACO 4ª ed.,carne bovina bucho cozido
+333,Carnes e derivados,"Carne, bovina, bucho, cru",75.0,TACO 4ª ed.,carne bovina bucho cru
+334,Carnes e derivados,"Carne, bovina, capa de contra-filé, com gordura, crua",64.8,TACO 4ª ed.,carne bovina capa de contra file com gordura crua
+335,Carnes e derivados,"Carne, bovina, capa de contra-filé, com gordura, grelhada",47.9,TACO 4ª ed.,carne bovina capa de contra file com gordura grelhada
+336,Carnes e derivados,"Carne, bovina, capa de contra-filé, sem gordura, crua",73.0,TACO 4ª ed.,carne bovina capa de contra file sem gordura crua
+337,Carnes e derivados,"Carne, bovina, capa de contra-filé, sem gordura, grelhada",53.7,TACO 4ª ed.,carne bovina capa de contra file sem gordura grelhada
+338,Carnes e derivados,"Carne, bovina, charque, cozido",45.8,TACO 4ª ed.,carne bovina charque cozido
+339,Carnes e derivados,"Carne, bovina, charque, cru",44.5,TACO 4ª ed.,carne bovina charque cru
+340,Carnes e derivados,"Carne, bovina, contra-filé, à milanesa",42.2,TACO 4ª ed.,carne bovina contra file a milanesa
+341,Carnes e derivados,"Carne, bovina, contra-filé de costela, cru",66.4,TACO 4ª ed.,carne bovina contra file de costela cru
+342,Carnes e derivados,"Carne, bovina, contra-filé de costela, grelhado",52.2,TACO 4ª ed.,carne bovina contra file de costela grelhado
+343,Carnes e derivados,"Carne, bovina, contra-filé, com gordura, cru",65.7,TACO 4ª ed.,carne bovina contra file com gordura cru
+344,Carnes e derivados,"Carne, bovina, contra-filé, com gordura, grelhado",51.7,TACO 4ª ed.,carne bovina contra file com gordura grelhado
+345,Carnes e derivados,"Carne, bovina, contra-filé, sem gordura, cru",69.1,TACO 4ª ed.,carne bovina contra file sem gordura cru
+346,Carnes e derivados,"Carne, bovina, contra-filé, sem gordura, grelhado",57.5,TACO 4ª ed.,carne bovina contra file sem gordura grelhado
+347,Carnes e derivados,"Carne, bovina, costela, assada",43.2,TACO 4ª ed.,carne bovina costela assada
+348,Carnes e derivados,"Carne, bovina, costela, crua",52.7,TACO 4ª ed.,carne bovina costela crua
+349,Carnes e derivados,"Carne, bovina, coxão duro, sem gordura, cozido",58.5,TACO 4ª ed.,carne bovina coxao duro sem gordura cozido
+350,Carnes e derivados,"Carne, bovina, coxão duro, sem gordura, cru",69.8,TACO 4ª ed.,carne bovina coxao duro sem gordura cru
+351,Carnes e derivados,"Carne, bovina, coxão mole, sem gordura, cozido",58.0,TACO 4ª ed.,carne bovina coxao mole sem gordura cozido
+352,Carnes e derivados,"Carne, bovina, coxão mole, sem gordura, cru",68.6,TACO 4ª ed.,carne bovina coxao mole sem gordura cru
+353,Carnes e derivados,"Carne, bovina, cupim, assado",48.4,TACO 4ª ed.,carne bovina cupim assado
+354,Carnes e derivados,"Carne, bovina, cupim, cru",64.8,TACO 4ª ed.,carne bovina cupim cru
+355,Carnes e derivados,"Carne, bovina, fígado, cru",71.3,TACO 4ª ed.,carne bovina figado cru
+356,Carnes e derivados,"Carne, bovina, fígado, grelhado",55.0,TACO 4ª ed.,carne bovina figado grelhado
+357,Carnes e derivados,"Carne, bovina, filé mingnon, sem gordura, cru",71.9,TACO 4ª ed.,carne bovina file mingnon sem gordura cru
+358,Carnes e derivados,"Carne, bovina, filé mingnon, sem gordura, grelhado",57.0,TACO 4ª ed.,carne bovina file mingnon sem gordura grelhado
+359,Carnes e derivados,"Carne, bovina, flanco, sem gordura, cozido",62.0,TACO 4ª ed.,carne bovina flanco sem gordura cozido
+360,Carnes e derivados,"Carne, bovina, flanco, sem gordura, cru",72.1,TACO 4ª ed.,carne bovina flanco sem gordura cru
+361,Carnes e derivados,"Carne, bovina, fraldinha, com gordura, cozida",49.7,TACO 4ª ed.,carne bovina fraldinha com gordura cozida
+362,Carnes e derivados,"Carne, bovina, fraldinha, com gordura, crua",65.4,TACO 4ª ed.,carne bovina fraldinha com gordura crua
+363,Carnes e derivados,"Carne, bovina, lagarto, cozido",57.6,TACO 4ª ed.,carne bovina lagarto cozido
+364,Carnes e derivados,"Carne, bovina, lagarto, cru",71.0,TACO 4ª ed.,carne bovina lagarto cru
+365,Carnes e derivados,"Carne, bovina, língua, cozida",53.4,TACO 4ª ed.,carne bovina lingua cozida
+366,Carnes e derivados,"Carne, bovina, língua, crua",65.0,TACO 4ª ed.,carne bovina lingua crua
+367,Carnes e derivados,"Carne, bovina, maminha, crua",70.0,TACO 4ª ed.,carne bovina maminha crua
+368,Carnes e derivados,"Carne, bovina, maminha, grelhada",65.3,TACO 4ª ed.,carne bovina maminha grelhada
+369,Carnes e derivados,"Carne, bovina, miolo de alcatra, sem gordura, cru",69.5,TACO 4ª ed.,carne bovina miolo de alcatra sem gordura cru
+370,Carnes e derivados,"Carne, bovina, miolo de alcatra, sem gordura, grelhado",52.4,TACO 4ª ed.,carne bovina miolo de alcatra sem gordura grelhado
+371,Carnes e derivados,"Carne, bovina, músculo, sem gordura, cozido",62.8,TACO 4ª ed.,carne bovina musculo sem gordura cozido
+372,Carnes e derivados,"Carne, bovina, músculo, sem gordura, cru",72.4,TACO 4ª ed.,carne bovina musculo sem gordura cru
+373,Carnes e derivados,"Carne, bovina, paleta, com gordura, crua",70.6,TACO 4ª ed.,carne bovina paleta com gordura crua
+374,Carnes e derivados,"Carne, bovina, paleta, sem gordura, cozida",62.9,TACO 4ª ed.,carne bovina paleta sem gordura cozida
+375,Carnes e derivados,"Carne, bovina, paleta, sem gordura, crua",72.1,TACO 4ª ed.,carne bovina paleta sem gordura crua
+376,Carnes e derivados,"Carne, bovina, patinho, sem gordura, cru",72.9,TACO 4ª ed.,carne bovina patinho sem gordura cru
+377,Carnes e derivados,"Carne, bovina, patinho, sem gordura, grelhado",55.2,TACO 4ª ed.,carne bovina patinho sem gordura grelhado
+378,Carnes e derivados,"Carne, bovina, peito, sem gordura, cozido",51.2,TACO 4ª ed.,carne bovina peito sem gordura cozido
+379,Carnes e derivados,"Carne, bovina, peito, sem gordura, cru",61.5,TACO 4ª ed.,carne bovina peito sem gordura cru
+380,Carnes e derivados,"Carne, bovina, picanha, com gordura, crua",65.6,TACO 4ª ed.,carne bovina picanha com gordura crua
+381,Carnes e derivados,"Carne, bovina, picanha, com gordura, grelhada",53.4,TACO 4ª ed.,carne bovina picanha com gordura grelhada
+382,Carnes e derivados,"Carne, bovina, picanha, sem gordura, crua",72.4,TACO 4ª ed.,carne bovina picanha sem gordura crua
+383,Carnes e derivados,"Carne, bovina, picanha, sem gordura, grelhada",54.6,TACO 4ª ed.,carne bovina picanha sem gordura grelhada
+384,Carnes e derivados,"Carne, bovina, seca, cozida",47.2,TACO 4ª ed.,carne bovina seca cozida
+385,Carnes e derivados,"Carne, bovina, seca, crua",39.2,TACO 4ª ed.,carne bovina seca crua
+386,Carnes e derivados,"Coxinha de frango, frita",42.2,TACO 4ª ed.,coxinha de frango frita
+387,Carnes e derivados,"Croquete, de carne, cru",56.0,TACO 4ª ed.,croquete de carne cru
+388,Carnes e derivados,"Croquete, de carne, frito",39.2,TACO 4ª ed.,croquete de carne frito
+389,Carnes e derivados,"Empada de frango, pré-cozida, assada",28.2,TACO 4ª ed.,empada de frango pre cozida assada
+390,Carnes e derivados,"Empada, de frango, pré-cozida",32.0,TACO 4ª ed.,empada de frango pre cozida
+391,Carnes e derivados,"Frango, asa, com pele, crua",67.5,TACO 4ª ed.,frango asa com pele crua
+392,Carnes e derivados,"Frango, caipira, inteiro, com pele, cozido",59.7,TACO 4ª ed.,frango caipira inteiro com pele cozido
+393,Carnes e derivados,"Frango, caipira, inteiro, sem pele, cozido",61.4,TACO 4ª ed.,frango caipira inteiro sem pele cozido
+394,Carnes e derivados,"Frango, coração, cru",69.1,TACO 4ª ed.,frango coracao cru
+395,Carnes e derivados,"Frango, coração, grelhado",63.5,TACO 4ª ed.,frango coracao grelhado
+396,Carnes e derivados,"Frango, coxa, com pele, assada",59.8,TACO 4ª ed.,frango coxa com pele assada
+397,Carnes e derivados,"Frango, coxa, com pele, crua",72.9,TACO 4ª ed.,frango coxa com pele crua
+398,Carnes e derivados,"Frango, coxa, sem pele, cozida",66.7,TACO 4ª ed.,frango coxa sem pele cozida
+399,Carnes e derivados,"Frango, coxa, sem pele, crua",76.4,TACO 4ª ed.,frango coxa sem pele crua
+400,Carnes e derivados,"Frango, fígado, cru",77.8,TACO 4ª ed.,frango figado cru
+401,Carnes e derivados,"Frango, filé, à milanesa",54.9,TACO 4ª ed.,frango file a milanesa
+402,Carnes e derivados,"Frango, inteiro, com pele, cru",66.5,TACO 4ª ed.,frango inteiro com pele cru
+403,Carnes e derivados,"Frango, inteiro, sem pele, assado",63.2,TACO 4ª ed.,frango inteiro sem pele assado
+404,Carnes e derivados,"Frango, inteiro, sem pele, cozido",67.5,TACO 4ª ed.,frango inteiro sem pele cozido
+405,Carnes e derivados,"Frango, inteiro, sem pele, cru",74.9,TACO 4ª ed.,frango inteiro sem pele cru
+406,Carnes e derivados,"Frango, peito, com pele, assado",58.5,TACO 4ª ed.,frango peito com pele assado
+407,Carnes e derivados,"Frango, peito, com pele, cru",71.9,TACO 4ª ed.,frango peito com pele cru
+408,Carnes e derivados,"Frango, peito, sem pele, cozido",65.6,TACO 4ª ed.,frango peito sem pele cozido
+409,Carnes e derivados,"Frango, peito, sem pele, cru",74.8,TACO 4ª ed.,frango peito sem pele cru
+410,Carnes e derivados,"Frango, peito, sem pele, grelhado",63.8,TACO 4ª ed.,frango peito sem pele grelhado
+411,Carnes e derivados,"Frango, sobrecoxa, com pele, assada",55.0,TACO 4ª ed.,frango sobrecoxa com pele assada
+412,Carnes e derivados,"Frango, sobrecoxa, com pele, crua",63.6,TACO 4ª ed.,frango sobrecoxa com pele crua
+413,Carnes e derivados,"Frango, sobrecoxa, sem pele, assada",55.6,TACO 4ª ed.,frango sobrecoxa sem pele assada
+414,Carnes e derivados,"Frango, sobrecoxa, sem pele, crua",72.7,TACO 4ª ed.,frango sobrecoxa sem pele crua
+415,Carnes e derivados,"Hambúrguer, bovino, cru",63.6,TACO 4ª ed.,hamburguer bovino cru
+416,Carnes e derivados,"Hambúrguer, bovino, frito",52.5,TACO 4ª ed.,hamburguer bovino frito
+417,Carnes e derivados,"Hambúrguer, bovino, grelhado",59.2,TACO 4ª ed.,hamburguer bovino grelhado
+418,Carnes e derivados,"Lingüiça, frango, crua",64.8,TACO 4ª ed.,linguica frango crua
+419,Carnes e derivados,"Lingüiça, frango, frita",59.6,TACO 4ª ed.,linguica frango frita
+420,Carnes e derivados,"Lingüiça, frango, grelhada",58.6,TACO 4ª ed.,linguica frango grelhada
+421,Carnes e derivados,"Lingüiça, porco, crua",62.5,TACO 4ª ed.,linguica porco crua
+422,Carnes e derivados,"Lingüiça, porco, frita",54.6,TACO 4ª ed.,linguica porco frita
+423,Carnes e derivados,"Lingüiça, porco, grelhada",50.5,TACO 4ª ed.,linguica porco grelhada
+424,Carnes e derivados,Mortadela,56.4,TACO 4ª ed.,mortadela
+425,Carnes e derivados,"Peru, congelado, assado",65.3,TACO 4ª ed.,peru congelado assado
+426,Carnes e derivados,"Peru, congelado, cru",78.2,TACO 4ª ed.,peru congelado cru
+427,Carnes e derivados,"Porco, bisteca, crua",67.7,TACO 4ª ed.,porco bisteca crua
+428,Carnes e derivados,"Porco, bisteca, frita",47.3,TACO 4ª ed.,porco bisteca frita
+429,Carnes e derivados,"Porco, bisteca, grelhada",51.8,TACO 4ª ed.,porco bisteca grelhada
+430,Carnes e derivados,"Porco, costela, assada",36.9,TACO 4ª ed.,porco costela assada
+431,Carnes e derivados,"Porco, costela, crua",61.2,TACO 4ª ed.,porco costela crua
+432,Carnes e derivados,"Porco, lombo, assado",56.6,TACO 4ª ed.,porco lombo assado
+433,Carnes e derivados,"Porco, lombo, cru",67.7,TACO 4ª ed.,porco lombo cru
+434,Carnes e derivados,"Porco, orelha, salgada, crua",59.7,TACO 4ª ed.,porco orelha salgada crua
+435,Carnes e derivados,"Porco, pernil, assado",49.3,TACO 4ª ed.,porco pernil assado
+436,Carnes e derivados,"Porco, pernil, cru",67.1,TACO 4ª ed.,porco pernil cru
+437,Carnes e derivados,"Porco, rabo, salgado, cru",43.8,TACO 4ª ed.,porco rabo salgado cru
+438,Carnes e derivados,"Presunto, com capa de gordura",73.9,TACO 4ª ed.,presunto com capa de gordura
+439,Carnes e derivados,"Presunto, sem capa de gordura",77.2,TACO 4ª ed.,presunto sem capa de gordura
+440,Carnes e derivados,"Quibe, assado",69.0,TACO 4ª ed.,quibe assado
+441,Carnes e derivados,"Quibe, cru",74.5,TACO 4ª ed.,quibe cru
+442,Carnes e derivados,"Quibe, frito",54.0,TACO 4ª ed.,quibe frito
+443,Carnes e derivados,Salame,34.7,TACO 4ª ed.,salame
+444,Carnes e derivados,"Toucinho, cru",27.6,TACO 4ª ed.,toucinho cru
+445,Carnes e derivados,"Toucinho, frito",6.3,TACO 4ª ed.,toucinho frito
+446,Leite e derivados,"Bebida láctea, pêssego",87.7,TACO 4ª ed.,bebida lactea pessego
+447,Leite e derivados,Creme de Leite,70.9,TACO 4ª ed.,creme de leite
+448,Leite e derivados,"Iogurte, natural",90.0,TACO 4ª ed.,iogurte natural
+449,Leite e derivados,"Iogurte, natural, desnatado",89.2,TACO 4ª ed.,iogurte natural desnatado
+450,Leite e derivados,"Iogurte, sabor abacaxi",,TACO 4ª ed.,iogurte sabor abacaxi
+451,Leite e derivados,"Iogurte, sabor morango",84.6,TACO 4ª ed.,iogurte sabor morango
+452,Leite e derivados,"Iogurte, sabor pêssego",85.1,TACO 4ª ed.,iogurte sabor pessego
+453,Leite e derivados,"Leite, condensado",27.0,TACO 4ª ed.,leite condensado
+454,Leite e derivados,"Leite, de cabra",87.1,TACO 4ª ed.,leite de cabra
+455,Leite e derivados,"Leite, de vaca, achocolatado",80.9,TACO 4ª ed.,leite de vaca achocolatado
+456,Leite e derivados,"Leite, de vaca, desnatado, pó",3.1,TACO 4ª ed.,leite de vaca desnatado po
+457,Leite e derivados,"Leite, de vaca, desnatado, UHT",,TACO 4ª ed.,leite de vaca desnatado uht
+458,Leite e derivados,"Leite, de vaca, integral",,TACO 4ª ed.,leite de vaca integral
+459,Leite e derivados,"Leite, de vaca, integral, pó",2.7,TACO 4ª ed.,leite de vaca integral po
+460,Leite e derivados,"Leite, fermentado",81.9,TACO 4ª ed.,leite fermentado
+461,Leite e derivados,"Queijo, minas, frescal",56.1,TACO 4ª ed.,queijo minas frescal
+462,Leite e derivados,"Queijo, minas, meia cura",47.1,TACO 4ª ed.,queijo minas meia cura
+463,Leite e derivados,"Queijo, mozarela",45.3,TACO 4ª ed.,queijo mozarela
+464,Leite e derivados,"Queijo, parmesão",21.2,TACO 4ª ed.,queijo parmesao
+465,Leite e derivados,"Queijo, pasteurizado",54.4,TACO 4ª ed.,queijo pasteurizado
+466,Leite e derivados,"Queijo, petit suisse, morango",72.2,TACO 4ª ed.,queijo petit suisse morango
+467,Leite e derivados,"Queijo, prato",42.4,TACO 4ª ed.,queijo prato
+468,Leite e derivados,"Queijo, requeijão, cremoso",62.5,TACO 4ª ed.,queijo requeijao cremoso
+469,Leite e derivados,"Queijo, ricota",73.6,TACO 4ª ed.,queijo ricota
+470,Bebidas (alcoólicas e não alcoólicas),"Bebida isotônica, sabores variados",93.5,TACO 4ª ed.,bebida isotonica sabores variados
+471,Bebidas (alcoólicas e não alcoólicas),"Café, infusão 10%",97.4,TACO 4ª ed.,cafe infusao 10
+472,Bebidas (alcoólicas e não alcoólicas),"Cana, aguardente 1",,TACO 4ª ed.,cana aguardente 1
+473,Bebidas (alcoólicas e não alcoólicas),"Cana, caldo de",81.7,TACO 4ª ed.,cana caldo de
+474,Bebidas (alcoólicas e não alcoólicas),"Cerveja, pilsen 2",92.4,TACO 4ª ed.,cerveja pilsen 2
+475,Bebidas (alcoólicas e não alcoólicas),"Chá, erva-doce, infusão 5%",99.6,TACO 4ª ed.,cha erva doce infusao 5
+476,Bebidas (alcoólicas e não alcoólicas),"Chá, mate, infusão 5%",99.3,TACO 4ª ed.,cha mate infusao 5
+477,Bebidas (alcoólicas e não alcoólicas),"Chá, preto, infusão 5%",99.4,TACO 4ª ed.,cha preto infusao 5
+478,Bebidas (alcoólicas e não alcoólicas),"Coco, água de",94.3,TACO 4ª ed.,coco agua de
+479,Bebidas (alcoólicas e não alcoólicas),"Refrigerante, tipo água tônica",92.0,TACO 4ª ed.,refrigerante tipo agua tonica
+480,Bebidas (alcoólicas e não alcoólicas),"Refrigerante, tipo cola",91.3,TACO 4ª ed.,refrigerante tipo cola
+481,Bebidas (alcoólicas e não alcoólicas),"Refrigerante, tipo guaraná",90.0,TACO 4ª ed.,refrigerante tipo guarana
+482,Bebidas (alcoólicas e não alcoólicas),"Refrigerante, tipo laranja",88.2,TACO 4ª ed.,refrigerante tipo laranja
+483,Bebidas (alcoólicas e não alcoólicas),"Refrigerante, tipo limão",89.7,TACO 4ª ed.,refrigerante tipo limao
+484,Ovos e derivados,"Omelete, de queijo",60.5,TACO 4ª ed.,omelete de queijo
+485,Ovos e derivados,"Ovo, de codorna, inteiro, cru",71.7,TACO 4ª ed.,ovo de codorna inteiro cru
+486,Ovos e derivados,"Ovo, de galinha, clara, cozida/10minutos",85.2,TACO 4ª ed.,ovo de galinha clara cozida 10minutos
+487,Ovos e derivados,"Ovo, de galinha, gema, cozida/10minutos",50.0,TACO 4ª ed.,ovo de galinha gema cozida 10minutos
+488,Ovos e derivados,"Ovo, de galinha, inteiro, cozido/10minutos",75.8,TACO 4ª ed.,ovo de galinha inteiro cozido 10minutos
+489,Ovos e derivados,"Ovo, de galinha, inteiro, cru",75.6,TACO 4ª ed.,ovo de galinha inteiro cru
+490,Ovos e derivados,"Ovo, de galinha, inteiro, frito",63.5,TACO 4ª ed.,ovo de galinha inteiro frito
+491,Produtos açucarados,"Achocolatado, pó",1.1,TACO 4ª ed.,achocolatado po
+492,Produtos açucarados,"Açúcar, cristal",0.1,TACO 4ª ed.,acucar cristal
+493,Produtos açucarados,"Açúcar, mascavo",3.3,TACO 4ª ed.,acucar mascavo
+494,Produtos açucarados,"Açúcar, refinado",0.1,TACO 4ª ed.,acucar refinado
+495,Produtos açucarados,"Chocolate, ao leite",1.3,TACO 4ª ed.,chocolate ao leite
+496,Produtos açucarados,"Chocolate, ao leite, com castanha do Pará",1.2,TACO 4ª ed.,chocolate ao leite com castanha do para
+497,Produtos açucarados,"Chocolate, ao leite, dietético",1.7,TACO 4ª ed.,chocolate ao leite dietetico
+498,Produtos açucarados,"Chocolate, meio amargo",1.0,TACO 4ª ed.,chocolate meio amargo
+499,Produtos açucarados,Cocada branca,3.4,TACO 4ª ed.,cocada branca
+500,Produtos açucarados,"Doce, de abóbora, cremoso",43.9,TACO 4ª ed.,doce de abobora cremoso
+501,Produtos açucarados,"Doce, de leite, cremoso",27.5,TACO 4ª ed.,doce de leite cremoso
+502,Produtos açucarados,"Geléia, mocotó, natural",73.5,TACO 4ª ed.,geleia mocoto natural
+503,Produtos açucarados,Glicose de milho,20.4,TACO 4ª ed.,glicose de milho
+504,Produtos açucarados,Maria mole,21.6,TACO 4ª ed.,maria mole
+505,Produtos açucarados,"Maria mole, coco queimado",20.7,TACO 4ª ed.,maria mole coco queimado
+506,Produtos açucarados,Marmelada,28.5,TACO 4ª ed.,marmelada
+507,Produtos açucarados,"Mel, de abelha",15.8,TACO 4ª ed.,mel de abelha
+508,Produtos açucarados,Melado,22.1,TACO 4ª ed.,melado
+509,Produtos açucarados,Quindim,23.9,TACO 4ª ed.,quindim
+510,Produtos açucarados,Rapadura,7.1,TACO 4ª ed.,rapadura
+511,Miscelâneas,"Café, pó, torrado",2.9,TACO 4ª ed.,cafe po torrado
+512,Miscelâneas,"Capuccino, pó",2.6,TACO 4ª ed.,capuccino po
+513,Miscelâneas,"Fermento em pó, químico",7.1,TACO 4ª ed.,fermento em po quimico
+514,Miscelâneas,"Fermento, biológico, levedura, tablete",71.9,TACO 4ª ed.,fermento biologico levedura tablete
+515,Miscelâneas,"Gelatina, sabores variados, pó",1.2,TACO 4ª ed.,gelatina sabores variados po
+516,Miscelâneas,"Sal, dietético",0.6,TACO 4ª ed.,sal dietetico
+517,Miscelâneas,"Sal, grosso",0.4,TACO 4ª ed.,sal grosso
+518,Miscelâneas,Shoyu,70.6,TACO 4ª ed.,shoyu
+519,Miscelâneas,Tempero a base de sal,7.7,TACO 4ª ed.,tempero a base de sal
+520,Outros alimentos industrializados,"Azeitona, preta, conserva",68.5,TACO 4ª ed.,azeitona preta conserva
+521,Outros alimentos industrializados,"Azeitona, verde, conserva",76.3,TACO 4ª ed.,azeitona verde conserva
+522,Outros alimentos industrializados,"Chantilly, spray, com gordura vegetal",55.1,TACO 4ª ed.,chantilly spray com gordura vegetal
+523,Outros alimentos industrializados,"Leite, de coco",78.0,TACO 4ª ed.,leite de coco
+524,Outros alimentos industrializados,"Maionese, tradicional com ovos",58.4,TACO 4ª ed.,maionese tradicional com ovos
+525,Alimentos preparados,Acarajé,50.5,TACO 4ª ed.,acaraje
+526,Alimentos preparados,Arroz carreteiro,68.0,TACO 4ª ed.,arroz carreteiro
+527,Alimentos preparados,"Baião de dois, arroz e feijão-de-corda",69.1,TACO 4ª ed.,baiao de dois arroz e feijao de corda
+528,Alimentos preparados,Barreado,71.2,TACO 4ª ed.,barreado
+529,Alimentos preparados,"Bife à cavalo, com contra filé",54.2,TACO 4ª ed.,bife a cavalo com contra file
+530,Alimentos preparados,Bolinho de arroz,41.5,TACO 4ª ed.,bolinho de arroz
+531,Alimentos preparados,Camarão à baiana,82.0,TACO 4ª ed.,camarao a baiana
+532,Alimentos preparados,"Charuto, de repolho",81.5,TACO 4ª ed.,charuto de repolho
+533,Alimentos preparados,"Cuscuz, de milho, cozido com sal",71.1,TACO 4ª ed.,cuscuz de milho cozido com sal
+534,Alimentos preparados,"Cuscuz, paulista",68.9,TACO 4ª ed.,cuscuz paulista
+535,Alimentos preparados,"Cuxá, molho",81.0,TACO 4ª ed.,cuxa molho
+536,Alimentos preparados,Dobradinha,75.3,TACO 4ª ed.,dobradinha
+537,Alimentos preparados,Estrogonofe de carne,70.1,TACO 4ª ed.,estrogonofe de carne
+538,Alimentos preparados,Estrogonofe de frango,70.9,TACO 4ª ed.,estrogonofe de frango
+539,Alimentos preparados,Feijão tropeiro mineiro,61.7,TACO 4ª ed.,feijao tropeiro mineiro
+540,Alimentos preparados,Feijoada,71.8,TACO 4ª ed.,feijoada
+541,Alimentos preparados,"Frango, com açafrão",79.5,TACO 4ª ed.,frango com acafrao
+542,Alimentos preparados,"Macarrão, molho bolognesa",71.4,TACO 4ª ed.,macarrao molho bolognesa
+543,Alimentos preparados,Maniçoba,76.4,TACO 4ª ed.,manicoba
+544,Alimentos preparados,Quibebe,81.1,TACO 4ª ed.,quibebe
+545,Alimentos preparados,"Salada, de legumes, com maionese",82.0,TACO 4ª ed.,salada de legumes com maionese
+546,Alimentos preparados,"Salada, de legumes, cozida no vapor",90.0,TACO 4ª ed.,salada de legumes cozida no vapor
+547,Alimentos preparados,"Salpicão, de frango",72.5,TACO 4ª ed.,salpicao de frango
+548,Alimentos preparados,Sarapatel,75.0,TACO 4ª ed.,sarapatel
+549,Alimentos preparados,Tabule,85.8,TACO 4ª ed.,tabule
+550,Alimentos preparados,Tacacá,85.2,TACO 4ª ed.,tacaca
+551,Alimentos preparados,"Tapioca, com manteiga",24.9,TACO 4ª ed.,tapioca com manteiga
+552,Alimentos preparados,"Tucupi, com pimenta-de-cheiro",91.9,TACO 4ª ed.,tucupi com pimenta de cheiro
+553,Alimentos preparados,Vaca atolada,75.0,TACO 4ª ed.,vaca atolada
+554,Alimentos preparados,Vatapá,58.4,TACO 4ª ed.,vatapa
+555,Alimentos preparados,Virado à paulista,48.6,TACO 4ª ed.,virado a paulista
+556,Alimentos preparados,Yakisoba,69.4,TACO 4ª ed.,yakisoba
+557,Leguminosas e derivados,"Amendoim, grão, cru",6.4,TACO 4ª ed.,amendoim grao cru
+558,Leguminosas e derivados,"Amendoim, torrado, salgado",1.7,TACO 4ª ed.,amendoim torrado salgado
+559,Leguminosas e derivados,"Ervilha, em vagem",76.8,TACO 4ª ed.,ervilha em vagem
+560,Leguminosas e derivados,"Ervilha, enlatada, drenada",80.1,TACO 4ª ed.,ervilha enlatada drenada
+561,Leguminosas e derivados,"Feijão, carioca, cozido",80.4,TACO 4ª ed.,feijao carioca cozido
+562,Leguminosas e derivados,"Feijão, carioca, cru",14.0,TACO 4ª ed.,feijao carioca cru
+563,Leguminosas e derivados,"Feijão, fradinho, cozido",80.0,TACO 4ª ed.,feijao fradinho cozido
+564,Leguminosas e derivados,"Feijão, fradinho, cru",12.7,TACO 4ª ed.,feijao fradinho cru
+565,Leguminosas e derivados,"Feijão, jalo, cozido",75.8,TACO 4ª ed.,feijao jalo cozido
+566,Leguminosas e derivados,"Feijão, jalo, cru",13.5,TACO 4ª ed.,feijao jalo cru
+567,Leguminosas e derivados,"Feijão, preto, cozido",80.2,TACO 4ª ed.,feijao preto cozido
+568,Leguminosas e derivados,"Feijão, preto, cru",14.9,TACO 4ª ed.,feijao preto cru
+569,Leguminosas e derivados,"Feijão, rajado, cozido",77.9,TACO 4ª ed.,feijao rajado cozido
+570,Leguminosas e derivados,"Feijão, rajado, cru",15.0,TACO 4ª ed.,feijao rajado cru
+571,Leguminosas e derivados,"Feijão, rosinha, cozido",82.6,TACO 4ª ed.,feijao rosinha cozido
+572,Leguminosas e derivados,"Feijão, rosinha, cru",12.0,TACO 4ª ed.,feijao rosinha cru
+573,Leguminosas e derivados,"Feijão, roxo, cozido",80.0,TACO 4ª ed.,feijao roxo cozido
+574,Leguminosas e derivados,"Feijão, roxo, cru",12.6,TACO 4ª ed.,feijao roxo cru
+575,Leguminosas e derivados,"Grão-de-bico, cru",12.3,TACO 4ª ed.,grao de bico cru
+576,Leguminosas e derivados,"Guandu, cru",11.4,TACO 4ª ed.,guandu cru
+577,Leguminosas e derivados,"Lentilha, cozida",76.3,TACO 4ª ed.,lentilha cozida
+578,Leguminosas e derivados,"Lentilha, crua",11.5,TACO 4ª ed.,lentilha crua
+579,Leguminosas e derivados,"Paçoca, amendoim",1.8,TACO 4ª ed.,pacoca amendoim
+580,Leguminosas e derivados,"Pé-de-moleque, amendoim",2.9,TACO 4ª ed.,pe de moleque amendoim
+581,Leguminosas e derivados,"Soja, farinha",5.8,TACO 4ª ed.,soja farinha
+582,Leguminosas e derivados,"Soja, extrato solúvel, natural, fluido",91.3,TACO 4ª ed.,soja extrato soluvel natural fluido
+583,Leguminosas e derivados,"Soja, extrato solúvel, pó",4.5,TACO 4ª ed.,soja extrato soluvel po
+584,Leguminosas e derivados,"Soja, queijo (tofu)",86.6,TACO 4ª ed.,soja queijo tofu
+585,Leguminosas e derivados,"Tremoço, cru",9.7,TACO 4ª ed.,tremoco cru
+586,Leguminosas e derivados,"Tremoço, em conserva",67.7,TACO 4ª ed.,tremoco em conserva
+587,Nozes e sementes,"Amêndoa, torrada, salgada",3.1,TACO 4ª ed.,amendoa torrada salgada
+588,Nozes e sementes,"Castanha-de-caju, torrada, salgada",3.5,TACO 4ª ed.,castanha de caju torrada salgada
+589,Nozes e sementes,"Castanha-do-Brasil, crua",3.5,TACO 4ª ed.,castanha do brasil crua
+590,Nozes e sementes,"Coco, cru",43.0,TACO 4ª ed.,coco cru
+591,Nozes e sementes,"Coco, verde, cru",,TACO 4ª ed.,coco verde cru
+592,Nozes e sementes,"Farinha, de mesocarpo de babaçu, crua",15.8,TACO 4ª ed.,farinha de mesocarpo de babacu crua
+593,Nozes e sementes,"Gergelim, semente",3.9,TACO 4ª ed.,gergelim semente
+594,Nozes e sementes,"Linhaça, semente",6.7,TACO 4ª ed.,linhaca semente
+595,Nozes e sementes,"Pinhão, cozido",50.5,TACO 4ª ed.,pinhao cozido
+596,Nozes e sementes,"Pupunha, cozida",54.5,TACO 4ª ed.,pupunha cozida
+597,Nozes e sementes,"Noz, crua",6.2,TACO 4ª ed.,noz crua

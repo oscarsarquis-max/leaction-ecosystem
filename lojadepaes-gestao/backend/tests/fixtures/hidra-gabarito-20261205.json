@@ -1,0 +1,2674 @@
+{
+  "precisao_decimal": 28,
+  "ingredientes": [
+    {
+      "id": "d3358cde-7fc9-41db-b795-42cc8709300a",
+      "organizacao": "boulangerie",
+      "nome": "Leite de coco em pó",
+      "categoria": "Frutas secas e oleaginosas",
+      "unidade_base": "g",
+      "termos": [
+        "leite"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "massa",
+          "conteudo_embalagem": null
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 1
+    },
+    {
+      "id": "025d98ed-07df-4e40-b7d3-ad4eef2b086c",
+      "organizacao": "boulangerie",
+      "nome": "Leite em pó integral",
+      "categoria": "Laticínios",
+      "unidade_base": "g",
+      "termos": [
+        "leite"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "massa",
+          "conteudo_embalagem": null
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 1
+    },
+    {
+      "id": "ac01daef-0dda-44aa-873d-0f2d1b73b2ee",
+      "organizacao": "boulangerie",
+      "nome": "Mel",
+      "categoria": "Açúcares e mel",
+      "unidade_base": "g",
+      "termos": [
+        "mel"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 1
+    },
+    {
+      "id": "da41dbb9-88c3-4d4a-a17f-b492b4dff50b",
+      "organizacao": "boulangerie",
+      "nome": "Melhorador de farinha",
+      "categoria": "Fermentos",
+      "unidade_base": "g",
+      "termos": [
+        "mel"
+      ],
+      "unidades_nas_receitas": [],
+      "compras": [
+        {
+          "unidade_controle": "massa",
+          "conteudo_embalagem": null
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 0
+    },
+    {
+      "id": "b835f2db-0d5f-4c3a-844d-d477e0d6df70",
+      "organizacao": "demo",
+      "nome": "Leite em pó integral",
+      "categoria": "Laticínios",
+      "unidade_base": "g",
+      "termos": [
+        "leite"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "embalagem",
+          "conteudo_embalagem": "1000.0000"
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 2
+    },
+    {
+      "id": "eb4c99ec-9904-4fd3-88ec-52686d8a4a28",
+      "organizacao": "demo",
+      "nome": "Leite integral",
+      "categoria": "Laticínios",
+      "unidade_base": "g",
+      "termos": [
+        "leite"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "embalagem",
+          "conteudo_embalagem": "12000.0000"
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 5
+    },
+    {
+      "id": "bf092389-add7-4660-b33f-d8a618cab1ba",
+      "organizacao": "demo",
+      "nome": "Melhorador de farinha",
+      "categoria": "Outros",
+      "unidade_base": "g",
+      "termos": [
+        "mel"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "embalagem",
+          "conteudo_embalagem": "1000.0000"
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 3
+    },
+    {
+      "id": "690728ee-0dfc-4cbb-8a16-e606f4f7aec2",
+      "organizacao": "demo",
+      "nome": "Ovos",
+      "categoria": "Ovos",
+      "unidade_base": "g",
+      "termos": [
+        "ovo"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "embalagem",
+          "conteudo_embalagem": "1500.0000"
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 6
+    },
+    {
+      "id": "3783d2ab-9217-4f87-ac97-722dd3114746",
+      "organizacao": "demo",
+      "nome": "Queijo meia cura ralado",
+      "categoria": "Laticínios",
+      "unidade_base": "g",
+      "termos": [
+        "queijo"
+      ],
+      "unidades_nas_receitas": [
+        "g"
+      ],
+      "compras": [
+        {
+          "unidade_controle": "embalagem",
+          "conteudo_embalagem": "1000.0000"
+        }
+      ],
+      "peso_g": null,
+      "densidade": null,
+      "receitas": 1
+    }
+  ],
+  "receitas": [
+    {
+      "organizacao": "boulangerie",
+      "receita": "Focaccia Alta (Italian Focaccia)",
+      "receita_id": "9b5ce8e8-13bf-46e1-96f0-95005a669fbd",
+      "produto_id": "0f17d4ef-017b-4b71-84f3-9777e9980e7d",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Levain (fermento natural líquido)",
+      "receita_id": "cae21436-ea47-49d3-9675-905efd2fa543",
+      "produto_id": "e8d0dfbd-4d45-4e24-bd2b-3fe6b0285478",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "262.5",
+      "agua_g": "131.25",
+      "percentual": "50.0",
+      "api": {
+        "farinha_g": 262.5,
+        "agua_g": 131.25,
+        "percentual": 50.0
+      },
+      "api_json": "{\"farinha_g\": 262.5, \"agua_g\": 131.25, \"percentual\": 50.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Mel"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo integral",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Farinha de centeio",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Farinha de trigo tipo 0",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Levain (fermento natural líquido)",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "inoculo",
+          "categoria": "Preparos da casa",
+          "produto_id": "e8d0dfbd-4d45-4e24-bd2b-3fe6b0285478",
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Mel",
+          "quantidade": "20.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pain Noir Malté au Café (Pão preto maltado de café)",
+      "receita_id": "85724751-2afc-4a38-8a8d-c594d39de11b",
+      "produto_id": "4c7d180c-3c69-4c6b-816d-e48d690ce4ff",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Páo Rústico Comercial",
+      "receita_id": "9f099ca1-b6b9-4807-8793-b877f5af1312",
+      "produto_id": "304b3d5d-75b7-423a-a24d-c833d5412f46",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "400.0",
+      "agua_g": "280.0",
+      "percentual": "70.0",
+      "api": {
+        "farinha_g": 400.0,
+        "agua_g": 280.0,
+        "percentual": 70.0
+      },
+      "api_json": "{\"farinha_g\": 400.0, \"agua_g\": 280.0, \"percentual\": 70.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": [
+        {
+          "nome": "Farinha de espelta",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Farinha de trigo tipo 00",
+          "quantidade": "300.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "280.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico seco",
+          "quantidade": "12.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Azeite de oliva extravirgem",
+          "quantidade": "15.0",
+          "unidade": "ml",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal marinho",
+          "quantidade": "9.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão de Café (Marroquinus)",
+      "receita_id": "655c0614-6fe1-47f8-a234-ce62e1324028",
+      "produto_id": "358cbdb1-b1c5-49bf-92da-698b472b4487",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão de Canela (Cinnamon Bread)",
+      "receita_id": "38c6186a-2a4c-455f-bbab-531d055a4be9",
+      "produto_id": "a489de51-0aca-4497-9da4-2a3117046b2e",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão de Erva Doce (Anise Bread)",
+      "receita_id": "5d4de410-883b-4d36-83f0-bec53aa35b8d",
+      "produto_id": "ec8a8972-e94a-42cb-9877-bbc066562529",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão de Frutas (Arabian Bread)",
+      "receita_id": "031ee16f-b49a-41cb-ade3-765ee10144e6",
+      "produto_id": "a9c42de2-4820-47d7-b125-1aa88245e7f8",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão de Limão Sicicilano (Lemon Bread)",
+      "receita_id": "e1d06912-7aaf-4c24-af7e-fb35103c526f",
+      "produto_id": "9f129f31-f2e4-4209-b96d-b124eec81c98",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "400.0",
+      "agua_g": "240.0",
+      "percentual": "60.0",
+      "api": {
+        "farinha_g": 400.0,
+        "agua_g": 240.0,
+        "percentual": 60.0
+      },
+      "api_json": "{\"farinha_g\": 400.0, \"agua_g\": 240.0, \"percentual\": 60.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite de coco em pó",
+        "Leite em pó integral"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "300.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Farinha de trigo tipo 0",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico seco",
+          "quantidade": "12.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite de coco em pó",
+          "quantidade": "25.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Frutas secas e oleaginosas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite em pó integral",
+          "quantidade": "25.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Coco ralado em flocos",
+          "quantidade": "30.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Frutas secas e oleaginosas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar cristal",
+          "quantidade": "150.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal marinho",
+          "quantidade": "10.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Limão Siciliano",
+          "quantidade": "150.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Outros",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "240.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão Fermentação Natural de Trigo",
+      "receita_id": "b76c9ed7-9609-44af-848a-9c857f3f6d98",
+      "produto_id": "afcef8da-96df-4be8-8bbe-5213cc8d6397",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Pão Nuvem de Leite (Ninho)",
+      "receita_id": "cd6a5e13-0130-494b-b06b-b193d4bdd8b4",
+      "produto_id": "3e9b5d04-8312-45e4-a416-2e554816e2ed",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "boulangerie",
+      "receita": "Rolled Bread de Pepperoni com Muçarela e Manteiga de Alho",
+      "receita_id": "f0a23fd8-0aa3-4dcd-b837-e48f788440cf",
+      "produto_id": "ee628ced-9ad3-45c0-94d8-1ee4cc31580c",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "0",
+      "agua_g": "0",
+      "percentual": null,
+      "api": null,
+      "api_json": null,
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": []
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Baguete",
+      "receita_id": "38f1a9b5-16c9-4e9d-9e9b-de3e2f3e5d2a",
+      "produto_id": "0f0cc13e-8091-4265-a94f-4cdfd7f1a94d",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "2020.0",
+      "agua_g": "1300.0",
+      "percentual": "64.35643564356435643564356436",
+      "api": {
+        "farinha_g": 2020.0,
+        "agua_g": 1300.0,
+        "percentual": 64.4
+      },
+      "api_json": "{\"farinha_g\": 2020.0, \"agua_g\": 1300.0, \"percentual\": 64.4}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Melhorador de farinha"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "2000.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "1300.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "40.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Melhorador de farinha",
+          "quantidade": "20.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Outros",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Bolo de cenoura com chocolate",
+      "receita_id": "365f7927-46cd-4879-a540-223a32c28f96",
+      "produto_id": "c8969fcd-0ce3-41fa-b5d5-3e49b0877c29",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "400.0",
+      "agua_g": "0",
+      "percentual": "0",
+      "api": {
+        "farinha_g": 400.0,
+        "agua_g": 0.0,
+        "percentual": 0.0
+      },
+      "api_json": "{\"farinha_g\": 400.0, \"agua_g\": 0.0, \"percentual\": 0.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite integral",
+        "Ovos"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "400.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "500.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Cenoura",
+          "quantidade": "350.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Outros",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Ovos",
+          "quantidade": "200.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Ovos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Óleo de soja",
+          "quantidade": "200.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite integral",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Chocolate em pó 50%",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Chocolates e cacau",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Margarina 80% lipídios",
+          "quantidade": "30.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento químico em pó",
+          "quantidade": "15.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Bolo de fubá",
+      "receita_id": "4a97dc25-3679-4a20-b7ca-f6469ab55e56",
+      "produto_id": "56b20caa-58e5-498d-a058-00f985b5d410",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "450.0",
+      "agua_g": "0",
+      "percentual": "0",
+      "api": {
+        "farinha_g": 450.0,
+        "agua_g": 0.0,
+        "percentual": 0.0
+      },
+      "api_json": "{\"farinha_g\": 450.0, \"agua_g\": 0.0, \"percentual\": 0.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite integral",
+        "Ovos"
+      ],
+      "linhas": [
+        {
+          "nome": "Fubá mimoso",
+          "quantidade": "300.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "150.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "360.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite integral",
+          "quantidade": "360.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Ovos",
+          "quantidade": "200.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Ovos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Óleo de soja",
+          "quantidade": "180.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento químico em pó",
+          "quantidade": "15.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Pão de forma tradicional",
+      "receita_id": "3b6304cf-d34a-4594-8bdf-4d15a6f1be60",
+      "produto_id": "737cf528-56f4-401e-a744-67f1ff26e38c",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "2121.0",
+      "agua_g": "1150.0",
+      "percentual": "54.21970768505421970768505422",
+      "api": {
+        "farinha_g": 2121.0,
+        "agua_g": 1150.0,
+        "percentual": 54.2
+      },
+      "api_json": "{\"farinha_g\": 2121.0, \"agua_g\": 1150.0, \"percentual\": 54.2}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite em pó integral",
+        "Melhorador de farinha"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "2100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "1150.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "126.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "38.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "84.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Margarina 80% lipídios",
+          "quantidade": "126.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite em pó integral",
+          "quantidade": "63.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Melhorador de farinha",
+          "quantidade": "21.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Outros",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Pão de hambúrguer",
+      "receita_id": "6f855923-7c6f-43e7-883a-7b8cc5b407a5",
+      "produto_id": "b2677ea7-5474-46de-82a7-76ea28ae65c3",
+      "situacao": "rascunho",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "linhas_atuais_sem_publicacao",
+      "farinha_g": "1000.0",
+      "agua_g": "500.0",
+      "percentual": "50.0",
+      "api": {
+        "farinha_g": 1000.0,
+        "agua_g": 500.0,
+        "percentual": 50.0
+      },
+      "api_json": "{\"farinha_g\": 1000.0, \"agua_g\": 500.0, \"percentual\": 50.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite em pó integral",
+        "Ovos"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "1000.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "500.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "80.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Ovos",
+          "quantidade": "100.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Ovos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Margarina 80% lipídios",
+          "quantidade": "80.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "40.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "18.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite em pó integral",
+          "quantidade": "30.000",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Pão de queijo",
+      "receita_id": "8becadb7-cdb6-4938-9f29-d29ffe7fd886",
+      "produto_id": "8157fc59-79e5-4b8e-81c8-fe2a79d0f95a",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "1000.0",
+      "agua_g": "0",
+      "percentual": "0",
+      "api": {
+        "farinha_g": 1000.0,
+        "agua_g": 0.0,
+        "percentual": 0.0
+      },
+      "api_json": "{\"farinha_g\": 1000.0, \"agua_g\": 0.0, \"percentual\": 0.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite integral",
+        "Ovos",
+        "Queijo meia cura ralado"
+      ],
+      "linhas": [
+        {
+          "nome": "Polvilho azedo",
+          "quantidade": "1000.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Queijo meia cura ralado",
+          "quantidade": "500.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite integral",
+          "quantidade": "500.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Ovos",
+          "quantidade": "300.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Ovos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Óleo de soja",
+          "quantidade": "250.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "20.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Pão doce",
+      "receita_id": "a9e27c11-2e0e-462f-8972-4582b27d9217",
+      "produto_id": "bf7513d0-3435-4526-bcda-25a8d2918687",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "2000.0",
+      "agua_g": "0",
+      "percentual": "0",
+      "api": {
+        "farinha_g": 2000.0,
+        "agua_g": 0.0,
+        "percentual": 0.0
+      },
+      "api_json": "{\"farinha_g\": 2000.0, \"agua_g\": 0.0, \"percentual\": 0.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite integral",
+        "Ovos"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "2000.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite integral",
+          "quantidade": "900.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "360.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Ovos",
+          "quantidade": "300.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Ovos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Margarina 80% lipídios",
+          "quantidade": "240.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "30.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Pão francês",
+      "receita_id": "72aa3f54-f65f-4d9b-bd3b-8257f3d35188",
+      "produto_id": "a3c6f9c1-8cda-4bfa-ba19-883f97a4c54e",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "5050.0",
+      "agua_g": "3000.0",
+      "percentual": "59.40594059405940594059405941",
+      "api": {
+        "farinha_g": 5050.0,
+        "agua_g": 3000.0,
+        "percentual": 59.4
+      },
+      "api_json": "{\"farinha_g\": 5050.0, \"agua_g\": 3000.0, \"percentual\": 59.4}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Melhorador de farinha"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "5000.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "3000.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "100.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "150.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Melhorador de farinha",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Outros",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Margarina 80% lipídios",
+          "quantidade": "50.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Pão italiano",
+      "receita_id": "c41f9517-6c6d-426d-bda0-e7b55a5d8567",
+      "produto_id": "887d345b-50a9-42b2-abac-1d66a04a2a66",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "3000.0",
+      "agua_g": "2010.0",
+      "percentual": "67.00",
+      "api": {
+        "farinha_g": 3000.0,
+        "agua_g": 2010.0,
+        "percentual": 67.0
+      },
+      "api_json": "{\"farinha_g\": 3000.0, \"agua_g\": 2010.0, \"percentual\": 67.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": false,
+      "ingredientes_com_agua": [],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "3000.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Água",
+          "quantidade": "2010.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Líquidos",
+          "produto_id": null,
+          "eh_agua": true,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "60.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "45.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    },
+    {
+      "organizacao": "demo",
+      "receita": "Rosca de coco",
+      "receita_id": "de2812b7-3e9a-406b-b81d-350130285f3f",
+      "produto_id": "31e71e2a-6b71-496f-b23a-a603cdb2eb5f",
+      "situacao": "publicada",
+      "versao": 1,
+      "versao_receita": 1,
+      "fonte": "versao_publicada",
+      "farinha_g": "1200.0",
+      "agua_g": "0",
+      "percentual": "0",
+      "api": {
+        "farinha_g": 1200.0,
+        "agua_g": 0.0,
+        "percentual": 0.0
+      },
+      "api_json": "{\"farinha_g\": 1200.0, \"agua_g\": 0.0, \"percentual\": 0.0}",
+      "api_hoje": null,
+      "api_hoje_json": null,
+      "usa_ingrediente_com_agua": true,
+      "ingredientes_com_agua": [
+        "Leite integral",
+        "Ovos"
+      ],
+      "linhas": [
+        {
+          "nome": "Farinha de trigo tipo 1",
+          "quantidade": "1200.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Farinhas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": true,
+          "agua_pct": null
+        },
+        {
+          "nome": "Leite integral",
+          "quantidade": "540.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Laticínios",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Açúcar refinado",
+          "quantidade": "240.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Açúcares e mel",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Ovos",
+          "quantidade": "180.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Ovos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Margarina 80% lipídios",
+          "quantidade": "144.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Gorduras",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Fermento biológico fresco",
+          "quantidade": "60.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Fermentos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Sal refinado",
+          "quantidade": "18.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Sal e temperos",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        },
+        {
+          "nome": "Coco ralado",
+          "quantidade": "240.0",
+          "unidade": "g",
+          "funcao": "massa",
+          "categoria": "Frutas secas e oleaginosas",
+          "produto_id": null,
+          "eh_agua": false,
+          "eh_farinha": false,
+          "agua_pct": null
+        }
+      ]
+    }
+  ],
+  "preparados": {
+    "e8d0dfbd-4d45-4e24-bd2b-3fe6b0285478": [
+      {
+        "nome": "Farinha de trigo integral",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Farinha de centeio",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Farinha de trigo tipo 0",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Levain (fermento natural líquido)",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "inoculo",
+        "categoria": "Preparos da casa",
+        "produto_id": "e8d0dfbd-4d45-4e24-bd2b-3fe6b0285478",
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Mel",
+        "quantidade": "20.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "304b3d5d-75b7-423a-a24d-c833d5412f46": [
+      {
+        "nome": "Farinha de espelta",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Farinha de trigo tipo 00",
+        "quantidade": "300.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "280.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico seco",
+        "quantidade": "12.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Azeite de oliva extravirgem",
+        "quantidade": "15.0",
+        "unidade": "ml",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal marinho",
+        "quantidade": "9.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "9f129f31-f2e4-4209-b96d-b124eec81c98": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "300.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Farinha de trigo tipo 0",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico seco",
+        "quantidade": "12.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite de coco em pó",
+        "quantidade": "25.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Frutas secas e oleaginosas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite em pó integral",
+        "quantidade": "25.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Coco ralado em flocos",
+        "quantidade": "30.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Frutas secas e oleaginosas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar cristal",
+        "quantidade": "150.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal marinho",
+        "quantidade": "10.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Limão Siciliano",
+        "quantidade": "150.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Outros",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "240.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "a3c6f9c1-8cda-4bfa-ba19-883f97a4c54e": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "5000.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "3000.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico fresco",
+        "quantidade": "150.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Melhorador de farinha",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Outros",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar refinado",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Margarina 80% lipídios",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "0f0cc13e-8091-4265-a94f-4cdfd7f1a94d": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "2000.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "1300.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "40.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico fresco",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Melhorador de farinha",
+        "quantidade": "20.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Outros",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      }
+    ],
+    "737cf528-56f4-401e-a744-67f1ff26e38c": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "2100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "1150.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar refinado",
+        "quantidade": "126.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "38.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico fresco",
+        "quantidade": "84.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Margarina 80% lipídios",
+        "quantidade": "126.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite em pó integral",
+        "quantidade": "63.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Melhorador de farinha",
+        "quantidade": "21.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Outros",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      }
+    ],
+    "887d345b-50a9-42b2-abac-1d66a04a2a66": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "3000.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Água",
+        "quantidade": "2010.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Líquidos",
+        "produto_id": null,
+        "eh_agua": true,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "60.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico fresco",
+        "quantidade": "45.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "bf7513d0-3435-4526-bcda-25a8d2918687": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "2000.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite integral",
+        "quantidade": "900.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar refinado",
+        "quantidade": "360.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Ovos",
+        "quantidade": "300.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Ovos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Margarina 80% lipídios",
+        "quantidade": "240.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico fresco",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "30.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "31e71e2a-6b71-496f-b23a-a603cdb2eb5f": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "1200.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite integral",
+        "quantidade": "540.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar refinado",
+        "quantidade": "240.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Ovos",
+        "quantidade": "180.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Ovos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Margarina 80% lipídios",
+        "quantidade": "144.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento biológico fresco",
+        "quantidade": "60.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "18.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Coco ralado",
+        "quantidade": "240.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Frutas secas e oleaginosas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "8157fc59-79e5-4b8e-81c8-fe2a79d0f95a": [
+      {
+        "nome": "Polvilho azedo",
+        "quantidade": "1000.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Queijo meia cura ralado",
+        "quantidade": "500.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite integral",
+        "quantidade": "500.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Ovos",
+        "quantidade": "300.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Ovos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Óleo de soja",
+        "quantidade": "250.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Sal refinado",
+        "quantidade": "20.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Sal e temperos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "56b20caa-58e5-498d-a058-00f985b5d410": [
+      {
+        "nome": "Fubá mimoso",
+        "quantidade": "300.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "150.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar refinado",
+        "quantidade": "360.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite integral",
+        "quantidade": "360.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Ovos",
+        "quantidade": "200.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Ovos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Óleo de soja",
+        "quantidade": "180.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento químico em pó",
+        "quantidade": "15.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ],
+    "c8969fcd-0ce3-41fa-b5d5-3e49b0877c29": [
+      {
+        "nome": "Farinha de trigo tipo 1",
+        "quantidade": "400.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Farinhas",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": true,
+        "agua_pct": null
+      },
+      {
+        "nome": "Açúcar refinado",
+        "quantidade": "500.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Açúcares e mel",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Cenoura",
+        "quantidade": "350.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Outros",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Ovos",
+        "quantidade": "200.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Ovos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Óleo de soja",
+        "quantidade": "200.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Leite integral",
+        "quantidade": "100.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Laticínios",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Chocolate em pó 50%",
+        "quantidade": "50.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Chocolates e cacau",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Margarina 80% lipídios",
+        "quantidade": "30.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Gorduras",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      },
+      {
+        "nome": "Fermento químico em pó",
+        "quantidade": "15.0",
+        "unidade": "g",
+        "funcao": "massa",
+        "categoria": "Fermentos",
+        "produto_id": null,
+        "eh_agua": false,
+        "eh_farinha": false,
+        "agua_pct": null
+      }
+    ]
+  }
+}

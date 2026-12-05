@@ -274,6 +274,8 @@ class IngredientePatch(BaseModel):
     unidade_base: Literal["g", "ml", "un"] | None = None
     categoria: str | None = None
     apelidos: list[str] | None = Field(default=None, max_length=40)
+    agua_pct: str | int | float | Decimal | None = None
+    agua_fonte: str | None = Field(default=None, max_length=120)
 
 
 class AjusteIn(BaseModel):
@@ -407,8 +409,19 @@ def get_ingrediente(ingrediente_id: UUID, ctx: Ver, settings: AppSettings) -> di
 def patch_ingrediente(
     ingrediente_id: UUID, dados: IngredientePatch, ctx: Lancar, settings: AppSettings
 ) -> dict:
+    campos = {}
+    if "agua_pct" in dados.model_fields_set:
+        campos["agua_pct"] = dados.agua_pct
+    if "agua_fonte" in dados.model_fields_set:
+        campos["agua_fonte"] = dados.agua_fonte
     ing.editar_ingrediente(
-        ctx, ingrediente_id, dados.nome, dados.unidade_base, dados.categoria, dados.apelidos
+        ctx,
+        ingrediente_id,
+        dados.nome,
+        dados.unidade_base,
+        dados.categoria,
+        dados.apelidos,
+        **campos,
     )
     return ing.detalhe_ingrediente(ctx.db, ingrediente_id, _hoje(settings))
 
