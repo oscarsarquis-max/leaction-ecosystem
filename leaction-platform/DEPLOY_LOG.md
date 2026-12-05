@@ -4,6 +4,7 @@ Registro operacional de deploys. Uma linha por promoção a produção.
 
 | Data (UTC-3) | Versão | Tag Git | SHA | Ambiente | Resumo | Quem |
 |--------------|--------|---------|-----|----------|--------|------|
+| 2026-12-05 15:30 | 1.0.0 | hub-prod-2026-12-05 | fb068b81 | prod | HUB-RECIPES-05: criador preserva a recorrência; sem limite grava null; Gratuito no catálogo do Recipes. pm2 reload; backup backups/hub-recipes-05-20261205T181615Z. Sem compra. | Cursor |
 | 2026-12-04 10:32 | 1.0.0 | hub-prod-2026-12-04 | — | prod | HUB-RECIPES-04: rótulo da origem `recipes` no Sponge de "Loja de Pães · RECIPES" para "Recipes" (`UPDATE crm_origens SET nome = 'Recipes' WHERE slug = 'recipes'`, 1 linha). Sem deploy de código. | Cursor |
 | 2026-12-04 09:56 | 1.0.0 | hub-prod-2026-12-04 | 77001e52 | prod | HUB-RECIPES-04: sessão recipes com payer e recorrente; mês avulso (Pix ou cartão, `period_months` 1) ou preapproval; Brick com identificação; tema verde só da marca recipes. `pm2 reload`; backup `backups/hub-recipes-04-20261204T125653Z`. Sem compra. | Cursor |
 | 2026-12-03 13:49 | 1.0.0 | — | a64eb788 | prod | HUB-RECIPES-03: `back_url` HTTPS na assinatura e vitrine do Recipes. Backup `backups/hub-recipes-03-20261203T164918Z`. | Cursor |
