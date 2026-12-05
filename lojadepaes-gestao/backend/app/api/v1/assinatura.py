@@ -183,6 +183,21 @@ def get_planos_url(ctx: ContextoOrg) -> dict:
     return {"url": assinatura.url_da_vitrine(ctx.principal.usuario)}
 
 
+@router.get("/planos")
+def get_planos() -> list:
+    """Público. A ordem é a do criador do Hub."""
+    from app.domain.planos_hub import CatalogoIndisponivel, listar_planos
+
+    try:
+        return listar_planos()
+    except CatalogoIndisponivel:
+        raise erro(
+            503,
+            "catalogo_indisponivel",
+            "Os planos estão indisponíveis agora.",
+        ) from None
+
+
 class CheckoutIn(BaseModel):
     sku: str = ""
     recorrente: bool | None = None
@@ -200,14 +215,28 @@ def post_checkout(dados: CheckoutIn, ctx: ContextoOrg, settings: AppSettings) ->
             "Complete os dados da padaria para assinar.",
         )
     sku = (dados.sku or "").strip().upper()
-    if sku not in assinatura.SKUS_DE_CHECKOUT:
-        raise erro(422, "sku_invalido", "Escolha Individual, Site ou Rede.")
+    from app.domain.planos_hub import CatalogoIndisponivel, plano_por_sku
+
+    try:
+        plano_catalogo = plano_por_sku(sku)
+    except CatalogoIndisponivel:
+        raise erro(
+            503,
+            "catalogo_indisponivel",
+            "Os planos estão indisponíveis agora.",
+        ) from None
+    if plano_catalogo is None or not plano_catalogo.get("vendavel"):
+        raise erro(422, "sku_invalido", "Escolha um plano à venda.")
     if dados.recorrente is not True and dados.recorrente is not False:
         raise erro(
             422,
             "recorrente_obrigatorio",
             "Escolha pagar um mês ou renovar automaticamente.",
         )
+    if dados.recorrente is True and not plano_catalogo.get("permite_recorrencia"):
+        raise erro(422, "forma_nao_aceita", "Este plano não aceita renovação automática.")
+    if dados.recorrente is False and not plano_catalogo.get("permite_mensal_avulso"):
+        raise erro(422, "forma_nao_aceita", "Este plano não aceita pagamento de um mês.")
     if assinatura.plano_atual_bloqueado(org, sku):
         raise erro(
             409,

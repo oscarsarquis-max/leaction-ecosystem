@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # URL completa vence; senão deriva de `hub_api_url`; senão, a vitrine pública do Hub.
     hub_tracking_url: str = ""
     hub_api_url: str = ""
+    # Última cópia boa do catálogo de planos (GESTAO-036). Arquivo no volume, nunca no banco.
+    catalogo_cache_path: str = "/var/lib/gestao/catalogo-recipes.json"
+    catalogo_cache_segundos: int = 300
     crm_tracking_secret: str = ""
     tracking_max_por_ip_minuto: int = 120
     # Origens extras aceitas em requisições que gravam (CSV). Vazio = só a própria origem.

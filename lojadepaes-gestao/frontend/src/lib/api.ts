@@ -1376,6 +1376,31 @@ export type DadosPadaria = {
   responsavel: string | null;
 };
 
+/**
+ * GESTAO-036: um plano do catálogo do Hub (fonte única: o criador de planos).
+ * `null` nos limites = sem limite. `vendavel: false` = plano de referência (o Gratuito), sem botão de compra.
+ */
+export type PlanoCatalogo = {
+  /** O nível (`gratuito`, `individual`, `site`, `rede` ou outro criado no Hub). */
+  id: string;
+  sku: string;
+  nome: string;
+  preco: number;
+  receitas: number | null;
+  usuarios: number | null;
+  unidades: number | null;
+  /** Os itens do card, como escritos no criador (features). */
+  itens: string[];
+  /** Texto curto de destaque ("Para equipes") ou null. */
+  destaque: string | null;
+  vendavel: boolean;
+  permite_mensal_avulso: boolean;
+  permite_recorrencia: boolean;
+};
+
+/** Público: serve também a tela de primeira padaria. Ordenado como no criador. */
+export const carregarPlanos = () => pedir<PlanoCatalogo[]>("GET", "/planos");
+
 export const carregarAssinatura = () => pedir<Assinatura>("GET", "/assinatura");
 export const carregarPadaria = () => pedir<DadosPadaria>("GET", "/padaria");
 export const salvarPadaria = (dados: DadosPadaria) => pedir<DadosPadaria>("PUT", "/padaria", dados);

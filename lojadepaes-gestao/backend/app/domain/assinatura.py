@@ -31,23 +31,12 @@ from app.models.usuarios import Usuario
 
 log = logging.getLogger("gestao.assinatura")
 
-# Limites por plano: receitas de produtos ativos, usuários e unidades.
-LIMITES: dict[str, dict[str, int | None]] = {
-    "gratuito": {"receitas": 5, "usuarios": 1, "unidades": 1},
-    "individual": {"receitas": 20, "usuarios": 1, "unidades": 1},
-    "site": {"receitas": 100, "usuarios": 5, "unidades": 1},
-    "rede": {"receitas": None, "usuarios": None, "unidades": None},
-    "casa": {"receitas": None, "usuarios": None, "unidades": None},
-}
-
-PLANOS_POR_SKU = {
-    "RECIPES_INDIVIDUAL": "individual",
-    "RECIPES_SITE": "site",
-    "RECIPES_REDE": "rede",
-}
-
-# GESTAO-036 troca esta lista pelo catálogo do Hub. Por ora fica só aqui.
-SKUS_DE_CHECKOUT = tuple(PLANOS_POR_SKU)
+# Valores de segurança da última cópia conhecida do catálogo (não são a fonte).
+# gratuito: 5 receitas, 1 usuário, 1 unidade, preço 0, não vendável.
+# individual: 20 / 1 / 1, R$ 29,90, vendável, mês avulso e recorrência.
+# site: 100 / 5 / 1, R$ 139,90, destaque "Para equipes".
+# rede: sem limite, R$ 329, vendável, mês avulso e recorrência.
+# casa: sem limite, fora do catálogo, não vence.
 
 VITRINE_URL = "https://actionhub.com.br/checkout/recipes"
 RETURN_ORIGIN = "https://gestao.lojadepaes.com.br"
@@ -67,7 +56,12 @@ def plano_efetivo(org: Organizacao, *, quando: datetime | None = None) -> str:
 
 
 def limites_do_plano(plano: str) -> dict[str, int | None]:
-    return dict(LIMITES.get(plano, LIMITES["gratuito"]))
+    """Limites do catálogo. `casa` não tem limite e não consulta o Hub."""
+    if (plano or "") == "casa":
+        return {"receitas": None, "usuarios": None, "unidades": None}
+    from app.domain.planos_hub import limites_publicados
+
+    return limites_publicados(plano)
 
 
 def uso_receitas(db: Session) -> int:
@@ -219,7 +213,12 @@ class HubIndisponivel(Exception):
 
 def plano_atual_bloqueado(org: Organizacao, sku: str) -> bool:
     """O mesmo plano, já em renovação automática, não abre outra sessão."""
-    plano = PLANOS_POR_SKU.get(sku)
+    from app.domain.planos_hub import CatalogoIndisponivel, nivel_do_sku
+
+    try:
+        plano = nivel_do_sku(sku)
+    except CatalogoIndisponivel:
+        return False
     return plano is not None and plano_efetivo(org) == plano and org.recorrente is True
 
 
@@ -315,15 +314,28 @@ def _plano_do_evento(payload: dict) -> str | None:
     nivel = str(
         payload.get("nivel") or payload.get("tier") or direitos.get("nivel") or ""
     ).strip().lower()
-    if nivel in ("individual", "site", "rede"):
-        return nivel
     sku = str(payload.get("sku") or "").strip().upper()
     if not sku and isinstance(payload.get("items"), list):
         for item in payload["items"]:
             if isinstance(item, dict) and item.get("sku"):
                 sku = str(item["sku"]).strip().upper()
                 break
-    return PLANOS_POR_SKU.get(sku)
+    from app.domain.planos_hub import CatalogoIndisponivel, ids_publicados, nivel_do_sku
+
+    try:
+        ids = ids_publicados()
+    except CatalogoIndisponivel:
+        log.warning("webhook: catálogo indisponível")
+        return None
+    # `casa` é isento e não se concede pelo webhook, mesmo que o catálogo o cite.
+    if nivel and nivel != "casa" and nivel in ids:
+        return nivel
+    if not sku:
+        return None
+    publicado = nivel_do_sku(sku)
+    if publicado == "casa":
+        return None
+    return publicado
 
 
 def _validade_do_evento(payload: dict) -> datetime | None:

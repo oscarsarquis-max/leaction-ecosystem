@@ -18,6 +18,9 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    volumes:
+      # Última cópia boa do catálogo de planos (GESTAO-036). Não é banco.
+      - /opt/lojadepaes-gestao/data:/var/lib/gestao
     cap_drop:
       - ALL
     security_opt:

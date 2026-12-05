@@ -1302,6 +1302,7 @@ input[type="checkbox"] {
 }
 .plano-opcao-itens {
   display: grid;
+  align-content: start;
   gap: 4px;
   margin: 0;
   padding: 0;

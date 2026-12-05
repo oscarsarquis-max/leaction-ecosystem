@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { criarPadaria, textoDoErro, type Organizacao, type SessaoInfo } from "../lib/api";
+import { useEffect, useState, type FormEvent } from "react";
+import { carregarPlanos, criarPadaria, textoDoErro, type Organizacao, type PlanoCatalogo, type SessaoInfo } from "../lib/api";
 import { registrarEvento } from "../lib/rastreio";
 import { Button } from "../shell/Button";
 import { Card } from "../shell/Card";
@@ -99,6 +99,22 @@ export function PrimeiraPadaria({
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const pronto = nomePessoa.trim().length >= 2 && padaria.trim().length >= 2;
+  // GESTAO-036: os limites do Gratuito vêm do catálogo do Hub (o criador de planos).
+  const [gratuito, setGratuito] = useState<PlanoCatalogo | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    carregarPlanos()
+      .then((lista) => vivo && setGratuito(lista.find((p) => p.id === "gratuito") ?? null))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const limitesGratuito = gratuito
+    ? `${gratuito.receitas === null ? "receitas sem limite" : `até ${gratuito.receitas} receitas`} e ${
+        gratuito.usuarios === null ? "usuários sem limite" : gratuito.usuarios === 1 ? "1 usuário" : `até ${gratuito.usuarios} usuários`
+      }, sem prazo`
+    : "sem prazo e sem cobrança";
 
   async function criar(event: FormEvent) {
     event.preventDefault();
@@ -152,7 +168,7 @@ export function PrimeiraPadaria({
               />
             </label>
             <p id="padaria-ajuda" className="gestao-login-plano">
-              Você começa no plano <strong>Gratuito</strong>: até 5 receitas e 1 usuário, sem prazo. CNPJ e endereço só são pedidos se você
+              Você começa no plano <strong>Gratuito</strong>: {limitesGratuito}. CNPJ e endereço só são pedidos se você
               assinar.
             </p>
             {erro ? (

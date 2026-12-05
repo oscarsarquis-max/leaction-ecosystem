@@ -17,9 +17,6 @@ from app.db.base import Base
 
 PAPEIS = ("dono", "operador", "somente_leitura")
 
-# Planos do Recipes (GESTAO-030). `casa` é isento: sem limite e sem cobrança.
-PLANOS = ("gratuito", "individual", "site", "rede", "casa")
-
 
 class Organizacao(Base):
     """O cliente. Os dados operacionais pertencem a ela, não ao dono do sistema."""
@@ -32,10 +29,6 @@ class Organizacao(Base):
             name="ck_organizacoes_cpf",
         ),
         CheckConstraint("nome_curto = lower(nome_curto)", name="ck_organizacoes_nome_curto"),
-        CheckConstraint(
-            "plano IN ('gratuito','individual','site','rede','casa')",
-            name="ck_organizacoes_plano",
-        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
@@ -46,9 +39,9 @@ class Organizacao(Base):
     # Pessoa física (GESTAO-034). Único quando existe. Nunca vai para a sessão nem ao Hub.
     cpf: Mapped[str | None] = mapped_column(String(11), unique=True)
     fonte_loja: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    # Assinatura (GESTAO-030): plano contratado e validade vinda do Hub.
+    # Nível vindo do catálogo do Hub (`direitos.nivel`). `casa` é isento e não vem do criador.
     plano: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="gratuito", server_default="gratuito"
+        String(64), nullable=False, default="gratuito", server_default="gratuito"
     )
     plano_valido_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # GESTAO-035: true = renovação automática; false = pago por período; null = ainda não veio do Hub.
