@@ -553,7 +553,34 @@ def _json_hidratacao(medido) -> dict | None:
 
 
 def _hidratacao(db: Session, produto: Produto, linhas: list) -> dict | None:
-    return _json_hidratacao(_medido(db, produto, linhas))
+    corpo = _json_hidratacao(_medido(db, produto, linhas))
+    if corpo is not None:
+        corpo["pendentes"] = _pendentes(db, linhas)
+    return corpo
+
+
+def _pendentes(db: Session, linhas: list) -> list[dict]:
+    """Linhas diretas sem teor, sem papel e com sugestão acima de zero. Uma por ingrediente."""
+    from app.domain.ingredientes import papel_da_agua
+    from app.domain.umidade import sugerida
+    from app.models.estoque import ReferenciaUmidade
+
+    referencias = list(db.scalars(select(ReferenciaUmidade)))
+    vistos: set[UUID] = set()
+    saida = []
+    for linha in linhas:
+        ing_id = getattr(linha, "ingrediente_id", None)
+        if ing_id is None or ing_id in vistos:
+            continue
+        ing = db.get(Ingrediente, ing_id)
+        if ing is None or ing.agua_pct is not None or papel_da_agua(ing) is not None:
+            continue
+        sugestao = sugerida(ing.nome, referencias)
+        if sugestao is None or Decimal(sugestao["pct"]) <= 0:
+            continue
+        vistos.add(ing_id)
+        saida.append({"ingrediente_id": str(ing.id), "nome": ing.nome, "sugerida": sugestao})
+    return saida
 
 
 def _rendimento_massa(
@@ -620,6 +647,8 @@ def _ficha(db: Session, visao: Visao, produto: Produto, receita: Receita) -> dic
     medido = _medido(db, produto, linhas)
     verificacoes["avisos"].extend(medido.avisos)
     hidratacao = _json_hidratacao(medido)
+    if hidratacao is not None:
+        hidratacao["pendentes"] = _pendentes(db, linhas)
     return {
         "id": str(receita.id),
         "produto_id": str(produto.id),

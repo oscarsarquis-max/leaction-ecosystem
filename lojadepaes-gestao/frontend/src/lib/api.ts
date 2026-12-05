@@ -426,6 +426,12 @@ export type Movimento = {
 };
 
 export type IngredienteDetalhe = IngredienteLinha & {
+  /** Teor de água em %, texto decimal com até 2 casas ("75.60"), ou null: não entra na hidratação. */
+  agua_pct?: string | null;
+  /** "TACO 4ª ed., nº 489", "TBCA-USP C0044G" ou "manual". */
+  agua_fonte?: string | null;
+  agua_sugerida?: AguaSugerida | null;
+  agua_papel?: PapelAgua;
   custo_medio_base: number | null;
   lotes_com_custo: number;
   lotes_com_saldo: number;
@@ -695,9 +701,19 @@ export const criarIngrediente = (corpo: NovoIngrediente) =>
   pedir<IngredienteDetalhe>("POST", "/ingredientes", { ...corpo, confirmado_inexistente: true });
 export const editarIngrediente = (
   id: string,
-  corpo: { nome?: string; unidade_base?: string; categoria?: string; apelidos?: string[] },
+  corpo: {
+    nome?: string;
+    unidade_base?: string;
+    categoria?: string;
+    apelidos?: string[];
+    /** Sempre texto com ponto, sem passar por número: "75.6". */
+    agua_pct?: string | null;
+    agua_fonte?: string | null;
+  },
 ) =>
   pedir<IngredienteDetalhe>("PATCH", `/ingredientes/${id}`, corpo);
+export const buscarUmidade = (q: string) =>
+  pedir<UmidadeReferencia[]>("GET", `/referencias/umidade?q=${encodeURIComponent(q)}`);
 export const ajustarSaldo = (id: string, corpo: { lote_id: string; saldo_contado_base: number; motivo: string }) =>
   pedir<IngredienteDetalhe>("POST", `/ingredientes/${id}/ajustes`, corpo);
 export const custoDoLote = (loteId: string) => pedir<CustoDoLote>("GET", `/lotes/${loteId}/custo`);
@@ -918,9 +934,31 @@ export type RendimentoMassa = {
 /** Água ÷ farinha de toda a receita, contando o que vem dentro de levain, PFF e inóculo. */
 export type HidratacaoReceita = {
   farinha_g: number;
+  /** Toda a água: a lançada como água e a que vem dentro de leite, ovos etc. (teor do ingrediente). */
   agua_g: number;
+  /** Arredondado no servidor (0,1, meio para cima) a partir dos valores exatos; a tela não recalcula. */
   percentual: number;
+  /** Só a água lançada como água (inclusive dentro de preparos): o número de antes do teor. */
+  agua_so_agua_g?: number;
+  percentual_so_agua?: number;
+  /** De onde vem a água, por linha da receita; a soma fecha com agua_g. */
+  origens?: OrigemAgua[];
+  /** Ingredientes da receita sem teor de água, com a sugestão da TACO. */
+  pendentes?: AguaPendente[];
 };
+
+export type OrigemAgua = { nome: string; agua_g: number; tipo: "agua" | "ingrediente" | "preparo" | "inoculo" };
+
+/** Teor de água sugerido pela tabela de referência. Nunca é gravado sozinho. */
+export type AguaSugerida = { pct: string; fonte: string; numero: number | null; descricao: string };
+
+export type AguaPendente = { ingrediente_id: string; nome: string; sugerida: AguaSugerida };
+
+/** Uma linha da TACO (ou TBCA) na busca. Teor em texto decimal, com ponto ("75.60"). */
+export type UmidadeReferencia = { numero: number | null; descricao: string; umidade_pct: string; fonte: string };
+
+/** Por que o teor não se aplica: água conta inteira, farinha conta seca, preparo vem da própria receita. */
+export type PapelAgua = "agua" | "farinha" | "preparo" | null;
 
 export type ReceitaListaItem = {
   id: string;

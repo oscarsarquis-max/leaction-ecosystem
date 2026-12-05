@@ -13,5 +13,5 @@ Ver = Annotated[Contexto, Depends(exigir("ver_estoque"))]
 
 
 @router.get("/referencias/umidade")
-def get_umidade(ctx: Ver, q: Annotated[str, Query(max_length=120)] = "") -> dict:
-    return {"referencias": buscar(ctx.db, q)}
+def get_umidade(ctx: Ver, q: Annotated[str, Query(max_length=120)] = "") -> list[dict]:
+    return buscar(ctx.db, q)

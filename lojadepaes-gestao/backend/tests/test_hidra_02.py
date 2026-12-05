@@ -76,7 +76,9 @@ def test_busca_das_sugestoes(api):
     def primeira(texto):
         resposta = api.get("/referencias/umidade", q=texto)
         assert resposta.status_code == 200, resposta.text
-        return resposta.json()["referencias"]
+        corpo = resposta.json()
+        assert isinstance(corpo, list)
+        return corpo
 
     assert primeira("Ovos")[0]["numero"] == 489
     assert primeira("Leite em pó integral")[0]["numero"] == 459
@@ -254,6 +256,88 @@ def _igual_ao_gabarito(receita: dict, medido) -> None:
     assert format(so, "f") == receita["percentual"]
     assert float(percentual(medido.agua, medido.farinha)) == receita["api"]["percentual"]
     assert float(percentual(medido.so_agua, medido.farinha)) == receita["api"]["percentual"]
+
+
+def test_agua_papel_e_o_patch_devolvem_o_detalhe(api):
+    agua = api.ingrediente("Água do papel", "g", "Líquidos")
+    farinha = api.ingrediente("Farinha do papel", "g", "Farinhas")
+    leite = api.ingrediente("Leite do papel", "g", "Laticínios")
+    assert api.get(f"/ingredientes/{agua}").json()["agua_papel"] == "agua"
+    assert api.get(f"/ingredientes/{farinha}").json()["agua_papel"] == "farinha"
+    detalhe = api.get(f"/ingredientes/{leite}").json()
+    assert detalhe["agua_papel"] is None
+    assert detalhe["agua_pct"] is None
+    gravado = api.patch(
+        f"/ingredientes/{leite}", {"agua_pct": "86.70", "agua_fonte": "TBCA-USP C0044G"}
+    )
+    assert gravado.status_code == 200, gravado.text
+    assert gravado.json()["agua_pct"] == "86.70"
+    assert gravado.json()["agua_fonte"] == "TBCA-USP C0044G"
+    assert gravado.json()["agua_sugerida"] is None
+    limpo = api.patch(f"/ingredientes/{leite}", {"agua_pct": None, "agua_fonte": None})
+    assert limpo.status_code == 200, limpo.text
+    assert limpo.json()["agua_pct"] is None
+    assert limpo.json()["agua_fonte"] is None
+    preparo = _produto(api, "Preparo do papel", uso_venda=False, uso_componente=True)
+    assert api.get(f"/ingredientes/{preparo['ingrediente_id']}").json()["agua_papel"] == "preparo"
+
+
+def test_pendentes_exclui_zero_papel_e_repete(api, db):
+    from app.domain.normalizacao import normalizar
+    from app.models.estoque import ReferenciaUmidade
+
+    zero = ReferenciaUmidade(
+        descricao="Hidra seco absoluto",
+        umidade_pct=Decimal("0.00"),
+        numero=9000,
+        fonte="TACO 4ª ed.",
+        grupo="Teste",
+        nome_normalizado=normalizar("Hidra seco absoluto"),
+    )
+    db.add(zero)
+    db.commit()
+    try:
+        farinha = api.ingrediente("Farinha dos pendentes", "g", "Farinhas")
+        agua = api.ingrediente("Água dos pendentes", "g", "Líquidos")
+        ovos = api.ingrediente("Ovos", "g", "Ovos")
+        seco = api.ingrediente("Hidra seco absoluto", "g", "Outros")
+        preparo = _produto(api, "Levain dos pendentes", uso_venda=False, uso_componente=True)
+        pao = _produto(api, "Pão dos pendentes")
+        salvo = _put(
+            api,
+            pao["id"],
+            linhas=[
+                {"ingrediente_id": farinha, "quantidade": 1000, "unidade": "g"},
+                {"ingrediente_id": ovos, "quantidade": 50, "unidade": "g"},
+                {"ingrediente_id": agua, "quantidade": 500, "unidade": "g"},
+                {"ingrediente_id": seco, "quantidade": 10, "unidade": "g"},
+                {"ingrediente_id": preparo["ingrediente_id"], "quantidade": 20, "unidade": "g"},
+                {"ingrediente_id": ovos, "quantidade": 10, "unidade": "g"},
+            ],
+        )
+        assert salvo.status_code == 200, salvo.text
+        pendentes = salvo.json()["hidratacao"]["pendentes"]
+        assert [item["nome"] for item in pendentes] == ["Ovos"]
+        assert pendentes[0]["ingrediente_id"] == ovos
+        assert pendentes[0]["sugerida"]["numero"] == 489
+        assert Decimal(pendentes[0]["sugerida"]["pct"]) > 0
+        assert all(isinstance(item["agua_g"], float) for item in salvo.json()["hidratacao"]["origens"])
+    finally:
+        db.delete(zero)
+        db.commit()
+
+
+def test_busca_devolve_lista_com_teor_em_texto(api):
+    resposta = api.get("/referencias/umidade", q="ovos")
+    assert resposta.status_code == 200, resposta.text
+    lista = resposta.json()
+    assert isinstance(lista, list) and lista
+    primeira = lista[0]
+    assert set(primeira) == {"numero", "descricao", "umidade_pct", "fonte"}
+    assert primeira["numero"] == 489
+    assert primeira["umidade_pct"] == "75.60"
+    assert primeira["fonte"] == "TACO 4ª ed."
+    assert isinstance(primeira["umidade_pct"], str)
 
 
 def _soma_fecha(db, produto_id: str):

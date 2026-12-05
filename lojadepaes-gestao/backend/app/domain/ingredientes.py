@@ -60,6 +60,17 @@ def _referencias(db) -> list[ReferenciaUmidade]:
     return list(db.scalars(select(ReferenciaUmidade)))
 
 
+def papel_da_agua(ing: Ingrediente) -> str | None:
+    """A mesma ordem do cálculo: preparo, água inteira, farinha seca, ou teor livre."""
+    if ing.produto_id is not None:
+        return "preparo"
+    if e_agua(ing.nome, ing.categoria):
+        return "agua"
+    if e_farinha(ing.nome, ing.categoria):
+        return "farinha"
+    return None
+
+
 def _agua_sugerida(ing: Ingrediente, referencias: list[ReferenciaUmidade]) -> dict | None:
     if ing.agua_pct is not None or ing.produto_id is not None:
         return None
@@ -91,6 +102,7 @@ def linha_do_ingrediente(
         "vence_em_7_dias": primeiro is not None and primeiro <= limite,
         "agua_pct": texto_pct(ing.agua_pct),
         "agua_fonte": ing.agua_fonte,
+        "agua_papel": papel_da_agua(ing),
         "agua_sugerida": None if referencias is None else _agua_sugerida(ing, referencias),
     }
 

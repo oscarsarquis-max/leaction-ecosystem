@@ -12,6 +12,8 @@ import {
   textoDoErro,
   type GigioSituacao,
   type AbaReceita,
+  type AguaPendente,
+  type HidratacaoReceita,
   type FiltroReceitas,
   type FormatoPao,
   type FuncaoLinha,
@@ -22,6 +24,8 @@ import {
 } from "../lib/api";
 import { casaBusca } from "../lib/buscaLista";
 import { dinheiro, quantidadeBase } from "../lib/format";
+import { gramas1 } from "../lib/agua";
+import { AguaTaco } from "../shell/AguaTaco";
 import { useTabela } from "../lib/useNarrow";
 import { CampoIngrediente, type IngredienteEscolhido } from "../shell/CampoIngrediente";
 import { Button } from "../shell/Button";
@@ -534,6 +538,17 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
   manuais.current = { processo: processoManual, coccao: coccaoManual };
   // Preparo da casa (só componente): rende em gramas; não tem formato, peso por peça, unidades nem cocção.
   const porMassa = ficha?.modo_rendimento === "massa";
+
+  // Depois de gravar o teor de água de um ingrediente: só a hidratação muda; o que está sendo editado fica.
+  const recarregarHidratacao = useCallback(async () => {
+    try {
+      const nova = await detalheReceita(produtoId);
+      if (fichaAtual.current) fichaAtual.current = { ...fichaAtual.current, hidratacao: nova.hidratacao };
+      setFicha((atual) => (atual ? { ...atual, hidratacao: nova.hidratacao } : atual));
+    } catch {
+      // A ficha volta a se atualizar no próximo salvamento.
+    }
+  }, [produtoId]);
 
   const aplicar = useCallback((nova: ReceitaFicha) => {
     eco.current = true;
@@ -1157,6 +1172,13 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                   ))}
                 </ul>
               )}
+              {ficha?.hidratacao?.pendentes?.length ? (
+                <AguaPendentes
+                  pendentes={ficha.hidratacao.pendentes}
+                  podeEditar={pode("lancar")}
+                  onGravado={() => void recarregarHidratacao()}
+                />
+              ) : null}
               <p className="entrada-dica">
                 Dica: cole de uma planilha as colunas, nesta ordem: ingrediente, quantidade, unidade. O que não bater exatamente fica “a decidir”.
               </p>
@@ -1364,13 +1386,10 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                   </dd>
                 </div>
                 {ficha.hidratacao ? (
-                  <div>
+                  <div className="fato-agua">
                     <dt>Hidratação</dt>
                     <dd>
-                      {percento(ficha.hidratacao.percentual)}
-                      <span className="sub">
-                        {` · ${gramasInteiras(ficha.hidratacao.agua_g)} de água para ${gramasInteiras(ficha.hidratacao.farinha_g)} de farinha`}
-                      </span>
+                      <ResumoHidratacao h={ficha.hidratacao} />
                     </dd>
                   </div>
                 ) : null}
@@ -1431,6 +1450,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
               <span>{linhas.filter((l) => l.origem === "estimado").length} estimadas</span>
             ) : null}
             <span>Massa {ficha.total_massa_g == null ? "—" : quantidadeBase(ficha.total_massa_g, "g")}</span>
+            {ficha.hidratacao ? <span>Hidratação {percento(ficha.hidratacao.percentual)}</span> : null}
             <span className="rodape-total">
               {ficha.custo_parcial ? (
                 <span className="custo-parcial">
@@ -1509,6 +1529,67 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
         />
       ) : null}
     </main>
+  );
+}
+
+/** Hidratação com a origem da água. Os números vêm prontos do servidor; a tela só formata. */
+function ResumoHidratacao({ h }: { h: HidratacaoReceita }) {
+  const origens = (h.origens ?? []).filter((o) => o.agua_g > 0);
+  const soAgua = h.percentual_so_agua;
+  const mostraOrigens = origens.length > 1 || origens.some((o) => o.tipo !== "agua");
+  return (
+    <>
+      {percento(h.percentual)}
+      <span className="sub">{` · ${gramas1(h.agua_g)} de água para ${gramas1(h.farinha_g)} de farinha`}</span>
+      {mostraOrigens ? (
+        <ul className="hidra-origens" aria-label="De onde vem a água">
+          {origens.map((o, i) => (
+            <li key={`${o.nome}-${i}`}>
+              <span>{o.nome}</span>
+              <span>{gramas1(o.agua_g)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {soAgua != null && soAgua !== h.percentual ? <span className="sub hidra-so-agua">Só a água lançada: {percento(soAgua)}</span> : null}
+    </>
+  );
+}
+
+/** Ingredientes da receita sem teor de água: a TACO sugere, a pessoa confirma. */
+function AguaPendentes({
+  pendentes,
+  podeEditar,
+  onGravado,
+}: {
+  pendentes: AguaPendente[];
+  podeEditar: boolean;
+  onGravado: () => void;
+}) {
+  const n = pendentes.length;
+  return (
+    <details className="agua-pendentes">
+      <summary>
+        {n === 1 ? "1 ingrediente sem água informada" : `${n} ingredientes sem água informada`}
+        <span className="sub"> · a TACO tem sugestão; a hidratação só conta depois que você confirmar</span>
+      </summary>
+      <ul>
+        {pendentes.map((p) => (
+          <li key={p.ingrediente_id}>
+            <span className="agua-pendente-nome">{p.nome}</span>
+            <AguaTaco
+              ingredienteId={p.ingrediente_id}
+              nome={p.nome}
+              atual={null}
+              fonte={null}
+              sugerida={p.sugerida}
+              podeEditar={podeEditar}
+              onGravado={onGravado}
+            />
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
