@@ -26,6 +26,7 @@ const {
   findPendingCatalogOrder,
   subscriptionCopy,
 } = require('./catalog-subscription');
+const { recusaNaoVendavel } = require('./plan-meta');
 
 function normalizeMeta(value) {
   if (value == null) return {};
@@ -94,6 +95,13 @@ function serializePublicPlan(row) {
       checkout_mode: isRecurringCatalogPlan(row) && recurringReady(row) ? 'subscription' : 'hub_brick',
       recurring: isRecurringCatalogPlan(row) && recurringReady(row),
       recurring_copy: isRecurringCatalogPlan(row) ? subscriptionCopy(row) : undefined,
+      permite_mensal_avulso: meta.permite_mensal_avulso === true,
+      permite_recorrencia: meta.permite_recorrencia === true,
+      destaque_texto:
+        typeof meta.destaque_texto === 'string' && meta.destaque_texto.trim()
+          ? meta.destaque_texto.trim()
+          : undefined,
+      vendavel: meta.vendavel !== false,
     },
   };
 }
@@ -204,6 +212,10 @@ function registerCatalogPublicRoutes(app, pool) {
       }
 
       const plan = planResult.rows[0];
+      const naoVendavel = recusaNaoVendavel(plan);
+      if (naoVendavel) {
+        return res.status(naoVendavel.status).json(naoVendavel.body);
+      }
       if (isRecurringCatalogPlan(plan) && !recurringReady(plan)) {
         return res.status(409).json({
           error:

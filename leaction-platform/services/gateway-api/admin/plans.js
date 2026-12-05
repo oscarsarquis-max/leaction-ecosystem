@@ -6,6 +6,8 @@
  * PUT  /admin/plans/:id
  */
 
+const { mergePlanMeta, erroDireitoVazio } = require('../domain/plan-meta');
+
 const PLAN_TYPES = new Set(['plan', 'credit_pack', 'addon', 'seat']);
 
 function serializePlan(row) {
@@ -103,6 +105,10 @@ function registerAdminPlansRoutes(app, pool, { requireAdmin }) {
       const currency = String(body.currency || 'BRL').trim() || 'BRL';
       const features = normalizeFeatures(body.features);
       const metaJson = normalizeMeta(body.meta_json);
+      const direitoVazio = erroDireitoVazio(metaJson);
+      if (direitoVazio) {
+        return res.status(400).json({ error: direitoVazio });
+      }
       const active = body.active === undefined ? true : Boolean(body.active);
 
       if (!appId || !name || !type || !sku) {
@@ -222,8 +228,12 @@ function registerAdminPlansRoutes(app, pool, { requireAdmin }) {
 
       const metaJson =
         body.meta_json !== undefined
-          ? normalizeMeta(body.meta_json)
+          ? mergePlanMeta(current.meta_json, body.meta_json)
           : current.meta_json ?? {};
+      const direitoVazio = erroDireitoVazio(metaJson);
+      if (direitoVazio) {
+        return res.status(400).json({ error: direitoVazio });
+      }
 
       const active =
         body.active !== undefined ? Boolean(body.active) : Boolean(current.active);

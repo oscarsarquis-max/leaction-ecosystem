@@ -18,6 +18,7 @@ const {
   applyPayerToHubPayload,
   checkoutSessionLogLine,
 } = require('./recipes-direct-pay');
+const { recusaNaoVendavel } = require('./plan-meta');
 
 const BRIDGE_PRODUCT_SKU = 'HUB_CATALOG';
 
@@ -195,6 +196,10 @@ function registerCheckoutSessionsRoutes(app, pool) {
       }
 
       const plan = planResult.rows[0];
+      const naoVendavel = recusaNaoVendavel(plan);
+      if (naoVendavel) {
+        return res.status(naoVendavel.status).json(naoVendavel.body);
+      }
       const price = Math.round(Number(plan.price) * 100) / 100;
       if (!Number.isFinite(price) || price <= 0) {
         return res.status(422).json({

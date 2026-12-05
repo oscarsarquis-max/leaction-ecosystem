@@ -64,8 +64,10 @@ VALUES (
       "periodicidade": "mensal",
       "period_months": 1,
       "meses": 1,
-      "display_order": 10,
+      "display_order": 1,
       "recommended": false,
+      "permite_mensal_avulso": true,
+      "permite_recorrencia": true,
       "direitos": {"nivel": "individual", "receitas": 20, "usuarios": 1, "unidades": 1},
       "entitlements": {"nivel": "individual", "receitas": 20, "usuarios": 1, "unidades": 1}
     }'::jsonb,
@@ -89,8 +91,11 @@ VALUES (
       "periodicidade": "mensal",
       "period_months": 1,
       "meses": 1,
-      "display_order": 20,
+      "display_order": 2,
       "recommended": true,
+      "destaque_texto": "Para equipes",
+      "permite_mensal_avulso": true,
+      "permite_recorrencia": true,
       "direitos": {"nivel": "site", "receitas": 100, "usuarios": 5, "unidades": 1},
       "entitlements": {"nivel": "site", "receitas": 100, "usuarios": 5, "unidades": 1}
     }'::jsonb,
@@ -113,8 +118,10 @@ VALUES (
       "periodicidade": "mensal",
       "period_months": 1,
       "meses": 1,
-      "display_order": 30,
+      "display_order": 3,
       "recommended": false,
+      "permite_mensal_avulso": true,
+      "permite_recorrencia": true,
       "direitos": {"nivel": "rede", "receitas": null, "usuarios": null, "unidades": null},
       "entitlements": {"nivel": "rede", "receitas": null, "usuarios": null, "unidades": null}
     }'::jsonb,
@@ -126,7 +133,7 @@ ON CONFLICT (app_id, sku) DO UPDATE SET
     price      = EXCLUDED.price,
     currency   = EXCLUDED.currency,
     features   = EXCLUDED.features,
-    meta_json  = EXCLUDED.meta_json,
+    meta_json  = COALESCE(catalog_plans.meta_json, '{}'::jsonb) || EXCLUDED.meta_json,
     active     = TRUE,
     updated_at = CURRENT_TIMESTAMP;
 

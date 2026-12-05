@@ -44,8 +44,10 @@ const RECIPES_PLANS = [
       periodicidade: 'mensal',
       period_months: 1,
       meses: 1,
-      display_order: 10,
+      display_order: 1,
       recommended: false,
+      permite_mensal_avulso: true,
+      permite_recorrencia: true,
       direitos: { nivel: 'individual', receitas: 20, usuarios: 1, unidades: 1 },
       entitlements: { nivel: 'individual', receitas: 20, usuarios: 1, unidades: 1 },
     },
@@ -67,8 +69,11 @@ const RECIPES_PLANS = [
       periodicidade: 'mensal',
       period_months: 1,
       meses: 1,
-      display_order: 20,
+      display_order: 2,
       recommended: true,
+      destaque_texto: 'Para equipes',
+      permite_mensal_avulso: true,
+      permite_recorrencia: true,
       direitos: { nivel: 'site', receitas: 100, usuarios: 5, unidades: 1 },
       entitlements: { nivel: 'site', receitas: 100, usuarios: 5, unidades: 1 },
     },
@@ -89,13 +94,33 @@ const RECIPES_PLANS = [
       periodicidade: 'mensal',
       period_months: 1,
       meses: 1,
-      display_order: 30,
+      display_order: 3,
       recommended: false,
+      permite_mensal_avulso: true,
+      permite_recorrencia: true,
       direitos: { nivel: 'rede', receitas: null, usuarios: null, unidades: null },
       entitlements: { nivel: 'rede', receitas: null, usuarios: null, unidades: null },
     },
   },
 ];
+
+const RECIPES_GRATUITO = {
+  name: 'Gratuito',
+  type: 'plan',
+  sku: 'RECIPES_GRATUITO',
+  price: 0,
+  currency: 'BRL',
+  features: ['Até 5 receitas', '1 usuário', 'Sem prazo'],
+  meta_json: {
+    display_order: 0,
+    recommended: false,
+    vendavel: false,
+    permite_mensal_avulso: false,
+    permite_recorrencia: false,
+    direitos: { nivel: 'gratuito', receitas: 5, usuarios: 1, unidades: 1 },
+    entitlements: { nivel: 'gratuito', receitas: 5, usuarios: 1, unidades: 1 },
+  },
+};
 
 const SPONGE_ORIGEM = {
   slug: 'recipes',
@@ -149,7 +174,7 @@ async function main() {
       [APP_ID, APP_NAME, WEBHOOK_URL, secret, RETURN_ORIGINS]
     );
 
-    for (const plan of RECIPES_PLANS) {
+    for (const plan of [...RECIPES_PLANS, RECIPES_GRATUITO]) {
       await client.query(
         `INSERT INTO catalog_plans (app_id, name, type, sku, price, currency, features, meta_json, active)
          VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, TRUE)
@@ -159,7 +184,7 @@ async function main() {
            price      = EXCLUDED.price,
            currency   = EXCLUDED.currency,
            features   = EXCLUDED.features,
-           meta_json  = EXCLUDED.meta_json,
+           meta_json  = COALESCE(catalog_plans.meta_json, '{}'::jsonb) || EXCLUDED.meta_json,
            active     = TRUE,
            updated_at = CURRENT_TIMESTAMP`,
         [
@@ -197,7 +222,7 @@ async function main() {
     console.log(`webhook_url: ${WEBHOOK_URL}`);
     console.log(`webhook_secret: ${generated ? 'gerado no servidor' : 'já existia'} (gravado, sem exibir)`);
     console.log(`secret_out: ${secretOut}`);
-    for (const plan of RECIPES_PLANS) {
+    for (const plan of [...RECIPES_PLANS, RECIPES_GRATUITO]) {
       console.log(`plano: ${plan.sku} ${plan.name} R$ ${plan.price.toFixed(2)}/mês`);
     }
     console.log(`sponge_origem: ${SPONGE_ORIGEM.slug}`);
@@ -223,5 +248,6 @@ module.exports = {
   WEBHOOK_URL,
   RETURN_ORIGINS,
   RECIPES_PLANS,
+  RECIPES_GRATUITO,
   SPONGE_ORIGEM,
 };

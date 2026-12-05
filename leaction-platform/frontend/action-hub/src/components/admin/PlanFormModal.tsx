@@ -13,6 +13,7 @@ import {
   metaFromEntitlements,
   type EntitlementRow,
 } from '@/components/admin/EntitlementBuilder';
+import { mergePlanMeta } from '@/components/admin/planMeta';
 
 type Props = {
   open: boolean;
@@ -43,6 +44,12 @@ export function PlanFormModal({ open, appId, plan, onClose, onSave }: Props) {
   const [active, setActive] = useState(true);
   const [bullets, setBullets] = useState('');
   const [rows, setRows] = useState<EntitlementRow[]>([]);
+  const [permiteMensal, setPermiteMensal] = useState(false);
+  const [permiteRecorrencia, setPermiteRecorrencia] = useState(false);
+  const [displayOrder, setDisplayOrder] = useState('');
+  const [recommended, setRecommended] = useState(false);
+  const [destaqueTexto, setDestaqueTexto] = useState('');
+  const [vendavel, setVendavel] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +68,13 @@ export function PlanFormModal({ open, appId, plan, onClose, onSave }: Props) {
       setActive(Boolean(plan.active));
       setBullets(featuresToBullets(plan.features));
       setRows(entitlementsFromMeta(plan.meta_json));
+      const meta = plan.meta_json || {};
+      setPermiteMensal(meta.permite_mensal_avulso === true);
+      setPermiteRecorrencia(meta.permite_recorrencia === true);
+      setDisplayOrder(meta.display_order != null ? String(meta.display_order) : '');
+      setRecommended(Boolean(meta.recommended));
+      setDestaqueTexto(typeof meta.destaque_texto === 'string' ? meta.destaque_texto : '');
+      setVendavel(meta.vendavel !== false);
     } else {
       setName('');
       setSku('');
@@ -68,6 +82,13 @@ export function PlanFormModal({ open, appId, plan, onClose, onSave }: Props) {
       setPrice('29.90');
       setActive(true);
       setBullets('');
+      const recipes = appId === 'recipes';
+      setPermiteMensal(recipes);
+      setPermiteRecorrencia(recipes);
+      setDisplayOrder('');
+      setRecommended(false);
+      setDestaqueTexto('');
+      setVendavel(true);
       // Default alinhado aos pacotes inove4us (cota freemium = 3; pacote típico = 10)
       setRows([{ key: 'creditos', value: '10', kind: 'number' }]);
       if (appId === 'inove4us') {
@@ -95,7 +116,26 @@ export function PlanFormModal({ open, appId, plan, onClose, onSave }: Props) {
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean);
-      const meta_json = metaFromEntitlements(rows);
+      const ordem = displayOrder.trim();
+      let display_order: number | undefined;
+      if (ordem !== '') {
+        const n = Number(ordem);
+        if (!Number.isInteger(n) || n < 0) {
+          throw new Error('Ordem de exibição precisa ser um número inteiro a partir de zero.');
+        }
+        display_order = n;
+      }
+      const edited = metaFromEntitlements(rows);
+      const patch: Record<string, unknown> = {
+        ...edited,
+        permite_mensal_avulso: permiteMensal,
+        permite_recorrencia: permiteRecorrencia,
+        recommended,
+        destaque_texto: destaqueTexto.trim(),
+        vendavel,
+      };
+      if (display_order !== undefined) patch.display_order = display_order;
+      const meta_json = mergePlanMeta(plan?.meta_json, patch);
       await onSave({
         app_id: appId,
         name: name.trim(),
@@ -236,6 +276,80 @@ export function PlanFormModal({ open, appId, plan, onClose, onSave }: Props) {
                 placeholder={'Acesso completo\nSuporte prioritário'}
               />
             </label>
+
+            <fieldset className="space-y-2 rounded-xl border border-stone-200 p-3">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
+                Formas de pagamento aceitas
+              </legend>
+              <p className="text-xs text-stone-500">
+                A escolha final é de quem assina, não do plano.
+              </p>
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={permiteMensal}
+                  onChange={(e) => setPermiteMensal(e.target.checked)}
+                  className="size-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                Pagar um mês (Pix ou cartão)
+              </label>
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input
+                  type="checkbox"
+                  checked={permiteRecorrencia}
+                  onChange={(e) => setPermiteRecorrencia(e.target.checked)}
+                  className="size-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                Renovação automática no cartão
+              </label>
+            </fieldset>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Ordem de exibição
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={displayOrder}
+                  onChange={(e) => setDisplayOrder(e.target.value)}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm outline-none ring-emerald-200 focus:ring-2"
+                />
+              </label>
+              <label className="flex items-center gap-2 self-end rounded-xl border border-stone-200 px-3 py-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={recommended}
+                  onChange={(e) => setRecommended(e.target.checked)}
+                  className="size-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="font-medium text-stone-700">Destaque</span>
+              </label>
+              <label className="block space-y-1.5 sm:col-span-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Texto do destaque
+                </span>
+                <input
+                  value={destaqueTexto}
+                  onChange={(e) => setDestaqueTexto(e.target.value)}
+                  className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm outline-none ring-emerald-200 focus:ring-2"
+                  placeholder="Para equipes"
+                />
+              </label>
+              <label className="flex items-center gap-2 rounded-xl border border-stone-200 px-3 py-2.5 text-sm sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={!vendavel}
+                  onChange={(e) => setVendavel(!e.target.checked)}
+                  className="size-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="font-medium text-stone-700">
+                  Não vendável (aparece no catálogo, sem botão de compra)
+                </span>
+              </label>
+            </div>
 
             <EntitlementBuilder rows={rows} onChange={setRows} />
 
