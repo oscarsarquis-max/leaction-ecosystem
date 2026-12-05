@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 import uuid
+import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -41,6 +42,79 @@ os.environ["GESTAO_ENV"] = "test"
 os.environ["GESTAO_SPA_DIR"] = ""
 os.environ["GESTAO_SES_SIMULADO"] = "1"
 os.environ["GESTAO_HUB_SECRET"] = "segredo-de-teste-do-hub"
+_CATALOGO_TESTE = ROOT / ".tmp" / "catalogo-teste.json"
+_CATALOGO_TESTE.parent.mkdir(parents=True, exist_ok=True)
+os.environ["GESTAO_CATALOGO_CACHE_PATH"] = str(_CATALOGO_TESTE)
+
+# Espelho da última cópia conhecida do catálogo. Não é a fonte de produção.
+_COPIA_DE_TESTE = [
+    {
+        "id": "gratuito",
+        "sku": "RECIPES_GRATUITO",
+        "nome": "Gratuito",
+        "preco": 0,
+        "receitas": 5,
+        "usuarios": 1,
+        "unidades": 1,
+        "itens": ["Até 5 receitas", "1 usuário", "Sem prazo"],
+        "destaque": None,
+        "vendavel": False,
+        "permite_mensal_avulso": False,
+        "permite_recorrencia": False,
+    },
+    {
+        "id": "individual",
+        "sku": "RECIPES_INDIVIDUAL",
+        "nome": "Individual",
+        "preco": 29.9,
+        "receitas": 20,
+        "usuarios": 1,
+        "unidades": 1,
+        "itens": [],
+        "destaque": None,
+        "vendavel": True,
+        "permite_mensal_avulso": True,
+        "permite_recorrencia": True,
+    },
+    {
+        "id": "site",
+        "sku": "RECIPES_SITE",
+        "nome": "Site",
+        "preco": 139.9,
+        "receitas": 100,
+        "usuarios": 5,
+        "unidades": 1,
+        "itens": [],
+        "destaque": "Para equipes",
+        "vendavel": True,
+        "permite_mensal_avulso": True,
+        "permite_recorrencia": True,
+    },
+    {
+        "id": "rede",
+        "sku": "RECIPES_REDE",
+        "nome": "Rede",
+        "preco": 329,
+        "receitas": None,
+        "usuarios": None,
+        "unidades": None,
+        "itens": [],
+        "destaque": None,
+        "vendavel": True,
+        "permite_mensal_avulso": True,
+        "permite_recorrencia": True,
+    },
+]
+
+
+def _escrever_copia_de_teste() -> None:
+    _CATALOGO_TESTE.write_text(
+        json.dumps({"planos": _COPIA_DE_TESTE}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+_escrever_copia_de_teste()
 
 
 def _admin(dbname: str | None = None) -> psycopg.Connection:
@@ -438,6 +512,27 @@ class Loja:
             "author_ref, reversed_at) VALUES (%s, 'order', %s, 'test', 'teste', 'admin:x', %s)",
             (uuid.uuid4(), pedido, datetime.now() if revertida else None),
         )
+
+
+@pytest.fixture(autouse=True)
+def _copia_do_catalogo():
+    """Cada teste enxerga a cópia conhecida, sem chamar o Hub."""
+    _escrever_copia_de_teste()
+    from app.core.config import get_settings
+    from app.domain import planos_hub
+
+    ajustes = get_settings()
+    url = ajustes.hub_api_url
+    caminho = ajustes.catalogo_cache_path
+    ajustes.hub_api_url = ""
+    ajustes.catalogo_cache_path = str(_CATALOGO_TESTE)
+    try:
+        planos_hub.esquecer()
+        planos_hub.listar_planos()
+    finally:
+        ajustes.hub_api_url = url
+        ajustes.catalogo_cache_path = caminho
+    yield
 
 
 @pytest.fixture()

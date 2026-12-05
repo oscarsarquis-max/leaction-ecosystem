@@ -42,6 +42,14 @@ function assinatura(sobre: Partial<Assinatura> = {}): Assinatura {
   };
 }
 
+/** O catálogo do Hub (HUB-RECIPES-05), como o Gestão devolve em GET /planos. */
+const CATALOGO = [
+  { id: "gratuito", sku: "RECIPES_GRATUITO", nome: "Gratuito", preco: 0, receitas: 5, usuarios: 1, unidades: 1, itens: ["Até 5 receitas", "1 usuário", "Sem prazo"], destaque: null, vendavel: false, permite_mensal_avulso: false, permite_recorrencia: false },
+  { id: "individual", sku: "RECIPES_INDIVIDUAL", nome: "Individual", preco: 29.9, receitas: 20, usuarios: 1, unidades: 1, itens: ["Até 20 receitas", "1 usuário"], destaque: null, vendavel: true, permite_mensal_avulso: true, permite_recorrencia: true },
+  { id: "site", sku: "RECIPES_SITE", nome: "Site", preco: 139.9, receitas: 100, usuarios: 5, unidades: 1, itens: ["Até 100 receitas", "Até 5 usuários"], destaque: "Para equipes", vendavel: true, permite_mensal_avulso: true, permite_recorrencia: true },
+  { id: "rede", sku: "RECIPES_REDE", nome: "Rede", preco: 329, receitas: null, usuarios: null, unidades: null, itens: ["Receitas sem limite", "Usuários sem limite", "Várias unidades em breve"], destaque: null, vendavel: true, permite_mensal_avulso: true, permite_recorrencia: true },
+];
+
 const FLUXO = { entradas_total: 0, entradas_pendentes: 0, proximo_passo: null, etapas: [] };
 const PADARIA = { nome: "Padaria da Ana", razao_social: null, documento: null, endereco: null, telefone: null, responsavel: null };
 
@@ -52,7 +60,7 @@ function servir(rotas: Record<string, unknown | Resp | (() => unknown)>) {
     const caminho = url.split("?")[0];
     const chave = `${init?.method ?? "GET"} ${caminho}`;
     if (caminho === "/api/v1/tracking/enviar") return { ok: true, status: 204, json: async () => ({}) };
-    const bruto = chave in rotas ? rotas[chave] : rotas[caminho];
+    const bruto = chave in rotas ? rotas[chave] : caminho in rotas ? rotas[caminho] : caminho === "/api/v1/planos" ? CATALOGO : undefined;
     if (bruto === undefined) return { ok: false, status: 404, json: async () => ({ detail: "não achei" }) };
     const valor = typeof bruto === "function" ? (bruto as () => unknown)() : bruto;
     if (valor && typeof valor === "object" && "corpo" in (valor as Resp)) {
@@ -99,7 +107,7 @@ describe("Primeira padaria", () => {
     expect(await screen.findByRole("heading", { name: "Bem-vindo ao Recipes" })).toBeInTheDocument();
     // o login (um e-mail) não vira sugestão de nome
     expect(screen.getByLabelText("Seu nome")).toHaveValue("");
-    expect(screen.getByText(/até 5 receitas e 1 usuário/)).toBeInTheDocument();
+    expect(await screen.findByText(/até 5 receitas e 1 usuário, sem prazo/)).toBeInTheDocument();
     const comecar = screen.getByRole("button", { name: "Começar" });
     expect(comecar).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Seu nome"), "Ana Souza");
@@ -425,5 +433,64 @@ describe("Dados da padaria: CPF e erros", () => {
     await userEvent.click(screen.getByRole("button", { name: "Gravar dados" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("O servidor falhou ao gravar (erro 500). Seus dados continuam na tela");
     expect(screen.getByLabelText("Responsável")).toHaveValue("Ana");
+  });
+});
+
+describe("Planos vindos do Hub (GESTAO-036)", () => {
+  it("um plano criado no Hub aparece sozinho, com os itens e o destaque escritos no criador", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    const comNovo = [
+      ...CATALOGO.slice(0, 2),
+      { id: "padaria_plus", sku: "RECIPES_PLUS", nome: "Padaria Plus", preco: 59.9, receitas: 40, usuarios: 2, unidades: 1, itens: ["Até 40 receitas", "2 usuários", "Suporte por WhatsApp"], destaque: "Novo", vendavel: true, permite_mensal_avulso: true, permite_recorrencia: true },
+      ...CATALOGO.slice(2),
+    ];
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura(),
+      "GET /api/v1/padaria": PADARIA,
+      "/api/v1/planos": comNovo,
+    });
+    render(<App />);
+    const grade = await screen.findByRole("list", { name: "Planos do Recipes" });
+    await within(grade).findByText("Padaria Plus");
+    expect(within(grade).getByText("R$ 59,90")).toBeInTheDocument();
+    expect(within(grade).getByText("Suporte por WhatsApp")).toBeInTheDocument();
+    expect(within(grade).getByText("Novo")).toBeInTheDocument();
+    expect(within(grade).getByText("Para equipes")).toBeInTheDocument();
+    expect(within(grade).getByRole("button", { name: "Assinar Padaria Plus" })).toBeInTheDocument();
+  });
+
+  it("plano que só aceita renovação automática: a forma já vem marcada e não há Pix", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    const soRecorrente = CATALOGO.map((p) => (p.id === "site" ? { ...p, permite_mensal_avulso: false } : p));
+    const COMPLETA = { ...PADARIA, razao_social: "Ana Pães LTDA", documento: "529.982.247-25", endereco: "Rua A, 1", telefone: "11 99999-0000", responsavel: "Ana" };
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura({ dados_completos: true }),
+      "GET /api/v1/padaria": COMPLETA,
+      "/api/v1/planos": soRecorrente,
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Assinar Site" }));
+    const passo = await screen.findByRole("dialog");
+    expect(within(passo).queryByRole("radio", { name: /Pagar um mês/ })).not.toBeInTheDocument();
+    expect(within(passo).getByRole("radio", { name: /Renovar automaticamente/ })).toBeChecked();
+    expect(within(passo).getByRole("button", { name: "Continuar para o pagamento" })).toBeEnabled();
+  });
+
+  it("se o catálogo não carregar, avisa e mantém o plano atual na tela", async () => {
+    window.history.replaceState(null, "", "/gestao/plano");
+    servir({
+      "/api/v1/auth/sessao": sessao(),
+      "/api/v1/fluxo": FLUXO,
+      "/api/v1/assinatura": assinatura(),
+      "GET /api/v1/padaria": PADARIA,
+      "/api/v1/planos": { status: 503, corpo: { detail: { codigo: "catalogo_indisponivel", mensagem: "Os planos estão indisponíveis agora." } } },
+    });
+    render(<App />);
+    expect(await screen.findByText("Os planos estão indisponíveis agora.")).toBeInTheDocument();
+    expect(screen.getByText("Gratuito", { selector: ".plano-nome" })).toBeInTheDocument();
   });
 });

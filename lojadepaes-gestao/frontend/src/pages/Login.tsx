@@ -154,7 +154,7 @@ export function Login({ onEntrou }: Props) {
                 {enviando ? "Enviando…" : "Enviar código"}
               </Button>
               <p className="gestao-login-novo">
-                <strong>Primeira vez?</strong> Use o mesmo caminho: a conta grátis nasce no primeiro acesso, com até 5 receitas.
+                <strong>Primeira vez?</strong> Use o mesmo caminho: a conta grátis nasce no primeiro acesso.
               </p>
             </form>
           ) : (

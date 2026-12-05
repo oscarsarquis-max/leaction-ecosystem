@@ -4,11 +4,13 @@ import {
   ApiError,
   carregarAssinatura,
   carregarPadaria,
+  carregarPlanos,
   iniciarAssinatura,
   salvarPadaria,
   textoDoErro,
   type Assinatura,
   type DadosPadaria,
+  type PlanoCatalogo,
 } from "../lib/api";
 import { dataBr, dinheiro } from "../lib/format";
 import { registrarEvento } from "../lib/rastreio";
@@ -18,27 +20,21 @@ import { Modal } from "../shell/Modal";
 import { PageHeader } from "../shell/PageHeader";
 import "./pages.css";
 
-type InfoPlano = {
-  id: string;
-  /** SKU no catálogo do Hub (HUB-RECIPES-01). O Gratuito não tem. */
-  sku: string | null;
-  nome: string;
-  preco: number;
-  receitas: number | null;
-  usuarios: number | null;
-  nota?: string;
-};
+type InfoPlano = PlanoCatalogo;
 
-export const PLANOS: InfoPlano[] = [
-  { id: "gratuito", sku: null, nome: "Gratuito", preco: 0, receitas: 5, usuarios: 1 },
-  { id: "individual", sku: "RECIPES_INDIVIDUAL", nome: "Individual", preco: 29.9, receitas: 20, usuarios: 1 },
-  { id: "site", sku: "RECIPES_SITE", nome: "Site", preco: 139.9, receitas: 100, usuarios: 5 },
-  { id: "rede", sku: "RECIPES_REDE", nome: "Rede", preco: 329, receitas: null, usuarios: null, nota: "Várias unidades em breve" },
-];
-
-export function nomeDoPlano(plano: string): string {
+/** Nome para mostrar. Os planos vêm do catálogo do Hub; "casa" é só do Gestão. */
+export function nomeDoPlano(plano: string, planos: InfoPlano[] = []): string {
   if (plano === "casa") return "Plano da casa";
-  return PLANOS.find((p) => p.id === plano)?.nome ?? plano;
+  return planos.find((p) => p.id === plano)?.nome ?? plano.charAt(0).toUpperCase() + plano.slice(1);
+}
+
+/** Itens do card: os do criador; se o criador não tiver itens, os limites. */
+function itensDoPlano(p: InfoPlano): string[] {
+  if (p.itens.length > 0) return p.itens;
+  return [
+    p.receitas === null ? "Receitas sem limite" : `Até ${p.receitas} receitas`,
+    p.usuarios === null ? "Usuários sem limite" : p.usuarios === 1 ? "1 usuário" : `Até ${p.usuarios} usuários`,
+  ];
 }
 
 const VAZIO: DadosPadaria = { nome: "", razao_social: "", documento: "", endereco: "", telefone: "", responsavel: "" };
@@ -191,7 +187,10 @@ function PassoCobranca({
   const [indo, setIndo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   // A recorrência é escolha de quem assina, nunca obrigação (decisão do Oscar).
-  const [forma, setForma] = useState<"recorrente" | "mes" | null>(renovacao ? "mes" : null);
+  const aceitaMes = plano.permite_mensal_avulso;
+  const aceitaRecorrente = plano.permite_recorrencia;
+  const unica = aceitaMes && !aceitaRecorrente ? "mes" : aceitaRecorrente && !aceitaMes ? "recorrente" : null;
+  const [forma, setForma] = useState<"recorrente" | "mes" | null>(unica ?? (renovacao && aceitaMes ? "mes" : null));
   const prontos = OBRIGATORIOS.every((k) => (dados[k] ?? "").trim()) && forma !== null;
 
   async function continuar(event?: FormEvent) {
@@ -275,16 +274,20 @@ function PassoCobranca({
         )}
         <fieldset className="plano-forma">
           <legend>Como você quer pagar?</legend>
-          <label htmlFor="forma-mes" className={["plano-forma-opcao", forma === "mes" ? "is-marcada" : ""].filter(Boolean).join(" ")}>
-            <input id="forma-mes" type="radio" name="forma" value="mes" checked={forma === "mes"} onChange={() => setForma("mes")} />
-            <strong>Pagar um mês</strong>
-            <small>Pix ou cartão. Vale por 30 dias; você renova quando quiser, sem compromisso.</small>
-          </label>
-          <label htmlFor="forma-recorrente" className={["plano-forma-opcao", forma === "recorrente" ? "is-marcada" : ""].filter(Boolean).join(" ")}>
-            <input id="forma-recorrente" type="radio" name="forma" value="recorrente" checked={forma === "recorrente"} onChange={() => setForma("recorrente")} />
-            <strong>Renovar automaticamente todo mês</strong>
-            <small>Cartão de crédito. Cobra todo mês até você cancelar, sem precisar lembrar.</small>
-          </label>
+          {aceitaMes ? (
+            <label htmlFor="forma-mes" className={["plano-forma-opcao", forma === "mes" ? "is-marcada" : ""].filter(Boolean).join(" ")}>
+              <input id="forma-mes" type="radio" name="forma" value="mes" checked={forma === "mes"} onChange={() => setForma("mes")} />
+              <strong>Pagar um mês</strong>
+              <small>Pix ou cartão. Vale por 30 dias; você renova quando quiser, sem compromisso.</small>
+            </label>
+          ) : null}
+          {aceitaRecorrente ? (
+            <label htmlFor="forma-recorrente" className={["plano-forma-opcao", forma === "recorrente" ? "is-marcada" : ""].filter(Boolean).join(" ")}>
+              <input id="forma-recorrente" type="radio" name="forma" value="recorrente" checked={forma === "recorrente"} onChange={() => setForma("recorrente")} />
+              <strong>Renovar automaticamente todo mês</strong>
+              <small>Cartão de crédito. Cobra todo mês até você cancelar, sem precisar lembrar.</small>
+            </label>
+          ) : null}
         </fieldset>
         {erro ? (
           <p role="alert" className="gestao-login-erro">
@@ -311,6 +314,8 @@ export function Plano() {
   const [escolhido, setEscolhido] = useState<{ plano: InfoPlano; renovacao: boolean } | null>(null);
   const [verDados, setVerDados] = useState(false);
   const [confirmacao, setConfirmacao] = useState<"esperando" | "ativo" | "demorou" | null>(pago ? "esperando" : null);
+  const [planos, setPlanos] = useState<InfoPlano[]>([]);
+  const [erroPlanos, setErroPlanos] = useState<string | null>(null);
 
   const recarregar = useCallback(async () => {
     const a = await carregarAssinatura();
@@ -320,6 +325,9 @@ export function Plano() {
 
   useEffect(() => {
     let vivo = true;
+    carregarPlanos()
+      .then((lista) => vivo && setPlanos(lista))
+      .catch((falha) => vivo && setErroPlanos(textoDoErro(falha, "Não foi possível carregar os planos agora. Tente de novo em instantes.")));
     Promise.all([carregarAssinatura(), carregarPadaria()])
       .then(([a, p]) => {
         if (!vivo) return;
@@ -396,9 +404,10 @@ export function Plano() {
     );
   }
 
-  const atual = PLANOS.find((p) => p.id === assinatura.plano);
-  const ordemAtual = atual ? PLANOS.indexOf(atual) : -1;
-  const pagoPorPeriodo = Boolean(atual?.sku) && assinatura.recorrente === false;
+  const atual = planos.find((p) => p.id === assinatura.plano);
+  const ordemAtual = atual ? planos.indexOf(atual) : -1;
+  const nomeAtual = nomeDoPlano(assinatura.plano, planos);
+  const pagoPorPeriodo = Boolean(atual?.vendavel) && assinatura.recorrente === false;
   const validoAte = diaDaValidade(assinatura.valido_ate);
   const diasRestantes = validoAte
     ? Math.ceil((new Date(`${validoAte}T23:59:59-03:00`).getTime() - Date.now()) / 86_400_000)
@@ -416,7 +425,7 @@ export function Plano() {
       ) : null}
       {confirmacao === "ativo" ? (
         <p role="status" className="plano-faixa is-ok">
-          Pronto: o plano {nomeDoPlano(assinatura.plano)} está ativo.{" "}
+          Pronto: o plano {nomeAtual} está ativo.{" "}
           <button type="button" className="gestao-link" onClick={() => navegar("/gestao/plano", true)}>
             Fechar
           </button>
@@ -447,7 +456,7 @@ export function Plano() {
         <div className="plano-atual-cabeca">
           <div>
             <p className="plano-rotulo">Seu plano</p>
-            <p className="plano-nome">{nomeDoPlano(assinatura.plano)}</p>
+            <p className="plano-nome">{nomeAtual}</p>
             {assinatura.isenta ? (
               <p className="plano-sub">Sem limite e sem cobrança.</p>
             ) : atual && atual.preco > 0 ? (
@@ -476,28 +485,37 @@ export function Plano() {
             </h2>
             <p className="plano-nota">Pague um mês por vez (Pix ou cartão) ou deixe renovar sozinho no cartão. Você escolhe.</p>
           </div>
+          {erroPlanos ? (
+            <p role="alert" className="gestao-login-erro">
+              {erroPlanos}
+            </p>
+          ) : planos.length === 0 ? (
+            <p role="status" className="plano-nota">
+              Carregando os planos…
+            </p>
+          ) : null}
           <ul className="plano-grade" aria-label="Planos do Recipes">
-            {PLANOS.map((p, indice) => {
+            {planos.map((p, indice) => {
               const eAtual = p.id === assinatura.plano;
               const acima = indice > ordemAtual;
               return (
                 <li
                   key={p.id}
-                  className={["plano-opcao", eAtual ? "is-atual" : "", p.id === "site" && !eAtual ? "is-destaque" : ""].filter(Boolean).join(" ")}
+                  className={["plano-opcao", eAtual ? "is-atual" : "", p.destaque && !eAtual ? "is-destaque" : ""].filter(Boolean).join(" ")}
                   aria-current={eAtual ? "true" : undefined}
                 >
                   <div className="plano-opcao-topo">
                     <strong>{p.nome}</strong>
-                    {eAtual ? <span className="plano-selo">Atual</span> : p.id === "site" ? <span className="plano-selo is-claro">Para equipes</span> : null}
+                    {eAtual ? <span className="plano-selo">Atual</span> : p.destaque ? <span className="plano-selo is-claro">{p.destaque}</span> : null}
                   </div>
                   <p className="plano-opcao-preco">
                     {p.preco === 0 ? "Grátis" : dinheiro(p.preco)}
                     {p.preco > 0 ? <span>/mês</span> : null}
                   </p>
                   <ul className="plano-opcao-itens">
-                    <li>{p.receitas === null ? "Receitas sem limite" : `Até ${p.receitas} receitas`}</li>
-                    <li>{p.usuarios === null ? "Usuários sem limite" : p.usuarios === 1 ? "1 usuário" : `Até ${p.usuarios} usuários`}</li>
-                    {p.nota ? <li>{p.nota}</li> : null}
+                    {itensDoPlano(p).map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
                   </ul>
                   <div className="plano-opcao-acao">
                     {eAtual && pagoPorPeriodo ? (
@@ -506,7 +524,7 @@ export function Plano() {
                       </Button>
                     ) : eAtual ? (
                       <span className="plano-opcao-estado">Seu plano hoje</span>
-                    ) : p.sku ? (
+                    ) : p.vendavel ? (
                       <Button variant={acima ? "primary" : "secondary"} className="plano-opcao-botao" onClick={() => setEscolhido({ plano: p, renovacao: false })}>
                         {acima ? `Assinar ${p.nome}` : `Mudar para ${p.nome}`}
                       </Button>
