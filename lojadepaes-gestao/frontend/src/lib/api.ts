@@ -1361,12 +1361,16 @@ export type Assinatura = {
   valido_ate: string | null;
   isenta: boolean;
   dados_completos: boolean;
+  /** GESTAO-035: true = renovação automática no cartão; false = pago por período (Pix ou cartão, renova à mão). */
+  recorrente?: boolean | null;
 };
 
 export type DadosPadaria = {
   nome: string;
+  /** Razão social (empresa ou MEI) ou nome completo (pessoa física). */
   razao_social: string | null;
-  cnpj: string | null;
+  /** GESTAO-034: CPF (pessoa física) ou CNPJ (empresa ou MEI). O servidor devolve formatado. */
+  documento: string | null;
   endereco: string | null;
   telefone: string | null;
   responsavel: string | null;
@@ -1376,3 +1380,10 @@ export const carregarAssinatura = () => pedir<Assinatura>("GET", "/assinatura");
 export const carregarPadaria = () => pedir<DadosPadaria>("GET", "/padaria");
 export const salvarPadaria = (dados: DadosPadaria) => pedir<DadosPadaria>("PUT", "/padaria", dados);
 export const urlDosPlanos = () => pedir<{ url: string }>("GET", "/assinatura/planos-url");
+
+/**
+ * GESTAO-035: o plano é escolhido no Recipes. O servidor abre a sessão de pagamento daquele SKU no Hub
+ * (servidor a servidor, com nome, e-mail e documento para pré-preencher) e devolve a URL do pagamento.
+ */
+export const iniciarAssinatura = (sku: string, recorrente: boolean) =>
+  pedir<{ url: string }>("POST", "/assinatura/checkout", { sku, recorrente });

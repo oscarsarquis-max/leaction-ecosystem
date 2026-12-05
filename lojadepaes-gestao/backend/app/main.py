@@ -2,8 +2,14 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
@@ -17,6 +23,17 @@ CSP = (
     "connect-src 'self'; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 )
+
+
+def _put_padaria(request: Request) -> bool:
+    return request.method.upper() == "PUT" and request.url.path.rstrip("/") == "/api/v1/padaria"
+
+
+def _resposta_com_mensagem(status: int, codigo: str, mensagem: str) -> JSONResponse:
+    return JSONResponse(
+        {"detail": {"codigo": codigo, "mensagem": mensagem}},
+        status_code=status,
+    )
 
 
 def _spa_dir(configured: str) -> Path | None:
@@ -55,9 +72,35 @@ def create_app() -> FastAPI:
     async def regra_violada(_request: Request, exc: ErroDeDominio) -> JSONResponse:
         return JSONResponse({"detail": exc.detalhe()}, status_code=exc.status)
 
+    @application.exception_handler(RequestValidationError)
+    async def validacao_de_entrada(request: Request, exc: RequestValidationError):
+        # GESTAO-033: o PUT /padaria nunca responde uma lista sem `detail.mensagem`.
+        if _put_padaria(request):
+            return _resposta_com_mensagem(422, "dados_invalidos", "Confira os dados informados.")
+        return await request_validation_exception_handler(request, exc)
+
+    @application.exception_handler(StarletteHTTPException)
+    async def http_com_mensagem(request: Request, exc: StarletteHTTPException):
+        if _put_padaria(request):
+            detalhe = exc.detail
+            if isinstance(detalhe, dict) and detalhe.get("mensagem"):
+                return JSONResponse({"detail": detalhe}, status_code=exc.status_code)
+            texto = detalhe if isinstance(detalhe, str) and detalhe else (
+                "Não foi possível gravar os dados agora. Tente de novo em instantes."
+            )
+            codigo = {401: "nao_autenticado", 403: "recusado"}.get(exc.status_code, "erro")
+            return _resposta_com_mensagem(exc.status_code, codigo, texto)
+        return await http_exception_handler(request, exc)
+
     @application.exception_handler(Exception)
-    async def erro_inesperado(_request: Request, _exc: Exception) -> JSONResponse:
+    async def erro_inesperado(request: Request, _exc: Exception) -> JSONResponse:
         logging.getLogger("gestao").exception("erro inesperado")
+        if _put_padaria(request):
+            return _resposta_com_mensagem(
+                500,
+                "erro_interno",
+                "Não foi possível gravar os dados agora. Tente de novo em instantes.",
+            )
         return JSONResponse({"detail": "erro interno"}, status_code=500)
 
     application.include_router(api_router, prefix="/api/v1")

@@ -1363,3 +1363,184 @@ input[type="checkbox"] {
     justify-self: stretch;
   }
 }
+
+/* ---------- GESTAO-035: escolher o plano aqui, passo de cobrança ---------- */
+.plano-atual-cabeca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 24px;
+  align-items: center;
+}
+.plano-escolha {
+  display: grid;
+  gap: 12px;
+}
+.plano-escolha-cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.plano-opcao {
+  grid-template-rows: auto auto 1fr auto;
+}
+.plano-opcao.is-destaque {
+  border-color: var(--gestao-accent);
+}
+.plano-selo.is-claro {
+  background: var(--gestao-surface-soft);
+  color: var(--gestao-accent);
+  border: 1px solid var(--gestao-line);
+}
+.plano-opcao-acao {
+  display: flex;
+  align-items: flex-end;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.plano-opcao-botao {
+  width: 100%;
+  min-height: 44px;
+}
+.plano-opcao-estado {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gestao-ink-muted);
+}
+.plano-dados-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.plano-passo {
+  display: grid;
+  gap: 14px;
+}
+.plano-passo .gestao-link {
+  justify-self: start;
+}
+.plano-etapas {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etapa;
+  font-size: 13px;
+  color: var(--gestao-ink-muted);
+}
+.plano-etapas li {
+  counter-increment: etapa;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.plano-etapas li::before {
+  content: counter(etapa);
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--gestao-line);
+  font-size: 12px;
+  font-weight: 600;
+}
+.plano-etapas li + li::after {
+  content: none;
+}
+.plano-etapas li.is-feito::before {
+  content: "✓";
+  background: var(--gestao-nav-on);
+  border-color: var(--gestao-nav-on);
+  color: var(--gestao-nav-on-ink);
+}
+.plano-etapas li.is-atual {
+  color: var(--gestao-ink);
+  font-weight: 600;
+}
+.plano-etapas li.is-atual::before {
+  background: var(--gestao-accent);
+  border-color: var(--gestao-accent);
+  color: #fff;
+}
+.plano-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--gestao-surface-soft);
+  border: 1px solid var(--gestao-line-soft);
+}
+.plano-resumo dt {
+  font-size: 12px;
+  color: var(--gestao-ink-muted);
+}
+.plano-resumo dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .plano-atual-cabeca {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .plano-resumo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plano-etapas {
+    flex-wrap: wrap;
+  }
+  .plano-dados-cabeca {
+    align-items: flex-start;
+  }
+}
+.plano-forma {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.plano-forma legend {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plano-forma-opcao {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--gestao-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.plano-forma-opcao input {
+  grid-row: span 2;
+  margin-top: 3px;
+  accent-color: var(--gestao-accent);
+}
+.plano-forma-opcao strong {
+  font-size: 14px;
+}
+.plano-forma-opcao small {
+  font-size: 13px;
+  color: var(--gestao-ink-soft);
+}
+.plano-forma-opcao.is-marcada {
+  border: 2px solid var(--gestao-accent);
+  padding: 11px;
+  background: var(--gestao-surface-soft);
+}
