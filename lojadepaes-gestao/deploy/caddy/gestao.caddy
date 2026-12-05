@@ -6,5 +6,12 @@ gestao.lojadepaes.com.br {
 		Strict-Transport-Security "max-age=31536000"
 		X-Robots-Tag "noindex, nofollow"
 	}
-	reverse_proxy gestao-api:8090
+	reverse_proxy gestao-api-a:8090 gestao-api-b:8090 {
+		lb_policy first
+		lb_try_duration 10s
+		lb_try_interval 250ms
+		health_uri /api/v1/ready
+		health_interval 2s
+		fail_duration 10s
+	}
 }

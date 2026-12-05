@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# GESTAO-002/005 — troca a imagem do contêiner do Gestão. Roda no host.
+# GESTAO-002/005/036B — troca a imagem do Gestão sem derrubar o site.
 # Uso: remote-deploy.sh <arquivo-tar-da-imagem> <tag>
-# Só mexe no projeto compose "lojadepaes-gestao". Nenhum serviço da Loja é tocado.
+# Recria gestao-api-a, espera /api/v1/ready, depois gestao-api-b.
+# Não mexe no proxy. Nenhum serviço da Loja é tocado.
 set -euo pipefail
 
 TAR="${1:?uso: remote-deploy.sh <tar> <tag>}"
@@ -35,39 +36,52 @@ fi
 
 printf 'GESTAO_IMAGE=%s\n' "$IMAGE" > "$ENV_FILE"
 
-echo "== subindo gestao-api"
-"${COMPOSE[@]}" up -d --force-recreate gestao-api
-
-health() {
-  docker exec gestao-api python -c "
+pronto() {
+  local nome="$1"
+  docker exec "$nome" python -c "
 import sys, urllib.request as u
-for caminho in ('/api/v1/health', '/api/v1/ready'):
-    try:
-        u.urlopen('http://127.0.0.1:8090' + caminho, timeout=4)
-    except Exception as erro:
-        print(caminho, 'falhou:', erro); sys.exit(1)
+try:
+    resposta = u.urlopen('http://127.0.0.1:8090/api/v1/ready', timeout=4)
+except Exception as erro:
+    print('ready falhou:', erro); sys.exit(1)
+if getattr(resposta, 'status', 200) != 200:
+    print('ready status', getattr(resposta, 'status', 200)); sys.exit(1)
 " 2>&1
 }
 
-ok=0
-for i in $(seq 1 20); do
-  if health >/dev/null; then ok=1; break; fi
-  sleep 3
-done
+recria() {
+  local nome="$1"
+  echo "== recriando $nome"
+  "${COMPOSE[@]}" up -d --no-deps --force-recreate "$nome"
+  local i
+  for i in $(seq 1 20); do
+    if pronto "$nome" >/dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  pronto "$nome" >&2 || true
+  docker logs --tail 40 "$nome" >&2 || true
+  return 1
+}
 
-if [ "$ok" -ne 1 ]; then
-  echo "ERRO: gestao-api não ficou saudável. Última checagem:" >&2
-  health >&2 || true
-  docker logs --tail 40 gestao-api >&2 || true
+volta() {
   if [ -n "$previous" ] && docker image inspect "$previous" >/dev/null 2>&1; then
     echo "== voltando para a imagem anterior $previous" >&2
     printf 'GESTAO_IMAGE=%s\n' "$previous" > "$ENV_FILE"
-    "${COMPOSE[@]}" up -d --force-recreate gestao-api
-  else
-    echo "== sem imagem anterior: parando só o Gestão" >&2
-    "${COMPOSE[@]}" down
+    "${COMPOSE[@]}" up -d --no-deps --force-recreate gestao-api-a gestao-api-b || true
   fi
+}
+
+if ! recria gestao-api-a; then
+  volta
+  echo "ERRO: gestao-api-a não ficou pronto" >&2
+  exit 1
+fi
+if ! recria gestao-api-b; then
+  volta
+  echo "ERRO: gestao-api-b não ficou pronto" >&2
   exit 1
 fi
 
-echo "ok: gestao-api saudável com $IMAGE (anterior: ${previous:-nenhuma})"
+echo "ok: gestao-api-a e gestao-api-b saudáveis com $IMAGE (anterior: ${previous:-nenhuma})"

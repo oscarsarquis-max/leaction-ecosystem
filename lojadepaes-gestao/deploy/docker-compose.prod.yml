@@ -1,32 +1,39 @@
 # Loja de Pães – Gestão — compose próprio (projeto "lojadepaes-gestao").
 # Entra na rede da Loja só para alcançar o Postgres (db:5432) e para o Caddy alcançá-lo.
 # NÃO altera nem reinicia nenhum serviço da Loja.
+# Dois contêineres fixos (GESTAO-036B): o proxy usa o que estiver pronto.
 name: lojadepaes-gestao
 
+x-gestao: &gestao
+  image: ${GESTAO_IMAGE:-lojadepaes-gestao:local}
+  restart: unless-stopped
+  env_file:
+    - /opt/lojadepaes-gestao/secrets/app.env
+    - /etc/gestao/gigio.env
+  expose:
+    - "8090"
+  mem_limit: 256m
+  cpus: 0.75
+  read_only: true
+  tmpfs:
+    - /tmp
+  volumes:
+    # Última cópia boa do catálogo de planos (GESTAO-036). Não é banco.
+    - /opt/lojadepaes-gestao/data:/var/lib/gestao
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - loja_net
+
 services:
-  gestao-api:
-    image: ${GESTAO_IMAGE:-lojadepaes-gestao:local}
-    container_name: gestao-api
-    restart: unless-stopped
-    env_file:
-      - /opt/lojadepaes-gestao/secrets/app.env
-      - /etc/gestao/gigio.env
-    expose:
-      - "8090"
-    mem_limit: 256m
-    cpus: 0.75
-    read_only: true
-    tmpfs:
-      - /tmp
-    volumes:
-      # Última cópia boa do catálogo de planos (GESTAO-036). Não é banco.
-      - /opt/lojadepaes-gestao/data:/var/lib/gestao
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    networks:
-      - loja_net
+  gestao-api-a:
+    <<: *gestao
+    container_name: gestao-api-a
+  gestao-api-b:
+    <<: *gestao
+    container_name: gestao-api-b
 
 networks:
   loja_net:
