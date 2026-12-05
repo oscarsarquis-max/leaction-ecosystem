@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import ContribuicaoMetodologicaCard from '../components/ContribuicaoMetodologicaCard'
 import PeiEditorTab from './PeiEditorTab'
 import { tabClassName } from '../lib/tabs'
+import PlanoAviso from '../components/PlanoAviso'
+import { usePlano } from '../lib/plano'
 import { BTN_PRIMARY, BTN_PRIMARY_FULL, CHECKBOX_CLASS } from '../lib/buttons'
 
 const PILARES = [
@@ -324,6 +326,7 @@ function AccordionBody({ row, draft, onDraft, onSaved, onToast }) {
   const [err, setErr] = useState('')
   const [incorporadas, setIncorporadas] = useState([])
   const [modalCanon, setModalCanon] = useState(false)
+  const { podeUsarIa } = usePlano()
 
   /** Base da IA = texto atual da escola (já nasce como canônico). */
   const baseComposicao = useMemo(
@@ -603,7 +606,7 @@ function AccordionBody({ row, draft, onDraft, onSaved, onToast }) {
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
               type="button"
-              disabled={generating || !incorporadas.length}
+              disabled={generating || !incorporadas.length || !podeUsarIa}
               onClick={() => void gerarMetodologiaIntegrada()}
               className={BTN_PRIMARY}
             >
@@ -618,6 +621,13 @@ function AccordionBody({ row, draft, onDraft, onSaved, onToast }) {
               {saving ? 'Salvando…' : 'Salvar Versão da Instituição'}
             </button>
           </div>
+          {!podeUsarIa ? (
+            <PlanoAviso
+              className="mt-3"
+              recurso="Gerar com IA"
+              detalhe="Na escola gratuita, a versão da escola é escrita à mão a partir do padrão canônico. Com um plano, a IA integra as sugestões dos professores e as orientações da coordenação."
+            />
+          ) : null}
           <p className="mt-2 text-[11px] italic leading-relaxed text-slate-500">
             Ao salvar, você ratifica a versão oficial desta metodologia na escola. Na
             integração, o professor verá este texto.

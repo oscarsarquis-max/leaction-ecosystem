@@ -6,6 +6,14 @@ Versão por app (`inove4us/vX.Y.Z`). Não usar versão única do monorepo.
 
 ## [Unreleased]
 
+## [2.3.19] - 2026-12-05
+
+### Added
+- E-mail `SCHOOL_ACCESS_CODE` com o código de entrada do School, no visual do código do professor
+
+### Changed
+- `SCHOOL_GESTOR_CREDENTIALS` deixa de levar senha: a entrada é o e-mail e o código chega na hora
+
 ## [2.3.18] - 2026-12-02
 
 ### Added

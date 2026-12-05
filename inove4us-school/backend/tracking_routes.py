@@ -125,3 +125,46 @@ def tracking_enviar():
                 "error": "actionhub_unavailable",
             }
         ), 202
+
+
+def encaminhar_evento_crm(
+    *,
+    tipo_evento: str,
+    id_sessao: str,
+    url_pagina: str,
+    ip_real: str = "",
+    user_agent: str = "",
+) -> dict:
+    """POST S2S no mesmo receptor do /api/tracking/enviar. Não levanta."""
+    hub_body = {
+        "sistema_origem": SISTEMA_ORIGEM,
+        "id_sessao": id_sessao,
+        "id_usuario": None,
+        "tipo_evento": tipo_evento,
+        "url_pagina": url_pagina or "/",
+        "ip_real": ip_real or "unknown",
+        "user_agent": user_agent or "",
+        "tempo_gasto_segundos": 0,
+    }
+    secret = (os.environ.get("CRM_TRACKING_SECRET") or "").strip()
+    headers = {"Content-Type": "application/json"}
+    if secret:
+        headers["x-crm-secret"] = secret
+    try:
+        resp = requests.post(
+            _hub_receber_url(),
+            json=hub_body,
+            headers=headers,
+            timeout=(2.5, 4.0),
+        )
+        if resp.status_code >= 400:
+            logger.warning(
+                "[tracking] %s Hub respondeu %s",
+                tipo_evento,
+                resp.status_code,
+            )
+            return {"ok": True, "forwarded": False, "hub_status": resp.status_code}
+        return {"ok": True, "forwarded": True}
+    except requests.RequestException as exc:
+        logger.warning("[tracking] %s Hub indisponível: %s", tipo_evento, exc)
+        return {"ok": True, "forwarded": False, "error": "actionhub_unavailable"}

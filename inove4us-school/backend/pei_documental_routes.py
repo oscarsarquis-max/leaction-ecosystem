@@ -47,6 +47,7 @@ from aee_metodologia_adaptacao import (
     passos_to_text as _passos_to_text,
 )
 from auth_guards import SESSION_KEY, require_zona, resolve_instituicao_id
+from plano_guard import exigir_plano_pago
 from catalogo_aliases import aliases_do_codigo, codigo_por_nome, fetch_catalogo
 from curadoria_retorno import ler_retorno_docente
 from curadoria_routes import (
@@ -1725,6 +1726,9 @@ def adaptar_aee_metodologia_ia(aee_id: str, metodologia_nome: str):
         return jsonify({"error": "Nome da metodologia obrigatório"}), 400
     body = request.get_json(silent=True) or {}
     inst = _instituicao_id()
+    bloqueio = exigir_plano_pago(inst, "ia")
+    if bloqueio is not None:
+        return bloqueio
 
     sugestao = str(body.get("sugestao") or body.get("sugestao_professor") or "").strip()
     sugestoes_raw = body.get("sugestoes") or body.get("sugestoes_aceitas") or []
@@ -2009,6 +2013,9 @@ def adaptar_pei_metodologia_ia(metodologia_id: str):
     if not mid:
         return jsonify({"error": "Identificador inválido"}), 400
     inst = _instituicao_id()
+    bloqueio = exigir_plano_pago(inst, "ia")
+    if bloqueio is not None:
+        return bloqueio
     body = request.get_json(silent=True) or {}
 
     sugestao = str(body.get("sugestao") or body.get("sugestao_professor") or "").strip()

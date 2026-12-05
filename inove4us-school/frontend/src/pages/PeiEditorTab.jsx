@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import ModalHistoricoVersoes from '../components/ModalHistoricoVersoes'
 import { tabClassName } from '../lib/tabs'
+import PlanoAviso from '../components/PlanoAviso'
+import { usePlano } from '../lib/plano'
 import {
   BTN_PRIMARY,
   BTN_PRIMARY_BOLD,
@@ -1332,6 +1334,7 @@ function MetBody({
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const [incorporadas, setIncorporadas] = useState([])
+  const { podeUsarIa } = usePlano()
   const [modalBase, setModalBase] = useState(false)
 
   useEffect(() => {
@@ -1578,7 +1581,7 @@ function MetBody({
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
               type="button"
-              disabled={generating || !aeeId}
+              disabled={generating || !aeeId || !podeUsarIa}
               onClick={() => void gerarAdaptacaoIntegrada()}
               className={BTN_PRIMARY}
             >
@@ -1593,6 +1596,13 @@ function MetBody({
               {saving ? 'Salvando…' : 'Salvar Versão da Instituição'}
             </button>
           </div>
+          {!podeUsarIa ? (
+            <PlanoAviso
+              className="mt-3"
+              recurso="Gerar com IA"
+              detalhe="Na escola gratuita, a adaptação AEE é escrita à mão. Com um plano, a IA integra o padrão, a condição AEE e as sugestões dos professores."
+            />
+          ) : null}
           <p className="mt-2 text-[11px] italic leading-relaxed text-slate-500">
             Ao salvar, você ratifica a adaptação oficial desta metodologia para a condição{' '}
             {condicao || 'selecionada'}.

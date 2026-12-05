@@ -13,8 +13,6 @@ from typing import Any
 
 from psycopg2 import IntegrityError
 from psycopg2.extras import RealDictCursor
-from werkzeug.security import generate_password_hash
-
 from db import get_conn
 
 def _as_uuid(value: Any) -> str | None:
@@ -142,6 +140,7 @@ def credit_licenses(
     qty: int,
     sku: str | None,
     contract_id: str | None,
+    absolute: bool = False,
 ) -> dict[str, Any]:
     em_uso = count_professores_ativos(cur, instituicao_id)
     cur.execute(
@@ -155,7 +154,10 @@ def credit_licenses(
         )
         VALUES (%s, %s, %s, %s, %s)
         ON CONFLICT (instituicao_id) DO UPDATE SET
-            total_assentos = public.school_licencas.total_assentos + EXCLUDED.total_assentos,
+            total_assentos = CASE
+                WHEN %s THEN EXCLUDED.total_assentos
+                ELSE public.school_licencas.total_assentos + EXCLUDED.total_assentos
+            END,
             assentos_em_uso = EXCLUDED.assentos_em_uso,
             sku_ultimo = COALESCE(EXCLUDED.sku_ultimo, public.school_licencas.sku_ultimo),
             contrato_hub_id = COALESCE(
@@ -164,7 +166,7 @@ def credit_licenses(
             updated_at = CURRENT_TIMESTAMP
         RETURNING id, total_assentos, assentos_em_uso
         """,
-        (instituicao_id, qty, em_uso, sku, contract_id),
+        (instituicao_id, qty, em_uso, sku, contract_id, absolute),
     )
     lic = cur.fetchone()
     cur.execute(
@@ -192,6 +194,25 @@ def _mark_processed(cur: Any, order_id: str, instituicao_id: str, event_type: st
         """,
         (order_id, instituicao_id, event_type),
     )
+
+
+def _mesmo_contrato(cur: Any, instituicao_id: str, contract_id: str | None) -> bool:
+    """Renovação do mesmo contrato não soma assentos de novo."""
+    if not contract_id:
+        return False
+    cur.execute(
+        """
+        SELECT contrato_hub_id
+          FROM public.school_licencas
+         WHERE instituicao_id = %s
+        """,
+        (instituicao_id,),
+    )
+    row = cur.fetchone()
+    if not row:
+        return False
+    atual = str(row.get("contrato_hub_id") or "").strip()
+    return bool(atual) and atual == contract_id
 
 
 def _already_processed(cur: Any, order_id: str) -> dict[str, Any] | None:
@@ -298,23 +319,18 @@ def provision_institution(
                     f"email {payer_email} já pertence a outra instituição — gestor não recriado"
                 )
         else:
-            temp_password = generate_temp_password()
             nome = razao[:200] if razao else payer_email.split("@", 1)[0]
             cur.execute(
                 """
                 INSERT INTO public.school_gestores (
                     instituicao_id, nome, email, senha_hash, cargo, ativo
-                ) VALUES (%s, %s, %s, %s, 'Diretor', TRUE)
+                ) VALUES (%s, %s, %s, NULL, 'Diretor', TRUE)
                 RETURNING id
                 """,
-                (
-                    instituicao_id,
-                    nome,
-                    payer_email,
-                    generate_password_hash(temp_password),
-                ),
+                (instituicao_id, nome, payer_email),
             )
             gestor_id = str(cur.fetchone()["id"])
+            temp_password = ""
 
         if gestor_id and same_inst:
             for zona in ZONAS:
@@ -350,7 +366,7 @@ def dispatch_credentials_email(
     instituicao_id: str,
     order_id: str | None,
     email: str,
-    password: str,
+    password: str = "",
     razao_social: str,
 ) -> dict[str, Any]:
     from b2c_integration_service import dispatch_event_to_b2c
@@ -437,6 +453,7 @@ def apply_licenses_granted(payload: dict, *, event_label: str) -> dict[str, Any]
                     (instituicao_id,),
                 )
                 exists = cur.fetchone()
+                renovacao = _mesmo_contrato(cur, instituicao_id, contract_id)
                 if exists:
                     lic = credit_licenses(
                         cur,
@@ -444,6 +461,16 @@ def apply_licenses_granted(payload: dict, *, event_label: str) -> dict[str, Any]
                         qty=qty,
                         sku=sku,
                         contract_id=contract_id,
+                        absolute=renovacao,
+                    )
+                    cur.execute(
+                        """
+                        UPDATE public.school_instituicoes
+                           SET plano = 'pago',
+                               updated_at = CURRENT_TIMESTAMP
+                         WHERE id = %s
+                        """,
+                        (instituicao_id,),
                     )
                     created = False
                     result_extra: dict[str, Any] = {}
@@ -461,12 +488,12 @@ def apply_licenses_granted(payload: dict, *, event_label: str) -> dict[str, Any]
                         "total_assentos": result_extra["total_assentos"],
                         "assentos_em_uso": result_extra["assentos_em_uso"],
                     }
-                    if result_extra.get("temp_password") and result_extra.get("gestor_email"):
+                    if result_extra.get("gestor_email"):
                         email_job = {
                             "instituicao_id": instituicao_id,
                             "order_id": order_id,
                             "email": result_extra["gestor_email"],
-                            "password": result_extra["temp_password"],
+                            "password": "",
                             "razao_social": str(payload.get("razao_social") or "").strip(),
                         }
 

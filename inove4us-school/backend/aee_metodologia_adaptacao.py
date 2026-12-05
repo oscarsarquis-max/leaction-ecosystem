@@ -167,8 +167,24 @@ def gerar_card_adaptado(
     sugestoes_professores: list[str] | None = None,
     max_tokens: int = 4096,
 ) -> str:
-    """Chama o LLM do School e devolve o terceiro artefato (texto adaptado)."""
+    """Chama o LLM do School e devolve o terceiro artefato (texto adaptado).
+
+    Se a escola da sessão é gratuita, não chama o Bedrock e devolve o texto
+    de partida para o fluxo que a chamou poder continuar.
+    """
     from school_llm import _limpar_roteiro_ia, invoke_text
+
+    try:
+        from flask import has_request_context, session
+
+        from plano_guard import plano_da_instituicao
+
+        if has_request_context():
+            user = session.get("school_gestor") or {}
+            if plano_da_instituicao(user.get("instituicao_id")) == "gratuito":
+                return (texto_passos_catalogo or "").strip()
+    except Exception:
+        pass
 
     user = montar_user_prompt(
         metodologia_nome=metodologia_nome,

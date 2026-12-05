@@ -111,18 +111,39 @@ def _apply_licenses_granted(payload: dict, *, event_label: str) -> dict:
     return apply_licenses_granted(payload, event_label=event_label)
 
 
+def _voltar_plano_gratuito(instituicao_id: str | None) -> bool:
+    """Fim do plano pago: a escola volta a gratuita. Dados permanecem."""
+    if not instituicao_id:
+        return False
+    from db import get_conn
+
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE public.school_instituicoes
+                   SET plano = 'gratuito',
+                       updated_at = CURRENT_TIMESTAMP
+                 WHERE id = %s
+                """,
+                (instituicao_id,),
+            )
+            return cur.rowcount > 0
+
+
 def _handle_subscription_canceled(payload: dict) -> dict:
     instituicao_id = _resolve_instituicao_id(payload)
+    atualizado = _voltar_plano_gratuito(instituicao_id)
     _log(
         f"SUBSCRIPTION_CANCELED instituicao={instituicao_id} "
-        f"contract_id={payload.get('contract_id')} "
-        f"(sem revogação automática de assentos — curadoria manual)"
+        f"contract_id={payload.get('contract_id')} plano_gratuito={atualizado}"
     )
     return {
         "handled": True,
         "event": "SUBSCRIPTION_CANCELED",
         "instituicao_id": instituicao_id,
-        "note": "assentos preservados; ajuste manual se necessário",
+        "plano": "gratuito" if atualizado else None,
+        "note": "escola volta ao plano gratuito; dados preservados",
     }
 
 
@@ -167,7 +188,12 @@ def actionhub_webhook():
                     "event": "CONTRACT_ACTIVATED",
                     "note": "sem licenses_granted no payload",
                 }
-        elif event_type == "SUBSCRIPTION_CANCELED":
+        elif event_type in (
+            "SUBSCRIPTION_CANCELED",
+            "SUBSCRIPTION_EXPIRED",
+            "CONTRACT_EXPIRED",
+            "CONTRACT_CANCELED",
+        ):
             result = _handle_subscription_canceled(payload)
         elif event_type == "CREDITS_GRANTED":
             result = _handle_credits_granted(payload)

@@ -1,21 +1,31 @@
-"""Auth interina da Torre de Controle (pré-Etapa 12 completa).
+"""Auth da Torre de Controle — entrada por código enviado ao e-mail.
 
-POST /api/auth/login — e-mail + senha do gestor.
-GET  /api/auth/me    — sessão atual.
+POST /api/auth/check-email
+POST /api/auth/register-escola
+POST /api/auth/verify-code
+POST /api/auth/login   — 410 (a senha deixou de existir)
+GET  /api/auth/me
 POST /api/auth/logout
-
-Zonas vêm de school_gestor_perfis. Sem zona ativa = login ok, zonas=[].
 """
 from __future__ import annotations
 
-import os
 import uuid
 from typing import Any
 
 from flask import Blueprint, jsonify, request, session
 from psycopg2.extras import RealDictCursor
-from werkzeug.security import check_password_hash
 
+from acesso_codigo import (
+    AccessCodeError,
+    _gestor_ativo,
+    avisar_sponge_escola_gratuita,
+    criar_escola_gratuita,
+    email_valido,
+    emitir_codigo_para_gestor,
+    limitado,
+    validar_cadastro,
+    verificar_codigo,
+)
 from db import get_conn
 
 bp = Blueprint("auth", __name__)
@@ -39,6 +49,7 @@ def _serialize_gestor(row: dict[str, Any], zonas: list[str]) -> dict:
         "email": row["email"],
         "cargo": row["cargo"],
         "zonas": zonas,
+        "plano": (str(row.get("plano") or "pago").strip().lower() or "pago"),
     }
 
 
@@ -55,51 +66,74 @@ def _load_zonas(cur: Any, gestor_id: uuid.UUID) -> list[str]:
     return [r["zona"] for r in cur.fetchall()]
 
 
-@bp.post("/api/auth/login")
-def login():
-    body = request.get_json(silent=True) or {}
-    email = _text(body.get("email")).lower()
-    # Trim evita 401 por espaço colado ao copiar a senha demo.
-    password = str(body.get("password") or "").strip()
-    if not email or not password:
-        return jsonify({"error": "Informe e-mail e senha"}), 400
-
+def _abrir_sessao(row: dict[str, Any]) -> dict:
     with get_conn() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-                """
-                SELECT g.*, i.razao_social AS instituicao_nome
-                FROM public.school_gestores g
-                JOIN public.school_instituicoes i ON i.id = g.instituicao_id
-                WHERE lower(g.email) = %s AND g.ativo = TRUE
-                LIMIT 1
-                """,
-                (email,),
-            )
-            row = cur.fetchone()
-            if not row:
-                return jsonify({"error": "E-mail ou senha inválidos"}), 401
-
-            hash_val = row.get("senha_hash") or ""
-            ok = False
-            if hash_val.startswith(("pbkdf2:", "scrypt:", "argon2:")):
-                ok = check_password_hash(hash_val, password)
-            else:
-                # Seed / legado em claro (só até Etapa 12 fechar o cadastro de senhas).
-                ok = hash_val == password
-
-            if not ok:
-                # Bypass de desenvolvimento explícito
-                dev_pass = os.getenv("AUTH_DEV_PASSWORD", "").strip()
-                if not (dev_pass and password == dev_pass):
-                    return jsonify({"error": "E-mail ou senha inválidos"}), 401
-
             zonas = _load_zonas(cur, uuid.UUID(str(row["id"])))
-            user = _serialize_gestor(row, zonas)
-
+    user = _serialize_gestor(row, zonas)
     session[SESSION_KEY] = user
     session.permanent = True
-    return jsonify({"ok": True, "user": user})
+    return user
+
+
+@bp.post("/api/auth/login")
+def login():
+    return (
+        jsonify({"error": "O acesso agora é por código enviado ao seu e-mail."}),
+        410,
+    )
+
+
+@bp.post("/api/auth/check-email")
+def check_email():
+    if limitado("check-email", 20):
+        return jsonify({"error": "Muitas tentativas. Tente de novo mais tarde."}), 429
+    body = request.get_json(silent=True) or {}
+    email = _text(body.get("email")).lower()
+    if not email_valido(email):
+        return jsonify({"error": "Informe um e-mail válido."}), 400
+    with get_conn() as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            gestor = _gestor_ativo(cur, email)
+    if not gestor:
+        return jsonify({"status": "escola_required"})
+    return emitir_codigo_para_gestor(gestor)
+
+
+@bp.post("/api/auth/register-escola")
+def register_escola():
+    if limitado("register-escola", 5):
+        return jsonify({"error": "Muitas tentativas. Tente de novo mais tarde."}), 429
+    body = request.get_json(silent=True) or {}
+    dados = validar_cadastro(body if isinstance(body, dict) else {})
+    if isinstance(dados, tuple):
+        return dados
+    with get_conn() as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            gestor = _gestor_ativo(cur, dados["email"])
+    if gestor:
+        return emitir_codigo_para_gestor(gestor)
+    criado = criar_escola_gratuita(dados)
+    avisar_sponge_escola_gratuita(dados, criado["instituicao_id"])
+    return emitir_codigo_para_gestor(criado)
+
+
+@bp.post("/api/auth/verify-code")
+def verify_code():
+    body = request.get_json(silent=True) or {}
+    email = _text(body.get("email")).lower()
+    code = _text(body.get("code"))
+    if not email_valido(email) or not code:
+        return jsonify({"error": "Informe o e-mail e o código."}), 400
+    try:
+        row = verificar_codigo(email, code)
+    except AccessCodeError as exc:
+        payload = {"error": exc.message}
+        if exc.code:
+            payload["code"] = exc.code
+        return jsonify(payload), 401
+    user = _abrir_sessao(row)
+    return jsonify({"user": user})
 
 
 @bp.get("/api/auth/me")
@@ -119,7 +153,7 @@ def me():
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute(
                     """
-                    SELECT g.*, i.razao_social AS instituicao_nome
+                    SELECT g.*, i.razao_social AS instituicao_nome, i.plano AS plano
                     FROM public.school_gestores g
                     JOIN public.school_instituicoes i ON i.id = g.instituicao_id
                     WHERE g.id = %s AND g.ativo = TRUE
