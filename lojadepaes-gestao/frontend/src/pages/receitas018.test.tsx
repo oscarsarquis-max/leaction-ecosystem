@@ -168,7 +168,7 @@ describe("rendimento em peso dos preparos da casa (GESTAO-018)", () => {
     const fato = (titulo: string) => screen.getByText(titulo, { selector: "dt" }).parentElement as HTMLElement;
     expect(fato("Rendimento")).toHaveTextContent("399 g");
     expect(fato("Hidratação")).toHaveTextContent("50 %");
-    expect(fato("Hidratação")).toHaveTextContent("131 g de água para 263 g de farinha");
+    expect(fato("Hidratação")).toHaveTextContent("131,3 g de água para 262,5 g de farinha");
     expect(fato("Custo por kg")).toHaveTextContent(/R\$\s?17,52 parcial/);
     expect(screen.queryByText("Falta o fermento.")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Publicar mesmo assim, sem fermento")).not.toBeInTheDocument();

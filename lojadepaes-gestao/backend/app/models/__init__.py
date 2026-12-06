@@ -11,6 +11,7 @@ from app.models.estoque import (
     Lote,
     Movimento,
     ParecidoDistinto,
+    ReferenciaUmidade,
     TrocaIngrediente,
 )
 from app.models.gigio import GigioSugestao, PadraoPadaria
@@ -52,6 +53,7 @@ __all__ = [
     "Receita",
     "ReceitaLinha",
     "ReceitaVersao",
+    "ReferenciaUmidade",
     "Sessao",
     "TentativaLogin",
     "TrocaIngrediente",

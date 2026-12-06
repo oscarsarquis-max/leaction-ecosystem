@@ -20,6 +20,8 @@ from app.domain.busca import (
 from app.domain.contexto import Contexto
 from app.domain.errors import ErroDeDominio
 from app.domain.normalizacao import normalizar
+from app.domain.umidade import ler_agua_pct, sugerida, texto_pct
+from app.domain.verificacoes import e_agua, e_farinha
 from app.models.estoque import (
     CATEGORIA_PADRAO,
     CATEGORIAS_INGREDIENTE,
@@ -31,6 +33,7 @@ from app.models.estoque import (
     Lote,
     Movimento,
     ParecidoDistinto,
+    ReferenciaUmidade,
     TrocaIngrediente,
 )
 from app.models.gigio import GigioSugestao, PadraoPadaria
@@ -40,6 +43,7 @@ from app.models.usuarios import Usuario
 MAX_APELIDOS = 20
 MAX_PARECIDOS = 3
 PREFIXO_REATIVACAO = "Reativado como ingrediente separado"
+_AUSENTE = object()
 
 
 def _ingrediente(db, ingrediente_id: UUID) -> Ingrediente:
@@ -52,7 +56,32 @@ def _ingrediente(db, ingrediente_id: UUID) -> Ingrediente:
 # ---------------------------------------------------------------- leitura
 
 
-def linha_do_ingrediente(visao: est.Visao, ing: Ingrediente, hoje: date) -> dict:
+def _referencias(db) -> list[ReferenciaUmidade]:
+    return list(db.scalars(select(ReferenciaUmidade)))
+
+
+def papel_da_agua(ing: Ingrediente) -> str | None:
+    """A mesma ordem do cálculo: preparo, água inteira, farinha seca, ou teor livre."""
+    if ing.produto_id is not None:
+        return "preparo"
+    if e_agua(ing.nome, ing.categoria):
+        return "agua"
+    if e_farinha(ing.nome, ing.categoria):
+        return "farinha"
+    return None
+
+
+def _agua_sugerida(ing: Ingrediente, referencias: list[ReferenciaUmidade]) -> dict | None:
+    if ing.agua_pct is not None or ing.produto_id is not None:
+        return None
+    if e_agua(ing.nome, ing.categoria) or e_farinha(ing.nome, ing.categoria):
+        return None
+    return sugerida(ing.nome, referencias)
+
+
+def linha_do_ingrediente(
+    visao: est.Visao, ing: Ingrediente, hoje: date, referencias: list[ReferenciaUmidade] | None = None
+) -> dict:
     lotes = visao.lotes_do_ingrediente(ing.id)
     saldo = visao.saldo_do_ingrediente(ing.id)
     primeiro = est.vence_primeiro(lotes)
@@ -71,12 +100,19 @@ def linha_do_ingrediente(visao: est.Visao, ing: Ingrediente, hoje: date) -> dict
         "lotes_codigos": [lv.lote.codigo for lv in lotes],
         "vence_primeiro": primeiro,
         "vence_em_7_dias": primeiro is not None and primeiro <= limite,
+        "agua_pct": texto_pct(ing.agua_pct),
+        "agua_fonte": ing.agua_fonte,
+        "agua_papel": papel_da_agua(ing),
+        "agua_sugerida": None if referencias is None else _agua_sugerida(ing, referencias),
     }
 
 
 def listar_ingredientes(db, hoje: date, filtro: str, categoria: str | None = None) -> dict:
     visao = est.carregar_visao(db)
-    linhas = [linha_do_ingrediente(visao, i, hoje) for i in visao.ingredientes.values() if i.ativo]
+    referencias = _referencias(db)
+    linhas = [
+        linha_do_ingrediente(visao, i, hoje, referencias) for i in visao.ingredientes.values() if i.ativo
+    ]
     linhas.sort(key=lambda x: x["nome"].lower())
     por_categoria: dict[str, int] = {}
     for x in linhas:
@@ -192,7 +228,7 @@ def detalhe_ingrediente(db, ingrediente_id: UUID, hoje: date) -> dict:
     vence7 = hoje + timedelta(days=est.JANELA_VALIDADE_DIAS)
     recentes = custos.correcoes_recentes(db, [lv.lote.id for lv in lotes])
     return {
-        **linha_do_ingrediente(visao, ing, hoje),
+        **linha_do_ingrediente(visao, ing, hoje, _referencias(db)),
         "custo_medio_base": float(custo) if custo is not None else None,
         "lotes_com_custo": com_custo,
         "lotes_com_saldo": com_saldo,
@@ -356,6 +392,8 @@ def editar_ingrediente(
     unidade_base: str | None,
     categoria: str | None = None,
     apelidos: list[str] | None = None,
+    agua_pct=_AUSENTE,
+    agua_fonte=_AUSENTE,
 ) -> Ingrediente:
     db = ctx.db
     ing = _ingrediente(db, ingrediente_id)
@@ -423,6 +461,12 @@ def editar_ingrediente(
                 "Este ingrediente já tem itens. A unidade base não pode mudar (massa não vira volume).",
             )
         ing.unidade_base = unidade_base
+    if agua_pct is not _AUSENTE:
+        ing.agua_pct = ler_agua_pct(agua_pct)
+        if ing.agua_pct is None and agua_fonte is _AUSENTE:
+            ing.agua_fonte = None
+    if agua_fonte is not _AUSENTE:
+        ing.agua_fonte = None if agua_fonte is None else str(agua_fonte).strip() or None
     ing.atualizado_em = datetime.now(UTC)
     db.flush()
     return ing

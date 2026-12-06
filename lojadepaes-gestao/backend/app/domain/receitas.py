@@ -482,75 +482,105 @@ def _gramas_linha(quantidade, unidade) -> Decimal:
         return _ZERO
 
 
-def _par_de_linhas(
-    db: Session, produto_id: UUID, linhas: list, visitando: set[UUID]
-) -> tuple[Decimal, Decimal, Decimal]:
-    """Farinha, água e massa destas linhas. O inóculo entra no equilíbrio do resto."""
-    if produto_id in visitando:
-        return _ZERO, _ZERO, _ZERO
-    visitando.add(produto_id)
-    try:
-        farinha_resto = _ZERO
-        agua_resto = _ZERO
-        massa_resto = _ZERO
-        q_inoculo = _ZERO
-        massa = _ZERO
-        for linha in linhas:
-            gramas = _gramas_linha(linha.get("quantidade"), linha.get("unidade"))
-            massa += gramas
-            ing = None
-            if linha.get("ingrediente_id"):
-                ing = db.get(Ingrediente, UUID(str(linha["ingrediente_id"])))
-            proprio = linha.get("funcao") == "inoculo" and ing is not None and ing.produto_id == produto_id
-            if proprio:
-                q_inoculo += gramas
-                continue
-            massa_resto += gramas
-            if ing is not None and ing.produto_id is not None:
-                farinha_parte, agua_parte = _par_publicado(db, ing.produto_id, gramas, visitando)
-                farinha_resto += farinha_parte
-                agua_resto += agua_parte
-                continue
-            nome = ing.nome if ing is not None else linha.get("nome")
-            categoria = ing.categoria if ing is not None else linha.get("categoria")
-            if e_farinha(nome, categoria):
-                farinha_resto += gramas
-            if e_agua(nome, categoria):
-                agua_resto += gramas
-        farinha = farinha_resto
-        agua = agua_resto
-        if massa_resto > 0 and q_inoculo > 0:
-            farinha += q_inoculo * farinha_resto / massa_resto
-            agua += q_inoculo * agua_resto / massa_resto
-        return farinha, agua, massa
-    finally:
-        visitando.discard(produto_id)
+def _ponto_da_linha(db: Session, linha) -> "Ponto":
+    from app.domain.hidratacao import Ponto
+
+    if isinstance(linha, dict):
+        ing_id = linha.get("ingrediente_id")
+        quantidade = linha.get("quantidade")
+        unidade = linha.get("unidade") or "g"
+        funcao = linha.get("funcao") or "massa"
+        nome = linha.get("nome") or ""
+    else:
+        ing_id = linha.ingrediente_id
+        quantidade = linha.quantidade
+        unidade = linha.unidade
+        funcao = linha.funcao or "massa"
+        nome = linha.texto or ""
+    ing = db.get(Ingrediente, UUID(str(ing_id))) if ing_id else None
+    if ing is not None:
+        nome = ing.nome
+    if not isinstance(quantidade, Decimal):
+        quantidade = Decimal(str(quantidade))
+    pct = None
+    if ing is not None and ing.agua_pct is not None:
+        pct = ing.agua_pct if isinstance(ing.agua_pct, Decimal) else Decimal(str(ing.agua_pct))
+    return Ponto(
+        nome=nome,
+        quantidade=quantidade,
+        unidade=str(unidade),
+        funcao=funcao or "massa",
+        produto_id=str(ing.produto_id) if ing is not None and ing.produto_id else None,
+        eh_agua=e_agua(nome, ing.categoria if ing else None),
+        eh_farinha=e_farinha(nome, ing.categoria if ing else None),
+        agua_pct=pct,
+    )
 
 
-def _par_publicado(
-    db: Session, produto_id: UUID, peso_g: Decimal, visitando: set[UUID]
-) -> tuple[Decimal, Decimal]:
-    if peso_g <= 0 or produto_id in visitando:
-        return _ZERO, _ZERO
-    receita = db.scalar(select(Receita).where(Receita.produto_id == produto_id))
-    if receita is None:
-        return _ZERO, _ZERO
-    versao = _versao_publicada(db, receita.id)
-    if versao is None or not versao.linhas:
-        return _ZERO, _ZERO
-    farinha, agua, massa = _par_de_linhas(db, produto_id, versao.linhas, visitando)
-    if massa <= 0:
-        return _ZERO, _ZERO
-    fator = peso_g / massa
-    return farinha * fator, agua * fator
+def _medido(db: Session, produto: Produto, linhas: list):
+    from app.domain.hidratacao import calcular
+
+    def resolver(alvo: str):
+        receita = db.scalar(select(Receita).where(Receita.produto_id == UUID(alvo)))
+        if receita is None:
+            return []
+        versao = _versao_publicada(db, receita.id)
+        if versao is None or not versao.linhas:
+            return []
+        return [_ponto_da_linha(db, bruta) for bruta in versao.linhas]
+
+    return calcular(str(produto.id), [_ponto_da_linha(db, linha) for linha in linhas], resolver)
+
+
+def _json_hidratacao(medido) -> dict | None:
+    from app.domain.hidratacao import percentual
+
+    if medido.farinha <= 0:
+        return None
+    pct = percentual(medido.agua, medido.farinha)
+    so = percentual(medido.so_agua, medido.farinha)
+    return {
+        "farinha_g": float(medido.farinha),
+        "agua_g": float(medido.agua),
+        "percentual": float(pct),
+        "agua_so_agua_g": float(medido.so_agua),
+        "percentual_so_agua": float(so),
+        "origens": [
+            {"nome": item["nome"], "agua_g": float(item["agua_g"]), "tipo": item["tipo"]}
+            for item in medido.origens
+        ],
+    }
 
 
 def _hidratacao(db: Session, produto: Produto, linhas: list) -> dict | None:
-    farinha, agua, _massa = _par_de_linhas(db, produto.id, linhas, set())
-    if farinha <= 0:
-        return None
-    percentual = (agua / farinha * _CEM).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-    return {"farinha_g": float(farinha), "agua_g": float(agua), "percentual": float(percentual)}
+    corpo = _json_hidratacao(_medido(db, produto, linhas))
+    if corpo is not None:
+        corpo["pendentes"] = _pendentes(db, linhas)
+    return corpo
+
+
+def _pendentes(db: Session, linhas: list) -> list[dict]:
+    """Linhas diretas sem teor, sem papel e com sugestão acima de zero. Uma por ingrediente."""
+    from app.domain.ingredientes import papel_da_agua
+    from app.domain.umidade import sugerida
+    from app.models.estoque import ReferenciaUmidade
+
+    referencias = list(db.scalars(select(ReferenciaUmidade)))
+    vistos: set[UUID] = set()
+    saida = []
+    for linha in linhas:
+        ing_id = getattr(linha, "ingrediente_id", None)
+        if ing_id is None or ing_id in vistos:
+            continue
+        ing = db.get(Ingrediente, ing_id)
+        if ing is None or ing.agua_pct is not None or papel_da_agua(ing) is not None:
+            continue
+        sugestao = sugerida(ing.nome, referencias)
+        if sugestao is None or Decimal(sugestao["pct"]) <= 0:
+            continue
+        vistos.add(ing_id)
+        saida.append({"ingrediente_id": str(ing.id), "nome": ing.nome, "sugerida": sugestao})
+    return saida
 
 
 def _rendimento_massa(
@@ -614,7 +644,11 @@ def _ficha(db: Session, visao: Visao, produto: Produto, receita: Receita) -> dic
                 "mensagem": "A reserva do inóculo é maior do que a receita rende.",
             }
         )
-    hidratacao = _hidratacao(db, produto, conta["linhas"])
+    medido = _medido(db, produto, linhas)
+    verificacoes["avisos"].extend(medido.avisos)
+    hidratacao = _json_hidratacao(medido)
+    if hidratacao is not None:
+        hidratacao["pendentes"] = _pendentes(db, linhas)
     return {
         "id": str(receita.id),
         "produto_id": str(produto.id),

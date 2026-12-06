@@ -89,6 +89,10 @@ class Ingrediente(OrgScoped, Base):
     __table_args__ = (
         UniqueConstraint("organizacao_id", "nome_normalizado", name="uq_ingredientes_org_nome"),
         CheckConstraint("unidade_base IN ('g','ml','un')", name="ck_ingredientes_unidade_base"),
+        CheckConstraint(
+            "agua_pct IS NULL OR (agua_pct >= 0 AND agua_pct <= 100)",
+            name="ck_ingredientes_agua_pct",
+        ),
     )
 
     id: Mapped[UUID] = _pk()
@@ -114,6 +118,9 @@ class Ingrediente(OrgScoped, Base):
     )
     # Preenchido quando o ingrediente é um preparo da casa (um produto com uso de componente).
     produto_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("produtos.id"), unique=True)
+    # Teor de água do ingrediente (0–100). Vazio = não entra na hidratação. Nunca é a sugestão sozinha.
+    agua_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    agua_fonte: Mapped[str | None] = mapped_column(String(120))
     criado_em: Mapped[datetime] = _agora()
     atualizado_em: Mapped[datetime] = _agora()
 
@@ -141,6 +148,26 @@ class CatalogoIngrediente(Base):
     versao: Mapped[int] = mapped_column(Integer, nullable=False)
     criado_em: Mapped[datetime] = _agora()
     atualizado_em: Mapped[datetime] = _agora()
+
+
+class ReferenciaUmidade(Base):
+    """Tabela de umidade de referência (TACO e a exceção TBCA). Global, só leitura na tela."""
+
+    __tablename__ = "referencia_umidade"
+    __table_args__ = (
+        CheckConstraint(
+            "umidade_pct IS NULL OR (umidade_pct >= 0 AND umidade_pct <= 100)",
+            name="ck_referencia_umidade_pct",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    numero: Mapped[int | None] = mapped_column(Integer)
+    grupo: Mapped[str] = mapped_column(String(80), nullable=False)
+    descricao: Mapped[str] = mapped_column(String(200), nullable=False)
+    umidade_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    fonte: Mapped[str] = mapped_column(String(120), nullable=False)
+    nome_normalizado: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
 class ItemEstoque(OrgScoped, Base):

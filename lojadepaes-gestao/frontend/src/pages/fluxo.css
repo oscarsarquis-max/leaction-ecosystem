@@ -2908,3 +2908,128 @@ button.fluxo-linha:hover {
 .rende-pecas input[aria-invalid="true"] {
   border-color: var(--gestao-stage-cancelled-ink);
 }
+
+/* GESTAO-037 — água na hidratação (teor do ingrediente, sugestão da TACO) */
+.painel-fatos .fato-agua {
+  grid-column: 1 / -1;
+}
+.agua-taco p {
+  margin: 0;
+}
+.agua-taco .sub,
+.agua-editar .sub,
+.hidra-origens,
+.hidra-so-agua {
+  font-weight: 400;
+}
+.agua-sugere {
+  font-weight: 400;
+  color: var(--gestao-ink-soft);
+}
+.agua-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gestao-sp-2);
+  margin-top: var(--gestao-sp-2);
+}
+.agua-editar {
+  display: grid;
+  gap: var(--gestao-sp-2);
+  font-weight: 400;
+}
+.agua-editar p {
+  margin: 0;
+}
+.agua-resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--gestao-sp-1);
+  max-height: 240px;
+  overflow-y: auto;
+}
+.agua-resultado {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--gestao-sp-3);
+  align-items: baseline;
+  text-align: left;
+  padding: var(--gestao-sp-2) var(--gestao-sp-3);
+  border: 1px solid var(--gestao-line);
+  border-radius: 8px;
+  background: var(--gestao-surface);
+  color: var(--gestao-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.agua-resultado .sub {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+.agua-resultado:hover {
+  border-color: var(--gestao-line-strong);
+}
+.agua-resultado.marcada {
+  border-color: var(--gestao-accent);
+  box-shadow: inset 0 0 0 1px var(--gestao-accent);
+}
+.agua-campo input {
+  max-width: 8rem;
+}
+.hidra-origens {
+  list-style: none;
+  margin: var(--gestao-sp-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-width: 22rem;
+  font-size: 14px;
+}
+.hidra-origens li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gestao-sp-3);
+  border-bottom: 1px dotted var(--gestao-line);
+}
+.hidra-origens li span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.hidra-so-agua {
+  display: block;
+  margin-top: var(--gestao-sp-1);
+}
+.agua-pendentes {
+  margin-top: var(--gestao-sp-4);
+  padding: var(--gestao-sp-3) var(--gestao-sp-4);
+  border: 1px solid var(--gestao-line);
+  border-radius: 10px;
+  background: var(--gestao-surface-soft);
+}
+.agua-pendentes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.agua-pendentes ul {
+  list-style: none;
+  margin: var(--gestao-sp-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--gestao-sp-3);
+}
+.agua-pendentes li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  gap: var(--gestao-sp-3);
+  align-items: start;
+}
+.agua-pendente-nome {
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .agua-pendentes li {
+    grid-template-columns: 1fr;
+    gap: var(--gestao-sp-1);
+  }
+}

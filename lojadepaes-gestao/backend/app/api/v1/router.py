@@ -17,6 +17,7 @@ from app.api.v1 import (
     producao,
     produtos,
     receitas,
+    referencias,
     tracking,
     usuarios,
 )
@@ -67,6 +68,7 @@ api_router.include_router(hoje.router)
 api_router.include_router(estoque.router)
 api_router.include_router(produtos.router)
 api_router.include_router(receitas.router)
+api_router.include_router(referencias.router)
 api_router.include_router(producao.router)
 api_router.include_router(gigio.router)
 api_router.include_router(perdas.router)

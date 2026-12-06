@@ -21,6 +21,7 @@ import { casaBusca, casaLote } from "../lib/buscaLista";
 import { CATEGORIAS } from "../lib/categorias";
 import { numero } from "../lib/entradaForm";
 import { custoPorUnidade, custoTexto, dataBr, dataCurta, dinheiro, diasAte, quantidadeBase } from "../lib/format";
+import { AguaTaco } from "../shell/AguaTaco";
 import { Button } from "../shell/Button";
 import { Card } from "../shell/Card";
 import { CampoIngrediente, type IngredienteEscolhido } from "../shell/CampoIngrediente";
@@ -335,6 +336,24 @@ function PainelIngrediente({
             <div>
               <dt>Categoria</dt>
               <dd>{dados.categoria}</dd>
+            </div>
+            <div className="fato-agua">
+              <dt>Água na hidratação</dt>
+              <dd>
+                <AguaTaco
+                  ingredienteId={dados.id}
+                  nome={dados.nome}
+                  atual={dados.agua_pct ?? null}
+                  fonte={dados.agua_fonte ?? null}
+                  sugerida={dados.agua_sugerida ?? null}
+                  papel={dados.agua_papel ?? null}
+                  podeEditar={pode("lancar")}
+                  onGravado={(novo) => {
+                    setDados(novo);
+                    aoMudar();
+                  }}
+                />
+              </dd>
             </div>
             {(dados.apelidos ?? []).length > 0 ? (
               <div>
