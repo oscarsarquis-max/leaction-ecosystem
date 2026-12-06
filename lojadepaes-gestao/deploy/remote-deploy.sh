@@ -3,6 +3,7 @@
 # Uso: remote-deploy.sh <arquivo-tar-da-imagem> <tag>
 # Recria gestao-api-a, espera /api/v1/ready, depois gestao-api-b.
 # Não mexe no proxy. Nenhum serviço da Loja é tocado.
+# Sem root, ou sem leitura dos env, sai antes de tocar qualquer contêiner.
 set -euo pipefail
 
 TAR="${1:?uso: remote-deploy.sh <tar> <tag>}"
@@ -11,6 +12,19 @@ GESTAO_HOME=${GESTAO_HOME:-/opt/lojadepaes-gestao}
 COMPOSE=(docker compose -f "$GESTAO_HOME/deploy/docker-compose.prod.yml" --env-file "$GESTAO_HOME/deploy/.env")
 IMAGE="lojadepaes-gestao:${TAG}"
 ENV_FILE="$GESTAO_HOME/deploy/.env"
+APP_ENV="$GESTAO_HOME/secrets/app.env"
+GIGIO_ENV="/etc/gestao/gigio.env"
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "ERRO: rode este script como root (sudo). Sem isso os env não são lidos e a troca dos contêineres falha calada." >&2
+  exit 1
+fi
+for arquivo in "$APP_ENV" "$GIGIO_ENV"; do
+  if [ ! -r "$arquivo" ]; then
+    echo "ERRO: sem permissão para ler $arquivo. Nenhum contêiner foi alterado." >&2
+    exit 1
+  fi
+done
 
 previous=""
 if [ -f "$ENV_FILE" ]; then
@@ -73,6 +87,35 @@ volta() {
   fi
 }
 
+imagem_de() {
+  docker inspect --format '{{.Config.Image}}' "$1"
+}
+
+saude_de() {
+  docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$1"
+}
+
+na_imagem_pedida() {
+  local nome imagem estado i
+  nome="$1"
+  imagem=$(imagem_de "$nome")
+  if [ "$imagem" != "$IMAGE" ]; then
+    echo "ERRO: $nome está na imagem $imagem; esperado $IMAGE." >&2
+    return 1
+  fi
+  estado=$(saude_de "$nome")
+  i=0
+  while [ "$estado" != "healthy" ] && [ "$i" -lt 30 ]; do
+    sleep 2
+    estado=$(saude_de "$nome")
+    i=$((i + 1))
+  done
+  if [ "$estado" != "healthy" ]; then
+    echo "ERRO: $nome está $estado; esperado healthy em $IMAGE." >&2
+    return 1
+  fi
+}
+
 if ! recria gestao-api-a; then
   volta
   echo "ERRO: gestao-api-a não ficou pronto" >&2
@@ -81,6 +124,11 @@ fi
 if ! recria gestao-api-b; then
   volta
   echo "ERRO: gestao-api-b não ficou pronto" >&2
+  exit 1
+fi
+if ! na_imagem_pedida gestao-api-a || ! na_imagem_pedida gestao-api-b; then
+  volta
+  echo "ERRO: gestao-api-a e gestao-api-b não ficaram healthy em $IMAGE." >&2
   exit 1
 fi
 
