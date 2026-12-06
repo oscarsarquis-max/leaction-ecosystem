@@ -29,6 +29,28 @@ def _put_padaria(request: Request) -> bool:
     return request.method.upper() == "PUT" and request.url.path.rstrip("/") == "/api/v1/padaria"
 
 
+# O portal lê GET /api/v1/planos no navegador, sem cookie.
+_ORIGENS_DO_PORTAL = frozenset(
+    {
+        "https://centraldopadeiro.com.br",
+        "https://www.centraldopadeiro.com.br",
+    }
+)
+
+
+def _cors_dos_planos(request: Request, response) -> None:
+    if request.method.upper() not in {"GET", "HEAD"}:
+        return
+    if request.url.path.rstrip("/") != "/api/v1/planos":
+        return
+    origem = request.headers.get("origin", "")
+    if origem not in _ORIGENS_DO_PORTAL:
+        return
+    response.headers["Access-Control-Allow-Origin"] = origem
+    variar = response.headers.get("vary", "")
+    response.headers["Vary"] = "Origin" if not variar else f"{variar}, Origin"
+
+
 def _resposta_com_mensagem(status: int, codigo: str, mensagem: str) -> JSONResponse:
     return JSONResponse(
         {"detail": {"codigo": codigo, "mensagem": mensagem}},
@@ -66,6 +88,7 @@ def create_app() -> FastAPI:
         response.headers.setdefault("Content-Security-Policy", CSP)
         if request.url.path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
+        _cors_dos_planos(request, response)
         return response
 
     @application.exception_handler(ErroDeDominio)
