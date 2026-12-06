@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://centraldopadeiro.com.br/">
 <meta property="og:title" content="Central do Padeiro">
 <meta property="og:description" content="A padaria inteira, na ponta do lápis. Comece grátis no Recipes.">
-<meta property="og:image" content="https://centraldopadeiro.com.br/assets/img/miolo.webp">
+<meta property="og:image" content="https://centraldopadeiro.com.br/assets/img/logo-central.webp">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0b3d2c">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
@@ -18,10 +18,12 @@ body{margin:0;background:#f7f9f2}
 a{color:#0b3d2c}a:hover{color:#0e7a4b}
 a:focus-visible,button:focus-visible{outline:3px solid #a6d94f;outline-offset:2px}
 .cp-op:hover{background:#eef6e4}
+@media (max-width:1180px){.cp-nav a:not(:first-child){display:none}}
+@media (max-width:560px){.cp-nav,.cp-entrar{display:none!important}.cp-head{padding:10px 16px!important;justify-content:space-between}.cp-logo{height:44px!important}}
 .cp-lift{transition:transform .2s ease}.cp-lift:hover{transform:translateY(-3px)}
 @media (prefers-reduced-motion:no-preference){.cp-shot{animation:cpIn .4s ease-out}}
 @keyframes cpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.cp-tab{font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:9px 16px;border-radius:99px;border:0;box-shadow:0 4px 12px rgba(0,0,0,.25);background:rgba(11,61,44,.88);color:#f7f9f2}.cp-tab[aria-pressed=true]{background:#a6d94f;color:#0b3d2c}[hidden]{display:none!important}@media (max-width:760px){.cp-nav a:not(:first-child),.cp-nav span{display:none}}</style>
+.cp-tab{font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:9px 16px;border-radius:99px;border:0;box-shadow:0 4px 12px rgba(0,0,0,.25);background:rgba(11,61,44,.88);color:#f7f9f2}.cp-tab[aria-pressed=true]{background:#a6d94f;color:#0b3d2c}[hidden]{display:none!important}</style>
 </head>
 <body>
 
@@ -29,11 +31,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #a6d94f;outline-offset:2p
 <div style="font-family: 'DM Sans', system-ui, sans-serif; color: #12201a; background: #f7f9f2; position: relative">
 
 <header style="background: #f7f9f2; border-bottom: 1.5px solid #0b3d2c">
-<div style="max-width: 1280px; margin: 0 auto; padding: 14px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px">
-<a href="/" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0b3d2c">
-<svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#0e7a4b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 30V9"/><path d="M16 13c-3-1-5-3.5-5-7 3 .5 5 3 5 7zM16 13c3-1 5-3.5 5-7-3 .5-5 3-5 7zM16 19c-3-1-5-3.5-5-7 3 .5 5 3 5 7zM16 19c3-1 5-3.5 5-7-3 .5-5 3-5 7zM16 25c-3-1-5-3.5-5-7 3 .5 5 3 5 7zM16 25c3-1 5-3.5 5-7-3 .5-5 3-5 7z"/></svg>
-<span style="font-family: 'Fraunces', Georgia, serif; font-weight: 900; font-size: 24px; letter-spacing: -0.02em; line-height: 1">Central<br><span style="font-weight: 600; font-size: 15px; letter-spacing: 0">do Padeiro</span></span>
-</a>
+<div class="cp-head" style="max-width: 1280px; margin: 0 auto; padding: 12px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+<a href="/" aria-label="Central do Padeiro, início" style="display: flex; align-items: center; text-decoration: none"><img class="cp-logo" src="/assets/img/logo-central.webp" alt="Central do Padeiro, produtos e gestão" width="246" height="64" style="height: 64px; width: auto; display: block"></a>
 <nav aria-label="Ecossistema" class="cp-nav" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 auto; font-size: 14px; font-weight: 600">
 <a href="#recipes" style="text-decoration: none; background: #a6d94f; color: #0b3d2c; padding: 9px 16px; border-radius: 99px">Recipes</a>
 <a href="#planos" style="text-decoration: none; padding: 9px 12px">Planos</a>
@@ -42,7 +41,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #a6d94f;outline-offset:2p
 <a href="#parceiros" style="text-decoration: none; padding: 9px 12px">Parceiros</a>
 <a href="#finance" style="text-decoration: none; padding: 9px 12px">Action Finance <span style="font-size: 12px; color: #5e7366">em breve</span></a>
 </nav>
-<a href="https://gestao.lojadepaes.com.br/" style="font-weight: 600; font-size: 15px">Entrar</a>
+<a href="https://gestao.lojadepaes.com.br/" class="cp-entrar" style="font-weight: 600; font-size: 15px">Entrar</a>
 <a href="https://gestao.lojadepaes.com.br/" style="text-decoration: none; background: #0b3d2c; color: #f7f9f2; padding: 12px 20px; border-radius: 99px; font-weight: 700; font-size: 15px">Começar grátis</a>
 </div>
 </header>
@@ -179,7 +178,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #a6d94f;outline-offset:2p
 
 <footer style="background: #0b3d2c; color: #a9c9a3; font-size: 14px">
 <div style="max-width: 1280px; margin: 0 auto; padding: 40px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px">
-<span style="font-family: 'Fraunces', Georgia, serif; font-weight: 900; font-size: 22px; color: #f7f9f2">Central do Padeiro</span>
+<img src="/assets/img/logo-central-claro.webp" alt="Central do Padeiro, produtos e gestão" width="231" height="60" style="height: 60px; width: auto; display: block">
 <nav aria-label="Rodapé" style="display: flex; flex-wrap: wrap; gap: 22px"><a href="#recipes" style="color: #d3e6cb">Recipes</a><a href="https://lojadepaes.com.br/" style="color: #d3e6cb">Loja de Pães</a><a href="https://lepain.lojadepaes.com.br/pt" style="color: #d3e6cb">LePain</a><a href="#parceiros" style="color: #d3e6cb">Parceiros</a><a href="#finance" style="color: #d3e6cb">Action Finance</a></nav>
 <span>centraldopadeiro.com.br</span>
 </div>
