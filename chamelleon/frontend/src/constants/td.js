@@ -145,15 +145,32 @@ export function getSprintBlockMeta(sprint) {
   };
 }
 
+/** Tira índice de catálogo ([DIM N], Bloco #N) do texto que o cliente lê. */
+export function humanSprintTitle(text) {
+  const cleaned = String(text || '')
+    .replace(/\[TÁTICO\]\s*/gi, '')
+    .replace(/\[DIM\s*\d+\]\s*/gi, '')
+    .replace(/\bBloco\s*#\s*\d+\b\s*[-–—:]?\s*/gi, '')
+    .trim();
+  return cleaned;
+}
+
+export function formatKanbanStage(stage) {
+  if (!stage) return '';
+  if (stage === TD_STAGE.BACKLOG) return 'Backlog';
+  const column = TD_KANBAN_COLUMNS.find((col) => col.id === stage);
+  return column?.label || stage;
+}
+
 export function formatSprintBlockLabel(sprint) {
   const meta = getSprintBlockMeta(sprint);
   if (!meta.blockName && !meta.dimensionName) return null;
-  const dim = meta.dimensionNum != null ? `[DIM ${meta.dimensionNum}] ` : '';
   const pair =
     meta.dimensionName && meta.domainName
       ? `${meta.dimensionName} × ${meta.domainName}`
       : meta.domainName || meta.dimensionName || '';
-  return { dimBlock: `${dim}${meta.blockName || 'Bloco'}`.trim(), pair, meta };
+  const blockName = humanSprintTitle(meta.blockName);
+  return { dimBlock: blockName, pair, meta };
 }
 
 export function groupSprintsByDimensionDomain(sprints) {

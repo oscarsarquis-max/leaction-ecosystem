@@ -163,19 +163,32 @@ def build_block_suggestions(
     return suggestions
 
 
+def _sector_dimension_identity(rules: dict[str, Any] | None) -> tuple[str, str]:
+    """Acrônimo e nome a partir do bloco aninhado, que é o que rotula as perguntas."""
+    rules = rules or {}
+    op = rules.get("operational_dimension") or {}
+    if not isinstance(op, dict):
+        op = {}
+    acronym = str(
+        op.get("acronym") or rules.get("operational_dimension_acronym") or DEFAULT_SECTOR_ACRONYM
+    ).strip().upper()
+    name = (
+        op.get("full_label")
+        or rules.get("operational_dimension_name")
+        or op.get("name")
+        or DEFAULT_SECTOR_ACTION_NAME
+    )
+    return acronym, str(name)
+
+
 def _sector_dimension_display(framework: Framework | None) -> str:
     """Rótulo da dimensão operacional (LA, TA, CO, …) para a tabela comparativa."""
     if not framework:
         return DEFAULT_SECTOR_FULL_LABEL
-    rules = framework.rules_metadata or {}
-    name = rules.get("operational_dimension_name")
-    acronym = rules.get("operational_dimension_acronym") or DEFAULT_SECTOR_ACRONYM
-    op = rules.get("operational_dimension") or {}
-    if not name:
-        name = op.get("full_label") or op.get("name") or DEFAULT_SECTOR_ACTION_NAME
-    if acronym and f"({acronym})" not in str(name):
+    acronym, name = _sector_dimension_identity(framework.rules_metadata or {})
+    if acronym and f"({acronym})" not in name:
         return f"{name} ({acronym})"
-    return str(name)
+    return name
 
 
 def _paneldx_comparative_slices(scoring: dict[str, Any]) -> dict[str, Any]:
@@ -235,7 +248,10 @@ def enrich_paneldx_comparative_scores(
         scoring = report.get("scores_detalhe")
         if scoring:
             report.update(_paneldx_comparative_slices(scoring))
-    if not report.get("sector_dimension_label"):
+    if framework is not None:
+        report["sector_dimension_label"] = _sector_dimension_display(framework)
+        report["framework_name"] = framework.name
+    elif not report.get("sector_dimension_label"):
         report["sector_dimension_label"] = _sector_dimension_display(framework)
     if not report.get("scores_setorial_presente"):
         sector = (report.get("scores_detalhe") or {}).get("sector") or {}
@@ -293,7 +309,7 @@ def _generate_structured_action_plan(
                 }
             )
 
-    prompt = f"""Você é consultor PanelDX/Chamelleon especialista em Transformação Digital no setor {sector}.
+    prompt = f"""Você é consultor especialista em Transformação Digital no setor {sector}.
 
 Framework: {framework_id}
 Nível de maturidade: {maturity_name}
@@ -439,6 +455,7 @@ def build_diagnostic_report(
     report: dict[str, Any] = {
         "submission_id": str(submission.id),
         "framework_id": submission.framework_id,
+        "framework_name": framework.name if framework else submission.framework_id,
         "sector": sector_name,
         "cliente": tenant.name if tenant else "",
         "respondente": user.name if user else "",

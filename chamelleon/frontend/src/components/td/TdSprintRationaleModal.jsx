@@ -1,4 +1,17 @@
-import { formatSprintBlockLabel } from '../../constants/td';
+import { formatKanbanStage, formatSprintBlockLabel, humanSprintTitle } from '../../constants/td';
+
+const SWOT_LABELS = {
+  weakness: 'Fraqueza',
+  strength: 'Força',
+  opportunity: 'Oportunidade',
+  threat: 'Ameaça',
+};
+
+function formatSwotLabel(value) {
+  if (!value) return null;
+  const key = String(value).trim().toLowerCase();
+  return SWOT_LABELS[key] || String(value).trim();
+}
 
 /**
  * Extrai o dossiê de auditoria da escolha da sprint pela IA Master (gênese).
@@ -19,7 +32,7 @@ export function getSprintSelectionAudit(sprint) {
       : null;
 
   return {
-    title: goals.name_sprn || sprint?.title || 'Sprint',
+    title: humanSprintTitle(goals.name_sprn || sprint?.title) || 'Sprint',
     justificativa:
       justificativa ||
       (sprint?.origin_type === 'kaizen_emergent'
@@ -31,13 +44,13 @@ export function getSprintSelectionAudit(sprint) {
     scoreFuturo: goals.score_futuro ?? null,
     onda: goals.onda || null,
     priorityRank: goals.priority_rank ?? null,
-    swotType: goals.swot_type || null,
+    swotType: formatSwotLabel(goals.swot_type),
     swotJustification: String(goals.swot_justification || '').trim(),
     pair: block?.pair || sprint?.paneldx_domain || null,
     dimBlock: block?.dimBlock || null,
     deliverableName: block?.meta?.deliverableName || goals.name_derv || null,
     originType: sprint?.origin_type || 'baseline',
-    kanbanStage: sprint?.kanban_stage || null,
+    kanbanStage: formatKanbanStage(sprint?.kanban_stage),
     hasAiJustification: Boolean(justificativa),
   };
 }
@@ -104,15 +117,18 @@ export default function TdSprintRationaleModal({ sprint, onClose }) {
                 {audit.pair}
               </p>
             )}
-            {audit.dimBlock && (
+            {audit.dimBlock &&
+              audit.dimBlock.toLowerCase() !== String(audit.title).toLowerCase() && (
               <p className="sm:col-span-2">
                 <span className="font-semibold text-slate-500">Bloco:</span> {audit.dimBlock}
               </p>
             )}
-            {audit.deliverableName && (
+            {audit.deliverableName &&
+              humanSprintTitle(audit.deliverableName).toLowerCase() !==
+                String(audit.title).toLowerCase() && (
               <p className="sm:col-span-2">
                 <span className="font-semibold text-slate-500">Entregável:</span>{' '}
-                {audit.deliverableName}
+                {humanSprintTitle(audit.deliverableName)}
               </p>
             )}
             {audit.gapFp != null && (

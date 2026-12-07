@@ -8,6 +8,7 @@ import { hasValidSquad } from '../constants/capacity';
 import {
   emptyTdKanbanBoard,
   formatSprintBlockLabel,
+  humanSprintTitle,
   isEmergentSprint,
   TD_KANBAN_COLUMNS,
   TD_STAGE,
@@ -25,6 +26,9 @@ function SprintCard({
 }) {
   const emergent = isEmergentSprint(sprint);
   const block = formatSprintBlockLabel(sprint);
+  const title = humanSprintTitle(sprint.title) || sprint.title;
+  const showBlock =
+    block?.dimBlock && block.dimBlock.toLowerCase() !== String(title).trim().toLowerCase();
   const showOriginLink =
     sprint.origin_ref_id &&
     (sprint.kanban_stage === TD_STAGE.KAIZEN_ENTRADA || emergent);
@@ -57,7 +61,7 @@ function SprintCard({
             onOpen(sprint);
           }}
         >
-          {sprint.title}
+          {title}
         </button>
         {emergent && (
           <span className="shrink-0 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
@@ -68,12 +72,14 @@ function SprintCard({
       <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
         {block?.pair || sprint.paneldx_domain}
       </p>
-      {block?.dimBlock && (
+      {showBlock && (
         <p className="mt-1 text-xs font-medium text-chameleon-dark">{block.dimBlock}</p>
       )}
-      {block?.meta?.deliverableName && (
+      {block?.meta?.deliverableName &&
+        humanSprintTitle(block.meta.deliverableName).toLowerCase() !==
+          String(title).trim().toLowerCase() && (
         <p className="mt-0.5 text-[11px] text-slate-500">
-          Entregável: {block.meta.deliverableName}
+          Entregável: {humanSprintTitle(block.meta.deliverableName)}
         </p>
       )}
       {sprint.description && (

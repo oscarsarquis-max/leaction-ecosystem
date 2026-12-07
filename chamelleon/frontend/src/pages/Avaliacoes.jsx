@@ -130,7 +130,7 @@ export default function Avaliacoes() {
                       {shortId(survey.id)}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-800">{survey.tenant_name}</td>
-                    <td className="px-4 py-3 text-slate-600">{survey.framework_id}</td>
+                    <td className="px-4 py-3 text-slate-600">{survey.framework_name || survey.framework_id}</td>
                     <td className="px-4 py-3 text-center font-semibold text-chameleon-dark">
                       {survey.score_global != null ? Number(survey.score_global).toFixed(2) : '—'}
                     </td>

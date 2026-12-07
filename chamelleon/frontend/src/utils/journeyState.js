@@ -41,7 +41,6 @@ export function resolveJourneyFlags(journey) {
     isErroIa: flags.is_erro_ia ?? statusIa === JOURNEY_STATUS.ERRO_IA,
     podeGerarPlano: flags.pode_gerar_plano ?? false,
     podeAtualizarPlano: flags.pode_atualizar_plano ?? false,
-    mostrarPlanoKanban: flags.mostrar_plano_kanban ?? false,
     mostrarBotaoGenese: flags.mostrar_botao_genese ?? false,
     planoAtivado: flags.plano_ativado ?? false,
     steps: journey?.steps || [],

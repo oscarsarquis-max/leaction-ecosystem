@@ -169,7 +169,6 @@ def build_journey_payload(tenant: Tenant) -> dict[str, Any]:
         and (is_plano_concluido or is_erro_ia)
     )
 
-    mostrar_plano_kanban = is_plano_concluido
     mostrar_botao_genese = (
         is_avaliacao_ok
         and not is_em_processamento
@@ -207,7 +206,6 @@ def build_journey_payload(tenant: Tenant) -> dict[str, Any]:
             "plano_ativado": plano_ativado,
             "pode_gerar_plano": pode_gerar_plano,
             "pode_atualizar_plano": pode_atualizar_plano,
-            "mostrar_plano_kanban": mostrar_plano_kanban,
             "mostrar_botao_genese": mostrar_botao_genese,
         },
         "kanban_columns": KANBAN_COLUMNS,

@@ -50,7 +50,7 @@ export default function TdReadinessChecklist({ readiness, loading }) {
         <li className="flex items-start gap-3 rounded-xl border border-white/80 bg-white/70 px-4 py-3">
           <CheckIcon done={readiness.survey_completed} />
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-slate-900">Diagnóstico PanelDX</p>
+            <p className="font-medium text-slate-900">Diagnóstico</p>
             <p className="mt-0.5 text-xs text-slate-600">
               {readiness.survey_completed
                 ? 'Questionário concluído.'

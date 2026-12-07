@@ -5,6 +5,8 @@ const SEVERITY_STYLES = {
   Alta: 'bg-orange-100 text-orange-800 ring-orange-200',
   Media: 'bg-amber-100 text-amber-900 ring-amber-200',
   Baixa: 'bg-slate-100 text-slate-600 ring-slate-200',
+  Alerta: 'bg-red-100 text-red-800 ring-red-200',
+  Atencao: 'bg-amber-100 text-amber-900 ring-amber-200',
 };
 
 function formatDate(iso) {

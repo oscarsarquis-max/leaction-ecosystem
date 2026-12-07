@@ -6,7 +6,12 @@ import {
   pushWeeklyGoals,
   syncOperationalSiteSatellite,
 } from '../services/operationalApi';
-import { getIndustryLabels, getLabelsFromSites, selectUnitPrompt } from '../utils/industryLabels';
+import {
+  getIndustryLabels,
+  getLabelsFromSites,
+  isConstructionIndustry,
+  selectUnitPrompt,
+} from '../utils/industryLabels';
 
 const WEEKDAY_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
@@ -124,6 +129,9 @@ export default function OperationalPlanning() {
         : getLabelsFromSites(sites),
     [selectedSite, sites],
   );
+  const showFieldDiary = selectedSite
+    ? isConstructionIndustry(selectedSite.industry_type)
+    : sites.length > 0 && sites.every((site) => isConstructionIndustry(site.industry_type));
 
   function shiftWeek(delta) {
     const base = new Date(`${referenceDate}T12:00:00`);
@@ -195,7 +203,10 @@ export default function OperationalPlanning() {
         return next;
       });
       const localCount = data.saved_count ?? nonEmptyCount;
-      if (data.satellite_warning) {
+      const publishingToDiary = isConstructionIndustry(selectedSite?.industry_type);
+      if (!publishingToDiary) {
+        setMessage(`${localCount} compromisso(s) salvos no Chamelleon.`);
+      } else if (data.satellite_warning) {
         setMessage(`${localCount} compromisso(s) salvos. ${data.satellite_warning}`);
       } else {
         const sat = data?.satellite?.total || localCount;
@@ -225,7 +236,9 @@ export default function OperationalPlanning() {
     setMessage('');
     try {
       const res = await syncOperationalSiteSatellite(siteId);
-      setMessage(res.site?.message || 'Canteiro sincronizado com o Diário de Obra.');
+      setMessage(
+        res.site?.message || `${labels.unit} sincronizado(a) com o Diário de Obra.`,
+      );
       await loadSites();
     } catch (err) {
       setError(
@@ -243,8 +256,8 @@ export default function OperationalPlanning() {
         <h1 className="text-2xl font-bold text-slate-900">Planejamento Semanal</h1>
         <p className="mt-1 text-sm text-slate-600">
           Defina os compromissos diários (Last Planner) por {labels.unit.toLowerCase()}.
-          Os compromissos são salvos no Chamelleon e publicados no Diário de Obra
-          quando o canteiro estiver sincronizado.
+          {showFieldDiary &&
+            ' Os compromissos são salvos no Chamelleon e publicados no Diário de Obra quando o canteiro estiver sincronizado.'}
         </p>
       </header>
 
@@ -302,7 +315,9 @@ export default function OperationalPlanning() {
         <p className="text-sm text-slate-500">Carregando…</p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {selectedSite && !selectedSite.satellite_site_id && (
+          {selectedSite &&
+            isConstructionIndustry(selectedSite.industry_type) &&
+            !selectedSite.satellite_site_id && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <p>
                 Este(a) {labels.unit.toLowerCase()} ainda não está vinculado(a) ao

@@ -81,7 +81,6 @@ class AdminUsersService:
                     else None,
                     "has_password": bool(user.password_hash),
                     "has_lead_access": lead_access is not None,
-                    "access_code": lead_access.access_code if lead_access else None,
                     "memberships": [
                         {
                             "tenant_id": str(m.tenant_id),
@@ -110,7 +109,7 @@ class AdminUsersService:
         user_uuid = self._as_uuid(user_id)
         user = db.session.get(User, user_uuid)
         if not user:
-            raise ValueError("Utilizador não encontrado.")
+            raise ValueError("Usuário não encontrado.")
 
         lead_access = (
             LeadAccess.query.filter_by(user_id=user.id)
@@ -175,18 +174,18 @@ class AdminUsersService:
             dispatch_access_code_email(email, access_code)
             return {
                 "user_id": str(user.id),
-                "message": f"Utilizador lead criado. Código enviado para {email}.",
+                "message": f"Usuário lead criado. Código enviado para {email}.",
                 "access_code": access_code if self._is_local_dev() else None,
             }
 
         db.session.commit()
-        return {"user_id": str(user.id), "message": "Utilizador criado com sucesso."}
+        return {"user_id": str(user.id), "message": "Usuário criado com sucesso."}
 
     def update_user(self, user_id: uuid.UUID | str, payload: dict[str, Any]) -> dict[str, Any]:
         user_uuid = self._as_uuid(user_id)
         user = db.session.get(User, user_uuid)
         if not user:
-            raise ValueError("Utilizador não encontrado.")
+            raise ValueError("Usuário não encontrado.")
 
         if "name" in payload and payload["name"]:
             user.name = str(payload["name"]).strip()
@@ -194,7 +193,7 @@ class AdminUsersService:
             email = str(payload["email"]).lower().strip()
             existing = User.query.filter(func.lower(User.email) == email).first()
             if existing and existing.id != user.id:
-                raise ValueError("E-mail já utilizado por outro utilizador.")
+                raise ValueError("E-mail já utilizado por outro usuário.")
             user.email = email
         if "is_active" in payload:
             user.is_active = bool(payload["is_active"])
@@ -228,25 +227,25 @@ class AdminUsersService:
                 )
 
         db.session.commit()
-        return {"user_id": str(user.id), "message": "Utilizador atualizado."}
+        return {"user_id": str(user.id), "message": "Usuário atualizado."}
 
     def deactivate_user(self, user_id: uuid.UUID | str) -> dict[str, Any]:
         user_uuid = self._as_uuid(user_id)
         user = db.session.get(User, user_uuid)
         if not user:
-            raise ValueError("Utilizador não encontrado.")
+            raise ValueError("Usuário não encontrado.")
         user.is_active = False
         db.session.commit()
-        return {"user_id": str(user.id), "message": "Utilizador desativado."}
+        return {"user_id": str(user.id), "message": "Usuário desativado."}
 
     def regenerate_lead_code(self, user_id: uuid.UUID | str) -> dict[str, Any]:
         user_uuid = self._as_uuid(user_id)
         user = db.session.get(User, user_uuid)
         if not user:
-            raise ValueError("Utilizador não encontrado.")
+            raise ValueError("Usuário não encontrado.")
         lead_access = LeadAccess.query.filter_by(user_id=user.id).first()
         if not lead_access:
-            raise ValueError("Utilizador sem código LA-*.")
+            raise ValueError("Usuário sem código LA-*.")
         lead_access.access_code = LeadAuthService._generate_access_code()
         db.session.commit()
         dispatch_access_code_email(user.email, lead_access.access_code)

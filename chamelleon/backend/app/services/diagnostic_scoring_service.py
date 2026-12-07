@@ -5,7 +5,11 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.core.sector_constants import LEGACY_DIME_ID_TO_KEY, LEGACY_DOMAIN_ID_TO_KEY
+from app.core.sector_constants import (
+    LEGACY_DIME_ID_TO_KEY,
+    LEGACY_DOMAIN_ID_TO_KEY,
+    SECTOR_LEGACY_DIME_ID,
+)
 from app.database.models import AssessmentItem, AssessmentResponse, AssessmentSubmission
 from app.services.diagnostic_completeness import validate_diagnostic_completeness
 from app.services.paneldx_maturity_calculator import (
@@ -62,6 +66,11 @@ def _item_legacy_ids(item: AssessmentItem) -> tuple[int | None, int | None, str]
         rev = {v: k for k, v in LEGACY_DIME_TO_KEY.items()}
         id_dime = rev.get(str(dim_key).upper())
 
+    # Pergunta setorial gravada sem id_dime não entra na 5ª linha do relatório.
+    # O acrônimo (CO, TA, LA) é rótulo; a nota da dimensão setorial é sempre o id 4.
+    if id_dime is None and _is_operational_sector_item(item):
+        id_dime = SECTOR_LEGACY_DIME_ID
+
     if id_doma is None:
         dom_key = meta.get("domain_key")
         if dom_key:
@@ -77,6 +86,17 @@ def _item_legacy_ids(item: AssessmentItem) -> tuple[int | None, int | None, str]
         else:
             prefu = "P"
     return id_dime, id_doma, prefu
+
+
+def _is_operational_sector_item(item: AssessmentItem) -> bool:
+    """Item da 5ª dimensão gerado para o setor, ainda sem id legado."""
+    meta = item.item_metadata or {}
+    if str(meta.get("dimension_type") or "") != "sector":
+        return False
+    axis = item.axis or ""
+    if axis.startswith(("SV —", "HC —", "FS —", "DA —")):
+        return False
+    return True
 
 
 def _is_sector_item(item: AssessmentItem, id_dime: int | None) -> bool:

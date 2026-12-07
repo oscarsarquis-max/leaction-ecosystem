@@ -161,7 +161,8 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
                    q.id_dime,
                    q.id_doma,
                    q.prefu_ques,
-                   q.setor_ques
+                   q.setor_ques,
+                   q.presurvey_ques
             FROM ctdi_quest q
             WHERE q.id_dime IN (1, 2, 3, 5)
               AND q.id_doma IS NOT NULL
@@ -200,7 +201,7 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
         for rub in cur.fetchall():
             rubrics_by_ques.setdefault(rub["id_ques"], []).append(rub)
 
-        seen_keys: set[tuple[str, str, str]] = set()
+        seen_ids: set[int] = set()
         items: list[dict[str, Any]] = []
 
         for row in rows:
@@ -209,12 +210,12 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
             if not dim_key or not dom_key:
                 continue
 
-            prefu = (row.get("prefu_ques") or "P").upper()
-            dedupe_key = (dim_key, dom_key, prefu)
-            if dedupe_key in seen_keys:
+            legacy_id = int(row["id_ques"])
+            if legacy_id in seen_ids:
                 continue
-            seen_keys.add(dedupe_key)
+            seen_ids.add(legacy_id)
 
+            prefu = (row.get("prefu_ques") or "P").upper()
             rubrics = rubrics_by_ques.get(row["id_ques"], [])
             options = _rubricas_to_options(rubrics)
             prefu_label = "Presente" if prefu == "P" else "Futuro"
@@ -227,9 +228,10 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
                 "domain_key": dom_key,
                 "prefu_ques": prefu,
                 "temporal_key": "future" if prefu == "F" else "present",
-                "legacy_id_ques": row["id_ques"],
+                "legacy_id_ques": legacy_id,
                 "legacy_id_dime": int(row["id_dime"]),
                 "legacy_id_doma": int(row["id_doma"]),
+                "is_presurvey_item": bool(row.get("presurvey_ques")),
                 "origin": "legacy_database",
             }
             legacy_setor = row.get("setor_ques")
@@ -245,11 +247,19 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
                     "question_text": question_text,
                     "question_type": "multiple_choice",
                     "options": options,
+                    "rubric_grades": _grades_from_rubrics(rubrics),
+                    "is_presurvey_item": bool(row.get("presurvey_ques")),
                     "metadata": metadata,
                 }
             )
 
-        if ("DA", "dc", "F") not in seen_keys:
+        has_da_dc_future = any(
+            (item.get("metadata") or {}).get("dimension_key") == "DA"
+            and (item.get("metadata") or {}).get("domain_key") == "dc"
+            and str((item.get("metadata") or {}).get("prefu_ques") or "").upper() == "F"
+            for item in items
+        )
+        if not has_da_dc_future:
             items.append(_build_da_dc_future_gap_item(rubrics_by_ques))
 
         return items if items else None
@@ -281,6 +291,8 @@ def _build_da_dc_future_gap_item(
         "question_text": DA_DC_FUTURE_QUESTION_TEXT,
         "question_type": "multiple_choice",
         "options": options,
+        "rubric_grades": _grades_from_rubrics(rubrics),
+        "is_presurvey_item": False,
         "metadata": {
             "dimension_key": dim_key,
             "domain_key": dom_key,
@@ -293,6 +305,40 @@ def _build_da_dc_future_gap_item(
             "gap_reason": "PanelDX sem questão GERAL Futuro para DA/dc",
         },
     }
+
+
+def _grades_from_rubrics(rubrics: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rubrica fiel: um grau 0–5 com rótulo e descrição, sem reescrever o texto."""
+    grades: list[dict[str, Any]] = []
+    for rub in rubrics or []:
+        try:
+            grade = int(rub.get("grad_rubr"))
+        except (TypeError, ValueError):
+            continue
+        grades.append(
+            {
+                "grade": grade,
+                "label": (rub.get("label_rubr") or "").strip(),
+                "description": (rub.get("desc_rubr") or "").strip(),
+            }
+        )
+    return grades
+
+
+def keep_questions_by_legacy_id(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Uma linha por id_ques. Domínio e tempo iguais não fundem perguntas distintas."""
+    seen: set[int] = set()
+    kept: list[dict[str, Any]] = []
+    for row in rows:
+        try:
+            legacy_id = int(row["id_ques"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if legacy_id in seen:
+            continue
+        seen.add(legacy_id)
+        kept.append(row)
+    return kept
 
 
 def _rubricas_to_options(rubrics: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -365,7 +411,7 @@ def _load_la_from_legacy_database() -> list[dict[str, Any]] | None:
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute(
             """
-            SELECT q.id_ques, q.desc_ques, q.id_doma, q.prefu_ques, q.setor_ques
+            SELECT q.id_ques, q.desc_ques, q.id_doma, q.prefu_ques, q.setor_ques, q.presurvey_ques
             FROM ctdi_quest q
             WHERE q.id_dime = %s
               AND q.id_doma IS NOT NULL
@@ -391,17 +437,17 @@ def _load_la_from_legacy_database() -> list[dict[str, Any]] | None:
         for rub in cur.fetchall():
             rubrics_by_ques.setdefault(rub["id_ques"], []).append(rub)
 
-        seen: set[tuple[str, str]] = set()
+        seen_ids: set[int] = set()
         items: list[dict[str, Any]] = []
         for row in rows:
             dom_key = LEGACY_DOMA_TO_KEY.get(int(row["id_doma"]))
             if not dom_key:
                 continue
-            prefu = (row.get("prefu_ques") or "P").upper()
-            dedupe = (dom_key, prefu)
-            if dedupe in seen:
+            legacy_id = int(row["id_ques"])
+            if legacy_id in seen_ids:
                 continue
-            seen.add(dedupe)
+            seen_ids.add(legacy_id)
+            prefu = (row.get("prefu_ques") or "P").upper()
 
             domain_name = DOMAIN_NAMES_PT.get(dom_key) or DOMAIN_NAMES_BY_KEY.get(dom_key, dom_key)
             prefu_label = "Presente" if prefu == "P" else "Futuro"
@@ -416,6 +462,8 @@ def _load_la_from_legacy_database() -> list[dict[str, Any]] | None:
                     "question_text": row["desc_ques"],
                     "question_type": "multiple_choice",
                     "options": _rubricas_to_options(rubrics_by_ques.get(row["id_ques"], [])),
+                    "rubric_grades": _grades_from_rubrics(rubrics_by_ques.get(row["id_ques"], [])),
+                    "is_presurvey_item": bool(row.get("presurvey_ques")),
                     "metadata": {
                         "dimension_key": DEFAULT_SECTOR_ACRONYM,
                         "domain_key": dom_key,
@@ -423,9 +471,10 @@ def _load_la_from_legacy_database() -> list[dict[str, Any]] | None:
                         "dimension_type": "sector",
                         "prefu_ques": prefu,
                         "temporal_key": temporal_key,
-                        "legacy_id_ques": row["id_ques"],
+                        "legacy_id_ques": legacy_id,
                         "legacy_id_dime": SECTOR_LEGACY_DIME_ID,
                         "legacy_id_doma": int(row["id_doma"]),
+                        "is_presurvey_item": bool(row.get("presurvey_ques")),
                         "sector": "educação",
                         "origin": "legacy_database_la",
                     },
@@ -503,6 +552,140 @@ def load_la_sector_assessment_items() -> list[dict[str, Any]]:
     static = _la_items_from_framework_knowledge()
     logger.info("Catálogo LA/Educação: %d questões do template estático.", len(static))
     return static
+
+
+def _legacy_connection():
+    """Abre o Postgres do PanelDX. Devolve None se a URL não existir ou a conexão falhar."""
+    database_url = os.getenv("LEGACY_QUEST_DATABASE_URL")
+    if not database_url:
+        return None
+    try:
+        import psycopg2
+    except ImportError:
+        logger.warning("psycopg2 indisponível — catálogo completo não carregado.")
+        return None
+
+    parsed = urlparse(database_url)
+    dbname = (parsed.path or "/LeAction_SysF").lstrip("/")
+    if "?" in dbname:
+        dbname = dbname.split("?", 1)[0]
+    try:
+        return psycopg2.connect(
+            host=parsed.hostname or "127.0.0.1",
+            port=parsed.port or 5432,
+            dbname=dbname,
+            user=unquote(parsed.username or "postgres"),
+            password=unquote(parsed.password or ""),
+            client_encoding="UTF8",
+        )
+    except Exception as exc:
+        logger.warning("Conexão com o banco legado indisponível: %s", exc)
+        return None
+
+
+def _axis_for_legacy_row(dim_key: str, dom_key: str, prefu_label: str, domain_name: str) -> str:
+    if dim_key == DEFAULT_SECTOR_ACRONYM:
+        return (
+            f"{DEFAULT_SECTOR_ACRONYM} — {DEFAULT_SECTOR_FULL_LABEL} / "
+            f"{dom_key} — {domain_name} ({prefu_label})"
+        )
+    return f"{axis_label(dim_key, dom_key)} ({prefu_label})"
+
+
+def _load_education_catalog_from_legacy() -> list[dict[str, Any]] | None:
+    """Todas as perguntas do PanelDX, uma linha por id_ques (GERAL e EDUCACAO)."""
+    conn = _legacy_connection()
+    if conn is None:
+        return None
+
+    try:
+        from psycopg2.extras import RealDictCursor
+
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(
+            """
+            SELECT q.id_ques,
+                   q.desc_ques,
+                   q.id_dime,
+                   q.id_doma,
+                   q.prefu_ques,
+                   q.setor_ques,
+                   q.presurvey_ques
+            FROM ctdi_quest q
+            WHERE q.id_doma IS NOT NULL
+            ORDER BY q.id_dime, q.id_doma, q.prefu_ques, q.id_ques
+            """
+        )
+        rows = keep_questions_by_legacy_id(list(cur.fetchall()))
+        if not rows:
+            return None
+
+        cur.execute(
+            """
+            SELECT id_ques, grad_rubr, label_rubr, desc_rubr
+            FROM ctdi_rubricas
+            WHERE id_ques = ANY(%s)
+            ORDER BY id_ques, grad_rubr ASC
+            """,
+            ([r["id_ques"] for r in rows],),
+        )
+        rubrics_by_ques: dict[int, list[dict[str, Any]]] = {}
+        for rub in cur.fetchall():
+            rubrics_by_ques.setdefault(rub["id_ques"], []).append(rub)
+
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            dim_key = LEGACY_DIME_TO_KEY.get(int(row["id_dime"]))
+            dom_key = LEGACY_DOMA_TO_KEY.get(int(row["id_doma"]))
+            if not dim_key or not dom_key:
+                continue
+            prefu = (row.get("prefu_ques") or "P").upper()
+            prefu_label = "Presente" if prefu == "P" else "Futuro"
+            domain_name = DOMAIN_NAMES_PT.get(dom_key) or DOMAIN_NAMES_BY_KEY.get(dom_key, dom_key)
+            education = is_education_legacy_setor(row.get("setor_ques")) or dim_key == DEFAULT_SECTOR_ACRONYM
+            rubrics = rubrics_by_ques.get(row["id_ques"], [])
+            items.append(
+                {
+                    "axis": _axis_for_legacy_row(dim_key, dom_key, prefu_label, domain_name),
+                    "question_text": row["desc_ques"],
+                    "question_type": "multiple_choice",
+                    "options": _rubricas_to_options(rubrics),
+                    "rubric_grades": _grades_from_rubrics(rubrics),
+                    "is_presurvey_item": bool(row.get("presurvey_ques")),
+                    "metadata": {
+                        "dimension_key": dim_key,
+                        "domain_key": dom_key,
+                        "domain_name": domain_name,
+                        "dimension_type": "sector" if education else "universal",
+                        "prefu_ques": prefu,
+                        "temporal_key": "future" if prefu == "F" else "present",
+                        "legacy_id_ques": int(row["id_ques"]),
+                        "legacy_id_dime": int(row["id_dime"]),
+                        "legacy_id_doma": int(row["id_doma"]),
+                        "legacy_setor_ques": row.get("setor_ques"),
+                        "is_presurvey_item": bool(row.get("presurvey_ques")),
+                        "sector": "educação" if education else None,
+                        "origin": "legacy_database_full",
+                    },
+                }
+            )
+        return items if items else None
+    except Exception as exc:
+        logger.warning("Falha ao ler o catálogo completo do banco legado: %s", exc)
+        return None
+    finally:
+        conn.close()
+
+
+def load_education_framework_questions() -> tuple[list[dict[str, Any]], str]:
+    """Catálogo do framework Educação: as 162 perguntas reais, ou o template se o banco falhar."""
+    full = _load_education_catalog_from_legacy()
+    if full:
+        logger.info("Catálogo Educação: %d perguntas do PanelDX.", len(full))
+        return full, "legacy"
+    fallback = load_universal_assessment_items() + load_la_sector_assessment_items()
+    logger.info("Catálogo Educação: %d perguntas do fallback (banco legado indisponível).", len(fallback))
+    return fallback, "fallback"
 
 
 def universal_dimensions_summary() -> list[dict[str, str]]:

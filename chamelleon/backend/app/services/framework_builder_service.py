@@ -125,10 +125,10 @@ Você DEVE criar no mínimo 9 "Blocos de Construção".
 REGRA CRÍTICA OPERACIONAL (GEMBA):
 - VOCÊ DEVE criar um bloco ESPECÍFICO E EXCLUSIVO que represente a ferramenta/módulo prático operacional solicitado em "{gemba}" (ex: um aplicativo de Diário de Obra, módulo de checklist de frota, etc.). Este bloco deve ser classificado preferencialmente no domínio de "Aplicações" ou "Processos", com a camada TOGAF focada na operação real. Marque este bloco com "is_gemba_operational": true.
 
-Anatomia de cada bloco (inclua TODOS os campos abaixo ALÉM dos campos PanelDX já exigidos):
+Anatomia de cada bloco (inclua TODOS os campos abaixo ALÉM dos campos já exigidos):
 1. title: Nome do bloco (também replique em block_name).
 2. domain: O domínio exato LeAction F (um dos 9 listados acima).
-3. domain_key: Chave canônica PanelDX correspondente ao domínio LeAction F:
+3. domain_key: Chave canônica correspondente ao domínio LeAction F:
 {domain_mapping}
 4. togaf_layer: Camada BDAT correspondente (Negócios, Dados, Aplicações, Tecnologia).
 5. challenge_addressed: A dor resolvida.
@@ -141,7 +141,7 @@ Mínimo 9 blocos — exatamente um domain_key por chave canônica: {", ".join(TA
 def _framework_definitions_prompt_block(action_name: str) -> str:
     definitions_code = get_framework_taxonomy_for_prompt()
     allowed_keys = ", ".join(TA_DOMAIN_KEYS)
-    return f"""O documento abaixo é o descritivo completo do framework PanelDX:
+    return f"""O documento abaixo é o descritivo completo do framework:
 - CANONICAL_FRAMEWORK_KNOWLEDGE: dimensões universais IMUTÁVEIS (SV, HC, FS, DA) — não gere nem altere.
 - SECTOR_DIMENSION_TEMPLATE_LA: dimensão "{SECTOR_DIMENSION_TEMPLATE_KEY}" (Aprendizagem em Ação) — MODELO ESTRUTURAL
   que você SUBSTITUI integralmente pela 5ª dimensão setorial "{action_name}".
@@ -175,7 +175,7 @@ def _questionnaire_coverage_rules(
    - Dimensão operacional: "{dimension_label}".
    - Domínios obrigatórios (9):
 {_format_operational_domains_spec()}
-   - Para CADA domínio, gere DUAS perguntas obrigatórias (padrão PanelDX prefu_ques):
+   - Para CADA domínio, gere DUAS perguntas obrigatórias (padrão prefu_ques):
      a) Presente (prefu_ques "P") — estado ATUAL da prática no setor.
      b) Futuro (prefu_ques "F") — perspectiva de EVOLUÇÃO/ADOÇÃO planejada.
    - Regra inviolável de cobertura: exatamente UMA pergunta por tripla (dimensão, domínio, temporalidade).
@@ -450,17 +450,27 @@ class FrameworkBuilderService:
             operational_gemba=operational_gemba,
             research_guidelines=research_guidelines,
         )
+        op_dim = dict(sector_payload.get("operational_dimension") or {})
+        chosen_acronym = str(op_dim.get("acronym") or acronym).strip().upper()
+        chosen_name = op_dim.get("name") or action_name
+        full_label = op_dim.get("full_label") or f"{chosen_name} - {chosen_acronym}"
+        op_dim["acronym"] = chosen_acronym
+        op_dim["name"] = chosen_name
+        op_dim["full_label"] = full_label
+        sector_payload["operational_dimension"] = op_dim
         sector_inserted = self._persist_sector_assessment_items(
             framework_id,
             sector_payload,
-            acronym,
-            action_name,
+            chosen_acronym,
+            chosen_name,
             sector_slug=sector,
         )
 
         framework.rules_metadata = {
             **(framework.rules_metadata or {}),
-            "operational_dimension": sector_payload.get("operational_dimension", {}),
+            "operational_dimension_acronym": chosen_acronym,
+            "operational_dimension_name": full_label,
+            "operational_dimension": op_dim,
             "research_sources": sector_payload.get("sources", []),
         }
 
@@ -470,7 +480,7 @@ class FrameworkBuilderService:
             "status": "created",
             "framework_id": framework_id,
             "sector": sector,
-            "operational_dimension": f"{action_name} - {acronym}",
+            "operational_dimension": full_label,
             "universal_items_inserted": universal_inserted,
             "sector_items_inserted": sector_inserted,
             "total_assessment_items": universal_inserted + sector_inserted,
@@ -1011,7 +1021,7 @@ class FrameworkBuilderService:
                 "name": f"Chamelleon — Framework {sector.title()}",
                 "descricao": (
                     f"Framework de diagnóstico de maturidade digital para o setor "
-                    f"{sector}, com dimensões universais PanelDX e core operacional setorial."
+                    f"{sector}, com dimensões universais e core operacional setorial."
                 ),
             },
             "maturity_levels": self._default_maturity_levels_payload(),
@@ -1079,7 +1089,7 @@ class FrameworkBuilderService:
 pela elaboração do questionário diagnóstico setorial do framework Chamelleon.
 
 O framework já possui 4 dimensões universais IMUTÁVEIS (Shared Vision, Heart Connection,
-Fluid Structure, Digital Architecture) importadas do catálogo canônico PanelDX.
+Fluid Structure, Digital Architecture) importadas do catálogo canônico.
 
 Sua missão é gerar EXCLUSIVAMENTE a 5ª Dimensão Operacional para o setor: {sector_name}.
 Nomeie-a como "{action_name} - {acronym}".
@@ -1272,6 +1282,8 @@ REGRAS DE VALIDAÇÃO (o JSON será rejeitado se violar):
                 "domain_key": domain_key,
                 "domain_name": domain_name,
                 "dimension_type": "sector",
+                "dimension_key": acronym,
+                "legacy_id_dime": 4,
                 "sector": sector_slug,
                 "block_name": block.get("block_name"),
                 "block_description": block.get("block_description"),
@@ -1484,7 +1496,7 @@ REGRAS DE VALIDAÇÃO (o JSON será rejeitado se violar):
             if not label or not description:
                 raise ValueError(
                     f"Option {index + 1} do domínio '{domain_key}' ({temporal_label}) "
-                    "exige label e description (padrão PanelDX)."
+                    "exige label e description."
                 )
 
     @staticmethod

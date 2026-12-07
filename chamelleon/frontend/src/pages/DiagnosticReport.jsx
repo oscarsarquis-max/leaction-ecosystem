@@ -78,7 +78,7 @@ export default function DiagnosticReport() {
           </Link>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Relatório de Diagnóstico</h1>
           <p className="mt-1 text-slate-500">
-            {report.cliente} · {report.sector} · {report.framework_id}
+            {report.cliente} · {report.sector} · {report.framework_name || report.framework_id}
           </p>
         </div>
         <div className="rounded-lg bg-chameleon/10 px-4 py-2 text-sm font-semibold text-chameleon-dark">

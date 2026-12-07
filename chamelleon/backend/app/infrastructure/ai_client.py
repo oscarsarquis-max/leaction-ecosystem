@@ -66,21 +66,35 @@ def get_bedrock_client(*, read_timeout: int = 45):
 
 
 def invoke_claude(
-    prompt: str,
+    prompt: str = "",
     max_tokens: int = 1000,
     *,
     system: str | None = None,
     temperature: float = 0.5,
+    messages: list[dict] | None = None,
 ) -> str:
-    """Invoca o Claude via Bedrock e retorna o texto da resposta."""
+    """Invoca o Claude via Bedrock e retorna o texto da resposta.
+
+    `messages` (lista de {"role", "content"}) substitui o `prompt` único
+    quando informado. Chamadas que passam só `prompt` continuam iguais.
+    """
     read_timeout = _read_timeout_for_tokens(max_tokens)
     client = get_bedrock_client(read_timeout=read_timeout)
+
+    if messages:
+        payload_messages = [
+            {"role": str(msg.get("role") or "user"), "content": str(msg.get("content") or "")}
+            for msg in messages
+            if str(msg.get("content") or "").strip()
+        ]
+    else:
+        payload_messages = [{"role": "user", "content": prompt}]
 
     body_obj: dict = {
         "anthropic_version": "bedrock-2023-05-31",
         "max_tokens": max_tokens,
         "temperature": temperature,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": payload_messages,
     }
     if system:
         body_obj["system"] = system

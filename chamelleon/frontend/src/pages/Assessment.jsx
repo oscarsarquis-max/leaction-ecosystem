@@ -13,6 +13,7 @@ import {
 } from '../services/api';
 import { contextIsComplete, readContextFromJourney } from '../utils/businessContext';
 import { getSession } from '../services/session';
+import AssessmentConversation from '../components/assessment/AssessmentConversation';
 
 function resolveOptionWeight(option) {
   return option?.weight ?? option?.value;
@@ -105,6 +106,7 @@ export default function Assessment() {
   const [frameworkId, setFrameworkId] = useState('');
   const [dimensions, setDimensions] = useState([]);
   const [answers, setAnswers] = useState({});
+  const [notes, setNotes] = useState({});
   const [isCompleted, setIsCompleted] = useState(false);
   const [submissionId, setSubmissionId] = useState(null);
   const [completedAt, setCompletedAt] = useState(null);
@@ -182,14 +184,21 @@ export default function Assessment() {
         if (payload) {
           if (payload.answers?.length) {
             setAnswers(restoreAnswersFromDraft(payload.answers, map));
+            const savedNotes = {};
+            for (const entry of payload.answers) {
+              if (entry.justification) savedNotes[entry.assessment_item_id] = entry.justification;
+            }
+            setNotes(savedNotes);
           } else {
             setAnswers({});
+            setNotes({});
           }
           setIsCompleted(payload.status === 'completed');
           setSubmissionId(payload.submission_id || null);
           setCompletedAt(payload.completed_at || null);
         } else {
           setAnswers({});
+          setNotes({});
           setIsCompleted(false);
           setSubmissionId(null);
           setCompletedAt(null);
@@ -412,7 +421,7 @@ export default function Assessment() {
           {isMyAssessment ? 'Minha Avaliação' : 'Diagnóstico de Maturidade'}
         </p>
         <h2 className="mt-1 text-2xl font-bold text-slate-800">
-          {isMyAssessment ? 'Questionário PanelDX' : 'Avaliação Dinâmica'}
+          {isMyAssessment ? 'Questionário de maturidade' : 'Avaliação Dinâmica'}
         </h2>
         <p className="mt-2 text-sm text-slate-500">
           {isMyAssessment
@@ -498,6 +507,31 @@ export default function Assessment() {
         )}
       </section>
 
+      {isMyAssessment && !isCompleted && (
+        <AssessmentConversation
+          dimensions={dimensions}
+          answers={answers}
+          onApplied={(updated) => {
+            setAnswers((prev) => {
+              const next = { ...prev };
+              for (const row of updated) {
+                if (typeof row.option_index === 'number') {
+                  next[row.assessment_item_id] = row.option_index;
+                }
+              }
+              return next;
+            });
+            setNotes((prev) => {
+              const next = { ...prev };
+              for (const row of updated) {
+                if (row.justification) next[row.assessment_item_id] = row.justification;
+              }
+              return next;
+            });
+          }}
+        />
+      )}
+
       {error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -524,6 +558,12 @@ export default function Assessment() {
                 </p>
                 <h4 className="mt-1 text-base font-medium text-slate-800">{item.question_text}</h4>
                 <p className="mt-1 text-xs text-slate-400">{item.axis}</p>
+                {item.is_presurvey_item && (
+                  <p className="mt-1 text-xs font-medium text-chameleon-dark">Amostra rápida</p>
+                )}
+                {notes[item.id] && (
+                  <p className="mt-2 text-xs text-slate-500">Justificativa: {notes[item.id]}</p>
+                )}
 
                 <div
                   className={

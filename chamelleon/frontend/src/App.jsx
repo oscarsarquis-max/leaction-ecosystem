@@ -11,11 +11,8 @@ import Cadastro from './pages/Cadastro';
 import Dashboard from './pages/Dashboard';
 import DiagnosticReport from './pages/DiagnosticReport';
 import MeusDados from './pages/MeusDados';
-import PlanoGeral from './pages/PlanoGeral';
-import KanbanBoard from './pages/KanbanBoard';
 import KaizenBoard from './components/KaizenBoard';
 import FrameworkBuilder from './pages/FrameworkBuilder';
-import PortalLauncher from './pages/PortalLauncher';
 import Questoes from './pages/Questoes';
 import Usuarios from './pages/Usuarios';
 import OrganizationSettings from './pages/OrganizationSettings';
@@ -34,16 +31,9 @@ export default function App() {
       <Route path="/acesso/:accessCode" element={<Acesso />} />
       <Route path="/cadastro" element={<Cadastro />} />
 
-      <Route
-        path="/portal"
-        element={
-          <RequireAuth>
-            <ProtectedRoute roles={ROUTE_PERMISSIONS['/portal']}>
-              <PortalLauncher />
-            </ProtectedRoute>
-          </RequireAuth>
-        }
-      />
+      <Route path="/portal" element={<Navigate to="/" replace />} />
+      <Route path="/plano-geral" element={<Navigate to="/" replace />} />
+      <Route path="/kanban" element={<Navigate to="/" replace />} />
 
       <Route
         element={
@@ -74,22 +64,6 @@ export default function App() {
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/meus-dados']}>
               <MeusDados />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="plano-geral"
-          element={
-            <ProtectedRoute roles={ROUTE_PERMISSIONS['/plano-geral']}>
-              <PlanoGeral />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="kanban"
-          element={
-            <ProtectedRoute roles={ROUTE_PERMISSIONS['/kanban']}>
-              <KanbanBoard />
             </ProtectedRoute>
           }
         />

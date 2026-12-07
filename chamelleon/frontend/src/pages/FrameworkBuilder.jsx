@@ -1448,7 +1448,7 @@ export default function FrameworkBuilder() {
                       </h3>
                       <p className="mt-1 max-w-2xl text-sm text-slate-600">
                         Exporta o conteúdo do framework: fontes, dimensões, manifesto, níveis de
-                        maturidade, 5ª dimensão, building blocks e matriz PanelDX quando disponível.
+                        maturidade, 5ª dimensão, building blocks e matriz metodológica quando disponível.
                       </p>
                     </div>
                     <button

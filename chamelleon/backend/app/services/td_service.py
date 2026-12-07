@@ -10,9 +10,12 @@ from flask import g
 from app.core.td_constants import TD_GENESE_MAX_SPRINTS
 from app.database.models import db
 from app.models.td_models import (
+    TD_ATIVIDADE_STATUSES,
     TD_KANBAN_BOARD_STAGES,
     TD_KANBAN_STAGES,
     TD_ORIGIN_TYPES,
+    TdAtividade,
+    TdAtividadeStatus,
     TdKanbanStage,
     TdOriginType,
     TdPlan,
@@ -173,6 +176,11 @@ class TdService:
             if affected_krs:
                 self._sync_kr_progress_from_activities(sprint.tenant_id, affected_krs)
 
+        if "framework_block_id" in payload:
+            sprint.framework_block_id = self._require_framework_block(
+                sprint.tenant_id, payload.get("framework_block_id")
+            )
+
         if "exec_notes" in payload:
             merged = dict(sprint.goals_payload or {})
             merged["exec_notes"] = self._optional_text(payload.get("exec_notes"))
@@ -248,6 +256,12 @@ class TdService:
         if goals is not None and not isinstance(goals, dict):
             raise ValueError("goals_payload deve ser um objeto JSON.")
 
+        block_id = self._require_framework_block(tenant_id, payload.get("framework_block_id"))
+        linked_kr = payload.get("linked_kr_id")
+        linked_kr_id = (
+            self._as_uuid(linked_kr, "linked_kr_id") if linked_kr else None
+        )
+
         return TdSprint(
             tenant_id=tenant_id,
             plan_id=plan.id,
@@ -257,6 +271,8 @@ class TdService:
             origin_type=origin,
             kanban_stage=stage,
             goals_payload=goals or {},
+            framework_block_id=block_id,
+            linked_kr_id=linked_kr_id,
         )
 
     def _active_plan(self) -> TdPlan | None:
@@ -487,6 +503,20 @@ class TdService:
             )
             if not kr:
                 continue
+            if not items and not self._relational_activities_for_kr(tenant_id, kr_uuid):
+                continue
+
+            relational = self._relational_activities_for_kr(tenant_id, kr_uuid)
+            if relational:
+                done = sum(
+                    1
+                    for atividade in relational
+                    if atividade.status == TdAtividadeStatus.CONCLUIDA.value
+                )
+                ratio = min(1.0, max(0.0, done / len(relational)))
+                kr.current_value = round(float(kr.target_value or 0.0) * ratio, 2)
+                continue
+
             if not items:
                 continue
 
@@ -508,3 +538,144 @@ class TdService:
 
             # Mantém vínculo sprint↔KR no nível da sprint (último KR tocado).
             # Não sobrescreve se já houver outro — opcional via caller.
+
+    def list_blocos(self) -> list[dict[str, Any]]:
+        from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+        from app.services.framework_taxonomy_service import (
+            ensure_framework_taxonomy,
+            get_framework_taxonomy,
+        )
+
+        framework = resolve_framework_for_tenant(self._tenant_id())
+        if not framework:
+            return []
+        ensure_framework_taxonomy(framework.id)
+        taxonomy = get_framework_taxonomy(framework.id)
+        return list(taxonomy.get("blocks") or [])
+
+    def list_atividades(self, sprint_id: str) -> list[dict[str, Any]]:
+        sprint = self._get_sprint_or_404(sprint_id)
+        rows = (
+            TdAtividade.query.filter_by(sprint_id=sprint.id, tenant_id=sprint.tenant_id)
+            .order_by(TdAtividade.created_at.asc())
+            .all()
+        )
+        return [row.to_dict() for row in rows]
+
+    def list_atividades_do_kr(self, kr_id: str) -> list[dict[str, Any]]:
+        tenant_id = self._tenant_id()
+        kr_uuid = self._as_uuid(kr_id, "key_result_id")
+        self._get_key_result(tenant_id, kr_uuid)
+        rows = (
+            TdAtividade.query.filter_by(tenant_id=tenant_id, key_result_id=kr_uuid)
+            .order_by(TdAtividade.created_at.asc())
+            .all()
+        )
+        return [row.to_dict() for row in rows]
+
+    def create_atividade(self, sprint_id: str, payload: dict[str, Any]) -> TdAtividade:
+        sprint = self._get_sprint_or_404(sprint_id)
+        if not sprint.framework_block_id:
+            raise ValueError(
+                "Complete o cadastro do sprint: vincule o bloco da taxonomia "
+                "antes de criar atividades."
+            )
+        title = str(payload.get("title") or "").strip()
+        if not title:
+            raise ValueError("title é obrigatório.")
+        kr_raw = payload.get("key_result_id")
+        if not kr_raw:
+            raise ValueError("key_result_id é obrigatório.")
+        kr_uuid = self._as_uuid(kr_raw, "key_result_id")
+        self._get_key_result(sprint.tenant_id, kr_uuid)
+        status = self._atividade_status(payload.get("status"))
+        atividade = TdAtividade(
+            tenant_id=sprint.tenant_id,
+            sprint_id=sprint.id,
+            key_result_id=kr_uuid,
+            title=title,
+            description=self._optional_text(payload.get("description")),
+            status=status,
+        )
+        db.session.add(atividade)
+        db.session.flush()
+        self._sync_kr_progress_from_activities(sprint.tenant_id, {str(kr_uuid)})
+        db.session.commit()
+        db.session.refresh(atividade)
+        return atividade
+
+    def update_atividade(self, atividade_id: str, payload: dict[str, Any]) -> TdAtividade:
+        atividade = db.session.get(TdAtividade, self._as_uuid(atividade_id, "atividade_id"))
+        if not atividade or atividade.tenant_id != self._tenant_id():
+            raise ValueError("Atividade não encontrada.")
+        affected = {str(atividade.key_result_id)}
+        if "title" in payload:
+            title = str(payload.get("title") or "").strip()
+            if not title:
+                raise ValueError("title não pode ser vazio.")
+            atividade.title = title
+        if "description" in payload:
+            atividade.description = self._optional_text(payload.get("description"))
+        if "status" in payload:
+            atividade.status = self._atividade_status(payload.get("status"))
+        if "key_result_id" in payload:
+            kr_raw = payload.get("key_result_id")
+            if not kr_raw:
+                raise ValueError("key_result_id é obrigatório.")
+            kr_uuid = self._as_uuid(kr_raw, "key_result_id")
+            self._get_key_result(atividade.tenant_id, kr_uuid)
+            atividade.key_result_id = kr_uuid
+            affected.add(str(kr_uuid))
+        self._sync_kr_progress_from_activities(atividade.tenant_id, affected)
+        db.session.commit()
+        db.session.refresh(atividade)
+        return atividade
+
+    def _relational_activities_for_kr(
+        self, tenant_id: uuid.UUID, kr_id: uuid.UUID
+    ) -> list[TdAtividade]:
+        return (
+            TdAtividade.query.filter_by(tenant_id=tenant_id, key_result_id=kr_id)
+            .order_by(TdAtividade.created_at.asc())
+            .all()
+        )
+
+    def _require_framework_block(self, tenant_id: uuid.UUID, raw: Any) -> uuid.UUID:
+        if raw is None or str(raw).strip() == "":
+            raise ValueError(
+                "Informe o bloco da taxonomia (framework_block_id). "
+                "Todo sprint novo pertence a exatamente um bloco."
+            )
+        block_id = self._as_uuid(raw, "framework_block_id")
+        from app.database.models import FrameworkBlock
+
+        block = db.session.get(FrameworkBlock, block_id)
+        if not block:
+            raise ValueError("Bloco da taxonomia não encontrado.")
+        from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+
+        framework = resolve_framework_for_tenant(tenant_id)
+        if framework and block.framework_id != framework.id:
+            raise ValueError("O bloco não pertence ao framework ativo deste tenant.")
+        return block_id
+
+    def _get_key_result(self, tenant_id: uuid.UUID, kr_id: uuid.UUID):
+        from app.models.okr_models import OkrKeyResult
+
+        kr = (
+            db.session.query(OkrKeyResult)
+            .filter(OkrKeyResult.id == kr_id, OkrKeyResult.tenant_id == tenant_id)
+            .first()
+        )
+        if not kr:
+            raise ValueError("Key Result não encontrado neste tenant.")
+        return kr
+
+    @staticmethod
+    def _atividade_status(raw: Any) -> str:
+        status = str(raw or TdAtividadeStatus.BACKLOG.value).strip()
+        if status not in TD_ATIVIDADE_STATUSES:
+            raise ValueError(
+                "status inválido. Use um de: " + ", ".join(TD_ATIVIDADE_STATUSES)
+            )
+        return status

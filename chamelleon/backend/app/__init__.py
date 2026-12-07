@@ -27,6 +27,7 @@ import app.models.compliance_models  # noqa: F401 — treinamento / ASO / NC
 import app.models.kaizen_models  # noqa: F401 — registra tabelas Gemba-Kaizen
 import app.models.organization_models  # noqa: F401 — filiais/escritórios/depósitos
 import app.models.operational_models  # noqa: F401 — unidades operacionais e relatórios
+import app.models.inove_sync_models  # noqa: F401 — cursor da leitura do inove4us
 import app.models.okr_models  # noqa: F401 — Planejamento Estratégico (OKR)
 import app.models.td_models  # noqa: F401 — Transformação Digital (Plano + Sprints)
 
@@ -168,6 +169,37 @@ def _apply_schema_patches() -> None:
                 text("ALTER TABLE assessment_items ADD COLUMN item_metadata JSONB")
             )
             db.session.commit()
+            cols.add("item_metadata")
+        if "legacy_id_ques" not in cols:
+            db.session.execute(
+                text("ALTER TABLE assessment_items ADD COLUMN legacy_id_ques INTEGER")
+            )
+            db.session.commit()
+        if "is_presurvey_item" not in cols:
+            db.session.execute(
+                text(
+                    "ALTER TABLE assessment_items "
+                    "ADD COLUMN is_presurvey_item BOOLEAN NOT NULL DEFAULT FALSE"
+                )
+            )
+            db.session.commit()
+        if "rubric_grades" not in cols:
+            db.session.execute(
+                text("ALTER TABLE assessment_items ADD COLUMN rubric_grades JSONB")
+            )
+            db.session.commit()
+        db.session.execute(
+            text("ALTER TABLE assessment_items ALTER COLUMN axis TYPE VARCHAR(512)")
+        )
+        db.session.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS "
+                "uq_assessment_items_framework_legacy_ques "
+                "ON assessment_items (framework_id, legacy_id_ques) "
+                "WHERE legacy_id_ques IS NOT NULL"
+            )
+        )
+        db.session.commit()
 
     if "assessment_submissions" in tables:
         maturity_columns = {
@@ -262,6 +294,19 @@ def _apply_schema_patches() -> None:
                 text(
                     "CREATE INDEX IF NOT EXISTS ix_operational_sites_satellite_site_id "
                     "ON operational_sites (satellite_site_id)"
+                )
+            )
+        if "inove_instituicao_id" not in cols:
+            db.session.execute(
+                text(
+                    "ALTER TABLE operational_sites "
+                    "ADD COLUMN inove_instituicao_id VARCHAR(64)"
+                )
+            )
+            db.session.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_operational_sites_inove_instituicao_id "
+                    "ON operational_sites (inove_instituicao_id)"
                 )
             )
         db.session.commit()

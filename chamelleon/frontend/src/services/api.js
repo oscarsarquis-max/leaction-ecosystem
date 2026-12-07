@@ -166,6 +166,13 @@ export function getAssessmentDraft() {
   return apiRequest('/assessment/draft');
 }
 
+export function sendAssessmentConversation(payload) {
+  return apiRequest('/assessment/conversation/message', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function saveAssessmentDraft(payload) {
   return apiRequest('/assessment/draft', {
     method: 'POST',

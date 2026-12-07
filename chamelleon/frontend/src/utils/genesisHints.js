@@ -5,7 +5,7 @@
 const EXECUTIVE_DIRETRIZES = [
   'Seletividade estratégica: focar nos gaps com maior impacto operacional.',
   'Cada sprint deve citar gap real, Bússola Presente × Futuro e contexto da organização.',
-  'Roadmap estratégico: no máximo 10 blocos críticos nos domínios oficiais PanelDX.',
+  'Roadmap estratégico: no máximo 10 blocos críticos nos domínios oficiais.',
   'Plano tático: até 3 sprints na Onda 1 ligadas ao problema declarado.',
   'Relatório de inteligência cobrindo domínios com densidade sectorial.',
   'Personalização: correlacionar gaps com mercado, clientes e clima organizacional.',

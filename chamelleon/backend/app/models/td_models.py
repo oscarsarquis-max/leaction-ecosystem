@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.models import db
+from app.models.okr_models import OkrKeyResult  # noqa: F401 — FK e relationship da Atividade
 
 
 class TdKanbanStage(str, enum.Enum):
@@ -27,8 +28,16 @@ class TdOriginType(str, enum.Enum):
     KAIZEN_EMERGENT = "kaizen_emergent"
 
 
+class TdAtividadeStatus(str, enum.Enum):
+    BACKLOG = "Backlog"
+    EM_ANDAMENTO = "Em_Andamento"
+    CONCLUIDA = "Concluida"
+    BLOQUEADA = "Bloqueada"
+
+
 TD_KANBAN_STAGES = tuple(stage.value for stage in TdKanbanStage)
 TD_ORIGIN_TYPES = tuple(item.value for item in TdOriginType)
+TD_ATIVIDADE_STATUSES = tuple(item.value for item in TdAtividadeStatus)
 
 # Colunas do Kanban de Implementação (sem Backlog — fica no Plano Diretor)
 TD_KANBAN_BOARD_STAGES = (
@@ -149,6 +158,24 @@ class TdSprint(db.Model):
     )
 
     plan: Mapped[TdPlan] = relationship(back_populates="sprints")
+    atividades: Mapped[list[TdAtividade]] = relationship(
+        back_populates="sprint",
+        cascade="all, delete-orphan",
+        order_by="TdAtividade.created_at.asc()",
+    )
+
+    def resolved_kr_ids(self) -> list[str]:
+        """KRs da execução: os das atividades, ou o linked_kr_id legado se não houver nenhuma."""
+        seen: list[str] = []
+        for atividade in self.atividades or []:
+            kid = str(atividade.key_result_id)
+            if kid not in seen:
+                seen.append(kid)
+        if seen:
+            return seen
+        if self.linked_kr_id:
+            return [str(self.linked_kr_id)]
+        return []
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -170,6 +197,7 @@ class TdSprint(db.Model):
             "origin_ref_id": str(self.origin_ref_id) if self.origin_ref_id else None,
             "current_state_gap": self.current_state_gap,
             "linked_kr_id": str(self.linked_kr_id) if self.linked_kr_id else None,
+            "relevant_kr_ids": self.resolved_kr_ids(),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
             "is_emergent": self.origin_type == TdOriginType.KAIZEN_EMERGENT.value
@@ -192,4 +220,75 @@ class TdSprint(db.Model):
             "name_bloc": goals.get("name_bloc"),
             "name_derv": goals.get("name_derv"),
             "legacy_id_bloc": goals.get("legacy_id_bloc"),
+        }
+
+
+class TdAtividade(db.Model):
+    """Iniciativa criada dentro de um sprint e obrigatoriamente ligada a um Key Result."""
+
+    __tablename__ = "td_atividades"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sprint_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("td_sprints.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    key_result_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("okr_key_results.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=TdAtividadeStatus.BACKLOG.value,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    sprint: Mapped[TdSprint] = relationship(back_populates="atividades")
+    key_result = relationship(OkrKeyResult)
+
+    def to_dict(self) -> dict[str, Any]:
+        sprint = self.sprint
+        kr = self.key_result
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "sprint_id": str(self.sprint_id),
+            "sprint_title": sprint.title if sprint is not None else None,
+            "key_result_id": str(self.key_result_id),
+            "key_result_description": kr.description if kr is not None else None,
+            "framework_block_id": (
+                str(sprint.framework_block_id)
+                if sprint is not None and sprint.framework_block_id
+                else None
+            ),
+            "title": self.title,
+            "description": self.description,
+            "status": self.status,
+            "squad": sprint._squad_summary() if sprint is not None else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

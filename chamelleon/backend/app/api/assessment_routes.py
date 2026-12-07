@@ -4,6 +4,7 @@ from flask import Blueprint, g, jsonify, request
 
 from app.core.middlewares import require_tenant_context
 from app.core.rbac import ROLE_CONSULTOR, ROLE_LED, ROLE_SYSADMIN, require_auth, require_role
+from app.services.assessment_conversation_service import AssessmentConversationService
 from app.services.assessment_service import AssessmentService
 
 assessment_bp = Blueprint("assessment", __name__)
@@ -219,3 +220,29 @@ def submit_assessment():
         return jsonify({"error": str(exc)}), 400
     except Exception:
         return jsonify({"error": "Erro interno ao processar o assessment."}), 500
+
+
+@assessment_bp.post("/conversation/message")
+@require_tenant_context
+@require_auth
+@require_role(*_ASSESSMENT_FORM_ROLES)
+def conversation_message():
+    """Um turno da conversa por tema. O formulário continua disponível."""
+    payload = request.get_json(silent=True) or {}
+    message = str(payload.get("message") or "")
+    history = payload.get("history") or []
+    if not isinstance(history, list):
+        return jsonify({"error": "O campo 'history' deve ser uma lista."}), 400
+    try:
+        service = AssessmentConversationService()
+        result = service.handle_message(
+            message=message,
+            history=history,
+            dimension_key=(payload.get("dimension_key") or None),
+            domain_key=(payload.get("domain_key") or None),
+        )
+        return jsonify({"status": "ok", **result}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        return jsonify({"error": "Erro ao conversar sobre o diagnóstico."}), 500

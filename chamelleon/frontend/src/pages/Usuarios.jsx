@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createAdminUser,
   deactivateAdminUser,
@@ -18,6 +18,8 @@ const EMPTY_FORM = {
   tenant_id: '',
   is_active: true,
 };
+
+const REVEAL_MS = 8000;
 
 const ROLE_OPTIONS = [
   { value: 'sysadmin', label: 'Administrador' },
@@ -40,7 +42,10 @@ export default function Usuarios() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [accessInfo, setAccessInfo] = useState(null);
+  const [revealed, setRevealed] = useState(null);
+  const [pendingDeactivate, setPendingDeactivate] = useState(null);
+  const revealTimer = useRef(null);
+  const revealRequest = useRef(0);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -54,7 +59,7 @@ export default function Usuarios() {
       const data = await listAdminUsers(params.toString());
       setUsers(data.users || []);
     } catch (err) {
-      setError(err.message || 'Não foi possível carregar utilizadores.');
+      setError(err.message || 'Não foi possível carregar usuários.');
       setUsers([]);
     } finally {
       setLoading(false);
@@ -72,6 +77,21 @@ export default function Usuarios() {
     return () => clearTimeout(timer);
   }, [loadUsers]);
 
+  function hideAccess() {
+    revealRequest.current += 1;
+    if (revealTimer.current) {
+      clearTimeout(revealTimer.current);
+      revealTimer.current = null;
+    }
+    setRevealed(null);
+  }
+
+  useEffect(() => hideAccess, []);
+
+  useEffect(() => {
+    hideAccess();
+  }, [search, roleFilter, tenantFilter, includeInactive]);
+
   const teamRole = useMemo(
     () => ['sysadmin', 'consultor', 'executor'].includes(form.system_role),
     [form.system_role],
@@ -80,7 +100,7 @@ export default function Usuarios() {
   function openCreate() {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setAccessInfo(null);
+    hideAccess();
     setModalOpen(true);
   }
 
@@ -94,14 +114,24 @@ export default function Usuarios() {
       tenant_id: user.tenant_id || '',
       is_active: user.is_active !== false,
     });
-    setAccessInfo(null);
+    hideAccess();
     setModalOpen(true);
   }
 
   async function showAccess(userId) {
+    if (revealed?.userId === userId) {
+      hideAccess();
+      return;
+    }
+    hideAccess();
+    const token = revealRequest.current;
     try {
       const data = await getAdminUserAccess(userId);
-      setAccessInfo(data);
+      if (revealRequest.current !== token) return;
+      setRevealed({ userId, ...data });
+      revealTimer.current = setTimeout(() => {
+        setRevealed((current) => (current?.userId === userId ? null : current));
+      }, REVEAL_MS);
     } catch (err) {
       setError(err.message || 'Erro ao consultar credenciais.');
     }
@@ -124,29 +154,32 @@ export default function Usuarios() {
 
       if (editingId) {
         await updateAdminUser(editingId, payload);
-        setMessage('Utilizador atualizado.');
+        setMessage('Usuário atualizado.');
       } else {
         const result = await createAdminUser(payload);
-        setMessage(
-          result.access_code
-            ? `${result.message} Código (dev): ${result.access_code}`
-            : result.message || 'Utilizador criado.',
-        );
+        setMessage(result.message || 'Usuário criado.');
       }
       setModalOpen(false);
       loadUsers();
     } catch (err) {
-      setError(err.message || 'Erro ao guardar utilizador.');
+      setError(err.message || 'Erro ao salvar usuário.');
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleDeactivate(userId) {
-    if (!window.confirm('Desativar este utilizador?')) return;
+  function askDeactivate(user) {
+    hideAccess();
+    setPendingDeactivate(user);
+  }
+
+  async function confirmDeactivate() {
+    const userId = pendingDeactivate?.user_id;
+    setPendingDeactivate(null);
+    if (!userId) return;
     try {
       await deactivateAdminUser(userId);
-      setMessage('Utilizador desativado.');
+      setMessage('Usuário desativado.');
       loadUsers();
     } catch (err) {
       setError(err.message || 'Erro ao desativar.');
@@ -156,11 +189,8 @@ export default function Usuarios() {
   async function handleRegenerateCode(userId) {
     try {
       const result = await regenerateAdminUserCode(userId);
-      setMessage(
-        result.access_code
-          ? `${result.message} Novo código (dev): ${result.access_code}`
-          : result.message,
-      );
+      setMessage(result.message || 'Novo código enviado.');
+      hideAccess();
       loadUsers();
     } catch (err) {
       setError(err.message || 'Erro ao reenviar código.');
@@ -171,9 +201,9 @@ export default function Usuarios() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800">Gestão Global de Utilizadores</h2>
+          <h2 className="text-2xl font-bold text-slate-800">Gestão global de usuários</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Identidades e papéis de sistema — equivalente à gestão administrativa do legado.
+            Identidades e papéis de sistema.
           </p>
         </div>
         <button
@@ -181,7 +211,7 @@ export default function Usuarios() {
           onClick={openCreate}
           className="rounded-lg bg-chameleon px-4 py-2 text-sm font-semibold text-white hover:bg-chameleon-dark"
         >
-          + Novo utilizador
+          + Novo usuário
         </button>
       </header>
 
@@ -260,14 +290,20 @@ export default function Usuarios() {
             ) : users.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
-                  Nenhum utilizador encontrado.
+                  Nenhum usuário encontrado.
                 </td>
               </tr>
             ) : (
               users.map((user) => (
                 <tr key={user.user_id} className="hover:bg-slate-50/80">
                   <td className="px-4 py-3 font-medium text-slate-800">{user.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{user.email}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    <div>{user.email}</div>
+                    <CredentialPeek
+                      masked={revealed?.userId !== user.user_id}
+                      info={revealed?.userId === user.user_id ? revealed : null}
+                    />
+                  </td>
                   <td className="px-4 py-3 text-slate-600">{user.tenant_name || '—'}</td>
                   <td className="px-4 py-3">
                     {ROLE_LABELS[user.system_role] || user.system_role || '—'}
@@ -290,7 +326,7 @@ export default function Usuarios() {
                         onClick={() => showAccess(user.user_id)}
                         className="text-xs text-chameleon hover:underline"
                       >
-                        Acesso
+                        {revealed?.userId === user.user_id ? 'Ocultar' : 'Revelar'}
                       </button>
                       <button
                         type="button"
@@ -311,7 +347,7 @@ export default function Usuarios() {
                       {user.is_active && (
                         <button
                           type="button"
-                          onClick={() => handleDeactivate(user.user_id)}
+                          onClick={() => askDeactivate(user)}
                           className="text-xs text-red-600 hover:underline"
                         >
                           Desativar
@@ -326,19 +362,6 @@ export default function Usuarios() {
         </table>
       </div>
 
-      {accessInfo && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-semibold">Credenciais — {accessInfo.email}</p>
-          {accessInfo.access_code && <p className="mt-1">Código LA-*: {accessInfo.access_code}</p>}
-          {accessInfo.dev_password_hint && (
-            <p className="mt-1">Senha dev: {accessInfo.dev_password_hint}</p>
-          )}
-          {accessInfo.has_password && !accessInfo.dev_password_hint && (
-            <p className="mt-1">Possui senha definida (não exibida).</p>
-          )}
-        </div>
-      )}
-
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <form
@@ -346,7 +369,7 @@ export default function Usuarios() {
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
           >
             <h3 className="text-lg font-bold text-slate-800">
-              {editingId ? 'Editar utilizador' : 'Novo utilizador'}
+              {editingId ? 'Editar usuário' : 'Novo usuário'}
             </h3>
             <div className="mt-4 space-y-3">
               <input
@@ -426,6 +449,65 @@ export default function Usuarios() {
             </div>
           </form>
         </div>
+      )}
+
+      {pendingDeactivate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deactivate-user-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <h3 id="deactivate-user-title" className="text-lg font-bold text-slate-800">
+              Desativar usuário
+            </h3>
+            <p className="mt-2 text-sm text-slate-600">
+              Desativar {pendingDeactivate.name || 'este usuário'}? O acesso deixa de funcionar.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeactivate(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeactivate}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Desativar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CredentialPeek({ masked, info }) {
+  if (masked || !info) {
+    return <p className="mt-1 font-mono text-xs tracking-widest text-slate-400">••••••••</p>;
+  }
+
+  return (
+    <div className="mt-1 rounded-md border border-amber-400 bg-amber-50 px-2 py-1 text-xs text-amber-950">
+      <p className="flex items-center gap-1 font-semibold">
+        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 fill-amber-600" aria-hidden="true">
+          <path d="M9.1 2.6a1 1 0 0 1 1.8 0l7.2 13.2A1 1 0 0 1 17.2 17H2.8a1 1 0 0 1-.9-1.2L9.1 2.6zM10 7a.75.75 0 0 0-.75.75v3.5a.75.75 0 0 0 1.5 0v-3.5A.75.75 0 0 0 10 7zm0 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
+        </svg>
+        Sensível na tela
+      </p>
+      {info.access_code && <p className="mt-1 font-mono">Código: {info.access_code}</p>}
+      {info.dev_password_hint && <p className="mt-1 font-mono">Senha: {info.dev_password_hint}</p>}
+      {info.has_password && !info.dev_password_hint && (
+        <p className="mt-1">Senha definida, não exibida.</p>
+      )}
+      {!info.access_code && !info.dev_password_hint && !info.has_password && (
+        <p className="mt-1">Sem credencial cadastrada.</p>
       )}
     </div>
   );

@@ -109,7 +109,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
       <h3 className="text-xl font-bold text-[#4A2E80]">Avaliação completa registrada</h3>
       <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600">
         Revise gráficos e matriz acima. Quando contexto e contratação estiverem OK, inicie a Gênese
-        IA para gerar o backlog e o Kanban de Transformação Digital (domínios oficiais PanelDX).
+        IA para gerar o backlog e o Kanban de Transformação Digital (domínios oficiais).
       </p>
       {!flags.isContextoOk && (
         <p className="mt-3 text-sm text-amber-800">
@@ -139,7 +139,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
         className="mt-6 rounded-lg bg-gradient-to-r from-amber-400 to-amber-600 px-8 py-3 text-sm font-bold text-black shadow disabled:cursor-not-allowed disabled:opacity-50"
         title={
           flags.podeGerarPlano || flags.isErroIa
-            ? 'Iniciar Gênese IA (Motor PanelDX)'
+            ? 'Iniciar Gênese IA (motor de geração de plano)'
             : 'Complete contexto e contratação antes da Gênese'
         }
       >
@@ -336,7 +336,7 @@ export default function Dashboard() {
             {isClientUser ? 'Meu Resultado' : 'Resultados do Diagnóstico'}
           </h2>
           <p className="mt-1 text-slate-500">
-            Framework: <span className="font-medium">{result.framework_id}</span>
+            Framework: <span className="font-medium">{result.framework_name || result.framework_id}</span>
             {journeyFlags.statusIa && (
               <span className="ml-2 rounded bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">
                 {journeyFlags.statusIa}

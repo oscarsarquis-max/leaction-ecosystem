@@ -106,6 +106,34 @@ export function getTdSprintSquad(sprintId) {
   return apiRequest(`/td/sprints/${encodeURIComponent(sprintId)}/squad`);
 }
 
+export function listTdBlocos() {
+  return apiRequest('/td/blocos');
+}
+
+export function listTdAtividades(sprintId) {
+  return apiRequest(`/td/sprints/${encodeURIComponent(sprintId)}/atividades`);
+}
+
+export function createTdAtividade(sprintId, payload) {
+  return apiRequest(`/td/sprints/${encodeURIComponent(sprintId)}/atividades`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateTdAtividade(atividadeId, payload) {
+  return apiRequest(`/td/atividades/${encodeURIComponent(atividadeId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listTdAtividadesDoKr(krId) {
+  return apiRequest(`/td/key-results/${encodeURIComponent(krId)}/atividades`);
+}
+
 export function saveTdSprintSquad(sprintId, payload) {
   return apiRequest(`/td/sprints/${encodeURIComponent(sprintId)}/squad`, {
     method: 'PUT',

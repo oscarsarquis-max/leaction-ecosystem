@@ -14,7 +14,10 @@ from app.database.models import db
 
 # --- Ingestão (micro-serviços satélites) ---
 SOURCE_APP_DIARIO_OBRA = "diario_obra"
+SOURCE_APP_INOVE4US = "inove4us"
 EVENT_TYPE_RDO_FINALIZED = "rdo_finalized"
+EVENT_TYPE_AULA_INTERROMPIDA = "aula_interrompida"
+EVENT_TYPE_AULA_SUBSTITUICAO = "aula_substituicao"
 
 # --- Insights legados (Kanban IA — fase futura) ---
 PRIORITY_ALTA = "Alta"
@@ -250,6 +253,8 @@ RESTRICTION_CATEGORY_LABELS = {
     RESTRICTION_FRENTE_DE_TRABALHO: "Frente de trabalho",
     RESTRICTION_TECNICA_PROJETO: "Técnica/Projeto",
     RESTRICTION_COMERCIAL_EXTERNA: "Comercial/Externa",
+    "interrompida": "Aula interrompida",
+    "substituicao": "Aula em substituição",
 }
 # Escalonamento automático Restriction → Kaizen (IN 01).
 RESTRICTION_RECURRENCE_THRESHOLD = 3

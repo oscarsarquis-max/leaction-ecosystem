@@ -1,5 +1,11 @@
 import { ANDON_BADGES } from '../constants/kaizen';
 
+/** Origem real do ticket. Sem essa marca, o texto fica no termo guarda-chuva Gemba. */
+export function isFieldDiarySource(sourceApp) {
+  const source = String(sourceApp || '').trim().toLowerCase();
+  return source === 'diario_obra' || source.includes('diario');
+}
+
 /** Extrai local e sintoma a partir da descrição gerada pelo Andon. */
 export function parseOccurrenceFromTicket(ticket) {
   const description = (ticket?.description || '').trim();
@@ -27,11 +33,18 @@ export function parseOccurrenceFromTicket(ticket) {
     location = match?.[1]?.trim() || '';
   }
 
+  const fromFieldDiary = isFieldDiarySource(ticket?.source_app);
+
   return {
     title,
-    location: location || 'Local não informado no RDO',
-    whatHappened: whatHappened || 'Ocorrência registrada no Diário de Obra',
+    location: location || (fromFieldDiary ? 'Local não informado no RDO' : 'Local não informado'),
+    whatHappened:
+      whatHappened ||
+      (fromFieldDiary
+        ? 'Ocorrência registrada no Diário de Obra'
+        : 'Ocorrência registrada no Gemba'),
     immediateAction,
+    originLabel: fromFieldDiary ? 'Ocorrência original (RDO)' : 'Ocorrência original (Gemba)',
   };
 }
 

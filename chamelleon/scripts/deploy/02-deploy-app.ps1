@@ -39,9 +39,7 @@ Write-Host "`n==> Deploy Chamelleon -> $ServerHost" -ForegroundColor Cyan
 Write-Host "Build frontend..." -ForegroundColor Yellow
 Push-Location (Join-Path $RepoRoot 'frontend')
 if (-not (Test-Path 'node_modules')) { npm ci }
-$env:VITE_DIARIO_OBRA_URL = "https://$($cfg.Domain)/diario-obra"
 npm run build
-Remove-Item Env:VITE_DIARIO_OBRA_URL -ErrorAction SilentlyContinue
 Pop-Location
 
 # Sync codigo (exclui venv, node_modules)

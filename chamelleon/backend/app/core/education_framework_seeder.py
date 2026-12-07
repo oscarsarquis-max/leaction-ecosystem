@@ -19,8 +19,8 @@ from app.data.legacy_framework_loader import (
     methodology_summary_counts,
 )
 from app.data.legacy_quest_loader import (
+    load_education_framework_questions,
     load_la_sector_assessment_items,
-    load_universal_assessment_items,
     universal_dimensions_summary,
 )
 from app.data.maturity_defaults import DEFAULT_MATURITY_LEVELS
@@ -137,56 +137,98 @@ def _build_operational_dimension(
     }
 
 
+def _item_identity(meta: dict[str, Any], axis: str) -> tuple:
+    """Chave de upsert: a pergunta legada, quando existe. Sem id, cai no eixo+tempo."""
+    legacy = meta.get("legacy_id_ques")
+    if legacy is not None:
+        try:
+            return ("legacy", int(legacy))
+        except (TypeError, ValueError):
+            pass
+    prefu = str(meta.get("prefu_ques") or "P").upper()
+    if meta.get("dimension_type") == "sector":
+        return ("fallback", str(meta.get("domain_key") or ""), prefu)
+    return ("fallback", str(meta.get("dimension_key") or axis), prefu)
+
+
 def _upsert_assessment_items(framework_id: str, items: list[dict[str, Any]]) -> int:
-    """Insere ou atualiza itens por eixo + prefu."""
-    existing: dict[tuple[str, str], AssessmentItem] = {}
+    """Insere ou atualiza uma linha por pergunta (legacy_id_ques)."""
+    existing: dict[tuple, AssessmentItem] = {}
     for row in AssessmentItem.query.filter_by(framework_id=framework_id).all():
         meta = row.item_metadata or {}
-        prefu = str(meta.get("prefu_ques") or "P").upper()
-        dim_type = meta.get("dimension_type", "universal")
-        if dim_type == "sector":
-            key = (str(meta.get("domain_key") or ""), prefu)
-        else:
-            key = (str(meta.get("dimension_key") or row.axis), prefu)
-        existing[key] = row
+        if row.legacy_id_ques is not None and "legacy_id_ques" not in meta:
+            meta = {**meta, "legacy_id_ques": row.legacy_id_ques}
+        existing[_item_identity(meta, row.axis)] = row
 
     count = 0
     for item_data in items:
         meta = dict(item_data.get("metadata") or {})
-        dim_type = meta.get("dimension_type", "universal")
         prefu = str(meta.get("prefu_ques") or "P").upper()
-        if dim_type == "sector":
-            lookup = (str(meta.get("domain_key") or ""), prefu)
-        else:
-            lookup = (str(meta.get("dimension_key") or item_data["axis"]), prefu)
-
         temporal_key = "future" if prefu == "F" else "present"
+        grades = item_data.get("rubric_grades") or []
         options = item_data.get("options") or []
-        if dim_type == "sector":
+        if grades:
+            options = options or []
+        elif meta.get("dimension_type") == "sector":
             options = repair_rubric_options(options, temporal_key=temporal_key)
         else:
             options = normalize_rubric_options(options)
 
-        row = existing.get(lookup)
+        legacy_raw = meta.get("legacy_id_ques")
+        try:
+            legacy_id = int(legacy_raw) if legacy_raw is not None else None
+        except (TypeError, ValueError):
+            legacy_id = None
+        is_presurvey = bool(item_data.get("is_presurvey_item") or meta.get("is_presurvey_item"))
+
+        row = existing.get(_item_identity(meta, item_data["axis"]))
         if row:
             row.axis = item_data["axis"]
             row.question_text = item_data["question_text"]
             row.question_type = item_data.get("question_type", "multiple_choice")
             row.options = options
             row.item_metadata = meta
+            row.legacy_id_ques = legacy_id
+            row.is_presurvey_item = is_presurvey
+            row.rubric_grades = grades or None
         else:
-            db.session.add(
-                AssessmentItem(
-                    framework_id=framework_id,
-                    axis=item_data["axis"],
-                    question_text=item_data["question_text"],
-                    question_type=item_data.get("question_type", "multiple_choice"),
-                    options=options,
-                    item_metadata=meta,
-                )
+            created = AssessmentItem(
+                framework_id=framework_id,
+                axis=item_data["axis"],
+                question_text=item_data["question_text"],
+                question_type=item_data.get("question_type", "multiple_choice"),
+                options=options,
+                item_metadata=meta,
+                legacy_id_ques=legacy_id,
+                is_presurvey_item=is_presurvey,
+                rubric_grades=grades or None,
             )
+            db.session.add(created)
+            existing[_item_identity(meta, item_data["axis"])] = created
         count += 1
     return count
+
+
+def _drop_items_outside_catalog(framework_id: str, items: list[dict[str, Any]]) -> int:
+    """Remove linhas antigas fundidas, que não correspondem a uma pergunta do catálogo."""
+    kept: set[int] = set()
+    for item_data in items:
+        meta = item_data.get("metadata") or {}
+        legacy = meta.get("legacy_id_ques")
+        if legacy is None:
+            continue
+        try:
+            kept.add(int(legacy))
+        except (TypeError, ValueError):
+            continue
+    if not kept:
+        return 0
+    removed = 0
+    for row in AssessmentItem.query.filter_by(framework_id=framework_id).all():
+        if row.legacy_id_ques not in kept:
+            db.session.delete(row)
+            removed += 1
+    return removed
 
 
 def ensure_education_framework(*, force_refresh: bool = False) -> str:
@@ -196,20 +238,38 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
     """
     framework_id = DEV_FRAMEWORK_ID
     la_methodology = load_la_methodology_structure()
-    la_questions = load_la_sector_assessment_items()
-    universal_items = load_universal_assessment_items()
+    catalog_items, catalog_source = load_education_framework_questions()
+    la_questions = [
+        item
+        for item in catalog_items
+        if (item.get("metadata") or {}).get("dimension_key") == DEFAULT_SECTOR_ACRONYM
+    ] or load_la_sector_assessment_items()
     op_dim = _build_operational_dimension(la_methodology, la_questions)
     methodology_doc = build_full_methodology_document(operational_dimension=op_dim)
     counts = methodology_summary_counts(methodology_doc)
 
     existing = db.session.get(Framework, framework_id)
+    if existing and not force_refresh and catalog_source == "fallback":
+        stored_rows = AssessmentItem.query.filter_by(framework_id=framework_id).all()
+        if stored_rows and all(row.legacy_id_ques is not None for row in stored_rows) and len(stored_rows) >= 100:
+            try:
+                ensure_framework_taxonomy(framework_id)
+            except Exception as exc:
+                logger.warning("Taxonomia Educação não carregada: %s", exc)
+            return framework_id
+
     if existing and not force_refresh:
         meta = existing.rules_metadata or {}
+        stored_rows = AssessmentItem.query.filter_by(framework_id=framework_id).all()
+        faithful = (
+            meta.get("question_fidelity") == "legacy_id_ques"
+            and len(stored_rows) == len(catalog_items)
+            and all(row.legacy_id_ques is not None for row in stored_rows)
+        )
         if (
-            meta.get("ingestion_complete")
+            faithful
+            and meta.get("ingestion_complete")
             and meta.get("methodology_document")
-            and AssessmentItem.query.filter_by(framework_id=framework_id).count()
-            >= len(universal_items) + len(la_questions)
         ):
             if not existing.is_active:
                 existing.is_active = True
@@ -252,7 +312,7 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
             "name": "Chamelleon — Framework Educação",
             "descricao": (
                 "Framework de maturidade digital para o setor Educação, "
-                "com 4 dimensões universais PanelDX e dimensão LA (Aprendizagem em Ação) canônica."
+                "com 4 dimensões universais e dimensão LA (Aprendizagem em Ação) canônica."
             ),
         },
         "operational_dimension_acronym": DEFAULT_SECTOR_ACRONYM,
@@ -264,6 +324,8 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
         "approval_status": "approved",
         "scale_min": 1,
         "scale_max": 4,
+        "question_fidelity": "legacy_id_ques" if catalog_source == "legacy" else "fallback",
+        "question_count": len(catalog_items),
     }
 
     if MaturityLevel.query.filter_by(framework_id=framework_id).count() == 0:
@@ -277,10 +339,14 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
                 )
             )
 
-    universal_meta_items: list[dict[str, Any]] = []
-    for item in universal_items:
+    catalog_meta_items: list[dict[str, Any]] = []
+    for item in catalog_items:
         meta = dict(item.get("metadata") or {})
-        meta["dimension_type"] = "universal"
+        if meta.get("dimension_type") == "sector":
+            meta["operational_acronym"] = DEFAULT_SECTOR_ACRONYM
+            meta["sector"] = DEFAULT_SECTOR
+        elif "dimension_type" not in meta:
+            meta["dimension_type"] = "universal"
         if "prefu_ques" not in meta:
             axis = item.get("axis", "")
             if "(Futuro)" in axis:
@@ -289,17 +355,11 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
             elif "(Presente)" in axis:
                 meta["prefu_ques"] = "P"
                 meta["temporal_key"] = "present"
-        universal_meta_items.append({**item, "metadata": meta})
+        catalog_meta_items.append({**item, "metadata": meta})
 
-    sector_meta_items: list[dict[str, Any]] = []
-    for item in la_questions:
-        meta = dict(item.get("metadata") or {})
-        meta["dimension_type"] = "sector"
-        meta["operational_acronym"] = DEFAULT_SECTOR_ACRONYM
-        meta["sector"] = DEFAULT_SECTOR
-        sector_meta_items.append({**item, "metadata": meta})
-
-    total = _upsert_assessment_items(framework_id, universal_meta_items + sector_meta_items)
+    total = _upsert_assessment_items(framework_id, catalog_meta_items)
+    if catalog_source == "legacy":
+        _drop_items_outside_catalog(framework_id, catalog_meta_items)
     db.session.commit()
 
     try:

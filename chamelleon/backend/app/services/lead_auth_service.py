@@ -503,8 +503,25 @@ class LeadAuthService:
         return ValueError("Não foi possível concluir o cadastro. Verifique os dados informados.")
 
     @staticmethod
+    def _dev_access_code_enabled() -> bool:
+        """Código de teste só entra na resposta em desenvolvimento.
+
+        Produção (FLASK_ENV/ENVIRONMENT ou FLASK_DEBUG=0) omite o campo,
+        mesmo que CHAMELLEON_DEV_EXPOSE_ACCESS_CODE esteja ligado.
+        Em desenvolvimento, "0" nessa flag esconde o campo.
+        """
+        environment = (
+            os.getenv("FLASK_ENV") or os.getenv("ENVIRONMENT") or ""
+        ).strip().lower()
+        if environment in {"production", "prod"}:
+            return False
+        if os.getenv("FLASK_DEBUG", "1") != "1":
+            return False
+        return os.getenv("CHAMELLEON_DEV_EXPOSE_ACCESS_CODE", "1") != "0"
+
+    @staticmethod
     def _with_dev_access_code(payload: dict[str, Any], access_code: str) -> dict[str, Any]:
-        if os.getenv("FLASK_DEBUG", "1") == "1" or os.getenv("CHAMELLEON_DEV_EXPOSE_ACCESS_CODE", "1") == "1":
+        if LeadAuthService._dev_access_code_enabled():
             payload["dev_access_code"] = access_code
             payload["dev_hint"] = (
                 "Desenvolvimento: se o e-mail não chegar, use este código no login."
