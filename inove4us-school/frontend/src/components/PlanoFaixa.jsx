@@ -3,6 +3,17 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { ehGratuito, LIMITES_GRATUITO, useAbrirPlanos } from '../lib/plano'
 
+/** Dias inteiros até a data (YYYY-MM-DD ou ISO), no fuso do navegador; null se não houver data. */
+function diasAte(valor) {
+  if (!valor) return null
+  const [a, m, d] = String(valor).slice(0, 10).split('-').map(Number)
+  if (!a || !m || !d) return null
+  const alvo = new Date(a, m - 1, d)
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  return Math.round((alvo - hoje) / 86400000)
+}
+
 const ESPERA_MS = 4000
 const ESPERA_MAX = 15 // ~1 min
 
@@ -106,7 +117,30 @@ export default function PlanoFaixa() {
     )
   }
 
-  if (!gratuito) return null
+  if (!gratuito) {
+    // Assinatura mensal: avisa nos últimos 7 dias (user.plano_valido_ate vem do /api/auth/me).
+    const dias = diasAte(user?.plano_valido_ate)
+    if (dias == null || dias > 7) return null
+    const quando =
+      dias <= 0 ? 'vence hoje' : dias === 1 ? 'vence amanhã' : `vence em ${dias} dias`
+    return (
+      <div className="border-b border-amber-200 bg-amber-50" role="status">
+        <div className="mx-auto flex max-w-[90rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm text-amber-900 sm:px-6">
+          <p>
+            <strong>A assinatura da escola {quando}.</strong> Renove para manter a IA e os convites de
+            professores. Nada se perde se ela vencer: a escola volta ao plano gratuito.
+          </p>
+          <button
+            type="button"
+            onClick={() => void abrir()}
+            className="ml-auto rounded-lg bg-school-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-school-700 sm:text-sm"
+          >
+            Renovar
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="border-b border-amber-200 bg-amber-50">

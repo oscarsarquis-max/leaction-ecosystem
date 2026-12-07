@@ -83,8 +83,23 @@ def _licenses_from_plan(plan: dict[str, Any]) -> int | None:
         return None
 
 
+def _period_months(plan: dict[str, Any]) -> int | None:
+    meta = plan.get("meta_json") if isinstance(plan.get("meta_json"), dict) else {}
+    raw = plan.get("period_months")
+    if raw is None:
+        raw = meta.get("period_months")
+    if raw is None:
+        raw = meta.get("meses")
+    try:
+        n = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None
+
+
 def _serialize_plan(plan: dict[str, Any]) -> dict[str, Any]:
     licenses = _licenses_from_plan(plan)
+    meta = plan.get("meta_json") if isinstance(plan.get("meta_json"), dict) else {}
     return {
         "id": plan.get("id"),
         "sku": plan.get("sku"),
@@ -95,6 +110,8 @@ def _serialize_plan(plan: dict[str, Any]) -> dict[str, Any]:
         "currency": plan.get("currency") or "BRL",
         "features": plan.get("features") if isinstance(plan.get("features"), list) else [],
         "licenses_granted": licenses,
+        "period_months": _period_months(plan),
+        "periodicidade": meta.get("periodicidade") or None,
         "recommended": bool(
             (plan.get("meta_json") or {}).get("recommended")
             if isinstance(plan.get("meta_json"), dict)

@@ -15,6 +15,7 @@ from typing import Any
 from flask import Blueprint, jsonify, request, session
 from psycopg2.extras import RealDictCursor
 
+from plano_validade import data_iso, vencer_planos
 from acesso_codigo import (
     AccessCodeError,
     _gestor_ativo,
@@ -79,6 +80,7 @@ def _serialize_gestor(row: dict[str, Any], zonas: list[str], *, homologacao: boo
         "cargo": row["cargo"],
         "zonas": zonas,
         "plano": (str(row.get("plano") or "pago").strip().lower() or "pago"),
+        "plano_valido_ate": data_iso(row.get("plano_valido_ate")),
         "homologacao": bool(homologacao),
     }
 
@@ -182,9 +184,13 @@ def me():
     try:
         with get_conn() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                instituicao_id = str(user.get("instituicao_id") or "").strip()
+                if instituicao_id:
+                    vencer_planos(cur, instituicao_id)
                 cur.execute(
                     """
-                    SELECT g.*, i.razao_social AS instituicao_nome, i.plano AS plano
+                    SELECT g.*, i.razao_social AS instituicao_nome, i.plano AS plano,
+                           i.plano_valido_ate AS plano_valido_ate
                     FROM public.school_gestores g
                     JOIN public.school_instituicoes i ON i.id = g.instituicao_id
                     WHERE g.id = %s AND g.ativo = TRUE

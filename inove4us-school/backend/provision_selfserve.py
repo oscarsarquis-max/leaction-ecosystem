@@ -14,6 +14,7 @@ from typing import Any
 from psycopg2 import IntegrityError
 from psycopg2.extras import RealDictCursor
 from db import get_conn
+from plano_validade import aplicar_pagamento_no_plano
 
 def _as_uuid(value: Any) -> str | None:
     if value is None or value == "":
@@ -196,8 +197,21 @@ def _mark_processed(cur: Any, order_id: str, instituicao_id: str, event_type: st
     )
 
 
+SKUS_ASSINATURA_MENSAL = frozenset(
+    {
+        "school-individual-30",
+        "school-individual-100",
+        "school-rede-200",
+    }
+)
+
+
+def _assinatura_mensal(sku: str | None) -> bool:
+    return str(sku or "").strip() in SKUS_ASSINATURA_MENSAL
+
+
 def _mesmo_contrato(cur: Any, instituicao_id: str, contract_id: str | None) -> bool:
-    """Renovação do mesmo contrato não soma assentos de novo."""
+    """Renovação do mesmo contrato avulso não soma assentos de novo."""
     if not contract_id:
         return False
     cur.execute(
@@ -213,6 +227,18 @@ def _mesmo_contrato(cur: Any, instituicao_id: str, contract_id: str | None) -> b
         return False
     atual = str(row.get("contrato_hub_id") or "").strip()
     return bool(atual) and atual == contract_id
+
+
+def _assentos_absolutos(
+    cur: Any,
+    instituicao_id: str,
+    contract_id: str | None,
+    sku: str | None,
+) -> bool:
+    """Plano mensal define o total. Pacote avulso antigo só deixa de somar no mesmo contrato."""
+    if _assinatura_mensal(sku):
+        return True
+    return _mesmo_contrato(cur, instituicao_id, contract_id)
 
 
 def _already_processed(cur: Any, order_id: str) -> dict[str, Any] | None:
@@ -351,6 +377,7 @@ def provision_institution(
         qty=qty,
         sku=sku,
         contract_id=contract_id,
+        absolute=_assinatura_mensal(sku),
     )
     return {
         "created": True,
@@ -453,7 +480,7 @@ def apply_licenses_granted(payload: dict, *, event_label: str) -> dict[str, Any]
                     (instituicao_id,),
                 )
                 exists = cur.fetchone()
-                renovacao = _mesmo_contrato(cur, instituicao_id, contract_id)
+                absoluto = _assentos_absolutos(cur, instituicao_id, contract_id, sku)
                 if exists:
                     lic = credit_licenses(
                         cur,
@@ -461,17 +488,9 @@ def apply_licenses_granted(payload: dict, *, event_label: str) -> dict[str, Any]
                         qty=qty,
                         sku=sku,
                         contract_id=contract_id,
-                        absolute=renovacao,
+                        absolute=absoluto,
                     )
-                    cur.execute(
-                        """
-                        UPDATE public.school_instituicoes
-                           SET plano = 'pago',
-                               updated_at = CURRENT_TIMESTAMP
-                         WHERE id = %s
-                        """,
-                        (instituicao_id,),
-                    )
+                    aplicar_pagamento_no_plano(cur, instituicao_id, sku, payload)
                     created = False
                     result_extra: dict[str, Any] = {}
                 else:
@@ -488,6 +507,7 @@ def apply_licenses_granted(payload: dict, *, event_label: str) -> dict[str, Any]
                         "total_assentos": result_extra["total_assentos"],
                         "assentos_em_uso": result_extra["assentos_em_uso"],
                     }
+                    aplicar_pagamento_no_plano(cur, instituicao_id, sku, payload)
                     if result_extra.get("gestor_email"):
                         email_job = {
                             "instituicao_id": instituicao_id,
