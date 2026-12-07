@@ -14,6 +14,13 @@ import SemPermissao from './pages/SemPermissao'
 import RoteiroGuiado from './pages/RoteiroGuiado'
 import HomologacaoAdmin from './pages/HomologacaoAdmin'
 
+/** Homologação é ferramenta interna: só quem homologa (user.homologacao) entra. */
+function SoHomologacao({ children }) {
+  const { user } = useAuth()
+  if (!user?.homologacao) return <SemPermissao />
+  return children
+}
+
 function ZoneGate({ zonasRequired, children }) {
   const { user } = useAuth()
   const zonas = user?.zonas || []
@@ -141,7 +148,9 @@ export default function App() {
               path="homologacao"
               element={
                 <ZoneGate zonasRequired={['administrativo']}>
-                  <HomologacaoAdmin />
+                  <SoHomologacao>
+                    <HomologacaoAdmin />
+                  </SoHomologacao>
                 </ZoneGate>
               }
             />

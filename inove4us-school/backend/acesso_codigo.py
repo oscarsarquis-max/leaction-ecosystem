@@ -55,9 +55,10 @@ def _dev_mode() -> bool:
 
 
 def _client_ip() -> str:
-    forwarded = (request.headers.get("X-Forwarded-For") or "").strip()
-    if forwarded:
-        return forwarded.split(",")[0].strip() or "unknown"
+    """IP que o nginx do School grava. X-Forwarded-For o cliente forja."""
+    real = (request.headers.get("X-Real-IP") or "").strip()
+    if real:
+        return real
     return (request.remote_addr or "").strip() or "unknown"
 
 
@@ -138,9 +139,15 @@ def _enviar_codigo(email: str, codigo: str, escola_nome: str) -> dict[str, Any]:
             f"[school][DEV-MAIL] código para {email}: {codigo}",
             flush=True,
         )
-        return {"channel": "dev_log", "dev_access_code": codigo, "b2c": result}
-    channel = "email" if result.get("ok") else "email"
-    return {"channel": channel, "b2c": result}
+        return {
+            "ok": True,
+            "channel": "dev_log",
+            "dev_access_code": codigo,
+            "b2c": result,
+        }
+    if not result.get("ok"):
+        return {"ok": False, "channel": "email", "b2c": result}
+    return {"ok": True, "channel": "email", "b2c": result}
 
 
 def resposta_codigo(envio: dict[str, Any], *, email: str, resent: bool) -> Any:
@@ -166,13 +173,27 @@ def emitir_codigo_para_gestor(gestor: dict[str, Any]) -> Any:
             if age is not None and age < 60:
                 channel = "dev_log" if _dev_mode() else "email"
                 return resposta_codigo(
-                    {"channel": channel},
+                    {"ok": True, "channel": channel},
                     email=email,
                     resent=False,
                 )
-            codigo = gerar_codigo_acesso()
-            _gravar_codigo(cur, gestor_id, codigo)
+    codigo = gerar_codigo_acesso()
     envio = _enviar_codigo(email, codigo, escola)
+    if not envio.get("ok"):
+        return (
+            jsonify(
+                {
+                    "error": (
+                        "Não conseguimos enviar o código agora. "
+                        "Tente de novo em instantes."
+                    )
+                }
+            ),
+            502,
+        )
+    with get_conn() as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            _gravar_codigo(cur, gestor_id, codigo)
     return resposta_codigo(envio, email=email, resent=True)
 
 

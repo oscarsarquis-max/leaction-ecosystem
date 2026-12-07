@@ -91,6 +91,54 @@ def main() -> int:
     criadas: list[str] = []
 
     try:
+        for i in range(21):
+            limitado = client.post(
+                "/api/auth/check-email",
+                json={"email": "nao-e-email"},
+                headers={"X-Forwarded-For": f"203.0.113.{i}"},
+            )
+            if i < 20:
+                assert limitado.status_code == 400, (i, limitado.get_json())
+            else:
+                assert limitado.status_code == 429, limitado.get_json()
+        _HITS.clear()
+
+        os.environ["EMAIL_DEV_MODE"] = ""
+        b2c_integration_service.dispatch_event_to_b2c = (
+            lambda event_type, payload: {"ok": False, "error": "ponte"}
+        )
+        email_falha = f"falha183-{tag}@example.com"
+        falhou = client.post(
+            "/api/auth/register-escola",
+            json={
+                "nome": "Gestor Falha",
+                "email": email_falha,
+                "escola": f"Escola Falha {tag}",
+                "cidade": "Curitiba",
+                "uf": "PR",
+            },
+        )
+        assert falhou.status_code == 502, falhou.get_json()
+        assert falhou.get_json()["error"].startswith("Não conseguimos enviar")
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT i.id::text, c.gestor_id
+                      FROM public.school_gestores g
+                      JOIN public.school_instituicoes i ON i.id = g.instituicao_id
+                      LEFT JOIN public.school_gestor_codigos c ON c.gestor_id = g.id
+                     WHERE lower(g.email) = %s
+                    """,
+                    (email_falha,),
+                )
+                falha_row = cur.fetchone()
+        assert falha_row, "a escola da falha não foi criada"
+        criadas.append(falha_row[0])
+        assert falha_row[1] is None, "código gravado mesmo com a ponte em falha"
+        os.environ["EMAIL_DEV_MODE"] = "1"
+        b2c_integration_service.dispatch_event_to_b2c = _sem_rede
+
         r = client.post("/api/auth/check-email", json={"email": desconhecido})
         assert r.status_code == 200, r.get_json()
         assert r.get_json()["status"] == "escola_required"
@@ -219,6 +267,28 @@ def main() -> int:
         user = ok.get_json()["user"]
         assert user["plano"] == "gratuito"
         assert user["email"] == email
+        assert user["homologacao"] is False
+
+        negado = client.get("/api/homologacao/me")
+        assert negado.status_code == 403, negado.get_json()
+
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO public.school_homologadores (
+                        instituicao_id, gestor_id, email, nome
+                    )
+                    SELECT g.instituicao_id, g.id, g.email, g.nome
+                      FROM public.school_gestores g
+                     WHERE lower(g.email) = %s
+                    """,
+                    (email,),
+                )
+        me_flag = client.get("/api/auth/me")
+        assert me_flag.get_json()["user"]["homologacao"] is True
+        liberado = client.get("/api/homologacao/me")
+        assert liberado.status_code == 200, liberado.get_json()
 
         me = client.get("/api/auth/me")
         assert me.get_json()["user"]["plano"] == "gratuito"

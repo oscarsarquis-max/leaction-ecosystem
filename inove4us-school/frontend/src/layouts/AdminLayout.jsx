@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { filterNavByZonas, ZONA_LABEL } from '../lib/rbac'
 import PlanoFaixa from '../components/PlanoFaixa'
+import { useAuth } from '../lib/auth'
 
 /**
  * Shell B2B — header horizontal (sem sidebar).
@@ -36,7 +37,8 @@ export default function AdminLayout({
   onSair,
   children,
 }) {
-  const nav = filterNavByZonas(zonas)
+  const { user } = useAuth()
+  const nav = filterNavByZonas(zonas, user)
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const zonaChips = (Array.isArray(zonas) ? zonas : [])

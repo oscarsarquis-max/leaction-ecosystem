@@ -25,6 +25,14 @@ from db import get_conn
 
 bp = Blueprint("homologacao", __name__)
 
+
+@bp.before_request
+def _so_quem_homologa():
+    user = current_gestor()
+    if user and not user.get("homologacao"):
+        return jsonify({"error": "Sem permissão"}), 403
+    return None
+
 STATUS_OK = frozenset(
     {"preparada", "em_andamento", "pausada", "concluida", "cancelada"}
 )

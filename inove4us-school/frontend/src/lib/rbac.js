@@ -37,7 +37,8 @@ export const NAV_ITEMS = [
   },
   { to: '/secretaria', label: 'Secretaria Acadêmica', zonas: [ZONAS.operacional] },
   { to: '/equipe', label: 'Minha Equipe', zonas: [ZONAS.administrativo] },
-  { to: '/homologacao', label: 'Homologação', zonas: [ZONAS.administrativo] },
+  // Só para quem homologa (user.homologacao, vem do /api/auth/me); escolas clientes não veem.
+  { to: '/homologacao', label: 'Homologação', zonas: [ZONAS.administrativo], somenteHomologacao: true },
 ]
 
 /** Rotas autenticadas fora do menu — qualquer zona ativa. */
@@ -70,8 +71,10 @@ export function hasAnyZona(userZonas, required) {
   return required.some((z) => have.has(z))
 }
 
-export function filterNavByZonas(userZonas) {
-  return NAV_ITEMS.filter((item) => hasAnyZona(userZonas, item.zonas))
+export function filterNavByZonas(userZonas, user = null) {
+  return NAV_ITEMS.filter(
+    (item) => hasAnyZona(userZonas, item.zonas) && (!item.somenteHomologacao || Boolean(user?.homologacao)),
+  )
 }
 
 export function firstAccessiblePath(userZonas) {

@@ -176,7 +176,7 @@ module.exports = {
     name: 'inove4us-school',
     cwd: '$REMOTE/backend',
     script: '.venv/bin/gunicorn',
-    args: 'wsgi:app --bind 127.0.0.1:$PORT --workers 2 --threads 4 --timeout 120',
+    args: 'wsgi:app --bind 127.0.0.1:$PORT --workers 2 --threads 4 --timeout 120 --graceful-timeout 150',
     interpreter: 'none',
     env: {
       INOVE4US_SCHOOL_ENV: 'production',

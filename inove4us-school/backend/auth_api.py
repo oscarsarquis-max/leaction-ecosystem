@@ -37,7 +37,36 @@ def _text(value: Any) -> str:
     return str(value or "").strip()
 
 
-def _serialize_gestor(row: dict[str, Any], zonas: list[str]) -> dict:
+def _pode_homologar(cur: Any, row: dict[str, Any]) -> bool:
+    """Linha ativa em school_homologadores, ou a instituição Escola Teste."""
+    cur.execute(
+        """
+        SELECT 1
+          FROM public.school_homologadores
+         WHERE gestor_id = %s AND ativo = TRUE
+         LIMIT 1
+        """,
+        (str(row["id"]),),
+    )
+    if cur.fetchone():
+        return True
+    cur.execute(
+        """
+        SELECT 1
+          FROM public.school_instituicoes
+         WHERE id = %s
+           AND (
+                lower(razao_social) = 'escola teste'
+                OR lower(COALESCE(dominio_email, '')) = 'escolateste.edu.br'
+           )
+         LIMIT 1
+        """,
+        (str(row["instituicao_id"]),),
+    )
+    return cur.fetchone() is not None
+
+
+def _serialize_gestor(row: dict[str, Any], zonas: list[str], *, homologacao: bool) -> dict:
     unidade = row.get("unidade_id")
     nome_inst = row.get("instituicao_nome") or row.get("razao_social")
     return {
@@ -50,6 +79,7 @@ def _serialize_gestor(row: dict[str, Any], zonas: list[str]) -> dict:
         "cargo": row["cargo"],
         "zonas": zonas,
         "plano": (str(row.get("plano") or "pago").strip().lower() or "pago"),
+        "homologacao": bool(homologacao),
     }
 
 
@@ -70,7 +100,8 @@ def _abrir_sessao(row: dict[str, Any]) -> dict:
     with get_conn() as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             zonas = _load_zonas(cur, uuid.UUID(str(row["id"])))
-    user = _serialize_gestor(row, zonas)
+            homologacao = _pode_homologar(cur, row)
+    user = _serialize_gestor(row, zonas, homologacao=homologacao)
     session[SESSION_KEY] = user
     session.permanent = True
     return user
@@ -166,7 +197,7 @@ def me():
                     session.pop(SESSION_KEY, None)
                     return jsonify({"authenticated": False, "user": None})
                 zonas = _load_zonas(cur, gid)
-                user = _serialize_gestor(row, zonas)
+                user = _serialize_gestor(row, zonas, homologacao=_pode_homologar(cur, row))
                 session[SESSION_KEY] = user
     except Exception:
         pass
