@@ -256,6 +256,9 @@ function BillingModal({ open, onClose, onPaidHint }) {
             {plans.map((plan) => {
               const sku = plan.sku || plan.sku_id
               const seats = plan.licenses_granted
+              const meses = Number(
+                plan.period_months || plan.meta_json?.period_months || plan.meta_json?.meses || 0,
+              )
               return (
                 <article
                   key={sku || plan.id}
@@ -276,6 +279,9 @@ function BillingModal({ open, onClose, onPaidHint }) {
                   </div>
                   <p className="text-2xl font-semibold tabular-nums text-ink">
                     {formatMoney(plan.price, plan.currency)}
+                    {meses === 1 ? (
+                      <span className="ml-1 text-sm font-medium text-muted">por mês</span>
+                    ) : null}
                   </p>
                   <p className="mt-1 text-sm text-school-700">
                     {seats != null ? `${seats} licenças de professor` : 'Licenças conforme o plano'}

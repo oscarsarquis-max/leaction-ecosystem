@@ -18,6 +18,8 @@ from flask import jsonify, request
 from psycopg2.extras import RealDictCursor
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from plano_validade import vencer_planos
+
 from db import get_conn
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -209,6 +211,7 @@ def verificar_codigo(email: str, code: str) -> dict[str, Any]:
             cur.execute(
                 """
                 SELECT g.*, i.razao_social AS instituicao_nome, i.plano AS plano,
+                       i.plano_valido_ate AS plano_valido_ate,
                        c.codigo_hash, COALESCE(c.tentativas_erradas, 0) AS tentativas,
                        c.usado_em, c.criado_em
                   FROM public.school_gestores g
@@ -272,6 +275,8 @@ def verificar_codigo(email: str, code: str) -> dict[str, Any]:
                     """,
                     (gestor_id,),
                 )
+            if vencer_planos(cur, str(row["instituicao_id"])):
+                row["plano"] = "gratuito"
             limpo = dict(row)
     if falha is not None:
         raise falha
