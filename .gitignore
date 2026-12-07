@@ -66,6 +66,9 @@ desktop.ini
 # Cópia local arquivada (fora do escopo do monorepo; manter só no disco)
 inove4us_old/
 
+# Levantamento do portal mudaedu: cópias de terceiros, fora do site publicado
+mudaedu/portal/_levantamento/
+
 # QMind OI — repositório Git independente (OI-000); fica no disco/workspace, fora do monorepo
 qmind-oi/
 
