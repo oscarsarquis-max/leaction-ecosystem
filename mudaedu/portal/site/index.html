@@ -12,6 +12,7 @@
 <style>
 @font-face{font-family:"Grotesk";src:url(assets/fonts/schibsted.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Grotesk";src:url(assets/fonts/schibsted-ext.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Grotesk";src:url(assets/fonts/schibsted-italic.woff2) format("woff2");font-weight:400 900;font-style:italic;font-display:swap}
 @font-face{font-family:"Atkinson";src:url(assets/fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
 @font-face{font-family:"Atkinson";src:url(assets/fonts/atkinson-400-ext.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF}
 @font-face{font-family:"Atkinson";src:url(assets/fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
@@ -161,7 +162,8 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
 .chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:7px 12px;border-radius:999px;background:var(--giz);color:var(--tinta)}
 .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .arco{cursor:pointer;transition:opacity .12s, stroke-width .12s}
-.arco:hover,.arco.ativo{stroke:#fff;stroke-width:3}
+.arco{stroke:#ffffff;stroke-width:1.5}
+.arco:hover,.arco.ativo{fill:#58c27d;fill-opacity:1;stroke:#ffffff;stroke-width:2.5}
 
 /* soluções */
 .sol{border-radius:24px;overflow:hidden;margin-top:28px}
@@ -229,6 +231,87 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
 .rodape .fim{border-top:1px solid #ffffff22;margin-top:32px;padding-top:18px;font-size:14px}
 @media (max-width:760px){.rodape-in{grid-template-columns:1fr}}
 
+
+/* herói v2: os dois produtos */
+.heroi2{padding:64px 0 72px}
+.heroi2 h1{color:#fff;font-size:clamp(36px,5.4vw,68px);font-weight:800;max-width:20ch;text-wrap:balance}
+.heroi2 h1 em{font-style:italic;font-weight:700;color:inherit}
+.heroi2 .lead{color:#cfe3d6;max-width:60ch}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:36px}
+.cartao-p{display:flex;flex-direction:column;gap:10px;padding:28px;border-radius:22px;text-decoration:none;color:#e8e8ea;background:#0b0b0d;border:1px solid #ffffff1f;transition:transform .15s,box-shadow .15s;min-height:280px}
+.cartao-p:hover{transform:translateY(-3px);box-shadow:0 18px 40px #00000055}
+.cartao-p img{height:72px;width:auto;object-fit:contain;object-position:left;margin-bottom:6px}
+.cartao-p strong{font:800 26px/1.1 "Grotesk",sans-serif;color:#fff}
+.cartao-p span{color:#c7c7cc;font-size:16px;line-height:1.5}
+.cartao-p em{font-style:normal;font-weight:700;margin-top:auto;padding-top:8px}
+.c-inove{background:radial-gradient(420px 260px at 0% 0%,#5a0f1c 0%,transparent 70%),#0b0b0d}.c-inove em{color:#ff6b80}
+.c-school{background:radial-gradient(420px 260px at 100% 0%,#0f4a26 0%,transparent 70%),#0b0b0d}.c-school em{color:#4ade80}
+.espiar{margin:14px -28px -28px;border-top:1px solid #ffffff1f;background:#fff;max-height:230px;overflow:hidden;border-radius:0 0 22px 22px}
+.espiar img{width:100%;height:auto;display:block}
+.telas2{display:grid;gap:20px}
+.atalhos{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+@media (max-width:820px){.dupla{grid-template-columns:1fr}.cartao-p{min-height:0}.cartao-p img{height:56px}}
+
+/* produto em profundidade */
+.prod{padding:80px 0;color:#d6d6da}
+.p-inove{background:#0b0b0d;--c:var(--inove)}
+.p-school{background:#06140b;--c:var(--school)}
+.prod h2{color:#fff;font-size:clamp(30px,4vw,48px);font-weight:800}
+.prod .lead{color:#c3c7c5}
+.prod-cab{display:grid;grid-template-columns:180px 1fr;gap:28px;align-items:center}
+.prod-logo{width:100%;height:auto}
+.sobre{margin:0 0 8px;font-weight:700;color:var(--c);font-size:16px}
+.sub{font-size:20px;color:#fff;margin:44px 0 14px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pr{border:1px solid #ffffff1f;border-radius:16px;padding:20px;background:#ffffff08}
+.pr span,.dif span{display:inline-block;font-size:12.5px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+.pr h4,.dif h4{color:#fff;font-size:18px}
+.pr p,.dif p{margin:6px 0 0;font-size:15px;color:#b9bdbb;line-height:1.5}
+.vitrine{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:start;margin-top:44px}
+.vitrine.inv{grid-template-columns:1.15fr .85fr}
+.tela-f{margin:0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 24px 60px #00000066;border:1px solid #ffffff22}
+.tela-f .barra{display:flex;gap:6px;padding:10px 12px;background:#e9ecea}
+.tela-f .barra i{width:10px;height:10px;border-radius:50%;background:#c9cfcb}
+.tela-f img{width:100%;height:auto}
+.tela-f figcaption{background:#111;color:#c7c7cc;font-size:14px;padding:10px 14px}
+.p-school .tela-f figcaption{background:#0a1d10}
+.difs{display:grid;gap:16px}
+.dif{border-left:3px solid var(--c);padding:2px 0 2px 16px}
+.prod-acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:40px}
+.prod .btn-p{background:var(--c);color:#fff}.p-school .btn-p{color:#062b14}
+@media (max-width:980px){.vitrine,.vitrine.inv{grid-template-columns:1fr}.tri{grid-template-columns:1fr}.prod-cab{grid-template-columns:1fr}.prod-logo{width:160px}}
+
+/* base LeAction F */
+.base{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.base .cebola-heroi svg{max-width:560px}
+.base .cebola-legenda{color:var(--tinta-2)}
+@media (max-width:900px){.base{grid-template-columns:1fr}}
+.plano-cab{display:grid;grid-template-columns:140px 1fr;gap:24px;align-items:center;margin-bottom:8px}
+.plano-cab img{width:100%;height:auto}
+.plano-cab h3{color:#fff;font-size:28px}
+.plano-cab p{margin:8px 0 0}
+@media (max-width:640px){.plano-cab{grid-template-columns:1fr}.plano-cab img{width:120px}}
+
+
+/* faixas de chamada */
+.fita{background:var(--broto);color:var(--mata);font-size:15px}
+.fita-in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;min-height:40px;padding:6px 0}
+.fita strong{background:var(--mata);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px}
+.fita a{color:var(--mata);font-weight:700}
+.fita a:first-of-type{margin-left:auto}
+@media (max-width:700px){.fita span{flex-basis:100%;order:2}.fita a:first-of-type{margin-left:0}}
+.banda{padding:44px 0;position:relative;overflow:hidden}
+.banda-in{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+.banda-t{margin:0;font:800 clamp(26px,3.4vw,42px)/1.08 "Grotesk",sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.banda-s{margin:10px 0 0;font-size:17px;max-width:60ch}
+.banda-btn{min-height:54px;padding:0 26px;font-size:17px}
+.b-inove{background:var(--inove);color:#fff}
+.b-inove .banda-btn{background:#0b0b0d;color:#fff}.b-inove .banda-btn:hover{background:#2a2a2e}
+.b-school{background:var(--school);color:#052614}
+.b-school .banda-btn{background:#052614;color:#fff}.b-school .banda-btn:hover{background:#0e3a2b}
+.banda:after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;border:38px solid #ffffff22;pointer-events:none}
+@media (max-width:760px){.banda-in{grid-template-columns:1fr}.banda-btn{justify-self:start}}
+
 /* Nina */
 .nina-btn{position:fixed;right:20px;bottom:20px;z-index:50;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;border:0;background:var(--mata);color:#fff;font:700 15px/1 "Atkinson";cursor:pointer;box-shadow:0 10px 30px #0e3a2b55}
 .nina-btn img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--broto)}
@@ -250,18 +333,19 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
 </style>
 </head>
 <body>
+<div class="fita"><div class="wrap fita-in"><strong>Lançamento</strong><span>inove4us para professores e School para escolas, grátis para começar.</span><a href="https://inove4us.com.br/acesso">Sou professor(a)</a><a href="https://school.inove4us.com.br/acesso">Sou gestor(a)</a></div></div>
 <header class="topo">
   <div class="wrap topo-in">
     <a class="logo" href="#inicio" aria-label="mudaedu, início"><img src="assets/img/mudaedu.webp" alt="mudaedu · transformação digital educacional" width="640" height="292"></a>
     <nav class="abas" role="tablist" aria-label="Seções do portal">
       <button class="aba" role="tab" id="t-inicio" aria-controls="inicio" data-aba="inicio">Início</button>
       <button class="aba" role="tab" id="t-framework" aria-controls="framework" data-aba="framework">Framework LeAction F</button>
-      <button class="aba" role="tab" id="t-solucoes" aria-controls="solucoes" data-aba="solucoes">Soluções</button>
+      <button class="aba" role="tab" id="t-planos" aria-controls="planos" data-aba="planos">Planos</button>
       <button class="aba" role="tab" id="t-consultorias" aria-controls="consultorias" data-aba="consultorias">Consultorias</button>
       <button class="aba" role="tab" id="t-treinamentos" aria-controls="treinamentos" data-aba="treinamentos">Treinamentos</button>
       <button class="aba" role="tab" id="t-contato" aria-controls="contato" data-aba="contato">Fale conosco</button>
     </nav>
-    <a class="btn btn-verde cta-topo" href="#solucoes" data-ir="solucoes">Começar grátis</a>
+    <a class="btn btn-verde cta-topo" href="#planos" data-ir="planos">Começar grátis</a>
   </div>
 </header>
 
@@ -269,95 +353,126 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
 <!-- ============ INÍCIO ============ -->
 <section class="painel" id="inicio" role="tabpanel" aria-labelledby="t-inicio">
   <div class="heroi">
-    <div class="wrap heroi-in">
-      <div>
-        <h1>A educação muda com método.</h1>
-        <p class="lead">O mudaedu reúne num só lugar a base teórica, o diagnóstico e as ferramentas do dia a dia da transformação digital educacional. Escolha por onde começar.</p>
-        <div class="portas">
-          <a class="porta" href="https://inove4us.com.br/acesso">
-            <strong>Sou professor(a)</strong>
-            <span>Planeje aulas e projetos com IA no inove4us, sem burocracia.</span>
-            <em>Começar grátis</em>
-          </a>
-          <a class="porta" href="https://school.inove4us.com.br/acesso">
-            <strong>Sou gestor(a) escolar</strong>
-            <span>Organize a escola, o método e a inclusão no School.</span>
-            <em>Criar minha escola grátis</em>
-          </a>
-          <a class="porta" href="https://paneldx.com.br/consultor-leaction">
-            <strong>Represento uma instituição</strong>
-            <span>Descreva o seu desafio e receba um caminho prático do Consultor LeAction.</span>
-            <em>Diagnóstico gratuito</em>
-          </a>
-        </div>
+    <div class="wrap heroi2">
+      <h1>Uma <em>trincheira</em> para o professor. Uma <em>torre de controle</em> para a escola.</h1>
+      <p class="lead">Dois produtos, uma só verdade pedagógica: o que o professor executa na sala é exatamente o que a escola enxerga, acompanha e evolui.</p>
+      <div class="dupla">
+        <a class="cartao-p c-inove" href="#prod-inove">
+          <img src="assets/img/inove4us.webp" alt="inove4us" width="520" height="271">
+          <strong>Para o professor</strong>
+          <span>A Mesa do Inovador tira a burocracia da ponta: conteúdo sugerido, apresentação pronta e o diário no fluxo da aula.</span>
+          <em>Conhecer o inove4us</em>
+          <div class="espiar"><img src="assets/img/tela-dia-a-dia-topo.webp" alt="Planejamento de uma aula no Dia a Dia, com o quadro das 4 estações" width="1160" height="640"></div>
+        </a>
+        <a class="cartao-p c-school" href="#prod-school">
+          <img src="assets/img/school.webp" alt="inove4us school" width="520" height="254">
+          <strong>Para a escola</strong>
+          <span>A Torre de Controle: Secretaria, método, inclusão e o Radar do que acontece em cada sala, sem vigiar o professor.</span>
+          <em>Conhecer o School</em>
+          <div class="espiar"><img src="assets/img/tela-escola-gratuita.webp" alt="Minha Equipe no School, com a faixa da escola gratuita" width="1160" height="703"></div>
+        </a>
       </div>
-      <div class="cebola-heroi">
-        <svg id="cebola-mini" viewBox="0 0 560 560" role="img" aria-labelledby="cebola-mini-t"><title id="cebola-mini-t">Estrutura em cebola do LeAction F: 5 dimensões e 9 domínios</title></svg>
-        <p class="cebola-legenda" id="cebola-mini-leg">O LeAction F: 5 dimensões, 9 domínios e 104 blocos de construção. Toque numa camada.</p>
+      <div class="atalhos">
+        <a class="btn btn-broto" href="https://inove4us.com.br/acesso">Sou professor(a): começar grátis</a>
+        <a class="btn btn-claro" href="https://school.inove4us.com.br/acesso">Sou gestor(a): criar minha escola grátis</a>
       </div>
     </div>
   </div>
 
-  <div class="wrap secao">
-    <h2 class="titulo-secao">Da teoria à sala de aula</h2>
-    <p class="lead">Cada peça do ecossistema tem um papel. Juntas, levam a transformação do método até a aula de amanhã.</p>
-    <div class="fluxo">
-      <div class="passo">
-        <span class="papel">Base teórica</span>
-        <div class="marca"><span class="leaf">LeAction F</span></div>
-        <h3>O framework</h3>
-        <p>Uma linguagem comum para a transformação digital na educação: 5 dimensões, 9 domínios e 104 blocos de construção.</p>
+  <article class="prod p-inove" id="prod-inove">
+    <div class="wrap">
+      <div class="prod-cab">
+        <img src="assets/img/inove4us.webp" alt="inove4us" width="520" height="271" class="prod-logo">
+        <div><p class="sobre">inove4us, a ferramenta do professor</p><h2>A Trincheira e a Mesa de Operação</h2>
+        <p class="lead">O objetivo é um só: tirar a burocracia do caminho para que o professor foque na aula e nos alunos, nunca no preenchimento de formulário.</p></div>
       </div>
-      <div class="passo">
-        <span class="papel">Diagnóstico</span>
-        <div class="marca"><span class="escuro"><img src="assets/img/paneldx.webp" alt="PanelDX" width="520" height="229" style="max-height:32px"></span></div>
-        <h3>PanelDX</h3>
-        <p>O sistema que mede a maturidade digital da instituição e transforma lacunas em iniciativas, squads e OKRs.</p>
+      <h3 class="sub">Princípios</h3>
+      <div class="tri">
+        <div class="pr"><span>Fricção zero</span><h4>Operação invisível</h4><p>Mover os cards no quadro gera o diário de bordo. Documentar deixa de ser tarefa extra e vira consequência de executar.</p></div>
+        <div class="pr"><span>Empatia visual</span><h4>O espaço é do professor</h4><p>A Mesa é dele. O desenho protege esse espaço de qualquer sensação de vigilância ou cobrança.</p></div>
+        <div class="pr"><span>Protagonismo</span><h4>Voz no momento certo</h4><p>O professor sugere mudanças na metodologia quando a aula termina, enquanto a percepção ainda está viva.</p></div>
       </div>
-      <div class="passo">
-        <span class="papel">Prática diária</span>
-        <div class="marca" style="gap:8px"><span class="escuro"><img src="assets/img/inove4us.webp" alt="inove4us" width="520" height="271" style="max-height:32px"></span><span class="escuro"><img src="assets/img/school.webp" alt="inove4us school" width="520" height="254" style="max-height:32px"></span></div>
-        <h3>inove4us e School</h3>
-        <p>O professor planeja e conduz a aula; a escola governa o método, a inclusão e acompanha pelo Radar.</p>
+      <div class="vitrine">
+        <div class="telas2"><figure class="tela-f"><div class="barra"><i></i><i></i><i></i></div><img src="assets/img/tela-apresentacao.webp" alt="Apresentação pronta de uma aula do Dia a Dia" width="1200" height="712"><figcaption>Apresentação pronta para projetar, montada a partir do plano da aula.</figcaption></figure>
+        <figure class="tela-f"><div class="barra"><i></i><i></i><i></i></div><img src="assets/img/tela-mesa-topo.webp" alt="Mesa da aula de um Desafio, com missão, times e o tempo do plano" width="1120" height="760"><figcaption>Mesa da aula do Desafio: missão, papéis do time e o tempo de cada estação.</figcaption></figure></div>
+        <div class="difs">
+          <h3 class="sub" style="margin-top:0">O que muda no dia a dia</h3>
+          <div class="dif"><span>IA</span><h4>Conteúdo sugerido pela BNCC, pelo ENEM ou pelo seu programa</h4><p>Escolha o tema e receba pontos-chave, vocabulário, analogia e as perguntas prováveis da turma, guardados para reuso.</p></div>
+          <div class="dif"><span>Aula</span><h4>Apresentação e modo aula</h4><p>Slides prontos, notas do professor e as 4 estações do ciclo no quadro: Acolhida, Conteúdo, Dinâmica e Fechamento.</p></div>
+          <div class="dif"><span>Projetos</span><h4>Desafios com metodologias ativas</h4><p>Um problema real vira projeto em aulas, com papéis no time, missão e diário de bordo.</p></div>
+          <div class="dif"><span>Inclusão</span><h4>Amparo direto no card</h4><p>As adaptações do PEI chegam junto da aula, no próprio card, e não num documento que ninguém abre.</p></div>
+          <div class="dif"><span>Livre</span><h4>Curso Aberto</h4><p>Para cursos fora da BNCC: o seu programa de tópicos e objetivos vira o conteúdo das aulas.</p></div>
+        </div>
       </div>
-      <div class="passo">
-        <span class="papel">Qualidade</span>
-        <div class="marca"><img src="assets/img/qmind.webp" alt="QMind" width="480" height="165"></div>
-        <h3>QMind</h3>
-        <p>Qualidade com método para quem busca certificação ISO: da compreensão à decisão, com fatos rastreáveis.</p>
-      </div>
+      <div class="prod-acoes"><a class="btn btn-p" href="https://inove4us.com.br/acesso">Começar grátis</a><a class="btn btn-claro" href="#planos" data-ir="planos">Ver planos</a><a class="btn btn-claro" href="https://inove4us.com.br/treinamento">Manual do professor</a></div>
     </div>
+  </article>
 
-    <h2 class="titulo-secao" style="margin-top:80px">Duas ferramentas, uma só pedagogia</h2>
-    <p class="lead">O professor pode começar sozinho. A escola pode começar sozinha. Quando se encontram, a aula do professor aparece na Torre de Controle da escola.</p>
-    <div class="produtos">
-      <article class="produto p-inove">
-        <div class="produto-in">
-          <img class="logo-p" src="assets/img/inove4us.webp" alt="inove4us" width="520" height="271">
-          <h3>Para o professor</h3>
-          <p>Dia a Dia com conteúdo sugerido pela BNCC, ENEM ou pelo seu próprio programa, apresentação pronta e Desafios com metodologias ativas.</p>
-          <div class="acoes"><a class="btn btn-p" href="https://inove4us.com.br/acesso">Começar grátis</a><a class="btn btn-claro" href="#solucoes" data-ir="solucoes">Conhecer</a></div>
-        </div>
-        <div class="tela"><img src="assets/img/tela-apresentacao.webp" alt="Apresentação de uma aula do Dia a Dia no inove4us" loading="lazy" width="1200" height="712"></div>
-      </article>
-      <article class="produto p-school">
-        <div class="produto-in">
-          <img class="logo-p" src="assets/img/school.webp" alt="inove4us school" width="520" height="254" style="height:52px">
-          <h3>Para a escola</h3>
-          <p>Secretaria, Editor Pedagógico, AEE e PEI, e o Radar que mostra só o que pede atenção. Comece com a escola gratuita.</p>
-          <div class="acoes"><a class="btn btn-p" href="https://school.inove4us.com.br/acesso">Criar minha escola grátis</a><a class="btn btn-claro" href="#solucoes" data-ir="solucoes">Ver planos</a></div>
-        </div>
-        <div class="tela"><img src="assets/img/tela-radar.webp" alt="Radar Pedagógico do School" loading="lazy" width="1200" height="1249"></div>
-      </article>
+  <div class="banda b-inove">
+    <div class="wrap banda-in">
+      <div><p class="banda-t">Professor, o seu primeiro desafio é por nossa conta.</p><p class="banda-s">Crie a conta com o seu e-mail e um código. Sem senha e sem cartão.</p></div>
+      <a class="btn banda-btn" href="https://inove4us.com.br/acesso">Começar grátis no inove4us</a>
     </div>
   </div>
 
-  <div class="wrap">
+  <article class="prod p-school" id="prod-school">
+    <div class="wrap">
+      <div class="prod-cab">
+        <img src="assets/img/school.webp" alt="inove4us school" width="520" height="254" class="prod-logo">
+        <div><p class="sobre">School, a ferramenta da escola</p><h2>A Torre de Controle e o Radar Pedagógico</h2>
+        <p class="lead">Governança sobre o que acontece em cada sala, sem burocratizar o professor: visão de exceção, não vigilância linha a linha.</p></div>
+      </div>
+      <h3 class="sub">Princípios</h3>
+      <div class="tri">
+        <div class="pr"><span>Governança</span><h4>Conformidade desde o desenho</h4><p>AEE e PEI separados formalmente, histórico imutável e assinaturas com data e hora protegem a escola.</p></div>
+        <div class="pr"><span>Exceção</span><h4>Gestão pelo que importa</h4><p>O Radar destaca o que pede atenção. A gestão vê o desvio, não o volume.</p></div>
+        <div class="pr"><span>Clareza</span><h4>Complexidade sob demanda</h4><p>A informação densa está disponível, mas nunca despejada de uma vez.</p></div>
+      </div>
+      <div class="vitrine inv">
+        <div class="telas2"><figure class="tela-f"><div class="barra"><i></i><i></i><i></i></div><img src="assets/img/tela-radar-topo.webp" alt="Radar Pedagógico do School" width="1200" height="780"><figcaption>Radar Pedagógico: o pulso da semana, os métodos usados e a cobertura da BNCC.</figcaption></figure>
+        <figure class="tela-f"><div class="barra"><i></i><i></i><i></i></div><img src="assets/img/tela-editor-topo.webp" alt="Editor Pedagógico do School, com a versão da escola de uma metodologia" width="1040" height="720"><figcaption>Editor Pedagógico: a versão da escola de cada metodologia, que chega pronta ao professor.</figcaption></figure></div>
+        <div class="difs">
+          <h3 class="sub" style="margin-top:0">O que a escola ganha</h3>
+          <div class="dif"><span>Espelho</span><h4>O mesmo card que o professor vê</h4><p>O Radar mostra a aula como ela aconteceu na Mesa, sem tradução nem perda de contexto.</p></div>
+          <div class="dif"><span>Método</span><h4>Editor Pedagógico</h4><p>A escola escreve a sua versão de cada metodologia; o professor recebe pronta na Mesa.</p></div>
+          <div class="dif"><span>Curadoria</span><h4>Evolução curricular viva</h4><p>As sugestões dos professores voltam para a escola, que aprova e atualiza o padrão.</p></div>
+          <div class="dif"><span>Secretaria</span><h4>Estrutura e alunos em um lugar</h4><p>Unidades, períodos, turmas, disciplinas e a importação dos alunos por planilha.</p></div>
+          <div class="dif"><span>Começo</span><h4>Escola gratuita, sem senha</h4><p>Entre com o e-mail e um código. Comece grátis e contrate as licenças quando a equipe estiver pronta.</p></div>
+        </div>
+      </div>
+      <div class="prod-acoes"><a class="btn btn-p" href="https://school.inove4us.com.br/acesso">Criar minha escola grátis</a><a class="btn btn-claro" href="#planos" data-ir="planos">Ver planos</a><a class="btn btn-claro" href="https://inove4us.com.br/escola">Manual do gestor</a></div>
+    </div>
+  </article>
+  <div class="banda b-school">
+    <div class="wrap banda-in">
+      <div><p class="banda-t">A sua escola no School em dois minutos, grátis.</p><p class="banda-s">Secretaria, Editor, AEE, PEI e Radar abertos desde o primeiro dia. Contrate as licenças quando a equipe estiver pronta.</p></div>
+      <a class="btn banda-btn" href="https://school.inove4us.com.br/acesso">Criar minha escola grátis</a>
+    </div>
+  </div>
+
+  <div class="wrap" style="margin-top:72px">
     <div class="faixa">
       <div><h2>Quer levar o método para a sua rede?</h2><p>Fale com a área comercial. Suporte e dúvidas de uso ficam dentro de cada aplicativo, com a Nina.</p></div>
       <div class="acoes"><a class="btn btn-broto" href="https://wa.me/5585999031861" target="_blank" rel="noopener">Falar no WhatsApp</a><button class="btn btn-claro" type="button" data-abrir-nina>Perguntar à Nina</button></div>
     </div>
   </div>
+
+  <div class="wrap secao">
+    <div class="base">
+      <div>
+        <p class="sobre" style="color:var(--verde)">A base de tudo</p>
+        <h2 class="titulo-secao">O framework LeAction F</h2>
+        <p class="lead">Uma linguagem comum para a transformação digital na educação: 5 dimensões, 9 domínios e 104 blocos de construção. É dele que vêm o método do inove4us e do School, o diagnóstico do PanelDX e as consultorias.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn btn-verde" href="#framework" data-ir="framework">Explorar o framework</a><a class="btn btn-linha" href="#consultorias" data-ir="consultorias">PanelDX e consultorias</a></div>
+      </div>
+      <div class="cebola-heroi">
+        <svg id="cebola-mini" viewBox="-120 -10 800 580" role="img" aria-labelledby="cebola-mini-t"><title id="cebola-mini-t">Estrutura em cebola do LeAction F: 5 dimensões e 9 domínios</title></svg>
+        <p class="cebola-legenda" id="cebola-mini-leg">Toque numa camada para abrir os seus blocos de construção.</p>
+      </div>
+    </div>
+  </div>
+
+
 </section>
 
 <!-- ============ FRAMEWORK ============ -->
@@ -389,57 +504,34 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
   </div>
 </section>
 
-<!-- ============ SOLUÇÕES ============ -->
-<section class="painel" id="solucoes" role="tabpanel" aria-labelledby="t-solucoes" hidden>
+<!-- ============ PLANOS ============ -->
+<section class="painel" id="planos" role="tabpanel" aria-labelledby="t-planos" hidden>
   <div class="wrap secao">
-    <h2 class="titulo-secao">Soluções do ecossistema</h2>
-    <p class="lead">Comece grátis e cresça quando fizer sentido. Cada solução tem a sua identidade; todas falam a mesma língua pedagógica.</p>
-
+    <h2 class="titulo-secao">Planos do ecossistema inove4us</h2>
+    <p class="lead">Professor e escola começam grátis. Os valores vêm do catálogo do Action Hub, onde a contratação é feita.</p>
     <article class="sol sol-inove">
-      <div class="sol-in">
-        <div>
-          <img src="assets/img/inove4us.webp" alt="inove4us" width="520" height="271" style="height:72px;width:auto;margin-bottom:12px">
-          <h3>inove4us, a Mesa do Inovador</h3>
-          <p style="margin:12px 0 0">A ferramenta do professor, que tira a carga administrativa e devolve tempo para ensinar.</p>
-          <ul>
-            <li>Dia a Dia: a aula de 50 minutos com conteúdo sugerido pela BNCC, pelo ENEM ou pelo seu programa.</li>
-            <li>Curso Aberto: cursos fora da BNCC, com programa próprio de tópicos e objetivos.</li>
-            <li>Apresentação pronta para projetar ou baixar em PDF.</li>
-            <li>Desafios: projetos com metodologias ativas, organizados em aulas e com diário de bordo.</li>
-          </ul>
-          <div class="acoes" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" style="background:var(--inove);color:#fff" href="https://inove4us.com.br/acesso">Começar grátis</a><a class="btn btn-claro" href="https://inove4us.com.br/treinamento">Ver o manual</a></div>
-        </div>
-        <div class="telas"><img src="assets/img/tela-dia-a-dia.webp" alt="Planejamento de aula no Dia a Dia" loading="lazy" width="1160" height="830"></div>
-      </div>
-      <div style="padding:0 40px 40px">
+      <div style="padding:36px 40px 40px">
+        <div class="plano-cab"><img src="assets/img/inove4us.webp" alt="inove4us" width="520" height="271"><div><h3>Para o professor</h3><p>A Mesa do Inovador. A contratação é feita dentro da Mesa, em “Ver planos”. Professores ligados a uma escola com School usam o plano da escola.</p></div></div>
         <div class="planos" data-app="inove4us" aria-live="polite"></div>
-        <p style="font-size:14px;opacity:.8;margin-top:12px">A contratação é feita dentro da Mesa, em “Ver planos”, com pagamento pelo Action Hub. Professores ligados a uma escola com School usam o plano da escola.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" style="background:var(--inove);color:#fff" href="https://inove4us.com.br/acesso">Começar grátis</a><a class="btn btn-claro" href="#prod-inove" data-ir="inicio" data-ancora="prod-inove">Conhecer o inove4us</a></div>
       </div>
     </article>
-
     <article class="sol sol-school">
-      <div class="sol-in">
-        <div>
-          <img src="assets/img/school.webp" alt="inove4us school" width="520" height="254" style="height:56px;width:auto;margin-bottom:12px">
-          <h3>School, a Torre de Controle</h3>
-          <p style="margin:12px 0 0">A ferramenta da escola: governança, inclusão e acompanhamento sem tirar a autonomia do professor.</p>
-          <ul>
-            <li>Secretaria Acadêmica: unidades, períodos, turmas, disciplinas e alunos.</li>
-            <li>Editor Pedagógico: a versão da escola de cada metodologia.</li>
-            <li>AEE e PEI com histórico e assinaturas.</li>
-            <li>Radar Pedagógico: o que aconteceu na semana e o que pede atenção.</li>
-          </ul>
-        </div>
-        <div class="telas"><img src="assets/img/tela-editor.webp" alt="Editor Pedagógico do School" loading="lazy" width="1040" height="1140" style="max-height:420px;object-fit:cover;object-position:top"></div>
-      </div>
-      <div style="padding:0 40px 40px">
+      <div style="padding:36px 40px 40px">
+        <div class="plano-cab"><img src="assets/img/school.webp" alt="inove4us school" width="520" height="254"><div><h3>Para a escola</h3><p>Assinatura mensal pelo Action Hub, contratada dentro do próprio School (Minha Equipe › Comprar licenças).</p></div></div>
         <div class="planos" data-app="inove4us-school" aria-live="polite"></div>
-        <p style="font-size:14px;opacity:.8;margin-top:12px">Assinatura mensal pelo Action Hub, contratada dentro do próprio School (Minha Equipe › Comprar licenças).</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" style="background:var(--school);color:#062b14" href="https://school.inove4us.com.br/acesso">Criar minha escola grátis</a><a class="btn btn-claro" href="https://inove4us.com.br/escola">Ver o manual do gestor</a></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" style="background:var(--school);color:#062b14" href="https://school.inove4us.com.br/acesso">Criar minha escola grátis</a><a class="btn btn-claro" href="#prod-school" data-ir="inicio" data-ancora="prod-school">Conhecer o School</a></div>
       </div>
     </article>
+  </div>
+</section>
 
-    <article class="sol sol-pdx">
+<!-- ============ CONSULTORIAS ============ -->
+<section class="painel" id="consultorias" role="tabpanel" aria-labelledby="t-consultorias" hidden>
+  <div class="wrap secao">
+    <h2 class="titulo-secao">Consultorias</h2>
+    <p class="lead">Do primeiro diagnóstico ao acompanhamento contínuo, com a metodologia do LeAction F.</p>
+    <article class="sol sol-pdx" style="margin-top:32px">
       <div class="sol-in">
         <div>
           <img src="assets/img/paneldx.webp" alt="PanelDX" width="520" height="229" style="height:56px;width:auto;margin-bottom:12px">
@@ -458,14 +550,6 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
         </div>
       </div>
     </article>
-  </div>
-</section>
-
-<!-- ============ CONSULTORIAS ============ -->
-<section class="painel" id="consultorias" role="tabpanel" aria-labelledby="t-consultorias" hidden>
-  <div class="wrap secao">
-    <h2 class="titulo-secao">Consultorias</h2>
-    <p class="lead">Do primeiro diagnóstico ao acompanhamento contínuo, com a metodologia do LeAction F.</p>
     <div class="cards">
       <article class="card">
         <div class="topo-card"><img src="assets/img/consultor.webp" alt="" width="240" height="240"><div><h3>Consultor LeAction</h3></div></div>
@@ -483,7 +567,7 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
         <div class="topo-card"><h3>Mesa de Inovação Organizacional</h3></div>
         <p>Para quem já tem o diagnóstico: as lacunas de maturidade viram iniciativas de sprint, com hipóteses, quadro de tarefas e a ajuda do Consultor LeAction.</p>
         <div class="meta"><span>Dentro do PanelDX</span></div>
-        <div class="acoes"><a class="btn btn-linha" href="#solucoes" data-ir="solucoes">Conhecer o PanelDX</a></div>
+        <div class="acoes"><a class="btn btn-linha" href="https://paneldx.com.br/cadastro">Começar no PanelDX</a></div>
       </article>
       <article class="card">
         <div class="topo-card"><h3>Portal do Parceiro</h3></div>
@@ -563,6 +647,10 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
 (function(){
   const LEAF = window.LEAF;
   const dims = LEAF.dimensoes, doms = LEAF.dominios, blocos = LEAF.blocos;
+  // Tons de verde do grupo no lugar das cores originais das fatias (os nomes do framework ficam intactos).
+  const VERDES_DIM = ['#0e3a2b', '#1f6f4a', '#2f8a5a', '#4fae74', '#86cfa0'];
+  dims.forEach((d, i) => { d.cor = VERDES_DIM[i]; d.tinta = i < 4 ? '#ffffff' : '#0e3a2b'; });
+  const ANEIS = ['#0e3a2b', '#164a36', '#1f5c42', '#2a6f50', '#3b845f', '#559a74', '#78b28f', '#a3cdb1', '#d2e9da'];
   const blocosDe = (d, m) => blocos.filter(b => b.dimensao_id === d && b.dominio_id === m);
   const dim = id => dims.find(x => x.id === id), dom = id => doms.find(x => x.id === id);
 
@@ -584,7 +672,10 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
     const i = abas.findIndex(b => b.getAttribute('aria-selected') === 'true');
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = abas[(i + (e.key === 'ArrowRight' ? 1 : -1) + abas.length) % abas.length]; n.focus(); irPara(n.dataset.aba); }
   });
-  document.addEventListener('click', e => { const a = e.target.closest('[data-ir]'); if (a) { e.preventDefault(); irPara(a.dataset.ir); } });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-ir]'); if (a) { e.preventDefault(); irPara(a.dataset.ir); if (a.dataset.ancora) { const t = document.getElementById(a.dataset.ancora); if (t) setTimeout(() => t.scrollIntoView({ behavior: 'smooth' }), 30); } return; }
+    const h = e.target.closest('a[href^="#prod-"]'); if (h) { e.preventDefault(); const t = document.querySelector(h.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+  });
   document.querySelector('.logo').addEventListener('click', e => { e.preventDefault(); irPara('inicio'); });
   window.addEventListener('popstate', () => abrirAba(location.hash.slice(1)));
 
@@ -597,18 +688,18 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
     return `M${x0},${y0} A${r1},${r1} 0 ${g} 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${g} 0 ${x3},${y3} Z`;
   }
   function desenharCebola(svg, size, { onPick, legenda, rotulos }) {
-    const cx = size / 2, cy = size / 2, rIn = size * 0.1, rOut = size * (rotulos ? 0.39 : 0.47);
+    const cx = size / 2, cy = size / 2, rIn = size * 0.1, rOut = size * 0.39;
     const passo = (rOut - rIn) / doms.length, fatia = 2 * Math.PI / dims.length, ini = -Math.PI / 2;
-    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', rIn - 3); c.setAttribute('fill', rotulos ? '#0e3a2b' : '#ffffff'); svg.appendChild(c);
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', rIn - 3); c.setAttribute('fill', '#0e3a2b'); svg.appendChild(c);
     const t = document.createElementNS(NS, 'text'); t.setAttribute('x', cx); t.setAttribute('y', cy + 6); t.setAttribute('text-anchor', 'middle');
-    t.setAttribute('font-family', 'Grotesk, sans-serif'); t.setAttribute('font-weight', '800'); t.setAttribute('font-size', size * 0.036); t.setAttribute('fill', rotulos ? '#fff' : '#0e3a2b'); t.textContent = 'LeAction F'; svg.appendChild(t);
+    t.setAttribute('font-family', 'Grotesk, sans-serif'); t.setAttribute('font-weight', '800'); t.setAttribute('font-size', size * 0.036); t.setAttribute('fill', '#fff'); t.textContent = 'LeAction F'; svg.appendChild(t);
     dims.forEach((d, i) => {
-      const a0 = ini + i * fatia + 0.012, a1 = ini + (i + 1) * fatia - 0.012;
+      const a0 = ini + i * fatia + 0.018, a1 = ini + (i + 1) * fatia - 0.018;
       doms.forEach((m, j) => {
         const n = blocosDe(d.id, m.id).length;
         const path = document.createElementNS(NS, 'path');
         path.setAttribute('d', arco(cx, cy, rIn + j * passo + 1, rIn + (j + 1) * passo - 1, a0, a1));
-        path.setAttribute('fill', d.cor); path.setAttribute('fill-opacity', (0.95 - j * 0.07).toFixed(2));
+        path.setAttribute('fill', ANEIS[j]); path.setAttribute('fill-opacity', i % 2 ? '0.88' : '1');
         path.setAttribute('class', 'arco'); path.setAttribute('tabindex', '0'); path.setAttribute('role', 'button');
         path.dataset.d = d.id; path.dataset.m = m.id;
         const label = `${d.nome} × ${m.nome}: ${n} bloco${n > 1 ? 's' : ''}`;
@@ -619,12 +710,12 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
         if (legenda) path.addEventListener('mouseenter', () => legenda(d, m, n));
         svg.appendChild(path);
       });
-      if (rotulos) {
+      {
         const am = (a0 + a1) / 2, rr = rOut + size * 0.045;
         const tx = document.createElementNS(NS, 'text');
         tx.setAttribute('x', cx + rr * Math.cos(am)); tx.setAttribute('y', cy + rr * Math.sin(am) + 5);
         tx.setAttribute('text-anchor', Math.abs(Math.cos(am)) < 0.2 ? 'middle' : (Math.cos(am) > 0 ? 'start' : 'end'));
-        tx.setAttribute('font-family', 'Grotesk, sans-serif'); tx.setAttribute('font-weight', '700'); tx.setAttribute('font-size', size * 0.026); tx.setAttribute('fill', '#13261d');
+        tx.setAttribute('font-family', 'Grotesk, sans-serif'); tx.setAttribute('font-weight', '700'); tx.setAttribute("font-size", size * 0.034); tx.setAttribute("fill", "#0e3a2b");
         const partes = d.nome.split(' ');
         const linhas = partes.length > 1 ? [partes.slice(0, Math.ceil(partes.length / 2)).join(' '), partes.slice(Math.ceil(partes.length / 2)).join(' ')] : [d.nome];
         linhas.forEach((l, k) => { const ts = document.createElementNS(NS, 'tspan'); ts.setAttribute('x', cx + rr * Math.cos(am)); ts.setAttribute('dy', k === 0 ? (linhas.length > 1 ? -size * 0.012 : 0) : size * 0.032); ts.textContent = l; tx.appendChild(ts); });
@@ -648,7 +739,7 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
     html += `<tr><th scope="row" lang="en">${m.nome}</th>`;
     dims.forEach(d => {
       const bs = blocosDe(d.id, m.id);
-      html += `<td><button type="button" class="celula" aria-pressed="false" data-d="${d.id}" data-m="${m.id}" aria-label="${d.nome} × ${m.nome}: ${bs.length} blocos"><span class="n" style="background:${d.cor}">${bs.length}</span><span class="t">${bs.map(b => b.titulo).join(', ')}</span></button></td>`;
+      html += `<td><button type="button" class="celula" aria-pressed="false" data-d="${d.id}" data-m="${m.id}" aria-label="${d.nome} × ${m.nome}: ${bs.length} blocos"><span class="n" style="background:${d.cor};color:${d.tinta}">${bs.length}</span><span class="t">${bs.map(b => b.titulo).join(', ')}</span></button></td>`;
     });
     html += '</tr>';
   });
@@ -753,13 +844,13 @@ table.matriz{border-collapse:separate;border-spacing:0;width:100%;min-width:680p
     planos: { msg: 'Planos do School:\n• Escola individual, 30 licenças: R$ 129 por mês\n• Escola individual, 100 licenças: R$ 170 por mês (recomendado)\n• Rede de escolas, 200 usuários: R$ 250 por mês\nAssinatura mensal pelo Action Hub, contratada dentro do próprio School (Minha Equipe › Comprar licenças).', op: [
       ['Criar minha escola grátis', null, 'https://school.inove4us.com.br/acesso'], ['Falar com o comercial', null, W], ['Voltar', 'escola'] ] },
     inst: { msg: 'Para instituições e redes, o caminho começa pelo diagnóstico de maturidade digital no PanelDX, com base no LeAction F.\nO Consultor LeAction faz um diagnóstico gratuito em segundos, sem login.', op: [
-      ['Fazer o diagnóstico gratuito', null, 'https://paneldx.com.br/consultor-leaction'], ['Conhecer o PanelDX', 'ir_solucoes'], ['Certificação ISO (QMind)', null, 'https://qmind.com.br/'], ['Voltar', 'inicio'] ] },
+      ['Fazer o diagnóstico gratuito', null, 'https://paneldx.com.br/consultor-leaction'], ['Conhecer o PanelDX', 'ir_consultorias'], ['Certificação ISO (QMind)', null, 'https://qmind.com.br/'], ['Voltar', 'inicio'] ] },
     leaf: { msg: 'O LeAction F é a base teórica de tudo: um framework para mapear e avaliar as capacidades digitais de educadores, líderes e instituições, com 5 dimensões, 9 domínios e 104 blocos de construção.', op: [ ['Explorar o framework', 'ir_framework'], ['Voltar', 'inicio'] ] },
     pessoa: { msg: 'A área comercial atende pelo WhatsApp. Se você já é cliente, o suporte fica dentro do aplicativo.', op: [ ['Abrir o WhatsApp', null, W], ['Voltar', 'inicio'] ] },
   };
   const nina = document.getElementById('nina'), corpo = document.getElementById('nina-corpo');
   function no(id) {
-    if (id === 'ir_solucoes') { fecharNina(); return irPara('solucoes'); }
+    if (id === 'ir_consultorias') { fecharNina(); return irPara('consultorias'); }
     if (id === 'ir_framework') { fecharNina(); return irPara('framework'); }
     const n = ARVORE[id] || ARVORE.inicio;
     corpo.innerHTML = '';
