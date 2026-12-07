@@ -53,19 +53,39 @@ export const TAREFAS = [
     parte: 'comecar',
     zona: 'todas',
     titulo: 'Entrar no School',
-    paraQue: 'O School é a Torre de Controle da escola. Fica em um endereço próprio, separado da Mesa dos professores, com login próprio da gestão.',
+    paraQue: 'O School é a Torre de Controle da escola. Fica em um endereço próprio, separado da Mesa dos professores. Não há senha: você entra com o e-mail e um código que chega na hora.',
     caminho: ['school.inove4us.com.br', 'Acesso'],
     passos: [
-      'Abra **school.inove4us.com.br**. A tela {{Acesso}} pede o e-mail e a senha do gestor.',
-      'Em {{E-mail}}, use o e-mail cadastrado pela equipe inove4us na contratação. Em {{Senha}}, a senha temporária que chegou por e-mail. Toque em [[Entrar]].',
+      'Abra **school.inove4us.com.br**. Na tela {{Acesso}}, digite o seu e-mail em {{E-mail}} e toque em [[Continuar]].',
+      'Chega no seu e-mail um código no formato **LA-XXXXXX**. Digite-o em {{Código de acesso}} e toque em [[Entrar]]. O código vale 15 minutos e só pode ser usado uma vez.',
       'O School abre no {{Radar Pedagógico}}, ou na primeira área que o seu perfil permite. No topo aparecem o nome da escola, o seu nome e as suas zonas.',
     ],
-    print: { src: '/imagens/escola/01-acesso.webp', w: 512, h: 704, legenda: 'Acesso do School: e-mail e senha da gestão.', estreito: true },
+    print: { src: '/imagens/escola/01-acesso.webp', w: 512, h: 787, legenda: 'Acesso do School: e-mail e, em seguida, o código que chega por e-mail.', estreito: true },
     deuCerto: 'O nome da escola aparece no topo, com o menu das áreas que o seu perfil permite.',
     seTravar: [
-      ['“E-mail ou senha inválidos”', 'Confira se o e-mail é o da contratação e copie a senha temporária sem espaços. Se continuar, peça à equipe inove4us uma senha nova.'],
-      ['Quero trocar a senha temporária', 'A troca de senha pela própria tela está chegando. Até lá, a equipe inove4us gera uma senha nova para você.'],
+      ['O código não chegou', 'Olhe o spam e a aba Promoções. Depois da contagem, toque em [[Reenviar código]].'],
+      ['Apareceu “Criar minha escola”', 'Esse e-mail não está cadastrado em nenhuma escola. Toque em [[Voltar]] e confira o e-mail; se a sua escola já usa o School, peça à direção para cadastrar o seu e-mail.'],
       ['Entrei e vejo “Sem permissão”', 'Sua conta ainda não tem zona ativa. Peça à equipe inove4us para liberar a área de que você precisa.'],
+    ],
+  },
+  {
+    id: 'escola-gratuita',
+    parte: 'comecar',
+    zona: 'administrativo',
+    titulo: 'Começar com a escola gratuita',
+    paraQue: 'Para conhecer o School antes de contratar. A escola gratuita tem um usuário (você), não usa IA e não convida professores. O resto fica aberto: Secretaria, Editor Pedagógico, AEE, PEI e Radar.',
+    caminho: ['school.inove4us.com.br', 'Acesso', 'Criar minha escola'],
+    passos: [
+      'Na tela {{Acesso}}, digite o seu e-mail e toque em [[Continuar]]. Se o e-mail ainda não tem escola, aparece {{Criar minha escola}}.',
+      'Preencha {{Seu nome}}, {{Nome da escola}}, {{Cidade}} e {{UF}} e toque em [[Criar escola grátis]]. O código de acesso chega no seu e-mail; digite e entre.',
+      'Uma faixa amarela no topo lembra o que o plano gratuito inclui. Quando quiser liberar professores e IA, toque em [[Ver planos]]: abre a compra de licenças da escola.',
+    ],
+    print: { src: '/imagens/escola/09-escola-gratuita.webp', w: 1160, h: 703, legenda: 'Escola gratuita: a faixa no topo e o convite de professores liberado só com plano.' },
+    deuCerto: 'Você entra na sua escola, com a faixa {{Escola gratuita}} no topo e as três zonas liberadas para você.',
+    seTravar: [
+      ['O botão [[Convidar Professor]] está apagado', 'É o limite da escola gratuita. Com um plano, os convites ficam liberados.'],
+      ['[[Gerar metodologia integrada]] está apagado', 'A IA não faz parte da escola gratuita. Escreva a versão da escola à mão ou contrate um plano.'],
+      ['Contratei e a faixa continua', 'A escola é liberada quando o Action Hub confirma o pagamento. Boleto e Pix podem demorar; recarregue a página mais tarde.'],
     ],
   },
   {
@@ -227,6 +247,7 @@ export const TAREFAS = [
       ['O professor não recebeu', 'Peça para olhar o spam e confira se o e-mail está certo. Corrija se preciso e toque em [[Disparar Convite Inove]] de novo.'],
       ['O professor entrou com outro e-mail', 'A Mesa avisa que não conseguiu vincular à escola. Ele precisa sair e entrar com o e-mail do convite.'],
       ['Professor saiu da escola', 'Toque em [[Revogar]]. Ele perde o vínculo com a escola, e a licença fica livre.'],
+      ['Aparece “Convidar professores faz parte dos planos pagos”', 'A escola está no plano gratuito. Toque em [[Ver planos]] para contratar licenças.'],
     ],
   },
   {
@@ -256,7 +277,8 @@ export const TAREFAS = [
     caminho: ['Minha Equipe', 'Licenças'],
     passos: [
       'No topo de Minha Equipe: {{Licenças contratadas}}, {{Licenças em uso}} (professores com vínculo ativo) e {{Licenças disponíveis}}.',
-      'Para ampliar, toque em [[Comprar licenças]]: os pacotes Escola Inicial (50) e Escola Crescimento (100) são pagos pelo Action Hub e entram sozinhos depois do pagamento.',
+      'Para contratar ou ampliar, toque em [[Comprar licenças]]. Os planos são **Escola individual** (30 ou 100 licenças) e **Rede de escolas** (200 usuários), com o preço na própria tela. O pagamento é feito no Action Hub e as licenças entram sozinhas depois que ele confirma.',
+      'Na escola gratuita, contratar um plano também libera os convites de professores e a IA.',
     ],
     print: null,
     deuCerto: 'As licenças disponíveis cobrem os professores que você ainda vai convidar.',
@@ -302,6 +324,7 @@ export const TAREFAS = [
     seTravar: [
       ['Quero voltar ao padrão', 'Abra [[Ver Padrão Original inove4us]], copie o texto para a Versão da Escola e salve.'],
       ['O professor diz que não mudou nada', 'A Mesa guarda a lista por alguns minutos. Peça para ele recarregar a página. Se continuar, avise a equipe inove4us.'],
+      ['[[Gerar metodologia integrada]] está apagado', 'Na escola gratuita a IA não está incluída. Escreva a versão à mão ou toque em [[Ver planos]].'],
     ],
   },
   {
@@ -378,6 +401,7 @@ export const TAREFAS = [
     seTravar: [
       ['“Sem matriz ativa nesta condição”', 'Ainda não há versão assinada. Até lá, valem o canônico e o catálogo.'],
       ['Não temos psicopedagogo cadastrado', 'Peça à equipe inove4us para cadastrar a pessoa com a zona pedagógica. As duas assinaturas existem para que duas pessoas validem.'],
+      ['[[Gerar adaptação integrada]] está apagado', 'Na escola gratuita a IA não está incluída. Escreva a adaptação à mão ou toque em [[Ver planos]].'],
     ],
   },
   {

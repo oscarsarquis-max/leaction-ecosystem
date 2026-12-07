@@ -365,9 +365,9 @@ def _handle_school_gestor_credentials(payload: dict) -> dict:
         payload.get("acesso_url") or "https://school.inove4us.com.br/acesso"
     ).strip()
     razao = str(payload.get("razao_social") or "").strip()
-    if not email or "@" not in email or not senha:
-        _log("SCHOOL_GESTOR_CREDENTIALS sem e-mail ou senha — ignorado")
-        return {"handled": False, "reason": "missing_email_or_password"}
+    if not email or "@" not in email:
+        _log("SCHOOL_GESTOR_CREDENTIALS sem e-mail — ignorado")
+        return {"handled": False, "reason": "missing_email"}
     info = send_school_gestor_credentials_email(
         recipient=email,
         password=senha,
@@ -381,6 +381,32 @@ def _handle_school_gestor_credentials(payload: dict) -> dict:
     return {
         "handled": True,
         "event": "SCHOOL_GESTOR_CREDENTIALS",
+        "sent": sent,
+        "channel": info.get("channel"),
+        "error": info.get("error"),
+    }
+
+
+def _handle_school_access_code(payload: dict) -> dict:
+    """Código de entrada do gestor. O texto do código não vai para o log."""
+    from mail import send_school_access_code_email
+
+    email = str(payload.get("email") or payload.get("payer_email") or "").strip().lower()
+    codigo = str(payload.get("codigo") or payload.get("access_code") or "").strip()
+    escola = str(payload.get("escola_nome") or payload.get("razao_social") or "").strip()
+    if not email or "@" not in email or not codigo:
+        _log("SCHOOL_ACCESS_CODE sem e-mail ou código — ignorado")
+        return {"handled": False, "reason": "missing_email_or_code"}
+    info = send_school_access_code_email(
+        recipient=email,
+        access_code=codigo,
+        escola_nome=escola,
+    )
+    sent = bool(info.get("sent"))
+    _log(f"SCHOOL_ACCESS_CODE email={email} sent={sent} channel={info.get('channel')}")
+    return {
+        "handled": True,
+        "event": "SCHOOL_ACCESS_CODE",
         "sent": sent,
         "channel": info.get("channel"),
         "error": info.get("error"),
@@ -506,6 +532,8 @@ def school_webhook():
             result = _handle_teacher_invite(payload)
         elif event_type == "SCHOOL_GESTOR_CREDENTIALS":
             result = _handle_school_gestor_credentials(payload)
+        elif event_type == "SCHOOL_ACCESS_CODE":
+            result = _handle_school_access_code(payload)
         elif event_type == "SCHOOL_HOMOLOGADOR_CREDENTIALS":
             result = _handle_school_homologador_credentials(payload)
         elif event_type == "TEACHER_INVITE_REMINDER":

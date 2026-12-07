@@ -152,40 +152,141 @@ def send_access_code_email(recipient: str, access_code: str) -> dict:
     return {"sent": True, "channel": "ses"}
 
 
+def send_school_access_code_email(
+    *,
+    recipient: str,
+    access_code: str,
+    escola_nome: str | None = None,
+) -> dict:
+    """Código de acesso do School, no mesmo visual do código do professor."""
+    recipient = (recipient or "").strip().lower()
+    access_code = (access_code or "").strip().upper()
+    escola = (escola_nome or "").strip()
+    access_url = "https://school.inove4us.com.br/acesso"
+    logo_url = _email_logo_url()
+    if not recipient or "@" not in recipient or not access_code:
+        return {"sent": False, "channel": "none", "error": "destinatário ou código ausente"}
+
+    onde = f" da {escola}" if escola else ""
+    subject = "Seu código de acesso ao School"
+    body_text = textwrap.dedent(
+        f"""\
+        Olá!
+
+        Seu código de acesso ao School{onde} é:
+
+        {access_code}
+
+        Login (e-mail): {recipient}
+        Acesse: {access_url}
+
+        O código vale por 15 minutos e só pode ser usado uma vez.
+
+        Se você não solicitou este código, ignore esta mensagem.
+
+        Equipe inove4us
+        contato@inove4us.com.br
+        """
+    ).strip()
+    try:
+        body_html = _render_access_code_html(
+            recipient=recipient,
+            access_code=access_code,
+            access_url=access_url,
+            logo_url=logo_url,
+        )
+        body_html = (
+            body_html.replace("Mesa do Inovador", "School")
+            .replace(
+                "Seu cadastro freemium na <strong>inove4us</strong> foi concluído.\n"
+                "                Use o código abaixo para entrar na <strong>Mesa do Inovador</strong>.",
+                "Use o código abaixo para entrar no <strong>School</strong>"
+                + (f" ({escola})" if escola else "")
+                + ".",
+            )
+            .replace(">Mesa do Inovador<", ">School<")
+        )
+    except Exception as exc:
+        print(f"[inove4us] Falha ao montar HTML do código School: {exc}", file=sys.stderr)
+        body_html = None
+
+    if _dev_mode():
+        print(
+            f"[inove4us][DEV-MAIL] School código para {recipient}: {access_code}",
+            file=sys.stderr,
+        )
+        return {"sent": True, "channel": "dev_log"}
+
+    try:
+        import boto3
+
+        region = (
+            os.environ.get("SES_REGION")
+            or os.environ.get("AWS_REGION")
+            or os.environ.get("AWS_DEFAULT_REGION")
+            or "us-east-2"
+        )
+        sender = os.environ.get("EMAIL_SENDER") or os.environ.get("SES_SENDER")
+        if not sender:
+            print(
+                f"[inove4us][DEV-MAIL] School código para {recipient}: {access_code}",
+                file=sys.stderr,
+            )
+            return {"sent": False, "channel": "dev_log", "error": "EMAIL_SENDER ausente"}
+        client = boto3.client("ses", region_name=region)
+        body: dict = {"Text": {"Data": body_text.replace("\n", "\r\n"), "Charset": "UTF-8"}}
+        if body_html:
+            body["Html"] = {"Data": body_html, "Charset": "UTF-8"}
+        resp = client.send_email(
+            Source=sender,
+            Destination={"ToAddresses": [recipient]},
+            Message={
+                "Subject": {"Data": subject, "Charset": "UTF-8"},
+                "Body": body,
+            },
+        )
+        print(
+            f"[inove4us] Código School enviado via SES ({region}) para {recipient}",
+            file=sys.stderr,
+        )
+        return {"sent": True, "channel": "ses", "message_id": resp.get("MessageId"), "region": region}
+    except Exception as exc:
+        print(f"[inove4us] Falha SES código School: {exc}", file=sys.stderr)
+        print(
+            f"[inove4us][DEV-MAIL] School código para {recipient}: {access_code}",
+            file=sys.stderr,
+        )
+        return {"sent": False, "channel": "ses", "error": str(exc)}
+
+
 def send_school_gestor_credentials_email(
     *,
     recipient: str,
-    password: str,
+    password: str = "",
     acesso_url: str,
     razao_social: str | None = None,
 ) -> dict:
-    """E-mail de credencial do gestor School (self-serve). Reusa SES / EMAIL_DEV_MODE.
-
-    Em produção não registra a senha no log. Em EMAIL_DEV_MODE o texto plano
-    vai ao stderr para teste local.
-    """
+    """Aviso de que a escola paga está pronta. A entrada é por código, sem senha."""
     recipient = (recipient or "").strip().lower()
-    password = (password or "").strip()
     acesso_url = (acesso_url or "https://school.inove4us.com.br/acesso").strip()
     escola = (razao_social or "sua escola").strip() or "sua escola"
     logo_url = _email_logo_url()
 
-    if not recipient or "@" not in recipient or not password:
-        return {"sent": False, "channel": "none", "error": "destinatário ou senha ausente"}
+    if not recipient or "@" not in recipient:
+        return {"sent": False, "channel": "none", "error": "destinatário ausente"}
+    password = ""
 
     subject = "Acesso à Torre de Controle | inove4us School"
     body_text = textwrap.dedent(
         f"""\
         Olá!
 
-        A conta da instituição {escola} foi criada na Torre de Controle inove4us School.
+        A conta da instituição {escola} está pronta na Torre de Controle inove4us School.
+
+        Entre em school.inove4us.com.br com este e-mail; o código chega na hora.
 
         Login (e-mail): {recipient}
-        Senha temporária (uso único): {password}
-
         Acesse: {acesso_url}
-
-        Recomendamos alterar a senha no primeiro acesso.
 
         Se você não solicitou este cadastro, ignore esta mensagem.
 
@@ -206,17 +307,16 @@ def send_school_gestor_credentials_email(
     body_html = f"""<!DOCTYPE html>
 <html lang="pt-BR"><body style="font-family:Segoe UI,system-ui,sans-serif;color:#1c1917;line-height:1.5">
   <p><img src="{logo_url}" alt="inove4us" width="180" height="48" style="display:block;max-width:180px;height:auto;border:0;outline:none;text-decoration:none"/></p>
-  <p>A conta da instituição <strong>{_esc(escola)}</strong> foi criada na Torre de Controle inove4us School.</p>
+  <p>A conta da instituição <strong>{_esc(escola)}</strong> está pronta na Torre de Controle inove4us School.</p>
+  <p>Entre em <strong>school.inove4us.com.br</strong> com este e-mail; o código chega na hora.</p>
   <p>Login (e-mail): <strong>{_esc(recipient)}</strong></p>
-  <p>Senha temporária (uso único): <strong>{_esc(password)}</strong></p>
   <p><a href="{_esc(acesso_url)}" style="display:inline-block;background:#9f1239;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">Acessar a Torre de Controle</a></p>
   <p style="font-size:12px;color:#78716c">Se o botão não funcionar: {_esc(acesso_url)}</p>
-  <p>Recomendamos alterar a senha no primeiro acesso.</p>
 </body></html>"""
 
     if _dev_mode():
         print(
-            f"[inove4us][DEV-MAIL] School gestor {recipient} senha={password} url={acesso_url}",
+            f"[inove4us][DEV-MAIL] School gestor {recipient} url={acesso_url}",
             file=sys.stderr,
         )
         return {"sent": True, "channel": "dev_log"}

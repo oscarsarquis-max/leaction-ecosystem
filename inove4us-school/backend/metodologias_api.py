@@ -21,6 +21,7 @@ from flask import Blueprint, jsonify, request, session
 from psycopg2.extras import Json, RealDictCursor
 
 from auth_guards import require_zona, resolve_instituicao_id
+from plano_guard import exigir_plano_pago
 from db import get_conn
 
 bp = Blueprint("metodologias", __name__)
@@ -889,6 +890,9 @@ def adaptar_metodologia_ia(metodologia_id: str):
     if not isinstance(bound, uuid.UUID):
         return bound
     parsed_inst = bound
+    bloqueio = exigir_plano_pago(parsed_inst, "ia")
+    if bloqueio is not None:
+        return bloqueio
 
     sugestao = str(body.get("sugestao") or body.get("sugestao_professor") or "").strip()
     sugestoes_raw = body.get("sugestoes") or body.get("sugestoes_aceitas") or []

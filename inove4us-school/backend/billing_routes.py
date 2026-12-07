@@ -15,6 +15,11 @@ from flask import Blueprint, jsonify, request, session
 billing_bp = Blueprint("billing", __name__)
 
 APP_ID = "inove4us-school"
+VITRINE_SKUS = (
+    "school-individual-30",
+    "school-individual-100",
+    "school-rede-200",
+)
 SESSION_KEY = "school_gestor"
 
 
@@ -125,7 +130,13 @@ def list_plans():
         err = data.get("error") or f"Action Hub retornou {resp.status_code}"
         return jsonify({"error": err, "plans": [], "detail": data}), resp.status_code
 
-    plans = [_serialize_plan(p) for p in (data.get("plans") or []) if isinstance(p, dict)]
+    plans = [
+        _serialize_plan(p)
+        for p in (data.get("plans") or [])
+        if isinstance(p, dict) and str(p.get("sku") or "") in VITRINE_SKUS
+    ]
+    ordem = {sku: i for i, sku in enumerate(VITRINE_SKUS)}
+    plans.sort(key=lambda p: ordem.get(str(p.get("sku") or ""), 99))
     return jsonify(
         {
             "app_id": APP_ID,

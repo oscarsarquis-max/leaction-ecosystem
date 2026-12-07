@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import LessonMirrorModal from '../components/LessonMirrorModal'
 import { useAuth } from '../lib/auth'
 import { CrmEvents, trackEvent } from '../lib/tracking'
+import PlanoAviso from '../components/PlanoAviso'
+import { usePlano } from '../lib/plano'
 
 function formatDate(iso) {
   if (!iso) return '—'
@@ -141,6 +143,10 @@ function formatMoney(value, currency = 'BRL') {
 
 /** Nomes comerciais exibidos ao gestor (nunca códigos internos). */
 const PACOTES_LICENCA = {
+  'school-individual-30': 'Escola individual (30 licenças)',
+  'school-individual-100': 'Escola individual (100 licenças)',
+  'school-rede-200': 'Rede de escolas (200 usuários)',
+  // pacotes antigos, ainda em contratos ativos
   'school-starter-50': 'Escola Inicial (50 licenças)',
   'school-growth-100': 'Escola Crescimento (100 licenças)',
 }
@@ -341,6 +347,18 @@ export default function TeamManagement() {
     load()
   }, [load])
 
+  // "Ver planos" (faixa da escola gratuita) chega aqui com ?planos=1: abre a compra de licenças.
+  const location = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (params.get('planos') === '1') {
+      setBillingOpen(true)
+      params.delete('planos')
+      navigate(`${location.pathname}${params.toString() ? `?${params}` : ''}`, { replace: true })
+    }
+  }, [location.search, location.pathname, navigate])
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('paid') === '1') {
@@ -398,6 +416,7 @@ export default function TeamManagement() {
   )
 
   const atLimit = Boolean(licencas?.no_limite)
+  const { podeConvidar } = usePlano()
   const selected = team.find((t) => t.id === selectedId)
 
   async function handleInvite(e) {
@@ -600,8 +619,8 @@ export default function TeamManagement() {
         <div>
           <p className="text-sm font-semibold text-ink">Faturamento · Licenças</p>
           <p className="mt-0.5 text-xs text-muted">
-            Compre os pacotes Escola Inicial (50) ou Escola Crescimento (100) pelo Action Hub.
-            As licenças entram automaticamente após o pagamento.
+            Planos: Escola individual com 30 ou 100 licenças, ou Rede de escolas com 200 usuários,
+            pelo Action Hub. As licenças entram automaticamente após o pagamento.
             {licencas?.sku_ultimo
               ? ` Último pacote: ${nomePacoteLicenca(licencas.sku_ultimo) || 'contratado'}.`
               : ''}
@@ -649,6 +668,13 @@ export default function TeamManagement() {
           Convidar Professor
         </button>
       </form>
+
+      {!podeConvidar ? (
+        <PlanoAviso
+          recurso="Convidar professores"
+          detalhe="Na escola gratuita só o gestor usa o School. Com um plano, cada professor convidado recebe o acesso à Mesa do Inovador ligado à escola."
+        />
+      ) : null}
 
       {feedback ? <p className="text-sm text-school-700">{feedback}</p> : null}
       {error ? (

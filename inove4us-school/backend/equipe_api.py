@@ -18,6 +18,7 @@ from psycopg2.extras import RealDictCursor
 
 from auth_guards import require_zona, resolve_instituicao_id
 from db import get_conn
+from plano_guard import exigir_plano_pago
 
 bp = Blueprint("equipe", __name__)
 
@@ -263,6 +264,9 @@ def convidar(instituicao_id: str):
     parsed = _bound_instituicao(instituicao_id)
     if isinstance(parsed, tuple):
         return parsed
+    bloqueio = exigir_plano_pago(parsed, "convite")
+    if bloqueio is not None:
+        return bloqueio
 
     body = request.get_json(silent=True) or {}
     email = str(body.get("email") or "").strip().lower()
@@ -345,6 +349,9 @@ def disparar_convite_inove(instituicao_id: str, vinculo_id: str):
     inst = _bound_instituicao(instituicao_id)
     if isinstance(inst, tuple):
         return inst
+    bloqueio = exigir_plano_pago(inst, "convite")
+    if bloqueio is not None:
+        return bloqueio
     vid = _parse_uuid(vinculo_id, "vínculo")
     if isinstance(vid, tuple):
         return vid

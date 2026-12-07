@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { filterNavByZonas, ZONA_LABEL } from '../lib/rbac'
+import PlanoFaixa from '../components/PlanoFaixa'
 
 /**
  * Shell B2B — header horizontal (sem sidebar).
@@ -175,6 +176,7 @@ export default function AdminLayout({
           </nav>
         ) : null}
       </header>
+      <PlanoFaixa />
 
       <main className="mx-auto w-full max-w-[90rem] flex-1 overflow-auto p-4 sm:p-6 md:p-8">
         {children ?? <Outlet />}
