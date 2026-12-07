@@ -116,6 +116,7 @@ export default function StepProblema({
 
       <div className="space-y-5 rounded-2xl border border-brand-200 bg-white/90 p-6 shadow-soft">
         <VinculoPedagogicoSelector
+          semCursoAberto
           disciplinaId={disciplinaId}
           onChange={(id, meta) => {
             onDisciplinaChange?.(id, meta)

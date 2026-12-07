@@ -6,7 +6,14 @@ BNCC = assunto curricular. ENEM = habilidade cognitiva cobrada na prova.
 from __future__ import annotations
 
 
-def build_system_prompt(*, fonte: str = "bncc") -> str:
+def build_system_prompt(
+    *,
+    fonte: str = "bncc",
+    publico: str = "",
+    topico: str = "",
+    disciplina: str = "",
+    objetivo: str = "",
+) -> str:
     base = (
         "Você é um professor experiente do ensino básico brasileiro. "
         "Gere um roteiro curto e prático para o professor usar em aula. "
@@ -20,13 +27,21 @@ def build_system_prompt(*, fonte: str = "bncc") -> str:
         "perguntas_alunos (array de 2 ou 3 objetos {pergunta, resposta}), "
         "checklist_material (array de 3 a 6 itens físicos ou digitais)."
     )
-    if (fonte or "").strip().lower() == "enem":
+    origem = (fonte or "").strip().lower()
+    if origem == "enem":
         return (
             base
             + " O dado de entrada é uma HABILIDADE ou COMPETÊNCIA AVALIADA no ENEM, "
             "não um tema de conteúdo. O roteiro deve treinar o que a prova cobra "
             "(operação cognitiva, leitura de enunciado, tipo de item), sem tratar "
             "o código ENEM como se fosse um assunto da ementa."
+        )
+    if origem == "programa":
+        return (
+            base
+            + " Sem BNCC e sem ENEM. Gere conteúdo para "
+            + f"{publico}, sobre o tópico {topico} do curso {disciplina}, "
+            + f"cujo objetivo é {objetivo}."
         )
     return (
         base
@@ -59,11 +74,16 @@ def build_user_prompt(
             linhas.append(f"Habilidade ENEM: {habilidade_codigo}")
         if tema:
             linhas.append(f"Recorte: {tema}")
+    elif origem == "programa":
+        linhas.append(
+            f"Gere conteúdo para {nivel_turma}, sobre o tópico {tema} "
+            f"do curso {disciplina or 'não informada'}, cujo objetivo é {texto_oficial}."
+        )
     else:
         linhas.append(f"Tema: {tema}")
         if habilidade_codigo:
             linhas.append(f"Habilidade BNCC: {habilidade_codigo}")
-    if texto_oficial:
+    if texto_oficial and origem != "programa":
         linhas.append(f"Texto oficial:\n{texto_oficial}")
     linhas.append(
         "Escreva em português do Brasil, linguagem de sala de aula, sem jargão de sistema."

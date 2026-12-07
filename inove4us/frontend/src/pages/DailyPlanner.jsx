@@ -31,6 +31,7 @@ import {
   gerarConteudoSugerido,
   iniciarAula,
   isSchemaPendingError,
+  listarAulas,
   listarBnccTemas,
   listarEnemHabilidades,
   listarDinamicasCatalogo,
@@ -39,6 +40,8 @@ import {
   sugerirDinamicas,
 } from '../services/dailyService'
 import { listarMinhasTurmas } from '../services/instituicoesService'
+import ProgramaTemaLista from '../components/ProgramaTemaLista'
+import { TIPO_CURSO_ABERTO, ehCursoAberto, normalizaPrograma, objetivoDoTopico } from '../lib/programaCurso'
 
 /** Alinhado a daily_routes.py / migration 007 */
 const LIMITS = {
@@ -89,6 +92,9 @@ function emptyForm() {
     temas_bncc: [],
     temas_enem: [],
     temas_ementa: [],
+    tipo_curriculo: 'oficial',
+    publico_curso: '',
+    programa: [],
   }
 }
 
@@ -125,7 +131,7 @@ function withTemasDerived(prev, patch = {}) {
   const fontes = []
   if (bncc.length) fontes.push('bncc')
   if (enem.length) fontes.push('enem')
-  if (ementa.length) fontes.push('ementa')
+  if (ementa.length) fontes.push(prev.tipo_curriculo === TIPO_CURSO_ABERTO ? 'programa' : 'ementa')
   return {
     ...prev,
     ...patch,
@@ -585,14 +591,25 @@ export default function DailyPlanner() {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
+  const cursoAberto = form.tipo_curriculo === TIPO_CURSO_ABERTO
+
   const handleGerarConteudo = useCallback(async () => {
-    const lista = [
-      ...(form.temas_bncc || []).map((item) => ({ ...item, fonte: 'bncc' })),
-      ...(form.temas_enem || []).map((item) => ({ ...item, fonte: 'enem' })),
-    ]
+    const lista = cursoAberto
+      ? (form.temas_ementa || []).map((topico) => ({
+          fonte: 'programa',
+          tema: topico,
+          habilidade_codigo: '',
+          objetivo: objetivoDoTopico(form.programa, topico),
+        }))
+      : [
+          ...(form.temas_bncc || []).map((item) => ({ ...item, fonte: 'bncc' })),
+          ...(form.temas_enem || []).map((item) => ({ ...item, fonte: 'enem' })),
+        ]
     if (!lista.length) {
       setConteudoMeta({
-        error: 'Selecione um tema BNCC ou uma habilidade ENEM para gerar o conteúdo sugerido.',
+        error: cursoAberto
+          ? 'Escolha pelo menos um tópico do programa para gerar o conteúdo sugerido.'
+          : 'Selecione um tema BNCC ou uma habilidade ENEM para gerar o conteúdo sugerido.',
       })
       return
     }
@@ -607,14 +624,25 @@ export default function DailyPlanner() {
         const fonte = item.fonte || (isEnemCodigo(codigo) ? 'enem' : 'bncc')
         setGerarProgresso(`Gerando ${i + 1} de ${lista.length}…`)
         try {
-          const data = await gerarConteudoSugerido({
-            fonte,
-            tema: String(item.tema || '').trim() || codigo,
-            nivel_turma: cursoAnoBncc,
-            habilidade_codigo: codigo,
-            disciplina: form.disciplina_nome || '',
-            texto_oficial: item.texto_oficial || '',
-          })
+          const data = await gerarConteudoSugerido(
+            fonte === 'programa'
+              ? {
+                  fonte: 'programa',
+                  disciplina_id: form.disciplina_id,
+                  tema: item.tema,
+                  objetivo: item.objetivo,
+                  nivel_turma: form.publico_curso || '',
+                  disciplina: form.disciplina_nome || '',
+                }
+              : {
+                  fonte,
+                  tema: String(item.tema || '').trim() || codigo,
+                  nivel_turma: cursoAnoBncc,
+                  habilidade_codigo: codigo,
+                  disciplina: form.disciplina_nome || '',
+                  texto_oficial: item.texto_oficial || '',
+                },
+          )
           blocos.push({
             fonte,
             habilidade_codigo: codigo,
@@ -653,7 +681,7 @@ export default function DailyPlanner() {
       const erros = blocos.filter((b) => b.error)
       setConteudoMeta({
         error: erros.length
-          ? erros.map((b) => `${b.habilidade_codigo}: ${b.error}`).join(' ')
+          ? erros.map((b) => `${b.habilidade_codigo || b.tema}: ${b.error}`).join(' ')
           : '',
         cached: blocos.length > 0 && blocos.every((b) => b.cached),
         ia_called: blocos.some((b) => b.ia_called),
@@ -667,7 +695,50 @@ export default function DailyPlanner() {
       setConteudoBusy(false)
       setGerarProgresso('')
     }
-  }, [form.temas_bncc, form.temas_enem, form.disciplina_nome, cursoAnoBncc])
+  }, [
+    cursoAberto,
+    form.temas_bncc,
+    form.temas_enem,
+    form.temas_ementa,
+    form.programa,
+    form.publico_curso,
+    form.disciplina_id,
+    form.disciplina_nome,
+    cursoAnoBncc,
+  ])
+
+  // Curso Aberto: marca os tópicos do programa já dados em outras aulas desta disciplina.
+  const [programaJaDados, setProgramaJaDados] = useState({})
+  useEffect(() => {
+    if (!cursoAberto || !form.disciplina_id) {
+      setProgramaJaDados({})
+      return undefined
+    }
+    let cancelled = false
+    listarAulas({ page: 1, pageSize: 100, disciplinaId: form.disciplina_id })
+      .then((data) => {
+        if (cancelled) return
+        const lista = data?.aulas || data?.items || []
+        const mapa = {}
+        for (const a of lista) {
+          if (String(a.disciplina_id ?? '') !== String(form.disciplina_id)) continue
+          if (id && String(a.id) === String(id)) continue
+          const quando = String(a.data_planejada || '').slice(0, 10)
+          const rotulo = quando ? quando.split('-').reverse().slice(0, 2).join('/') : 'antes'
+          for (const t of String(a.ementa_topico || '').split(/\s+·\s+/)) {
+            const k = t.trim().toLowerCase()
+            if (k && !mapa[k]) mapa[k] = rotulo
+          }
+        }
+        setProgramaJaDados(mapa)
+      })
+      .catch(() => {
+        if (!cancelled) setProgramaJaDados({})
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [cursoAberto, form.disciplina_id, id])
 
   // Mantém o resumo dos cards alinhado ao texto do formulário
   useEffect(() => {
@@ -694,7 +765,7 @@ export default function DailyPlanner() {
   }, [])
 
   useEffect(() => {
-    const disc = String(form.disciplina_nome || '').trim()
+    const disc = form.tipo_curriculo === TIPO_CURSO_ABERTO ? '' : String(form.disciplina_nome || '').trim()
     if (!disc) {
       setBnccTemas([])
       setEnemHabilidades([])
@@ -720,7 +791,7 @@ export default function DailyPlanner() {
     return () => {
       cancelled = true
     }
-  }, [form.disciplina_nome, cursoAnoBncc])
+  }, [form.disciplina_nome, form.tipo_curriculo, cursoAnoBncc])
 
   useEffect(() => {
     let cancelled = false
@@ -1499,18 +1570,23 @@ export default function DailyPlanner() {
               onChange={(id, meta) => {
                 const sameDisc =
                   String(form.disciplina_id ?? '') === String(id ?? '')
-                const tops = parseEmentaTopicos(meta?.ementa || '')
+                const aberto = ehCursoAberto(meta)
+                const programa = aberto ? normalizaPrograma(meta?.programa) : []
+                const tops = aberto ? programa.map((it) => it.topico) : parseEmentaTopicos(meta?.ementa || '')
                 setForm((prev) => {
                   const temas_ementa = !id
                     ? []
                     : sameDisc
                       ? (prev.temas_ementa || []).filter((t) => tops.includes(t))
                       : []
-                  return withTemasDerived(prev, {
+                  return withTemasDerived({ ...prev, tipo_curriculo: aberto ? TIPO_CURSO_ABERTO : 'oficial' }, {
                     disciplina_id: id,
                     disciplina_nome: meta?.disciplina_nome || '',
                     curso_nome: meta?.curso_nome || '',
-                    ementa_texto: meta?.ementa || '',
+                    ementa_texto: aberto ? '' : meta?.ementa || '',
+                    tipo_curriculo: aberto ? TIPO_CURSO_ABERTO : 'oficial',
+                    publico_curso: aberto ? meta?.publico || '' : '',
+                    programa,
                     temas_bncc: sameDisc ? prev.temas_bncc || [] : [],
                     temas_enem: sameDisc ? prev.temas_enem || [] : [],
                     temas_ementa,
@@ -1525,7 +1601,43 @@ export default function DailyPlanner() {
               }}
             />
 
-            {ementaTopicos.length > 0 || bnccTemas.length > 0 || enemHabilidades.length > 0 ? (
+            {cursoAberto ? (
+              <ProgramaTemaLista
+                cursoNome={form.disciplina_nome}
+                publico={form.publico_curso}
+                programa={form.programa || []}
+                selecionados={form.temas_ementa || []}
+                jaDados={programaJaDados}
+                onEscolher={(it) => {
+                  setForm((prev) => {
+                    if ((prev.temas_ementa || []).includes(it.topico)) return prev
+                    const temas = [...(prev.temas_ementa || []), it.topico]
+                    const objetivoVazio = !String(prev.objetivo_aprendizagem || '').trim()
+                    return withTemasDerived(prev, {
+                      temas_ementa: temas,
+                      // O objetivo do tópico vira o "Hoje vamos aprender" quando o campo está vazio.
+                      ...(objetivoVazio && it.objetivo
+                        ? { objetivo_aprendizagem: String(it.objetivo).slice(0, LIMITS.objetivo_aprendizagem) }
+                        : {}),
+                    })
+                  })
+                  setDirty(true)
+                  dirtyRef.current = true
+                }}
+                onRemover={(topico) => {
+                  setForm((prev) =>
+                    withTemasDerived(prev, { temas_ementa: (prev.temas_ementa || []).filter((t) => t !== topico) }),
+                  )
+                  setConteudosSugeridos((prev) => prev.filter((b) => b.tema !== topico))
+                  setDirty(true)
+                  dirtyRef.current = true
+                }}
+                onGerar={handleGerarConteudo}
+                gerarBusy={conteudoBusy}
+                gerarProgresso={gerarProgresso}
+                gerarErro={conteudoMeta?.error || ''}
+              />
+            ) : ementaTopicos.length > 0 || bnccTemas.length > 0 || enemHabilidades.length > 0 ? (
               <RoteiroTemaListas
                 bnccTemas={bnccTemas}
                 enemHabilidades={enemHabilidades}
@@ -1642,12 +1754,13 @@ export default function DailyPlanner() {
                 {conteudosSugeridos.length > 0 ? (
                   conteudosSugeridos.map((bloco, i) => (
                     <label
-                      key={bloco.habilidade_codigo || i}
+                      key={bloco.habilidade_codigo || bloco.tema || i}
                       className="mt-3 block"
                     >
                       <span className="text-[12px] font-semibold text-bordo-deep">
-                        {i + 1}. [BNCC] {bloco.habilidade_codigo}
-                        {bloco.tema ? ` — ${bloco.tema}` : ''}
+                        {bloco.fonte === 'programa'
+                          ? `${i + 1}. [PROGRAMA] ${bloco.tema}`
+                          : `${i + 1}. [${bloco.fonte === 'enem' ? 'ENEM' : 'BNCC'}] ${bloco.habilidade_codigo}${bloco.tema ? ` — ${bloco.tema}` : ''}`}
                       </span>
                       {bloco.cached ? (
                         <p className="text-[11px] text-emerald-800">Cache deste tema.</p>
@@ -1661,11 +1774,7 @@ export default function DailyPlanner() {
                         onChange={(e) => {
                           const v = e.target.value
                           setConteudosSugeridos((prev) => {
-                            const next = prev.map((b) =>
-                              b.habilidade_codigo === bloco.habilidade_codigo
-                                ? { ...b, texto: v }
-                                : b,
-                            )
+                            const next = prev.map((b, j) => (j === i ? { ...b, texto: v } : b))
                             setForm((f) => ({
                               ...f,
                               conteudo_essencial: montarConteudoSequencial(next).slice(

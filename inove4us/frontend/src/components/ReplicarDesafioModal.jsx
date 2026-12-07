@@ -316,6 +316,7 @@ export default function ReplicarDesafioModal({
                 Curso / disciplina (opcional)
               </p>
               <VinculoPedagogicoSelector
+                semCursoAberto
                 disciplinaId={disciplinaId}
                 onChange={(id) => setDisciplinaId(id)}
                 autoDefault={false}

@@ -149,7 +149,7 @@ def ensure_cache_table(conn) -> None:
             """
             ALTER TABLE public.inove_roteiro_conteudo_cache
               ADD CONSTRAINT ck_inove_roteiro_conteudo_fonte
-              CHECK (fonte IN ('bncc', 'ementa', 'enem'))
+              CHECK (fonte IN ('bncc', 'ementa', 'enem', 'programa'))
             """
         )
     conn.commit()
@@ -269,7 +269,13 @@ def gerar_conteudo_ia(
             "anthropic_version": "bedrock-2023-05-31",
             "max_tokens": ROTEIRO_MAX_TOKENS,
             "temperature": 0.3,
-            "system": build_system_prompt(fonte=fonte),
+            "system": build_system_prompt(
+                fonte=fonte,
+                publico=nivel_turma,
+                topico=tema,
+                disciplina=disciplina,
+                objetivo=texto_oficial,
+            ),
             "messages": [
                 {
                     "role": "user",

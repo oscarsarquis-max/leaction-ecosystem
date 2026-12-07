@@ -4,7 +4,7 @@
  * Marcação dentro dos textos:
  *   [[Rótulo]]  → botão da tela, desenhado como o botão real
  *   {{Rótulo}}  → nome de campo ou área da tela
- * Os rótulos são os da interface em produção (v2.3.13+). Mudou um botão? Mude aqui também.
+ * Os rótulos são os da interface em produção (v2.3.19+). Mudou um botão? Mude aqui também.
  */
 
 export const PARTES = [
@@ -16,7 +16,7 @@ export const PARTES = [
   {
     id: 'dia-a-dia',
     nome: 'Dia a Dia',
-    resumo: 'A aula curricular de ~50 min: planejar a partir da BNCC, do ENEM ou da ementa, projetar e conduzir.',
+    resumo: 'A aula de ~50 min: planejar a partir da BNCC, do ENEM, da ementa ou do programa de um Curso Aberto, projetar e conduzir.',
   },
   {
     id: 'desafio',
@@ -83,20 +83,47 @@ export const TAREFAS = [
     publico: 'solo',
     titulo: 'Montar sua estrutura: instituição, período, curso, turma e disciplina',
     paraQue:
-      'É o que liga suas aulas ao currículo. Com curso e disciplina cadastrados, o Dia a Dia oferece os temas da BNCC, as habilidades do ENEM e os tópicos da sua ementa. A estrutura é opcional: dá para criar aulas avulsas sem ela.',
+      'É o que liga suas aulas ao currículo. Com curso e disciplina cadastrados, o Dia a Dia oferece os temas da BNCC, as habilidades do ENEM e os tópicos da sua ementa. Para um curso fora da BNCC e do ENEM, o Curso Aberto usa o programa que você escreve (próxima tarefa). A estrutura é opcional: dá para criar aulas avulsas sem ela.',
     caminho: ['Mesa do Inovador', 'Instituições'],
     passos: [
       'Na Mesa, toque em [[Instituições]]. Em {{Nova instituição}}, preencha {{Nome}} e {{Tipo}} (Escola, Faculdade, Curso técnico…), e se quiser {{Rede}}, {{Segmento}}, {{Cidade}} e {{UF}}. Toque em [[Cadastrar]].',
       'Toque na instituição criada. Em {{Períodos letivos}}, preencha {{Rótulo}} (ex.: 2026), {{Ano letivo}}, {{Tipo}}, {{Início}} e {{Fim}}. Marque **Marcar como período em curso desta instituição** e toque em [[Adicionar período]].',
       'No período, toque em [[Cursos]]. Em {{Novo curso}}, escreva o curso e a série (ex.: Ensino Médio — 3º ano), escolha o {{Nível}} e toque em [[Adicionar curso]]. A série no nome ajuda a encontrar os temas BNCC do ano certo.',
       'Dentro do curso, em {{Nova turma}}, cadastre cada turma (ex.: 3ºA manhã) com [[Adicionar turma]].',
-      'Em {{Nova disciplina}}, cadastre a disciplina com o nome oficial (ex.: Matemática, Língua Portuguesa). No campo da ementa, escreva **um tópico por linha**. Toque em [[Adicionar disciplina]].',
+      'Em {{Disciplinas}}, deixe o {{Tipo}} em **Disciplina regular**. Em {{Nova disciplina}}, use o nome oficial (ex.: Matemática, Língua Portuguesa). Na {{Ementa}}, escreva **um tópico por linha**. Toque em [[Adicionar disciplina]]. Se o curso não segue a BNCC nem o ENEM (oratória, robótica, um curso livre), escolha **Curso Aberto**: veja a próxima tarefa.',
     ],
     print: { src: '/imagens/treinamento/03-instituicoes.webp', w: 1120, h: 790, legenda: 'Instituições: cadastro da instituição e dos períodos letivos.' },
     deuCerto: 'No Dia a Dia, ao planejar uma aula, a sua instituição, o período, o curso e a disciplina aparecem para escolher, junto com os temas.',
     seTravar: [
       ['A disciplina não mostra temas BNCC', 'Use o nome oficial da disciplina e a série no nome do curso. Sem catálogo BNCC, os tópicos da ementa continuam aparecendo.'],
+      ['Meu curso não tem BNCC nem ENEM', 'Cadastre como **Curso Aberto**, com o seu programa de tópicos e objetivos. Veja a próxima tarefa.'],
       ['Já tenho minhas aulas numa planilha', 'Na Mesa, toque em [[Importar]], envie a planilha, confira as linhas em {{Conferir e ajustar}} e confirme. Nada é gravado antes de você confirmar.'],
+    ],
+  },
+  {
+    id: 'curso-aberto',
+    parte: 'cadastro',
+    publico: 'solo',
+    titulo: 'Criar um Curso Aberto com programa próprio',
+    paraQue:
+      'Para cursos fora da BNCC e do ENEM (oratória, robótica, um curso livre, uma formação da empresa). Você entra com o programa (tópicos e objetivos) e as aulas são planejadas em torno dele, com conteúdo sugerido escrito para o público do curso.',
+    caminho: ['Mesa do Inovador', 'Instituições', 'Cursos'],
+    passos: [
+      'Monte a instituição, o período e o curso como na tarefa anterior. Dentro do curso, em {{Tipo}}, escolha **Curso Aberto**.',
+      'Dê o nome em {{Nome do Curso Aberto}} e diga para quem é em {{Público do curso}} (ex.: adultos iniciantes, ensino médio, equipe comercial). A IA escreve o conteúdo sugerido para esse público.',
+      'Em {{Programa do curso}}, escreva **uma linha por tópico, no formato Tópico | Objetivo**. Dá para colar direto de uma planilha (coluna de tópico ao lado da de objetivo) ou tocar em [[Importar CSV]] com as colunas topico e objetivo. Toque em [[Ver exemplo]] para ver o formato.',
+      'Confira a {{Prévia}}: cada tópico aparece numerado com o seu objetivo. Linhas com problema (sem objetivo, repetidas) aparecem em vermelho para corrigir. Toque em [[Adicionar Curso Aberto]].',
+      'No Dia a Dia, escolha esse curso no vínculo. No lugar da BNCC e do ENEM aparece o {{Programa do curso}}: toque nos tópicos da aula, depois em [[Gerar conteúdo sugerido]]. Se a {{Meta do ciclo}} estiver vazia, o objetivo do tópico entra nela (é o “Hoje vamos aprender” dos slides), e os tópicos já dados em outras aulas ficam marcados com a data.',
+    ],
+    print: [
+      { src: '/imagens/treinamento/11-curso-aberto-programa.webp', w: 760, h: 1431, legenda: 'Curso Aberto: público, programa em “Tópico | Objetivo” e a prévia apontando a linha a corrigir.', estreito: true },
+      { src: '/imagens/treinamento/12-curso-aberto-dia-a-dia.webp', w: 900, h: 705, legenda: 'No Dia a Dia, o programa do curso no lugar da BNCC e do ENEM, com o tópico já dado marcado pela data.', medio: true },
+    ],
+    deuCerto: 'Na lista de disciplinas, o curso aparece com a etiqueta {{Curso Aberto}}, o número de tópicos e o público. No Dia a Dia, o programa aparece no lugar dos temas BNCC/ENEM, e a apresentação da aula traz um slide por tópico.',
+    seTravar: [
+      ['A prévia diz “Falta o objetivo”', 'Cada linha precisa do separador | entre o tópico e o objetivo (também valem ponto e vírgula ou tabulação, como vem da planilha).'],
+      ['O Curso Aberto entra no Desafio?', 'Não. O Curso Aberto é para o Dia a Dia: programa e aulas. Também não há matrícula de alunos.'],
+      ['Mudei o programa depois', 'Edite o curso e salve. As próximas aulas já usam o programa novo; as aulas antigas mantêm os tópicos que já tinham.'],
     ],
   },
   {
@@ -125,13 +152,13 @@ export const TAREFAS = [
     publico: 'todos',
     titulo: 'Planejar a aula de amanhã',
     paraQue:
-      'Montar o ciclo de ~50 min de uma aula curricular. O conteúdo sai do tema oficial (BNCC ou ENEM) e da sua ementa, e você ajusta antes de salvar.',
+      'Montar o ciclo de ~50 min de uma aula. O conteúdo sai do tema oficial (BNCC ou ENEM) e da sua ementa, ou do programa de um Curso Aberto, e você ajusta antes de salvar.',
     caminho: ['Mesa do Inovador', 'Dia a Dia', 'Planejar Nova Aula'],
     passos: [
       'Na Mesa, toque em [[Dia a Dia]] e depois em [[Planejar Nova Aula]].',
       'Em {{Planejamento escolar (opcional)}}, escolha {{Instituição / Escola}}, {{Período letivo}}, {{Curso}} e {{Disciplina}}. É a disciplina que traz os temas.',
-      'Em {{Tema da aula}}, toque nos temas das colunas **BNCC (catálogo)**, **ENEM (habilidades)** e **Ementa da escola**. Pode combinar mais de um. Use a busca por palavra (ex.: frações). Os escolhidos vão para {{Temas selecionados}}, onde [[Remover]] desfaz a escolha.',
-      'Toque em [[Gerar conteúdo sugerido]]. Para cada tema oficial chegam pontos-chave, vocabulário, um equívoco comum, uma analogia, a pergunta de abertura, as perguntas prováveis da turma e o material. Se outro professor já gerou o mesmo tema para o mesmo ano, o conteúdo vem na hora, sem custo.',
+      'Em {{Tema da aula}}, toque nos temas das colunas **BNCC (catálogo)**, **ENEM (habilidades)** e **Ementa da escola**. Pode combinar mais de um. Use a busca por palavra (ex.: frações). Os escolhidos vão para {{Temas selecionados}}, onde [[Remover]] desfaz a escolha. **Num Curso Aberto**, as colunas dão lugar ao {{Programa do curso}}: toque nos tópicos da aula (os já dados em outra aula mostram a data). Eles vão para {{Tópicos desta aula}}, e o objetivo do primeiro tópico entra em {{Meta do ciclo}} se o campo estiver vazio.',
+      'Toque em [[Gerar conteúdo sugerido]]. Para cada tema oficial, ou cada tópico do programa, chegam pontos-chave, vocabulário, um equívoco comum, uma analogia, a pergunta de abertura, as perguntas prováveis da turma e o material. No Curso Aberto, o texto é escrito para o público do curso, a partir do objetivo do tópico. Se o mesmo tema já foi gerado para o mesmo ano (ou o mesmo tópico para o mesmo curso), o conteúdo vem na hora, sem custo.',
       'Preencha {{Data na agenda}} e {{Turma (time)}}. Em {{Meta do ciclo}}, diga o que o time entrega ao fim dos 50 min (opcional).',
       'Revise as 4 estações: {{1 · Acolhida}}, {{2 · Conteúdo}} (já vem com o conteúdo sugerido, corte e ajuste à sua turma), {{3 · Dinâmica}} (escolha a metodologia na lista [[Selecione a metodologia…]] ou em [[Escolher dinâmica]]; o roteiro passo a passo aparece logo abaixo) e {{4 · Fechamento}}.',
       'Toque em [[Salvar e colocar na agenda]].',
@@ -139,7 +166,8 @@ export const TAREFAS = [
     print: { src: '/imagens/treinamento/04-dia-a-dia-tema.webp', w: 1160, h: 830, legenda: 'Dia a Dia: vínculo, temas BNCC / ENEM / ementa e o botão de gerar.' },
     deuCerto: 'A aula aparece na lista do Dia a Dia como {{Planejado}} e entra na agenda e no grafo da Mesa, na data escolhida.',
     seTravar: [
-      ['[[Gerar conteúdo sugerido]] está apagado', 'Escolha pelo menos um tema da BNCC ou uma habilidade do ENEM. Um tópico de ementa sozinho não gera conteúdo: ele vai para os slides como tema da aula.'],
+      ['[[Gerar conteúdo sugerido]] está apagado', 'Escolha pelo menos um tema da BNCC ou uma habilidade do ENEM. Um tópico de ementa sozinho não gera conteúdo: ele vai para os slides como tema da aula. Num Curso Aberto, escolha pelo menos um tópico do programa.'],
+      ['Esperava o programa do curso e vieram as colunas BNCC / ENEM', 'A disciplina escolhida está como Disciplina regular. Em [[Instituições]], edite-a e mude o {{Tipo}} para **Curso Aberto**.'],
       ['Aparece “Sem catálogo BNCC aprovado ainda e sem ementa em tópicos”', 'A disciplina não tem catálogo nem ementa. Confira se escolheu a disciplina certa. Sem School, cadastre a ementa em [[Instituições]]; com School, fale com a coordenação.'],
       ['A geração demora', 'Leva uns 10 segundos por tema. Enquanto isso, preencha a data, a turma e as estações. O que você já escreveu não se perde.'],
       ['Ao escolher a metodologia apareceu um quadro roxo', 'É a adaptação AEE: a turma tem aluno com PEI cadastrado e o card adaptado já vem pronto. Leia antes da aula.'],
@@ -150,7 +178,7 @@ export const TAREFAS = [
     parte: 'dia-a-dia',
     publico: 'todos',
     titulo: 'Projetar a aula para a turma',
-    paraQue: 'Slides prontos da aula, montados do seu plano e do tema oficial, para projetar ou imprimir. As suas notas ficam num painel só seu.',
+    paraQue: 'Slides prontos da aula, montados do seu plano e do tema oficial (ou dos tópicos do Curso Aberto), para projetar ou imprimir. As suas notas ficam num painel só seu.',
     caminho: ['Dia a Dia', 'Apresentação'],
     passos: [
       'No Dia a Dia, no cartão da aula, toque em [[Apresentação]]. Dentro do plano, use [[Apresentação da aula]], no topo.',
@@ -162,7 +190,7 @@ export const TAREFAS = [
     deuCerto: 'O contador “Slide 1 de N” aparece no topo e os slides mostram abertura, objetivo, o essencial, palavras-chave, a dinâmica e o fechamento.',
     seTravar: [
       ['Aparece a faixa “Gerando o conteúdo sugerido…”', 'O tema da aula ainda não tinha conteúdo sugerido. A apresentação gera sozinha uma vez (uns 10 segundos por tema) e os slides se completam. Da próxima vez, para você e para qualquer professor com o mesmo tema e ano, ele já vem pronto.'],
-      ['Aparece “Sem créditos de IA para gerar…”', 'Os slides mostram o texto oficial da habilidade. Com créditos de novo, abra a apresentação outra vez.'],
+      ['Aparece “Sem créditos de IA para gerar…”', 'Os slides mostram o texto oficial da habilidade (no Curso Aberto, o objetivo do tópico). Com créditos de novo, abra a apresentação outra vez.'],
       ['Mudei o plano e o slide não mudou', 'A apresentação usa a última versão **salva**. Salve o plano e abra de novo.'],
     ],
   },
@@ -210,6 +238,7 @@ export const TAREFAS = [
       ['A estruturação demora', 'É normal levar cerca de 1 minuto. Não feche a página. Se der erro, toque de novo: o texto que você escreveu continua lá.'],
       ['Nenhum dos três caminhos serve', 'Volte à Etapa 2 e acrescente um detalhe no {{Complemento opcional}}. Os caminhos são refeitos a partir dele.'],
       ['Acabaram os desafios do saldo', 'Toque no botão de desafios no topo da Mesa ou em [[Ver planos]].'],
+      ['Meu Curso Aberto não aparece no {{Planejamento escolar (opcional)}}', 'É assim mesmo: o Curso Aberto vale para o Dia a Dia (programa e aulas) e não entra no Desafio. Crie o desafio sem vínculo ou ligado a uma disciplina regular.'],
     ],
   },
   {

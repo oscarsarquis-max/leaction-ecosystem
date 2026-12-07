@@ -11,10 +11,11 @@ export function planejarAula(dados) {
   })
 }
 
-export function listarAulas({ page = 1, pageSize = 20 } = {}) {
+export function listarAulas({ page = 1, pageSize = 20, disciplinaId = null } = {}) {
   const q = new URLSearchParams()
   q.set('page', String(page))
   q.set('page_size', String(pageSize))
+  if (disciplinaId) q.set('disciplina_id', String(disciplinaId))
   return request(`/api/daily/?${q.toString()}`)
 }
 

@@ -58,7 +58,7 @@ function Print({ print }) {
   const [falhou, setFalhou] = useState(false)
   if (!print || falhou) return null
   return (
-    <figure className={`mt-6 ${print.estreito ? 'max-w-sm' : ''}`}>
+    <figure className={`mt-6 ${print.estreito ? 'max-w-sm' : print.medio ? 'max-w-xl' : ''}`}>
       <a href={print.src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-stone-200 bg-stone-50 shadow-sm">
         <img src={print.src} alt={print.legenda} width={print.w} height={print.h} loading="lazy" onError={() => setFalhou(true)} className="block h-auto w-full" />
       </a>
@@ -93,7 +93,9 @@ function Tarefa({ t, indice }) {
         ))}
       </ol>
 
-      <Print print={t.print} />
+      {(Array.isArray(t.print) ? t.print : [t.print]).map((p, i) => (
+        <Print key={p?.src || i} print={p} />
+      ))}
 
       <div className="mt-6 grid max-w-[70ch] gap-4">
         <div className="rounded-xl border-l-4 border-emerald-500 bg-emerald-50/70 px-4 py-3">

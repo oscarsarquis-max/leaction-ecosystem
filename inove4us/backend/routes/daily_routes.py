@@ -680,18 +680,53 @@ def _nivel_para_cache_apresentacao(row: dict, curso_nome: str = "") -> str:
     return str(curso_nome or "").strip()
 
 
-def _disciplina_meta_da_aula(cur, row: dict, id_clie: int) -> dict[str, str]:
-    """nome da disciplina + nome do curso (fail-soft)."""
+def _vazio_meta_disciplina() -> dict[str, Any]:
+    return {
+        "id": "",
+        "nome": "",
+        "curso_nome": "",
+        "tipo_curriculo": "oficial",
+        "publico": "",
+        "programa": [],
+    }
+
+
+def _programa_da_linha(raw: Any) -> list[dict[str, str]]:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return []
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, str]] = []
+    for it in raw:
+        if not isinstance(it, dict):
+            continue
+        topico = str(it.get("topico") or "").strip()
+        if not topico:
+            continue
+        out.append({"topico": topico, "objetivo": str(it.get("objetivo") or "").strip()})
+    return out
+
+
+def _disciplina_meta_da_aula(cur, row: dict, id_clie: int) -> dict[str, Any]:
+    """nome da disciplina + nome do curso + currículo (fail-soft)."""
     raw = row.get("disciplina_id")
     if raw in (None, "", 0, "0"):
-        return {"nome": "", "curso_nome": ""}
+        return _vazio_meta_disciplina()
     try:
         disciplina_id = int(raw)
     except (TypeError, ValueError):
-        return {"nome": "", "curso_nome": ""}
+        return _vazio_meta_disciplina()
     cur.execute(
         """
-        SELECT d.nome AS disciplina_nome, c.nome AS curso_nome
+        SELECT d.id AS disciplina_id,
+               d.nome AS disciplina_nome,
+               c.nome AS curso_nome,
+               d.tipo_curriculo,
+               d.publico,
+               d.programa
           FROM public.inove_disciplinas d
           JOIN public.inove_cursos c ON c.id = d.curso_id
           JOIN public.inove_periodos_letivos p ON p.id = c.periodo_letivo_id
@@ -703,15 +738,26 @@ def _disciplina_meta_da_aula(cur, row: dict, id_clie: int) -> dict[str, str]:
     )
     hit = cur.fetchone()
     if not hit:
-        return {"nome": "", "curso_nome": ""}
+        return _vazio_meta_disciplina()
     if isinstance(hit, dict):
+        tipo = str(hit.get("tipo_curriculo") or "oficial").strip().lower()
+        if tipo not in ("oficial", "aberto"):
+            tipo = "oficial"
         return {
+            "id": hit.get("disciplina_id") or disciplina_id,
             "nome": str(hit.get("disciplina_nome") or "").strip(),
             "curso_nome": str(hit.get("curso_nome") or "").strip(),
+            "tipo_curriculo": tipo,
+            "publico": str(hit.get("publico") or "").strip(),
+            "programa": _programa_da_linha(hit.get("programa")),
         }
     return {
-        "nome": str(hit[0] or "").strip(),
-        "curso_nome": str(hit[1] or "").strip() if len(hit) > 1 else "",
+        "id": hit[0] if len(hit) > 2 else disciplina_id,
+        "nome": str(hit[1] or "").strip() if len(hit) > 2 else str(hit[0] or "").strip(),
+        "curso_nome": str(hit[2] or "").strip() if len(hit) > 2 else (str(hit[1] or "").strip() if len(hit) > 1 else ""),
+        "tipo_curriculo": "oficial",
+        "publico": "",
+        "programa": [],
     }
 
 
@@ -783,6 +829,7 @@ def _obter_ou_gerar_conteudo_sugerido(
     texto_oficial: str,
     fonte: str,
     gerar: bool = True,
+    identidade: str | None = None,
 ) -> dict[str, Any]:
     """
     Miolo compartilhado de POST /conteudo-sugerido e /conteudo-apresentacao/gerar.
@@ -803,10 +850,24 @@ def _obter_ou_gerar_conteudo_sugerido(
     disciplina_n = _clip(disciplina, 160).strip()
     texto_n = _clip(texto_oficial, TEXT_LIMIT).strip()
     fonte_n = str(fonte or "").strip().lower()
-    if fonte_n not in ("bncc", "enem"):
+    programa = fonte_n == "programa"
+    if not programa and fonte_n not in ("bncc", "enem"):
         fonte_n = "enem" if codigo_n.upper().startswith("ENEM-") else "bncc"
 
-    if not codigo_n or not tema_n or not nivel_n:
+    if programa:
+        if not tema_n or not nivel_n or not str(identidade or "").strip():
+            return {
+                "success": False,
+                "cached": False,
+                "ia_called": False,
+                "conteudo": None,
+                "texto_montado": "",
+                "error": "params",
+                "fonte": fonte_n,
+            }
+        ident = str(identidade).strip()
+        codigo_n = ""
+    elif not codigo_n or not tema_n or not nivel_n:
         return {
             "success": False,
             "cached": False,
@@ -816,8 +877,8 @@ def _obter_ou_gerar_conteudo_sugerido(
             "error": "params",
             "fonte": fonte_n,
         }
-
-    ident = identidade_tema(fonte=fonte_n, habilidade_codigo=codigo_n, tema=tema_n)
+    else:
+        ident = identidade_tema(fonte=fonte_n, habilidade_codigo=codigo_n, tema=tema_n)
     key = cache_key(fonte=fonte_n, identidade=ident, nivel_turma=nivel_n)
     hit = buscar_cache(key)
     if hit:
@@ -891,7 +952,7 @@ def _obter_ou_gerar_conteudo_sugerido(
     gravar_cache(
         key=key,
         fonte=fonte_n,
-        habilidade_codigo=codigo_n or None,
+        habilidade_codigo=None if programa else (codigo_n or None),
         tema=tema_n,
         disciplina_nome=disciplina_n,
         nivel_turma=nivel_n,
@@ -934,6 +995,16 @@ def _montar_conteudo_sequencial(blocos: list[dict[str, Any]]) -> str:
         fonte = str(b.get("fonte") or "").strip().lower()
         if not fonte:
             fonte = "enem" if is_enem_codigo(codigo) else "bncc"
+        if fonte == "programa":
+            texto = str(b.get("texto") or b.get("texto_montado") or "").strip()
+            if not texto and isinstance(b.get("conteudo"), dict):
+                from services.roteiro_conteudo_service import montar_texto
+
+                texto = montar_texto(b["conteudo"])
+            chunk = f"[PROGRAMA] {tema}\n{texto}".strip()
+            if chunk:
+                parts.append(chunk)
+            continue
         tag = "[ENEM]" if fonte == "enem" else "[BNCC]"
         head = f"{tag} {codigo}{f' — {tema}' if tema else ''}" if codigo else tag
         texto = str(b.get("texto") or b.get("texto_montado") or "").strip()
@@ -947,6 +1018,52 @@ def _montar_conteudo_sequencial(blocos: list[dict[str, Any]]) -> str:
     return "\n\n---\n\n".join(parts)
 
 
+def _temas_programa_da_aula(
+    cur,
+    row: dict,
+    meta: dict,
+    *,
+    disciplina_nome: str | None = None,
+) -> tuple[list[dict[str, Any]], int, str, str]:
+    """Temas do Curso Aberto, na ordem gravada na aula, casados com o programa."""
+    from services.roteiro_conteudo_service import cache_key
+
+    disc_id = meta.get("id") or row.get("disciplina_id") or ""
+    disc = disciplina_nome if disciplina_nome is not None else (meta.get("nome") or "")
+    publico = str(meta.get("publico") or "").strip()
+    indice: dict[str, dict] = {}
+    for item in meta.get("programa") or []:
+        topico = str(item.get("topico") or "").strip()
+        if topico:
+            indice.setdefault(topico.lower(), item)
+    temas: list[dict[str, Any]] = []
+    cache_hits = 0
+    pedacos = [p.strip() for p in str(row.get("ementa_topico") or "").split(" · ") if p.strip()]
+    for pedaco in pedacos:
+        item = indice.get(pedaco.lower())
+        if not item:
+            continue
+        topico = str(item.get("topico") or "").strip()
+        objetivo = str(item.get("objetivo") or "").strip()
+        ident = f"programa:{disc_id}:{topico.lower()}"
+        key = cache_key(fonte="programa", identidade=ident, nivel_turma=publico)
+        conteudo = _cache_por_chave(cur, key)
+        cached = conteudo is not None
+        if cached:
+            cache_hits += 1
+        temas.append(
+            {
+                "fonte": "programa",
+                "codigo": "",
+                "tema": topico,
+                "texto_oficial": objetivo,
+                "cached": cached,
+                "conteudo": conteudo,
+            }
+        )
+    return temas, cache_hits, publico, disc
+
+
 def _temas_apresentacao_da_aula(
     cur,
     row: dict,
@@ -957,6 +1074,8 @@ def _temas_apresentacao_da_aula(
 ) -> tuple[list[dict[str, Any]], int, str, str]:
     """Lista de temas (bncc/enem/ementa) + cache_hits + nivel + disciplina_nome."""
     meta = _disciplina_meta_da_aula(cur, row, id_clie)
+    if str(meta.get("tipo_curriculo") or "") == "aberto":
+        return _temas_programa_da_aula(cur, row, meta, disciplina_nome=disciplina_nome)
     disc = disciplina_nome if disciplina_nome is not None else (meta.get("nome") or "")
     curso_nome = meta.get("curso_nome") or ""
     nivel_n = (
@@ -1026,6 +1145,35 @@ def _temas_apresentacao_da_aula(
             }
         )
     return temas, cache_hits, nivel_n, disc
+
+
+def _cache_por_chave(cur, key: str) -> dict | None:
+    """conteudo_json do cache pela chave (Curso Aberto: habilidade_codigo é nulo)."""
+    if not key:
+        return None
+    try:
+        cur.execute(
+            """
+            SELECT conteudo_json
+              FROM public.inove_roteiro_conteudo_cache
+             WHERE cache_key = %s
+             LIMIT 1
+            """,
+            (key,),
+        )
+        hit = cur.fetchone()
+    except Exception as exc:
+        print(f"[roteiro] cache_key lookup: {exc}", file=sys.stderr, flush=True)
+        return None
+    if not hit:
+        return None
+    raw = hit["conteudo_json"] if isinstance(hit, dict) else hit[0]
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+    return raw if isinstance(raw, dict) else None
 
 
 def _cache_conteudo_sugerido(
@@ -1119,6 +1267,155 @@ def listar_enem_habilidades():
     return jsonify({"success": True, "items": items, "count": len(items)})
 
 
+def _json_resultado_conteudo(result: dict):
+    if result.get("success") and result.get("cached"):
+        return jsonify(
+            {
+                "success": True,
+                "cached": True,
+                "ia_called": False,
+                "cache_key": result.get("cache_key"),
+                "fonte": result.get("fonte"),
+                "conteudo": result.get("conteudo") or {},
+                "texto_montado": result.get("texto_montado") or "",
+            }
+        )
+    if result.get("error") == "sem_credito":
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Sem créditos de IA para gerar o conteúdo sugerido",
+                    "code": "INSUFFICIENT_CREDITS",
+                    "creditos_ia": 0,
+                    "ia_called": False,
+                    "cached": False,
+                }
+            ),
+            402,
+        )
+    if result.get("error") == "falha":
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Não foi possível gerar o conteúdo agora. Tente de novo.",
+                    "ia_called": True,
+                    "cached": False,
+                }
+            ),
+            502,
+        )
+    if not result.get("success"):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": result.get("error") or "Não foi possível gerar o conteúdo.",
+                    "ia_called": False,
+                }
+            ),
+            400,
+        )
+    return jsonify(
+        {
+            "success": True,
+            "cached": False,
+            "ia_called": True,
+            "cache_key": result.get("cache_key"),
+            "fonte": result.get("fonte"),
+            "conteudo": result.get("conteudo"),
+            "texto_montado": result.get("texto_montado") or "",
+            "creditos_ia": result.get("creditos_ia"),
+        }
+    )
+
+
+def _conteudo_sugerido_programa(user: dict, data: dict):
+    """Fonte da verdade: programa e público gravados na disciplina."""
+    try:
+        disciplina_id = int(data.get("disciplina_id"))
+    except (TypeError, ValueError):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Informe a disciplina do Curso Aberto.",
+                    "ia_called": False,
+                }
+            ),
+            400,
+        )
+    tema_busca = _clip(data.get("tema"), 160).strip()
+    if not tema_busca:
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Informe o tópico do programa.",
+                    "ia_called": False,
+                }
+            ),
+            400,
+        )
+    from routes.cursos_disciplinas_routes import _get_disciplina_owned
+
+    with get_conn() as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            row = _get_disciplina_owned(cur, disciplina_id, int(user["id_clie"]))
+    if not row:
+        return (
+            jsonify(
+                {"success": False, "error": "Disciplina não encontrada.", "ia_called": False}
+            ),
+            404,
+        )
+    if str(row.get("tipo_curriculo") or "oficial").strip().lower() != "aberto":
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Esta disciplina não é um Curso Aberto.",
+                    "ia_called": False,
+                }
+            ),
+            400,
+        )
+    item = next(
+        (
+            it
+            for it in _programa_da_linha(row.get("programa"))
+            if it["topico"].lower() == tema_busca.lower()
+        ),
+        None,
+    )
+    if not item:
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Esse tópico não está no programa do curso.",
+                    "ia_called": False,
+                }
+            ),
+            400,
+        )
+    topico = item["topico"]
+    publico = str(row.get("publico") or "").strip()
+    result = _obter_ou_gerar_conteudo_sugerido(
+        id_clie=int(user["id_clie"]),
+        tema=topico,
+        nivel=publico,
+        codigo="",
+        disciplina=str(row.get("nome") or "").strip(),
+        texto_oficial=item["objetivo"],
+        fonte="programa",
+        gerar=True,
+        identidade=f"programa:{int(row['id'])}:{topico.lower()}",
+    )
+    return _json_resultado_conteudo(result)
+
+
 @daily_bp.post("/api/daily/conteudo-sugerido")
 def conteudo_sugerido():
     """Gera (1×) ou devolve o cache do conteúdo da disciplina. Única etapa com IA."""
@@ -1132,6 +1429,8 @@ def conteudo_sugerido():
     disciplina = _clip(data.get("disciplina") or data.get("disciplina_nome"), 160).strip()
     texto_oficial = _clip(data.get("texto_oficial"), TEXT_LIMIT).strip()
     fonte_in = str(data.get("fonte") or "").strip().lower()
+    if fonte_in == "programa":
+        return _conteudo_sugerido_programa(user, data)
     if fonte_in not in ("bncc", "enem"):
         fonte_in = "enem" if codigo.upper().startswith("ENEM-") else "bncc"
     if not codigo:
@@ -1784,23 +2083,30 @@ def conteudo_apresentacao_gerar(aula_id: int):
 
                 for tema in temas:
                     fonte = str(tema.get("fonte") or "").lower()
-                    if fonte not in ("bncc", "enem"):
+                    if fonte not in ("bncc", "enem", "programa"):
                         continue
                     if tema.get("conteudo"):
                         continue
                     codigo = str(tema.get("codigo") or "").strip()
-                    if not codigo:
+                    if fonte != "programa" and not codigo:
                         continue
+                    tema_txt = str(tema.get("tema") or codigo)
+                    ident = None
+                    nivel_tema = nivel
+                    if fonte == "programa":
+                        ident = f"programa:{meta.get('id') or row.get('disciplina_id')}:{tema_txt.strip().lower()}"
+                        nivel_tema = str(meta.get("publico") or nivel)
 
                     result = _obter_ou_gerar_conteudo_sugerido(
                         id_clie=id_clie,
-                        tema=str(tema.get("tema") or codigo),
-                        nivel=nivel,
+                        tema=tema_txt,
+                        nivel=nivel_tema,
                         codigo=codigo,
                         disciplina=disc,
                         texto_oficial=str(tema.get("texto_oficial") or ""),
                         fonte=fonte,
                         gerar=True,
+                        identidade=ident,
                     )
                     if result.get("success") and result.get("conteudo"):
                         tema["conteudo"] = result["conteudo"]
@@ -1830,7 +2136,11 @@ def conteudo_apresentacao_gerar(aula_id: int):
                 if not essencial:
                     blocos = []
                     for t in temas:
-                        if t.get("fonte") not in ("bncc", "enem") or not t.get("conteudo"):
+                        fonte_b = t.get("fonte")
+                        if fonte_b == "programa":
+                            if not t.get("conteudo"):
+                                continue
+                        elif fonte_b not in ("bncc", "enem") or not t.get("conteudo"):
                             continue
                         blocos.append(
                             {

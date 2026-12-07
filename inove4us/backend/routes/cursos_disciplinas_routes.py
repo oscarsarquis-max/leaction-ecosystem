@@ -10,6 +10,7 @@ Auth: sessão com id_clie; propriedade via JOIN
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -162,6 +163,80 @@ def _jsonable(row: dict | None) -> dict | None:
         else:
             out[key] = value
     return out
+
+
+def _validar_programa(raw: Any) -> tuple[list[dict[str, str]] | None, tuple[dict, int] | None]:
+    """Lista [{topico, objetivo}] ou (None, resposta 400)."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            return None, ({"error": "O programa não está em um formato válido."}, 400)
+    if not isinstance(raw, list) or len(raw) < 1:
+        return None, ({"error": "O programa precisa de pelo menos um tópico."}, 400)
+    if len(raw) > 120:
+        return None, ({"error": "O programa pode ter no máximo 120 tópicos."}, 400)
+    vistos: set[str] = set()
+    itens: list[dict[str, str]] = []
+    for it in raw:
+        if not isinstance(it, dict):
+            return None, ({"error": "Cada item do programa precisa de tópico e objetivo."}, 400)
+        topico = str(it.get("topico") or "").strip()
+        objetivo = str(it.get("objetivo") or "").strip()
+        if not topico:
+            return None, ({"error": "Informe o tópico."}, 400)
+        if len(topico) > 160:
+            return None, ({"error": "O tópico pode ter no máximo 160 caracteres."}, 400)
+        if not objetivo:
+            return None, ({"error": "Informe o objetivo do tópico."}, 400)
+        if len(objetivo) > 400:
+            return None, ({"error": "O objetivo pode ter no máximo 400 caracteres."}, 400)
+        chave = topico.lower()
+        if chave in vistos:
+            return None, ({"error": "Há tópicos repetidos no programa."}, 400)
+        vistos.add(chave)
+        itens.append({"topico": topico, "objetivo": objetivo})
+    return itens, None
+
+
+def _normalizar_curriculo(
+    data: dict, current: dict | None = None
+) -> tuple[tuple[str, str | None, list | None, str | None] | None, tuple[dict, int] | None]:
+    """(tipo, publico, programa, ementa) para gravar. Oficial zera publico/programa."""
+    if current is None:
+        tipo = str(data.get("tipo_curriculo") or "oficial").strip().lower()
+        publico_in = data.get("publico")
+        programa_in = data.get("programa")
+        ementa_in = data.get("ementa")
+    else:
+        tipo = (
+            str(data.get("tipo_curriculo")).strip().lower()
+            if "tipo_curriculo" in data
+            else str(current.get("tipo_curriculo") or "oficial").strip().lower()
+        )
+        publico_in = data["publico"] if "publico" in data else current.get("publico")
+        programa_in = data["programa"] if "programa" in data else current.get("programa")
+        ementa_in = data["ementa"] if "ementa" in data else current.get("ementa")
+    if tipo not in ("oficial", "aberto"):
+        return None, ({"error": "tipo_curriculo deve ser oficial ou aberto."}, 400)
+    if tipo == "oficial":
+        ementa = str(ementa_in or "").strip() or None
+        return ("oficial", None, None, ementa), None
+    publico = str(publico_in or "").strip()
+    if not publico:
+        return None, ({"error": "Informe o público do Curso Aberto."}, 400)
+    if len(publico) > 64:
+        return None, ({"error": "O público pode ter no máximo 64 caracteres."}, 400)
+    itens, err = _validar_programa(programa_in)
+    if err:
+        return None, err
+    return ("aberto", publico, itens, None), None
+
+
+def _programa_json(programa: list | None) -> str | None:
+    if programa is None:
+        return None
+    return json.dumps(programa, ensure_ascii=False)
 
 
 def _parse_carga(value: Any, field: str) -> Decimal | None:
@@ -591,6 +666,12 @@ def criar_disciplina(curso_id: int):
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
+    curriculo, err = _normalizar_curriculo(data)
+    if err:
+        body, status = err
+        return jsonify(body), status
+    tipo, publico, programa, ementa = curriculo
+
     try:
         with get_conn() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -600,8 +681,9 @@ def criar_disciplina(curso_id: int):
                 cur.execute(
                     """
                     INSERT INTO public.inove_disciplinas (
-                        curso_id, instituicao_id, nome, codigo, carga_horaria_horas, ementa
-                    ) VALUES (%s, %s, %s, %s, %s, %s)
+                        curso_id, instituicao_id, nome, codigo, carga_horaria_horas, ementa,
+                        tipo_curriculo, publico, programa
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
                     RETURNING *
                     """,
                     (
@@ -610,7 +692,10 @@ def criar_disciplina(curso_id: int):
                         nome[:255],
                         (str(data.get("codigo") or "").strip()[:80] or None),
                         carga,
-                        (str(data.get("ementa") or "").strip() or None),
+                        ementa,
+                        tipo,
+                        publico,
+                        _programa_json(programa),
                     ),
                 )
                 row = cur.fetchone()
@@ -713,6 +798,12 @@ def atualizar_disciplina(disciplina_id: int):
                 except ValueError as exc:
                     return jsonify({"error": str(exc)}), 400
 
+                curriculo, err = _normalizar_curriculo(data, current)
+                if err:
+                    body, status = err
+                    return jsonify(body), status
+                tipo, publico, programa, ementa = curriculo
+
                 cur.execute(
                     """
                     UPDATE public.inove_disciplinas
@@ -720,6 +811,9 @@ def atualizar_disciplina(disciplina_id: int):
                            codigo = %s,
                            carga_horaria_horas = %s,
                            ementa = %s,
+                           tipo_curriculo = %s,
+                           publico = %s,
+                           programa = %s::jsonb,
                            updated_at = CURRENT_TIMESTAMP
                      WHERE id = %s
                     RETURNING *
@@ -732,10 +826,10 @@ def atualizar_disciplina(disciplina_id: int):
                             or None
                         ),
                         carga,
-                        (
-                            str(data.get("ementa", current.get("ementa") or "")).strip()
-                            or None
-                        ),
+                        ementa,
+                        tipo,
+                        publico,
+                        _programa_json(programa),
                         disciplina_id,
                     ),
                 )
