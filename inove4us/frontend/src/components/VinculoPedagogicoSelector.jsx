@@ -20,7 +20,10 @@ export default function VinculoPedagogicoSelector({
   disciplinaId,
   onChange,
   autoDefault = true,
+  // No Desafio o Curso Aberto não entra: esconde essas disciplinas da lista.
+  semCursoAberto = false,
 }) {
+  const aceitaDisc = (d) => !(semCursoAberto && String(d?.tipo_curriculo || '') === 'aberto')
   const [loading, setLoading] = useState(true)
   const [available, setAvailable] = useState(false)
   const [instituicoes, setInstituicoes] = useState([])
@@ -66,11 +69,12 @@ export default function VinculoPedagogicoSelector({
               let discs = []
               try {
                 const dd = await listarDisciplinas(cur.id)
-                discs = Array.isArray(dd?.disciplinas)
+                discs = (Array.isArray(dd?.disciplinas)
                   ? dd.disciplinas
                   : Array.isArray(dd)
                     ? dd
                     : []
+                ).filter(aceitaDisc)
               } catch {
                 continue
               }
@@ -88,6 +92,9 @@ export default function VinculoPedagogicoSelector({
                     disciplina_id: String(d.id),
                     disciplina_nome: d.nome || '',
                     ementa: d.ementa || '',
+                    tipo_curriculo: d.tipo_curriculo || 'oficial',
+                    publico: d.publico || '',
+                    programa: d.programa || null,
                   }
                 }
               }
@@ -201,7 +208,7 @@ export default function VinculoPedagogicoSelector({
         const dd = await listarDisciplinas(cursoId)
         if (cancelled) return
         setDisciplinas(
-          Array.isArray(dd?.disciplinas) ? dd.disciplinas : Array.isArray(dd) ? dd : [],
+          (Array.isArray(dd?.disciplinas) ? dd.disciplinas : Array.isArray(dd) ? dd : []).filter(aceitaDisc),
         )
       } catch {
         if (!cancelled) setDisciplinas([])
@@ -238,6 +245,9 @@ export default function VinculoPedagogicoSelector({
       ...path,
       ementa: fromList?.ementa || path.ementa || '',
       disciplina_nome: fromList?.nome || path.disciplina_nome || '',
+      tipo_curriculo: fromList?.tipo_curriculo || path.tipo_curriculo || 'oficial',
+      publico: fromList?.publico || path.publico || '',
+      programa: fromList?.programa || path.programa || null,
     })
   }
 

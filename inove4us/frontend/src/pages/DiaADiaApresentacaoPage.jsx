@@ -49,8 +49,13 @@ export function lerConteudo(texto) {
   return blocos.map((bloco) => {
     const linhas = bloco.split('\n')
     const out = { cabecalho: '', codigo: '', tema: '', bruto: '', pontos: [], vocabulario: [], perguntas: [], checklist: [], equivoco: '', analogia: '', abertura: '' }
-    const cab = linhas[0]?.match(/^\[(BNCC|ENEM)\]\s*([^\s—-]+)?\s*(?:[—-]\s*(.*))?$/i)
-    if (cab) {
+    const cabProg = linhas[0]?.match(/^\[PROGRAMA\]\s*(.*)$/i)
+    const cab = cabProg ? null : linhas[0]?.match(/^\[(BNCC|ENEM)\]\s*([^\s—-]+)?\s*(?:[—-]\s*(.*))?$/i)
+    if (cabProg) {
+      out.cabecalho = linhas.shift()
+      out.fonte = 'programa'
+      out.tema = (cabProg[1] || '').trim()
+    } else if (cab) {
       out.cabecalho = linhas.shift()
       out.codigo = (cab[2] || '').trim()
       out.tema = (cab[3] || '').trim()
@@ -125,7 +130,10 @@ export function montarSlidesDiaADia(aula, metodologia, temas = []) {
   const doVinculo = (Array.isArray(temas) ? temas : []).map(blocoDeTema).filter((b) => b.estruturado || b.bruto || b.tema)
   // O que o professor salvou no plano vale; o vínculo curricular completa (ou supre, se o plano está vazio).
   const temEstruturaSalva = salvos.some((b) => b.estruturado)
-  const blocos = temEstruturaSalva || !doVinculo.length ? salvos : doVinculo
+  const chave = (b) => String(b.codigo || b.tema || '').trim().toLowerCase()
+  const jaSalvos = new Set(salvos.map(chave).filter(Boolean))
+  const faltantes = doVinculo.filter((b) => b.estruturado && chave(b) && !jaSalvos.has(chave(b)))
+  const blocos = temEstruturaSalva || !doVinculo.length ? [...salvos, ...faltantes] : doVinculo
   const oficiais = doVinculo.filter((b) => b.textoOficial)
   const dinamica = metodologia?.dinamica || null
   const passos = Array.isArray(dinamica?.passos) ? dinamica.passos : []
@@ -157,7 +165,11 @@ export function montarSlidesDiaADia(aula, metodologia, temas = []) {
   }
 
   const notasOficiais = oficiais
-    .map((b) => `${b.fonte === 'enem' ? 'ENEM' : b.fonte === 'ementa' ? 'Ementa' : 'BNCC'}${b.codigo ? ` ${b.codigo}` : ''}: ${b.textoOficial}`)
+    .map((b) =>
+      b.fonte === 'programa'
+        ? `Objetivo de “${b.tema}”: ${b.textoOficial}`
+        : `${b.fonte === 'enem' ? 'ENEM' : b.fonte === 'ementa' ? 'Ementa' : 'BNCC'}${b.codigo ? ` ${b.codigo}` : ''}: ${b.textoOficial}`,
+    )
     .join('\n\n')
   if (limpar(aula.objetivo_aprendizagem)) {
     slides.push({
@@ -193,7 +205,14 @@ export function montarSlidesDiaADia(aula, metodologia, temas = []) {
       if (b.fonte === 'ementa' && limpar(b.bruto) === limpar(b.tema) && !limpar(aula.objetivo_aprendizagem)) return
       slides.push({
         tipo: 'pergunta',
-        titulo: b.fonte === 'ementa' ? 'Da ementa' : b.codigo ? `${b.fonte === 'enem' ? 'Habilidade ENEM' : 'Habilidade BNCC'} ${b.codigo}` : 'Conteúdo de hoje',
+        titulo:
+          b.fonte === 'programa'
+            ? b.tema || 'Tópico do programa'
+            : b.fonte === 'ementa'
+              ? 'Da ementa'
+              : b.codigo
+                ? `${b.fonte === 'enem' ? 'Habilidade ENEM' : 'Habilidade BNCC'} ${b.codigo}`
+                : 'Conteúdo de hoje',
         corpo: maiuscula(frases(b.bruto, 300)),
         notas: b.bruto,
       })
@@ -283,7 +302,7 @@ export function montarSlidesDiaADia(aula, metodologia, temas = []) {
     })
   }
 
-  const semConteudo = doVinculo.filter((b) => !b.estruturado && b.fonte !== 'ementa').map((b) => b.codigo).filter(Boolean)
+  const semConteudo = doVinculo.filter((b) => !b.estruturado && b.fonte !== 'ementa').map((b) => b.codigo || b.tema).filter(Boolean)
   return {
     slides,
     titulo,
@@ -328,18 +347,20 @@ export default function DiaADiaApresentacaoPage() {
 
   // Códigos oficiais sem conteúdo sugerido: gera uma vez (fica no cache para todos) e remonta os slides.
   useEffect(() => {
-    const faltam = (temas || []).filter((t) => (t.fonte === 'bncc' || t.fonte === 'enem') && t.codigo && !t.conteudo && !t.erro)
+    const faltam = (temas || []).filter(
+      (t) => ((t.fonte === 'bncc' || t.fonte === 'enem') && t.codigo) || (t.fonte === 'programa' && t.tema),
+    ).filter((t) => !t.conteudo && !t.erro)
     if (!aula || !faltam.length || gerando.length) return
     let cancel = false
-    setGerando(faltam.map((t) => t.codigo))
+    setGerando(faltam.map((t) => t.codigo || t.tema))
     setAvisoGeracao('')
     gerarConteudoApresentacao(id)
       .then((res) => {
         if (cancel) return
         const novos = Array.isArray(res?.temas) ? res.temas : []
         if (novos.length) setTemas(novos)
-        const semCredito = novos.filter((t) => t.erro === 'sem_credito').map((t) => t.codigo)
-        const falhou = novos.filter((t) => t.erro && t.erro !== 'sem_credito').map((t) => t.codigo)
+        const semCredito = novos.filter((t) => t.erro === 'sem_credito').map((t) => t.codigo || t.tema)
+        const falhou = novos.filter((t) => t.erro && t.erro !== 'sem_credito').map((t) => t.codigo || t.tema)
         if (semCredito.length) setAvisoGeracao(`Sem créditos de IA para gerar o conteúdo de ${semCredito.join(', ')} — os slides usam o texto oficial.`)
         else if (falhou.length) setAvisoGeracao(`Não foi possível gerar o conteúdo de ${falhou.join(', ')} agora — os slides usam o texto oficial. Abra de novo em instantes.`)
       })

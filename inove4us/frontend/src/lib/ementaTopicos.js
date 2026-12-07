@@ -175,6 +175,9 @@ export function montarConteudoSequencial(blocos) {
       const fonte =
         String(b?.fonte || '').trim().toLowerCase() ||
         (isEnemCodigo(codigo) ? 'enem' : 'bncc')
+      if (fonte === 'programa') {
+        return `[PROGRAMA] ${tema}\n${String(b?.texto || '').trim()}`.trim()
+      }
       const tag = fonte === 'enem' ? '[ENEM]' : '[BNCC]'
       const head = codigo ? `${tag} ${codigo}${tema ? ` — ${tema}` : ''}` : tag
       return `${head}\n${String(b?.texto || '').trim()}`.trim()

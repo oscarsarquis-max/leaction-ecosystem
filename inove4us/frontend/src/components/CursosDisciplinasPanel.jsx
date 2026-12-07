@@ -14,6 +14,8 @@ import {
   listarDisciplinas,
   listarTurmas,
 } from '../services/instituicoesService'
+import ProgramaCursoEditor from './ProgramaCursoEditor'
+import { TIPO_CURSO_ABERTO, ehCursoAberto, normalizaPrograma, parsePrograma, programaParaTexto } from '../lib/programaCurso'
 
 const NIVEIS = [
   { value: '', label: '—' },
@@ -39,6 +41,9 @@ const emptyDisc = {
   codigo: '',
   carga_horaria_horas: '',
   ementa: '',
+  tipo_curriculo: 'oficial',
+  publico: '',
+  programa_texto: '',
 }
 
 const emptyTurma = {
@@ -243,8 +248,27 @@ export default function CursosDisciplinasPanel({ periodo, onSchemaPending, readO
     e.preventDefault()
     if (!selectedCursoId) return
     setBusy(true)
+    const aberto = discForm.tipo_curriculo === TIPO_CURSO_ABERTO
+    const { itens, erros } = parsePrograma(discForm.programa_texto)
+    if (aberto && (!itens.length || erros.length)) {
+      window.alert(
+        !itens.length
+          ? 'Cole o programa do curso: uma linha por tópico, no formato “Tópico | Objetivo”.'
+          : 'Corrija as linhas indicadas na prévia do programa antes de salvar.',
+      )
+      return
+    }
+    if (aberto && !String(discForm.publico || '').trim()) {
+      window.alert('Informe o público do curso.')
+      return
+    }
+    const { programa_texto: _programaTexto, ...resto } = discForm
     const payload = {
-      ...discForm,
+      ...resto,
+      ementa: aberto ? '' : discForm.ementa,
+      tipo_curriculo: aberto ? TIPO_CURSO_ABERTO : 'oficial',
+      publico: aberto ? String(discForm.publico || '').trim() : null,
+      programa: aberto ? itens : null,
       carga_horaria_horas:
         discForm.carga_horaria_horas === '' ? null : Number(discForm.carga_horaria_horas),
     }
@@ -529,8 +553,41 @@ export default function CursosDisciplinasPanel({ periodo, onSchemaPending, readO
 
             {readOnly ? null : (
             <form onSubmit={handleSaveDisc} className="grid gap-2 sm:grid-cols-2">
+              <fieldset className="sm:col-span-2">
+                <legend className="text-xs font-semibold text-bordo-soft">Tipo</legend>
+                <div className="mt-1 grid gap-2 sm:grid-cols-2" role="radiogroup">
+                  {[
+                    ['oficial', 'Disciplina regular', 'Temas da BNCC e do ENEM, mais a ementa.'],
+                    [TIPO_CURSO_ABERTO, 'Curso Aberto', 'Programa próprio, fora da BNCC/ENEM (ex.: oratória, robótica).'],
+                  ].map(([valor, rotulo, dica]) => {
+                    const ativo = (discForm.tipo_curriculo || 'oficial') === valor
+                    return (
+                      <button
+                        key={valor}
+                        type="button"
+                        role="radio"
+                        aria-checked={ativo}
+                        onClick={() => setDiscForm((f) => ({ ...f, tipo_curriculo: valor }))}
+                        className={`rounded-lg border px-3 py-2 text-left transition ${
+                          ativo ? 'border-bordo bg-brand-50 ring-1 ring-bordo' : 'border-brand-200 bg-white hover:border-bordo/40'
+                        }`}
+                      >
+                        <span className="block text-sm font-semibold text-bordo-deep">{rotulo}</span>
+                        <span className="block text-[11px] text-bordo-soft">{dica}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
               <label className="sm:col-span-2 block text-xs font-semibold text-bordo-soft">
-                {editingDiscId ? 'Editar disciplina' : 'Nova disciplina'} *
+                {discForm.tipo_curriculo === TIPO_CURSO_ABERTO
+                  ? editingDiscId
+                    ? 'Editar Curso Aberto'
+                    : 'Nome do Curso Aberto'
+                  : editingDiscId
+                    ? 'Editar disciplina'
+                    : 'Nova disciplina'}{' '}
+                *
                 <input
                   required
                   className="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2 text-sm"
@@ -559,6 +616,16 @@ export default function CursosDisciplinasPanel({ periodo, onSchemaPending, readO
                   }
                 />
               </label>
+              {discForm.tipo_curriculo === TIPO_CURSO_ABERTO ? (
+                <div className="sm:col-span-2">
+                  <ProgramaCursoEditor
+                    publico={discForm.publico}
+                    programaTexto={discForm.programa_texto}
+                    disabled={busy}
+                    onChange={(patch) => setDiscForm((f) => ({ ...f, ...patch }))}
+                  />
+                </div>
+              ) : (
               <label className="sm:col-span-2 block text-xs font-semibold text-bordo-soft">
                 Ementa
                 <textarea
@@ -573,9 +640,16 @@ export default function CursosDisciplinasPanel({ periodo, onSchemaPending, readO
                   no plano da aula.
                 </span>
               </label>
+              )}
               <div className="sm:col-span-2 flex flex-wrap gap-2">
                 <button type="submit" disabled={busy} className="btn-primary !px-3 !py-1.5 text-xs">
-                  {editingDiscId ? 'Salvar disciplina' : 'Adicionar disciplina'}
+                  {discForm.tipo_curriculo === TIPO_CURSO_ABERTO
+                    ? editingDiscId
+                      ? 'Salvar Curso Aberto'
+                      : 'Adicionar Curso Aberto'
+                    : editingDiscId
+                      ? 'Salvar disciplina'
+                      : 'Adicionar disciplina'}
                 </button>
                 {editingDiscId ? (
                   <button
@@ -615,6 +689,13 @@ export default function CursosDisciplinasPanel({ periodo, onSchemaPending, readO
                           </span>
                         ) : null}
                       </p>
+                      {ehCursoAberto(d) ? (
+                        <p className="mt-0.5 text-[11px] text-amber-800">
+                          <span className="rounded bg-amber-100 px-1.5 py-px font-semibold">Curso Aberto</span>
+                          {` · ${normalizaPrograma(d.programa).length} tópicos`}
+                          {d.publico ? ` · ${d.publico}` : ''}
+                        </p>
+                      ) : null}
                       {d.carga_horaria_horas != null ? (
                         <p className="text-[11px] text-bordo-soft">{d.carga_horaria_horas} h</p>
                       ) : null}
@@ -631,6 +712,9 @@ export default function CursosDisciplinasPanel({ periodo, onSchemaPending, readO
                             codigo: d.codigo || '',
                             carga_horaria_horas: d.carga_horaria_horas ?? '',
                             ementa: d.ementa || '',
+                            tipo_curriculo: ehCursoAberto(d) ? TIPO_CURSO_ABERTO : 'oficial',
+                            publico: d.publico || '',
+                            programa_texto: programaParaTexto(normalizaPrograma(d.programa)),
                           })
                         }}
                       >
