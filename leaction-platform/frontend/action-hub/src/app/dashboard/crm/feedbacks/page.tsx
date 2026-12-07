@@ -32,16 +32,42 @@ const STATUS_OPTS = [
 ] as const;
 
 const TIPO_LABEL: Record<string, string> = {
+  ajuda: 'Ajuda',
   bug: 'Bug',
   ideia: 'Ideia',
   melhoria: 'Melhoria',
 };
 
+const TIPO_TOM: Record<string, string> = {
+  ajuda: 'bg-violet-100 text-violet-900',
+  bug: 'bg-rose-50 text-rose-800',
+  ideia: 'bg-amber-50 text-amber-900',
+  melhoria: 'bg-emerald-50 text-emerald-800',
+};
+
+const TIPO_OPTS = [
+  { value: '', label: 'Todos os tipos' },
+  { value: 'ajuda', label: 'Ajuda' },
+  { value: 'bug', label: 'Bug' },
+  { value: 'ideia', label: 'Ideia' },
+  { value: 'melhoria', label: 'Melhoria' },
+] as const;
+
+/** Datas do banco chegam sem fuso (UTC). Sem "Z", o navegador lia como hora local e mostrava 3 h a mais. */
 function formatData(iso: string | null) {
   if (!iso) return '—';
-  const d = new Date(iso);
+  const raw = String(iso).trim();
+  const comFuso = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw) ? raw : `${raw.replace(' ', 'T')}Z`;
+  const d = new Date(comFuso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  return `${d.toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })} (Brasília)`;
 }
 
 export default function CrmFeedbacksPage() {
@@ -50,6 +76,7 @@ export default function CrmFeedbacksPage() {
   const [error, setError] = useState('');
   const [items, setItems] = useState<Feedback[]>([]);
   const [statusFiltro, setStatusFiltro] = useState('pendente');
+  const [tipoFiltro, setTipoFiltro] = useState('');
   const [savingId, setSavingId] = useState<number | null>(null);
   const [avisoManual, setAvisoManual] = useState('');
   const [drafts, setDrafts] = useState<Record<number, { status: string; retorno: string }>>({});
@@ -109,6 +136,16 @@ export default function CrmFeedbacksPage() {
 
   const pendentes = useMemo(
     () => items.filter((f) => f.status === 'pendente').length,
+    [items]
+  );
+  // Pedidos de ajuda sem resposta primeiro; o filtro de tipo é local (a API filtra só status).
+  const visiveis = useMemo(() => {
+    const lista = tipoFiltro ? items.filter((f) => f.tipo === tipoFiltro) : items;
+    const peso = (f: Feedback) => (f.tipo === 'ajuda' && !f.retorno_texto ? 0 : 1);
+    return [...lista].sort((a, b) => peso(a) - peso(b));
+  }, [items, tipoFiltro]);
+  const ajudaSemResposta = useMemo(
+    () => items.filter((f) => f.tipo === 'ajuda' && !f.retorno_texto).length,
     [items]
   );
 
@@ -189,12 +226,20 @@ export default function CrmFeedbacksPage() {
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Feedbacks da Nina</h1>
             <p className="mt-1 text-sm text-stone-500">
-              Fila de revisão do Programa de Co-criação. Sem crédito automático.
+              Pedidos de ajuda e sugestões enviados pela Nina. Ajuda pede resposta; sugestões
+              seguem a revisão do Programa de Co-criação (sem crédito automático).
             </p>
           </div>
-          <p className="text-sm text-stone-500">
-            {pendentes} pendente{pendentes === 1 ? '' : 's'} nesta lista
-          </p>
+          <div className="text-right text-sm text-stone-500">
+            {ajudaSemResposta ? (
+              <p className="font-semibold text-violet-800">
+                {ajudaSemResposta} pedido{ajudaSemResposta === 1 ? '' : 's'} de ajuda sem resposta
+              </p>
+            ) : null}
+            <p>
+              {pendentes} pendente{pendentes === 1 ? '' : 's'} nesta lista
+            </p>
+          </div>
         </header>
 
         {avisoManual ? (
@@ -206,7 +251,21 @@ export default function CrmFeedbacksPage() {
           </div>
         ) : null}
 
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap gap-4">
+          <label className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+            Tipo
+            <select
+              className="ml-2 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium text-stone-800"
+              value={tipoFiltro}
+              onChange={(e) => setTipoFiltro(e.target.value)}
+            >
+              {TIPO_OPTS.map((o) => (
+                <option key={o.value || 'all'} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="text-xs font-semibold uppercase tracking-wide text-stone-500">
             Status
             <select
@@ -234,13 +293,13 @@ export default function CrmFeedbacksPage() {
             <Loader2 className="size-4 animate-spin" aria-hidden />
             Carregando…
           </div>
-        ) : items.length === 0 ? (
+        ) : visiveis.length === 0 ? (
           <p className="rounded-xl border border-dashed border-stone-200 bg-white px-4 py-8 text-center text-sm text-stone-500">
             Nenhum feedback neste filtro.
           </p>
         ) : (
           <ul className="space-y-3">
-            {items.map((f) => {
+            {visiveis.map((f) => {
               const draft = drafts[f.id] || { status: f.status, retorno: '' };
               return (
                 <li
@@ -249,12 +308,25 @@ export default function CrmFeedbacksPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          TIPO_TOM[f.tipo] || 'bg-stone-100 text-stone-700'
+                        }`}
+                      >
                         {TIPO_LABEL[f.tipo] || f.tipo}
                       </span>
                       <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">
                         {f.status}
                       </span>
+                      {f.retorno_texto ? (
+                        <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800">
+                          Respondido{f.retorno_em ? ` · ${formatData(f.retorno_em)}` : ''}
+                        </span>
+                      ) : f.tipo === 'ajuda' ? (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                          Aguardando resposta
+                        </span>
+                      ) : null}
                       <span className="text-xs text-stone-400">{formatData(f.created_at)}</span>
                     </div>
                     <p className="text-xs text-stone-500">
@@ -288,12 +360,12 @@ export default function CrmFeedbacksPage() {
                       </select>
                     </label>
                     <label className="text-xs font-semibold text-stone-500">
-                      Retorno pra quem enviou (opcional)
+                      {f.tipo === 'ajuda' ? 'Resposta para o professor' : 'Retorno pra quem enviou (opcional)'}
                       <textarea
                         className="mt-1 w-full rounded-lg border border-stone-200 px-2 py-1.5 text-sm text-stone-800"
                         rows={2}
                         value={draft.retorno}
-                        placeholder="Aparece como card lilás na Mesa do professor"
+                        placeholder="Aparece no topo da Mesa do professor, em “Da equipe inove4us”"
                         onChange={(e) =>
                           setDrafts((prev) => ({
                             ...prev,
