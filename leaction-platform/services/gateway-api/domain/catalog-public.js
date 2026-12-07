@@ -118,32 +118,12 @@ function resolveAppFrontendBase(appId) {
   return base || '';
 }
 
-const ORIGENS_DO_PORTAL_MUDAEDU = new Set([
-  'https://mudaedu.com.br',
-  'https://www.mudaedu.com.br',
-]);
-
-function aplicarCorsDoCatalogo(req, res) {
-  const origem = String(req.headers.origin || '');
-  if (!ORIGENS_DO_PORTAL_MUDAEDU.has(origem)) return;
-  res.setHeader('Access-Control-Allow-Origin', origem);
-  res.setHeader('Vary', 'Origin');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
-}
-
 /**
  * @param {import('express').Express} app
  * @param {import('pg').Pool} pool
  */
 function registerCatalogPublicRoutes(app, pool) {
-  app.options('/v1/catalog/:app_id', (req, res) => {
-    aplicarCorsDoCatalogo(req, res);
-    res.status(204).end();
-  });
-
   app.get('/v1/catalog/:app_id', async (req, res) => {
-    aplicarCorsDoCatalogo(req, res);
     try {
       const appId = String(req.params.app_id || '').trim().toLowerCase();
       if (!appId) {
@@ -426,5 +406,4 @@ function registerCatalogPublicRoutes(app, pool) {
 module.exports = {
   registerCatalogPublicRoutes,
   serializePublicPlan,
-  aplicarCorsDoCatalogo,
 };
