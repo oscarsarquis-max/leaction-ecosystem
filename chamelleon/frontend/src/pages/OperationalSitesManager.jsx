@@ -14,6 +14,7 @@ import {
   getIndustryLabels,
   getLabelsFromSites,
   INDUSTRY_TYPE_OPTIONS,
+  isConstructionIndustry,
 } from '../utils/industryLabels';
 
 const EMPTY_SITE = {
@@ -22,6 +23,7 @@ const EMPTY_SITE = {
   industry_type: 'Construcao',
   manager_id: '',
   organizational_unit_id: '',
+  inove_instituicao_id: '',
 };
 
 export default function OperationalSitesManager() {
@@ -107,7 +109,10 @@ export default function OperationalSitesManager() {
         const res = await createOperationalSite(payload);
         if (res.site?.sync_warning) {
           setMessage(res.site.sync_warning);
-        } else if (res.site?.satellite_site_id) {
+        } else if (
+          res.site?.satellite_site_id &&
+          isConstructionIndustry(payload.industry_type)
+        ) {
           setMessage(`${labels.unit} criado(a) e sincronizado(a) com o Diário de Obra.`);
         } else {
           setMessage(`${labels.unit} criado(a) com sucesso.`);
@@ -144,7 +149,13 @@ export default function OperationalSitesManager() {
       setMessage(res.site?.message || 'Sincronização concluída.');
       await loadData();
     } catch (err) {
-      setError(err.message || 'Falha ao sincronizar com o Diário de Obra.');
+      const site = sites.find((item) => item.id === siteId);
+      setError(
+        err.message ||
+          (isConstructionIndustry(site?.industry_type)
+            ? 'Falha ao sincronizar com o Diário de Obra.'
+            : 'Falha ao sincronizar a unidade.'),
+      );
       await loadData();
     } finally {
       setSaving(false);
@@ -156,16 +167,24 @@ export default function OperationalSitesManager() {
     setError('');
     setMessage('');
     try {
+      const site = sites.find((item) => item.id === siteId);
+      const siteLabels = getIndustryLabels(site?.industry_type);
       const res = await syncOperationalSiteRoster(siteId);
       const count = res.roster_count ?? 0;
       setMessage(
         count
           ? `Equipe sincronizada com o Diário (${count} pessoa(s) no roster).`
-          : 'Equipe sincronizada — nenhum profissional de campo vinculado a este canteiro.',
+          : `Equipe sincronizada — nenhum profissional de campo vinculado a este(a) ${siteLabels.unit.toLowerCase()}.`,
       );
       await loadData();
     } catch (err) {
-      setError(err.message || 'Falha ao sincronizar equipe com o Diário de Obra.');
+      const site = sites.find((item) => item.id === siteId);
+      setError(
+        err.message ||
+          (isConstructionIndustry(site?.industry_type)
+            ? 'Falha ao sincronizar equipe com o Diário de Obra.'
+            : 'Falha ao sincronizar a equipe.'),
+      );
     } finally {
       setSaving(false);
     }
@@ -281,6 +300,22 @@ export default function OperationalSitesManager() {
                   Opcional. Cadastre filiais em Cadastro Organizacional.
                 </span>
               </label>
+              {String(siteForm.industry_type || '').toLowerCase().startsWith('educ') && (
+                <label className="block text-sm">
+                  <span className="font-medium text-slate-700">Instituição no inove4us</span>
+                  <input
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    value={siteForm.inove_instituicao_id}
+                    onChange={(e) =>
+                      setSiteForm({ ...siteForm, inove_instituicao_id: e.target.value })
+                    }
+                    placeholder="UUID da instituição (instituicao_b2b_id)"
+                  />
+                  <span className="mt-1 block text-xs text-slate-500">
+                    Vincula esta unidade escolar às aulas lidas do inove4us. A leitura não altera a escola.
+                  </span>
+                </label>
+              )}
             </div>
             <div className="mt-4 flex gap-2">
               <button
@@ -396,6 +431,7 @@ export default function OperationalSitesManager() {
                                   industry_type: site.industry_type,
                                   manager_id: site.manager_id || '',
                                   organizational_unit_id: site.organizational_unit_id || '',
+                                  inove_instituicao_id: site.inove_instituicao_id || '',
                                 });
                               }}
                             >

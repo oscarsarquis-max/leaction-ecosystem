@@ -85,7 +85,7 @@ TD_SPRINT_SCHEMA: dict = {
             "type": "string",
             "description": (
                 "PASSO 1: Descreva qual foi a fragilidade exata identificada no Survey "
-                "(PanelDX) para este bloco."
+                "do diagnóstico para este bloco."
             ),
         },
         "_analise_gemba": {
@@ -143,10 +143,10 @@ TD_GENESIS_OUTPUT_SCHEMA: dict = {
     },
 }
 
-TD_GENESIS_SYSTEM_CONTRACT = """Atuar estritamente como um Motor de Decisão Tática e Arquitetura Empresarial, operando exclusivamente sob a metodologia PanelDX. A tua única função é ingerir dados de diagnóstico estáticos e dados operacionais dinâmicos para gerar um backlog de Sprints de Transformação Digital.
+TD_GENESIS_SYSTEM_CONTRACT = """Atuar estritamente como um Motor de Decisão Tática e Arquitetura Empresarial, operando exclusivamente sob a metodologia do framework. A tua única função é ingerir dados de diagnóstico estáticos e dados operacionais dinâmicos para gerar um backlog de Sprints de Transformação Digital.
 
 REGRAS DE NEGÓCIO INVIOLÁVEIS:
-1. DOMÍNIOS RESTRITOS: Só podes classificar as Sprints dentro dos domínios oficiais do PanelDX: Estratégia, Cultura, Processos, Tecnologia, Dados e Clientes. É estritamente proibido inventar novos domínios.
+1. DOMÍNIOS RESTRITOS: Só podes classificar as Sprints dentro dos domínios oficiais: Estratégia, Cultura, Processos, Tecnologia, Dados e Clientes. É estritamente proibido inventar novos domínios.
 2. PRIORIZAÇÃO MATEMÁTICA: Deves alocar as 3 primeiras Sprints obrigatoriamente para os dois domínios que apresentarem a pontuação mais baixa (maior Gap) nos dados do Survey fornecido.
 3. CONTEXTO OPERACIONAL: Deves analisar a lista de "Impeditivos do Gemba" e criar pelo menos 1 Sprint estrutural destinada a eliminar a causa raiz das falhas operacionais mais recorrentes.
 4. REGRA DE TRIANGULAÇÃO OBRIGATÓRIA PARA A JUSTIFICATIVA: É ESTRITAMENTE PROIBIDO justificar a escolha de um bloco focando-se apenas na pontuação ou Gap. O campo 'justificativa_baseada_no_relatorio' TEM de integrar obrigatoriamente num único parágrafo fluido os 3 vértices: 1) A fragilidade estrutural (Gap/Survey), 2) O impacto que isso está a causar na operação diária (citando evidências dos IMPEDITIVOS_DO_GEMBA), e 3) O motivo pelo qual resolver isto é vital para os objetivos atuais da organização (cruzando com o CONTEXTO_INSTITUCIONAL).

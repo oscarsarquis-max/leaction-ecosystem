@@ -307,11 +307,16 @@ class AssessmentItem(db.Model):
     framework_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("frameworks.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    axis: Mapped[str] = mapped_column(String(128), nullable=False)
+    axis: Mapped[str] = mapped_column(String(512), nullable=False)
     question_text: Mapped[str] = mapped_column(Text, nullable=False)
     question_type: Mapped[str] = mapped_column(String(64), nullable=False)
     options: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     item_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    legacy_id_ques: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    is_presurvey_item: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    rubric_grades: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
 
     framework: Mapped[Framework] = relationship(back_populates="assessment_items")
     responses: Mapped[list[AssessmentResponse]] = relationship(

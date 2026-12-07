@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { checkEmail, login, resendAccessCode } from '../services/api';
-import { applyPostLoginRedirect, loginDataFromSession } from '../utils/appLauncher';
-import { clearSession, getSession } from '../services/session';
+import { applyPostLoginRedirect } from '../utils/appLauncher';
+import { clearSession } from '../services/session';
 
 export default function Acesso() {
   const navigate = useNavigate();
@@ -27,9 +27,7 @@ export default function Acesso() {
     }
 
     if (!isAuthenticated) return;
-    const payload = loginDataFromSession(getSession());
-    if (!payload) return;
-    applyPostLoginRedirect(payload, navigate);
+    applyPostLoginRedirect(null, navigate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -50,7 +48,7 @@ export default function Acesso() {
       const data = await checkEmail(trimmed);
       setUserType(data.type);
       setMessage(data.message || '');
-      if (data.type === 'LEAD' && data.dev_access_code) {
+      if (import.meta.env.DEV && data.type === 'LEAD' && data.dev_access_code) {
         setCredential(data.dev_access_code);
         setMessage(
           `${data.message || ''} Código atual (dev): ${data.dev_access_code}`.trim()
@@ -80,12 +78,13 @@ export default function Acesso() {
     try {
       const data = await resendAccessCode(trimmed);
       setUserType('LEAD');
-      if (data.dev_access_code) {
-        setCredential(data.dev_access_code);
+      const devCode = import.meta.env.DEV ? data.dev_access_code : '';
+      if (devCode) {
+        setCredential(devCode);
       }
       setMessage(
-        data.dev_access_code
-          ? `${data.message} Código (dev): ${data.dev_access_code}`
+        devCode
+          ? `${data.message} Código (dev): ${devCode}`
           : data.message || 'Novo código enviado.'
       );
     } catch (err) {
@@ -118,10 +117,8 @@ export default function Acesso() {
         return;
       }
 
-      // Persiste sessão e redireciona — executor sai antes do re-render do React
       loginWithResponse(data);
-      const dest = applyPostLoginRedirect(data, navigate);
-      if (dest === 'external') return;
+      applyPostLoginRedirect(data, navigate);
     } catch (err) {
       const msg = err.message || 'Credenciais inválidas.';
       if (err.status === 401 || msg.toLowerCase().includes('código')) {

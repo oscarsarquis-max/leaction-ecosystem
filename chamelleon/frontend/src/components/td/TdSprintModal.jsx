@@ -1,41 +1,16 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { TD_STAGE, formatSprintBlockLabel } from '../../constants/td';
-import { evaluateTdModulador, getTdSprintSquad, listProfessionals } from '../../services/tdApi';
+import { TD_STAGE, formatSprintBlockLabel, humanSprintTitle } from '../../constants/td';
+import {
+  createTdAtividade,
+  evaluateTdModulador,
+  getTdSprintSquad,
+  listTdAtividades,
+  listTdBlocos,
+  updateTdAtividade,
+  updateTdSprint,
+} from '../../services/tdApi';
 import { fetchOkrDashboard } from '../../services/okrApi';
 import TdSprintSquadSection from './TdSprintSquadSection';
-
-function normalizeActivities(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((item, index) => {
-    if (item && typeof item === 'object') {
-      const text = String(item.text || item.nome || item.nome_ativ || item.name || item.titulo || '');
-      const status = String(item.status || item.status_ativ || (item.done ? 'concluida' : 'pendente'));
-      return {
-        id: String(item.id || item.id_ativ || `a-${index}`),
-        text,
-        desc: String(item.desc || item.desc_ativ || ''),
-        done: Boolean(item.done ?? (status === 'concluida' || status === 'done')),
-        status,
-        linked_kr_id: item.linked_kr_id ? String(item.linked_kr_id) : '',
-        assignee_id: item.assignee_id ? String(item.assignee_id) : '',
-        contribution_value:
-          item.contribution_value != null && item.contribution_value !== ''
-            ? Number(item.contribution_value)
-            : 1,
-      };
-    }
-    return {
-      id: `a-${index}`,
-      text: String(item || ''),
-      desc: '',
-      done: false,
-      status: 'pendente',
-      linked_kr_id: '',
-      assignee_id: '',
-      contribution_value: 1,
-    };
-  });
-}
 
 function flattenKrOptions(drivers) {
   const options = [];
@@ -53,30 +28,6 @@ function flattenKrOptions(drivers) {
     }
   }
   return options;
-}
-
-function squadMemberOptions(squad, professionals) {
-  // Responsáveis de atividade = apenas membros da Squad 1:1 desta sprint.
-  if (!squad?.po_id && !squad?.sm_id && !(squad?.member_ids || []).length && !(squad?.members || []).length) {
-    return [];
-  }
-  const byId = new Map((professionals || []).map((p) => [p.id, p]));
-  const ids = new Set();
-  const rows = [];
-  function pushId(id, roleHint) {
-    if (!id || ids.has(id)) return;
-    ids.add(id);
-    const fromMembers = (squad.members || []).find((m) => m.id === id);
-    const p = byId.get(id) || fromMembers;
-    const name = p?.name || (id === squad.po_id && squad.po?.name) || (id === squad.sm_id && squad.sm?.name) || 'Membro';
-    const role = roleHint || p?.role || '';
-    rows.push({ id, label: role ? `${name} (${role})` : name });
-  }
-  pushId(squad.po_id, 'PO');
-  pushId(squad.sm_id, 'SM');
-  for (const m of squad.members || []) pushId(m.id, m.role);
-  for (const mid of squad.member_ids || []) pushId(mid);
-  return rows;
 }
 
 function initDodChecks(dod, saved) {
@@ -113,18 +64,35 @@ const RITO_OPTIONS = [
 ];
 
 const ATIV_STATUS = [
-  { value: 'pendente', label: 'Pendente' },
-  { value: 'em_andamento', label: 'Em andamento' },
-  { value: 'concluida', label: 'Concluída' },
-  { value: 'bloqueada', label: 'Bloqueada' },
+  { value: 'Backlog', label: 'Backlog' },
+  { value: 'Em_Andamento', label: 'Em andamento' },
+  { value: 'Concluida', label: 'Concluída' },
+  { value: 'Bloqueada', label: 'Bloqueada' },
 ];
+
+const ATIV_DRAFT_VAZIO = {
+  title: '',
+  description: '',
+  status: 'Backlog',
+  key_result_id: '',
+};
+
+function squadResumo(squad) {
+  if (!squad) return 'Equipe ainda não formada neste sprint.';
+  const nomes = [squad.po?.name, squad.sm?.name, ...(squad.members || []).map((m) => m.name)].filter(
+    Boolean,
+  );
+  return nomes.length
+    ? `Equipe deste sprint: ${nomes.join(', ')}`
+    : 'Equipe herdada da squad deste sprint.';
+}
 
 /**
  * Painel de Execução Unificada — espelho estrutural do PanelDX (sprint-atual.ejs).
  */
 export default function TdSprintModal({ sprint, onClose, onSave, saving = false, onSquadChange }) {
-  // Planejamento e Execução: atividades (OKR + responsável) e evidências editáveis.
-  // A Squad tem API própria e permanece editável em qualquer estágio via TdSprintSquadSection.
+  // Planejamento e Execução: atividades ligadas a um KR, evidências editáveis.
+  // A equipe continua sendo a squad do sprint (TdSprintSquadSection), sem campo na atividade.
   const editable =
     typeof onSave === 'function' ||
     sprint?.kanban_stage === TD_STAGE.EXECUCAO ||
@@ -139,17 +107,14 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
   const [objetivo, setObjetivo] = useState('');
   const [execNotes, setExecNotes] = useState('');
   const [realv, setRealv] = useState(0);
-  const [activities, setActivities] = useState([]);
-  const [showAtivModal, setShowAtivModal] = useState(false);
-  const [ativDraft, setAtivDraft] = useState({
-    text: '',
-    desc: '',
-    status: 'pendente',
-    linked_kr_id: '',
-    assignee_id: '',
-  });
+  const [atividades, setAtividades] = useState([]);
+  const [ativDraft, setAtivDraft] = useState(ATIV_DRAFT_VAZIO);
+  const [atividadeSaving, setAtividadeSaving] = useState(false);
+  const [blocos, setBlocos] = useState([]);
+  const [blockId, setBlockId] = useState(sprint?.framework_block_id || '');
+  const [blocoSalvo, setBlocoSalvo] = useState(Boolean(sprint?.framework_block_id));
+  const [blockSaving, setBlockSaving] = useState(false);
   const [krOptions, setKrOptions] = useState([]);
-  const [professionals, setProfessionals] = useState([]);
   const [squad, setSquad] = useState(sprint?.squad || null);
   const [dodChecks, setDodChecks] = useState({ required: {}, context_education: {} });
   const [metrics, setMetrics] = useState({});
@@ -178,7 +143,8 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
     setObjetivo(g.objetivo || sprint.description || g.desc_sprn || '');
     setExecNotes(g.exec_notes || '');
     setRealv(Number(g.realv_sprn || 0));
-    setActivities(normalizeActivities(g.atividades_execucao || g.atividades_taticas));
+    setBlockId(sprint.framework_block_id || '');
+    setBlocoSalvo(Boolean(sprint.framework_block_id));
     setDodChecks(initDodChecks(g.criteria_dod || {}, g.dod_checks));
     setMetrics(initMetrics(g.metrics_scores));
     setEvidencia(g.evidencia_texto || '');
@@ -212,16 +178,20 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
     let cancelled = false;
     async function loadLinks() {
       try {
-        const [okrRes, poolRes, squadRes] = await Promise.all([
+        const [okrRes, squadRes, ativRes, blocoRes] = await Promise.all([
           fetchOkrDashboard().catch(() => ({ drivers: [] })),
-          listProfessionals({ activeOnly: true }).catch(() => ({ professionals: [] })),
           sprint?.id
             ? getTdSprintSquad(sprint.id).catch(() => ({ squad: sprint.squad || null }))
             : Promise.resolve({ squad: sprint?.squad || null }),
+          sprint?.id
+            ? listTdAtividades(sprint.id).catch(() => ({ atividades: [] }))
+            : Promise.resolve({ atividades: [] }),
+          listTdBlocos().catch(() => ({ blocos: [] })),
         ]);
         if (cancelled) return;
         setKrOptions(flattenKrOptions(okrRes.drivers || []));
-        setProfessionals(poolRes.professionals || []);
+        setAtividades(ativRes.atividades || []);
+        setBlocos(blocoRes.blocos || []);
         if (squadRes.squad) setSquad(squadRes.squad);
       } catch {
         /* opções auxiliares — não bloqueia o painel */
@@ -232,11 +202,6 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
       cancelled = true;
     };
   }, [sprint?.id]);
-
-  const assigneeOptions = useMemo(
-    () => squadMemberOptions(squad, professionals),
-    [squad, professionals],
-  );
 
   if (!sprint) return null;
 
@@ -250,8 +215,6 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
       desc_sprn: objetivo,
       exec_notes: execNotes,
       realv_sprn: Number(realv) || 0,
-      atividades_taticas: activities.map((a) => a.text).filter(Boolean),
-      atividades_execucao: activities,
       dod_checks: dodChecks,
       metrics_scores: metrics,
       evidencia_texto: evidencia,
@@ -265,75 +228,66 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
 
   async function handleSave() {
     if (!onSave) return;
-    for (const item of activities) {
-      if (!item.text?.trim()) continue;
-      if (!item.linked_kr_id) {
-        setToast({
-          message: `Atividade "${item.text}": vincule a um Key Result (OKR).`,
-          tone: 'error',
-        });
-        return;
-      }
-      if (!item.assignee_id) {
-        setToast({
-          message: `Atividade "${item.text}": atribua a um membro da equipe.`,
-          tone: 'error',
-        });
-        return;
-      }
-    }
     await onSave({ goals_payload: buildGoalsPayload() });
   }
 
-  function updateActivity(id, patch) {
-    if (!editable) return;
-    setActivities((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const next = { ...item, ...patch };
-        if ('status' in patch) {
-          next.done = patch.status === 'concluida';
-        }
-        if ('done' in patch) {
-          next.status = patch.done ? 'concluida' : 'pendente';
-        }
-        return next;
-      }),
-    );
+  async function vincularBloco() {
+    if (!blockId) {
+      setToast({ message: 'Selecione o bloco da taxonomia.', tone: 'error' });
+      return;
+    }
+    setBlockSaving(true);
+    try {
+      const res = await updateTdSprint(sprint.id, { framework_block_id: blockId });
+      setBlockId(res.sprint?.framework_block_id || blockId);
+      setBlocoSalvo(true);
+      setToast({ message: 'Bloco vinculado a este sprint.', tone: 'success' });
+    } catch (err) {
+      setToast({ message: err.message || 'Não foi possível vincular o bloco.', tone: 'error' });
+    } finally {
+      setBlockSaving(false);
+    }
   }
 
-  function saveAtivDraft() {
-    const text = ativDraft.text.trim();
-    if (!text || !editable) return;
-    if (!ativDraft.linked_kr_id) {
-      setToast({ message: 'Selecione o Key Result (OKR) da atividade.', tone: 'error' });
+  async function criarAtividade() {
+    if (!editable) return;
+    if (!blocoSalvo) {
+      setToast({
+        message: 'Vincule o bloco do sprint antes de criar atividades.',
+        tone: 'error',
+      });
       return;
     }
-    if (!ativDraft.assignee_id) {
-      setToast({ message: 'Atribua a atividade a um membro da squad.', tone: 'error' });
+    if (!ativDraft.title.trim() || !ativDraft.key_result_id) {
+      setToast({ message: 'Título e Key Result são obrigatórios.', tone: 'error' });
       return;
     }
-    setActivities((prev) => [
-      ...prev,
-      {
-        id: `a-${Date.now()}`,
-        text,
-        desc: ativDraft.desc.trim(),
+    setAtividadeSaving(true);
+    try {
+      const res = await createTdAtividade(sprint.id, {
+        title: ativDraft.title.trim(),
+        description: ativDraft.description.trim(),
         status: ativDraft.status,
-        done: ativDraft.status === 'concluida',
-        linked_kr_id: ativDraft.linked_kr_id,
-        assignee_id: ativDraft.assignee_id,
-        contribution_value: 1,
-      },
-    ]);
-    setAtivDraft({
-      text: '',
-      desc: '',
-      status: 'pendente',
-      linked_kr_id: '',
-      assignee_id: '',
-    });
-    setShowAtivModal(false);
+        key_result_id: ativDraft.key_result_id,
+      });
+      setAtividades((prev) => [...prev, res.atividade]);
+      setAtivDraft(ATIV_DRAFT_VAZIO);
+      setToast({ message: 'Atividade criada neste sprint.', tone: 'success' });
+    } catch (err) {
+      setToast({ message: err.message || 'Não foi possível criar a atividade.', tone: 'error' });
+    } finally {
+      setAtividadeSaving(false);
+    }
+  }
+
+  async function patchAtividade(item, patch) {
+    if (!editable) return;
+    try {
+      const res = await updateTdAtividade(item.id, patch);
+      setAtividades((prev) => prev.map((row) => (row.id === item.id ? res.atividade : row)));
+    } catch (err) {
+      setToast({ message: err.message || 'Não foi possível atualizar a atividade.', tone: 'error' });
+    }
   }
 
   function toggleDod(group, item) {
@@ -480,7 +434,7 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
               Painel de Execução Unificada
             </h2>
             <p className="mt-1 text-sm font-semibold text-chameleon-dark">
-              {goals.name_sprn || sprint.title}
+              {humanSprintTitle(goals.name_sprn || sprint.title) || sprint.title}
               {block?.pair ? ` · ${block.pair}` : ''}
             </p>
           </div>
@@ -747,30 +701,116 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
             {/* Vetor 2 — Atividades */}
             <fieldset className="rounded-xl border border-slate-200 p-4">
               <legend className="px-2 text-xs font-black uppercase tracking-wide text-slate-800">
-                Vetor 2: Atividades Táticas da Sprint
+                Atividades
               </legend>
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="text-xs text-slate-500">
-                  Cada atividade exige vínculo a um KR e um responsável da Squad desta sprint
-                  (formada no planejamento; ajustável na execução). Concluir computa a meta do OKR.
-                </p>
-                {editable && (
+              <p className="mb-3 text-xs text-slate-500">
+                A atividade nasce neste sprint e fica ligada a um Key Result. A equipe é a squad do
+                sprint — {squadResumo(squad)}
+              </p>
+              {!blocoSalvo ? (
+                <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-xs font-semibold text-amber-900">
+                    Este sprint ainda não tem bloco. Vincule o bloco da taxonomia para liberar as
+                    atividades.
+                  </p>
+                  <label className="mt-2 block text-[11px] font-bold text-amber-950">
+                    Bloco *
+                    <select
+                      value={blockId}
+                      onChange={(e) => setBlockId(e.target.value)}
+                      className="mt-1 w-full rounded border border-amber-300 bg-white px-2 py-1.5 text-xs text-slate-900"
+                    >
+                      <option value="">Selecione o bloco…</option>
+                      {blocos.map((bloco) => (
+                        <option key={bloco.id} value={bloco.id}>
+                          {bloco.name_bloc}
+                          {bloco.domain_name ? ` · ${bloco.domain_name}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     type="button"
-                    onClick={() => setShowAtivModal(true)}
-                    className="rounded-lg bg-chameleon px-3 py-1.5 text-xs font-semibold text-white hover:bg-chameleon-dark"
+                    disabled={blockSaving || !blockId}
+                    onClick={vincularBloco}
+                    className="mt-2 rounded-lg bg-chameleon px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
                   >
-                    + Nova Atividade
+                    {blockSaving ? 'Vinculando…' : 'Vincular bloco'}
                   </button>
-                )}
-              </div>
+                </div>
+              ) : (
+                editable && (
+                  <div className="mb-3 grid gap-2 rounded-lg border border-chameleon/20 bg-chameleon/5 p-3">
+                    <label className="text-[11px] font-bold text-chameleon-dark">
+                      Título *
+                      <input
+                        value={ativDraft.title}
+                        onChange={(e) => setAtivDraft((d) => ({ ...d, title: e.target.value }))}
+                        className="mt-0.5 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-sm font-medium text-slate-900"
+                      />
+                    </label>
+                    <label className="text-[11px] font-bold text-chameleon-dark">
+                      Descrição
+                      <textarea
+                        value={ativDraft.description}
+                        onChange={(e) =>
+                          setAtivDraft((d) => ({ ...d, description: e.target.value }))
+                        }
+                        rows={2}
+                        className="mt-0.5 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                      />
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="text-[11px] font-bold text-chameleon-dark">
+                        Key Result *
+                        <select
+                          value={ativDraft.key_result_id}
+                          onChange={(e) =>
+                            setAtivDraft((d) => ({ ...d, key_result_id: e.target.value }))
+                          }
+                          className="mt-0.5 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                        >
+                          <option value="">Selecione o KR…</option>
+                          {krOptions.map((kr) => (
+                            <option key={kr.id} value={kr.id}>
+                              {kr.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="text-[11px] font-bold text-chameleon-dark">
+                        Status
+                        <select
+                          value={ativDraft.status}
+                          onChange={(e) => setAtivDraft((d) => ({ ...d, status: e.target.value }))}
+                          className="mt-0.5 w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                        >
+                          {ATIV_STATUS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={atividadeSaving}
+                      onClick={criarAtividade}
+                      className="justify-self-start rounded-lg bg-chameleon px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      {atividadeSaving ? 'Criando…' : 'Criar atividade'}
+                    </button>
+                  </div>
+                )
+              )}
               <div className="max-h-80 space-y-2 overflow-y-auto">
-                {activities.length === 0 && (
+                {atividades.length === 0 && (
                   <p className="py-4 text-center text-sm text-slate-400">
-                    Sem atividades. Use Nova Atividade.
+                    Nenhuma atividade neste sprint.
                   </p>
                 )}
-                {activities.map((item) => (
+                {atividades.map((item) => (
                   <div
                     key={item.id}
                     className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm"
@@ -779,72 +819,56 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
                       <div className="min-w-0 flex-1 space-y-2">
                         {editable ? (
                           <input
-                            value={item.text}
-                            onChange={(e) => updateActivity(item.id, { text: e.target.value })}
+                            defaultValue={item.title}
+                            key={`${item.id}-title`}
+                            onBlur={(e) => {
+                              const title = e.target.value.trim();
+                              if (title && title !== item.title) patchAtividade(item, { title });
+                            }}
                             className="w-full rounded border border-slate-200 px-2 py-1 text-sm font-semibold text-slate-900"
                           />
                         ) : (
-                          <p className="text-sm font-semibold text-slate-900">{item.text}</p>
+                          <p className="text-sm font-semibold text-slate-900">{item.title}</p>
                         )}
-                        {(item.desc || editable) && (
+                        {(item.description || editable) && (
                           <textarea
-                            value={item.desc || ''}
+                            defaultValue={item.description || ''}
+                            key={`${item.id}-desc`}
                             disabled={!editable}
-                            onChange={(e) => updateActivity(item.id, { desc: e.target.value })}
+                            onBlur={(e) => {
+                              const description = e.target.value;
+                              if (description !== (item.description || '')) {
+                                patchAtividade(item, { description });
+                              }
+                            }}
                             rows={2}
-                            placeholder="Detalhe operacional…"
+                            placeholder="Descrição"
                             className="w-full rounded border border-slate-100 px-2 py-1 text-xs text-slate-600 disabled:bg-transparent"
                           />
                         )}
-                        <div className="grid gap-2 rounded-lg border border-chameleon/20 bg-chameleon/5 p-2 sm:grid-cols-2">
-                          <label className="block text-[11px] font-bold text-chameleon-dark">
-                            Vínculo OKR — Key Result *
-                            <select
-                              disabled={!editable}
-                              required
-                              value={item.linked_kr_id || ''}
-                              onChange={(e) =>
-                                updateActivity(item.id, { linked_kr_id: e.target.value })
-                              }
-                              className="mt-0.5 w-full rounded border border-chameleon/30 bg-white px-2 py-1.5 text-xs text-slate-900"
-                            >
-                              <option value="">Selecione o KR…</option>
-                              {krOptions.map((kr) => (
-                                <option key={kr.id} value={kr.id}>
-                                  {kr.label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label className="block text-[11px] font-bold text-chameleon-dark">
-                            Responsável (1 membro da Squad) *
-                            <select
-                              disabled={!editable}
-                              required
-                              value={item.assignee_id || ''}
-                              onChange={(e) =>
-                                updateActivity(item.id, { assignee_id: e.target.value })
-                              }
-                              className="mt-0.5 w-full rounded border border-chameleon/30 bg-white px-2 py-1.5 text-xs text-slate-900"
-                            >
-                              <option value="">
-                                {assigneeOptions.length
-                                  ? 'Selecione exatamente 1 membro…'
-                                  : 'Forme/salve a Squad desta sprint primeiro…'}
+                        <label className="block text-[11px] font-bold text-chameleon-dark">
+                          Key Result *
+                          <select
+                            disabled={!editable}
+                            value={item.key_result_id || ''}
+                            onChange={(e) =>
+                              patchAtividade(item, { key_result_id: e.target.value })
+                            }
+                            className="mt-0.5 w-full rounded border border-chameleon/30 bg-white px-2 py-1.5 text-xs text-slate-900"
+                          >
+                            <option value="">Selecione o KR…</option>
+                            {krOptions.map((kr) => (
+                              <option key={kr.id} value={kr.id}>
+                                {kr.label}
                               </option>
-                              {assigneeOptions.map((m) => (
-                                <option key={m.id} value={m.id}>
-                                  {m.label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </div>
+                            ))}
+                          </select>
+                        </label>
                       </div>
                       <select
                         disabled={!editable}
                         value={item.status}
-                        onChange={(e) => updateActivity(item.id, { status: e.target.value })}
+                        onChange={(e) => patchAtividade(item, { status: e.target.value })}
                         className="rounded border border-slate-300 px-2 py-1 text-xs"
                       >
                         {ATIV_STATUS.map((opt) => (
@@ -1107,102 +1131,6 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
         </div>
       </div>
 
-      {/* Submodal Nova Atividade */}
-      {showAtivModal && (
-        <div
-          className="absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4"
-          onClick={() => setShowAtivModal(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold text-slate-900">Nova Atividade Operacional</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Vincule ao OKR e atribua a um membro da squad antes de salvar.
-            </p>
-            <label className="mt-4 block text-xs font-semibold text-slate-700">
-              Nome da atividade
-              <input
-                value={ativDraft.text}
-                onChange={(e) => setAtivDraft((d) => ({ ...d, text: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="mt-3 block text-xs font-semibold text-slate-700">
-              Descrição
-              <textarea
-                value={ativDraft.desc}
-                onChange={(e) => setAtivDraft((d) => ({ ...d, desc: e.target.value }))}
-                rows={3}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="mt-3 block text-xs font-semibold text-slate-700">
-              Key Result (OKR) *
-              <select
-                value={ativDraft.linked_kr_id}
-                onChange={(e) => setAtivDraft((d) => ({ ...d, linked_kr_id: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                <option value="">Selecione o KR…</option>
-                {krOptions.map((kr) => (
-                  <option key={kr.id} value={kr.id}>
-                    {kr.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mt-3 block text-xs font-semibold text-slate-700">
-              Responsável (squad) *
-              <select
-                value={ativDraft.assignee_id}
-                onChange={(e) => setAtivDraft((d) => ({ ...d, assignee_id: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                <option value="">
-                  {assigneeOptions.length ? 'Selecione o membro…' : 'Monte a squad primeiro…'}
-                </option>
-                {assigneeOptions.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mt-3 block text-xs font-semibold text-slate-700">
-              Status
-              <select
-                value={ativDraft.status}
-                onChange={(e) => setAtivDraft((d) => ({ ...d, status: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                {ATIV_STATUS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                onClick={() => setShowAtivModal(false)}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="rounded-lg bg-chameleon px-3 py-2 text-sm font-semibold text-white"
-                onClick={saveAtivDraft}
-              >
-                Salvar atividade
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       <TdToast
         message={toast.message}
         tone={toast.tone}

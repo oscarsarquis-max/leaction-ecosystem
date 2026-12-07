@@ -376,7 +376,23 @@ class AssessmentService:
             meta = item.item_metadata or {}
             prefu = str(meta.get("prefu_ques") or "").upper()
             temporal_key = "future" if prefu == "F" else "present"
-            options = repair_rubric_options(item.options or [], temporal_key=temporal_key)
+            grades = item.rubric_grades or []
+            if grades:
+                options = [
+                    {
+                        "text": grade.get("label") or "",
+                        "label": grade.get("label") or "",
+                        "label_rubr": grade.get("label") or "",
+                        "description": grade.get("description") or "",
+                        "desc_rubr": grade.get("description") or "",
+                        "weight": grade.get("grade"),
+                        "grad_rubr": grade.get("grade"),
+                        "display_order": index + 1,
+                    }
+                    for index, grade in enumerate(grades)
+                ]
+            else:
+                options = repair_rubric_options(item.options or [], temporal_key=temporal_key)
             grouped[dimension].append(
                 {
                     "id": str(item.id),
@@ -385,6 +401,12 @@ class AssessmentService:
                     "question_type": item.question_type,
                     "prefu_ques": prefu if prefu in ("P", "F") else ("F" if temporal_key == "future" else "P"),
                     "options": options,
+                    "rubric_grades": grades,
+                    "legacy_id_ques": item.legacy_id_ques,
+                    "is_presurvey_item": bool(item.is_presurvey_item),
+                    "dimension_key": meta.get("dimension_key"),
+                    "domain_key": meta.get("domain_key"),
+                    "domain_name": meta.get("domain_name"),
                 }
             )
 
@@ -466,6 +488,7 @@ class AssessmentService:
         return {
             "submission_id": str(submission.id),
             "framework_id": submission.framework_id,
+            "framework_name": framework.name if framework else submission.framework_id,
             "score_global": submission.score_global,
             "nivel_maturidade": submission.maturity_level_name,
             "maturity_level_description": maturity_description,
@@ -547,6 +570,7 @@ class AssessmentService:
             response_count = AssessmentResponse.query.filter_by(submission_id=sub.id).count()
             tenant = db.session.get(Tenant, sub.tenant_id)
             user = db.session.get(User, sub.user_id)
+            framework = db.session.get(Framework, sub.framework_id)
             results.append(
                 {
                     "id": str(sub.id),
@@ -555,6 +579,7 @@ class AssessmentService:
                     "user_id": str(sub.user_id),
                     "user_name": user.name if user else str(sub.user_id),
                     "framework_id": sub.framework_id,
+                    "framework_name": framework.name if framework else sub.framework_id,
                     "score_global": sub.score_global,
                     "maturity_level_name": sub.maturity_level_name,
                     "pgen_gap": sub.pgen_gap,
@@ -626,6 +651,11 @@ class AssessmentService:
             "user_id": str(submission.user_id),
             "user_name": user.name if user else None,
             "framework_id": submission.framework_id,
+            "framework_name": (
+                db.session.get(Framework, submission.framework_id).name
+                if db.session.get(Framework, submission.framework_id)
+                else submission.framework_id
+            ),
             "score_global": submission.score_global,
             "nivel_maturidade": submission.maturity_level_name,
             "maturity_level_description": maturity_description,
@@ -839,13 +869,16 @@ class AssessmentService:
         answers: list[dict[str, Any]] = []
         for resp in responses:
             option_index = None
+            justification = None
             if isinstance(resp.raw_response, dict):
                 option_index = resp.raw_response.get("option_index")
+                justification = resp.raw_response.get("justification")
             answers.append(
                 {
                     "assessment_item_id": str(resp.assessment_item_id),
                     "selected_value": resp.selected_value,
                     "option_index": option_index,
+                    "justification": justification,
                 }
             )
         return answers
@@ -954,11 +987,13 @@ class AssessmentService:
                 raise ValueError(f"selected_value ausente para o item {item_id}.")
 
             option_index = answer.get("option_index")
-            raw_response = (
-                {"option_index": option_index}
-                if option_index is not None
-                else None
-            )
+            raw_response: dict[str, Any] = {}
+            if option_index is not None:
+                raw_response["option_index"] = option_index
+            justification = answer.get("justification")
+            if justification:
+                raw_response["justification"] = str(justification)
+            raw_response = raw_response or None
 
             existing = AssessmentResponse.query.filter_by(
                 submission_id=submission.id,

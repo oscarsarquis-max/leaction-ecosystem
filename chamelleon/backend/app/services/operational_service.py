@@ -55,6 +55,7 @@ class OperationalService:
             payload.get("organizational_unit_id")
         )
         location = (payload.get("location") or "").strip() or None
+        inove_instituicao_id = self._clean_inove_instituicao_id(payload.get("inove_instituicao_id"))
 
         site = OperationalSite(
             tenant_id=tenant_id,
@@ -63,6 +64,7 @@ class OperationalService:
             industry_type=industry_type.value if isinstance(industry_type, IndustryType) else str(industry_type),
             manager_id=manager_id,
             organizational_unit_id=organizational_unit_id,
+            inove_instituicao_id=inove_instituicao_id,
         )
         db.session.add(site)
         db.session.flush()
@@ -96,6 +98,10 @@ class OperationalService:
             )
         if "is_active" in payload:
             site.is_active = bool(payload["is_active"])
+        if "inove_instituicao_id" in payload:
+            site.inove_instituicao_id = self._clean_inove_instituicao_id(
+                payload.get("inove_instituicao_id")
+            )
         db.session.commit()
         return self._site_dict(site)
 
@@ -931,6 +937,15 @@ class OperationalService:
         raise ValueError(
             "industry_type inválido. Use: Construcao, Varejo, TI, Telecom, Industrial, Educacao, Saude, Outro."
         )
+
+    @staticmethod
+    def _clean_inove_instituicao_id(value: Any) -> str | None:
+        text = str(value or "").strip()
+        if not text:
+            return None
+        if len(text) > 64:
+            raise ValueError("Identificador da instituição inove4us é longo demais.")
+        return text
 
     @staticmethod
     def _is_construction(industry_type: IndustryType | str | None) -> bool:

@@ -222,13 +222,13 @@ function buildFrameworkPdfHtml(proposal, { sector = '' } = {}) {
   const generatedAt = new Date().toLocaleString('pt-BR');
 
   const universalMethodology = (structure?.universal_dimensions || [])
-    .map((dim) => renderMethodologyDimension(dim, 'Matriz PanelDX — dimensão universal'))
+    .map((dim) => renderMethodologyDimension(dim, 'Matriz — dimensão universal'))
     .join('');
 
   const sectorMethodology = structure?.sector_dimension
     ? renderMethodologyDimension(
         structure.sector_dimension,
-        `5ª dimensão setorial (substitui ${structure.replaces_dimension_key || 'LA'} no modelo PanelDX)`,
+        `5ª dimensão setorial (substitui ${structure.replaces_dimension_key || 'LA'} no modelo do framework)`,
       )
     : '';
 
@@ -247,8 +247,8 @@ function buildFrameworkPdfHtml(proposal, { sector = '' } = {}) {
       ${
         universalMethodology
           ? `<section style="margin-top:28px;padding-top:16px;border-top:2px dashed #cbd5e1;">
-               <h2 style="margin:0 0 12px 0;font-size:16px;color:#0f766e;">Anexo — estrutura metodológica PanelDX (leaf_bloc / leaf_derv)</h2>
-               <p style="margin:0 0 16px 0;font-size:11px;color:#64748b;">Blocos metodológicos e entregáveis (leaf_bloc / leaf_derv) das dimensões canônicas SV, HC, FS e DA. A dimensão LA do modelo PanelDX é substituída pela 5ª dimensão setorial abaixo.</p>
+               <h2 style="margin:0 0 12px 0;font-size:16px;color:#0f766e;">Anexo — estrutura metodológica (leaf_bloc / leaf_derv)</h2>
+               <p style="margin:0 0 16px 0;font-size:11px;color:#64748b;">Blocos metodológicos e entregáveis (leaf_bloc / leaf_derv) das dimensões canônicas SV, HC, FS e DA. A dimensão LA do modelo é substituída pela 5ª dimensão setorial abaixo.</p>
                ${universalMethodology}
              </section>`
           : ''

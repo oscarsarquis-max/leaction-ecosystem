@@ -5,7 +5,6 @@ import {
   NAV_ITEMS,
   ROLE_LED,
   ROLE_CONSULTOR,
-  ROLE_SYSADMIN,
 } from '../config/rbac';
 import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
@@ -146,7 +145,6 @@ export default function Layout() {
   const headerTitle = isClientUser ? 'Meu Diagnóstico' : 'Painel de Maturidade';
   const headerKicker = isClientUser ? 'Resultado e maturidade' : 'Visão executiva';
   const showSectorQualifier = Boolean(sector) && isClientUser;
-  const showTenantContext = systemRole !== ROLE_SYSADMIN && Boolean(tenantName);
 
   function handleLogout() {
     logout();
@@ -195,9 +193,11 @@ export default function Layout() {
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                   Sessão ativa
                 </p>
-                <p className="text-sm font-medium text-slate-800">{userName}</p>
+                <p className="text-sm font-medium text-slate-800">
+                  {tenantName || userName}
+                </p>
                 <p className="text-xs text-slate-500">
-                  {showTenantContext ? `${roleLabel} · ${tenantName}` : roleLabel}
+                  {tenantName ? `${userName} · ${roleLabel}` : roleLabel}
                 </p>
               </div>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-chameleon text-sm font-bold text-white">

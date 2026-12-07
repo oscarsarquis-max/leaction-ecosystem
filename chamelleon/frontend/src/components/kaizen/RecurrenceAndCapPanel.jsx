@@ -16,6 +16,7 @@ export default function RecurrenceAndCapPanel({
   subTab,
   onError,
   onToast,
+  unitLabel = 'Unidade operacional',
 }) {
   const [signals, setSignals] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -170,7 +171,7 @@ export default function RecurrenceAndCapPanel({
               <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-3 py-2">Título</th>
                 <th className="px-3 py-2">Categoria</th>
-                <th className="px-3 py-2">Canteiro</th>
+                <th className="px-3 py-2">{unitLabel}</th>
                 <th className="px-3 py-2">Dono</th>
                 <th className="px-3 py-2">Prazo</th>
                 <th className="px-3 py-2">Status</th>
@@ -213,7 +214,7 @@ export default function RecurrenceAndCapPanel({
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900">{selectedProject.title}</h3>
             <p className="mt-1 text-xs text-slate-500">
-              {selectedProject.category} · {selectedProject.operational_site_name || 'Sem canteiro'} ·{' '}
+              {selectedProject.category} · {selectedProject.operational_site_name || `Sem ${unitLabel.toLowerCase()}`} ·{' '}
               {selectedProject.status}
             </p>
             {selectedProject.root_cause_notes && (
@@ -277,7 +278,7 @@ export default function RecurrenceAndCapPanel({
           <thead>
             <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
               <th className="px-3 py-2">Categoria</th>
-              <th className="px-3 py-2">Canteiro</th>
+              <th className="px-3 py-2">{unitLabel}</th>
               <th className="px-3 py-2">Ocorrências</th>
               <th className="px-3 py-2">Período</th>
               <th className="px-3 py-2">Status</th>
@@ -289,7 +290,7 @@ export default function RecurrenceAndCapPanel({
             {activeSignals.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-3 py-6 text-slate-500">
-                  Nenhum sinal de recorrência ativo (padrão categoria + canteiro).
+                  Nenhum sinal de recorrência ativo (padrão categoria + {unitLabel.toLowerCase()}).
                 </td>
               </tr>
             )}

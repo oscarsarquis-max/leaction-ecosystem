@@ -363,7 +363,7 @@ def from_ctdi_rubrica(rub: dict[str, Any], *, display_order: int | None = None) 
     description = (rub.get("desc_rubr") or rub.get("description") or "").strip()
 
     if not description:
-        raise ValueError("Rubrica PanelDX exige desc_rubr preenchido.")
+        raise ValueError("A rubrica exige descrição preenchida.")
 
     if not label:
         grad = rub.get("grad_rubr", rub.get("weight", 0))

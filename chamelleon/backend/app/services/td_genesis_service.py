@@ -121,7 +121,7 @@ class TdGenesisService:
 
         if not self._latest_completed_submission(tenant_id):
             raise ValueError(
-                "É necessário concluir a avaliação PanelDX antes de gerar o plano de TD."
+                "É necessário concluir a avaliação antes de gerar o plano de TD."
             )
 
         from app.services.client_journey_service import _context_is_complete
@@ -301,7 +301,7 @@ class TdGenesisService:
         return f"""{TD_GENESIS_SYSTEM_CONTRACT}
 
 TENANT: {tenant.name}
-PRIORITY_DOMAINS (maior gap nos 6 domínios oficiais PanelDX): {json.dumps(priority, ensure_ascii=False)}
+PRIORITY_DOMAINS (maior gap nos 6 domínios oficiais): {json.dumps(priority, ensure_ascii=False)}
 
 {catalog}
 
@@ -318,7 +318,7 @@ INSTRUÇÃO DE PRIORIZAÇÃO: Blocos de catálogo que possuam um Gap elevado E Q
 
 CHAIN OF THOUGHT (obrigatório por sprint): Ao construir a justificativa, DEVES OBRIGATORIAMENTE preencher os campos '_analise_gap', '_analise_gemba' e '_analise_contexto' primeiro. Eles servem de raciocínio lógico para construíres o parágrafo final e maduro na 'justificativa_baseada_no_relatorio'.
 
-SCHEMA DE OUTPUT (objeto JSON único — espelho do modal PanelDX; respeite as descriptions do schema):
+SCHEMA DE OUTPUT (objeto JSON único; respeite as descriptions do schema):
 {json.dumps(TD_GENESIS_OUTPUT_SCHEMA, ensure_ascii=False, indent=2)}
 
 CONSTRAINTS ADICIONAIS:

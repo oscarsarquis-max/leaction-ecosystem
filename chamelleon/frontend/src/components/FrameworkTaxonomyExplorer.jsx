@@ -100,7 +100,7 @@ export default function FrameworkTaxonomyExplorer({ taxonomy, loading = false })
   if (loading) {
     return (
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-sm text-slate-500">Carregando taxonomia PanelDX...</p>
+        <p className="text-sm text-slate-500">Carregando taxonomia...</p>
       </section>
     );
   }
@@ -119,7 +119,7 @@ export default function FrameworkTaxonomyExplorer({ taxonomy, loading = false })
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 px-6 py-4">
         <h3 className="text-lg font-semibold text-slate-800">
-          Constituição do Framework (PanelDX)
+          Constituição do Framework
         </h3>
         <p className="mt-1 text-sm text-slate-500">
           {counts.dimensions ?? 0} dimensões · {counts.domains ?? 0} domínios ·{' '}

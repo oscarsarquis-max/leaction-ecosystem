@@ -26,7 +26,7 @@ export default function GenesisProgressOverlay({
           id="genesis-progress-title"
           className="text-xs font-semibold uppercase tracking-wide text-violet-600"
         >
-          Gênese IA — Motor PanelDX
+          Gênese IA
         </p>
 
         <h2 className="mt-2 text-xl font-bold text-[#4A2E80]">

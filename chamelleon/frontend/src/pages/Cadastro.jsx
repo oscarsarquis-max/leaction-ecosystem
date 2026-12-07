@@ -61,9 +61,10 @@ export default function Cadastro() {
     setSuccess('');
     try {
       const result = await registerLead(form);
-      const devCode = result.dev_access_code
-        ? ` Código para teste: ${result.dev_access_code}`
-        : '';
+      const devCode =
+        import.meta.env.DEV && result.dev_access_code
+          ? ` Código para teste: ${result.dev_access_code}`
+          : '';
       setSuccess((result.message || 'Cadastro realizado! Verifique seu e-mail.') + devCode);
       setTimeout(() => navigate('/acesso'), devCode ? 5000 : 2500);
     } catch (err) {

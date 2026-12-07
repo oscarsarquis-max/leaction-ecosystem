@@ -47,7 +47,7 @@ def seed_okrs():
                     "status": "ok",
                     "seeded": seeded,
                     "message": (
-                        "Matriz canônica PanelDX aplicada."
+                        "Matriz canônica aplicada."
                         if seeded
                         else "Tenant já possui OKRs — seed ignorado."
                     ),

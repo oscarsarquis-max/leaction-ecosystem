@@ -7,6 +7,7 @@ import {
   listNonConformities,
   updateNonConformity,
 } from '../services/complianceApi';
+import { getIndustryLabels, getLabelsFromSites } from '../utils/industryLabels';
 import { emptyKanbanBoard } from '../utils/kaizenTicketMeta';
 import { TdToast } from './td/TdSprintModal';
 import FiveWhysModal from './kaizen/FiveWhysModal';
@@ -76,6 +77,14 @@ export default function KaizenBoard() {
       .then((res) => setTenantUsers(res.users || []))
       .catch(() => setTenantUsers([]));
   }, []);
+
+  const unitLabels = useMemo(() => {
+    if (siteFilter) {
+      const site = sites.find((item) => String(item.id) === String(siteFilter));
+      return getIndustryLabels(site?.industry_type);
+    }
+    return getLabelsFromSites(sites);
+  }, [sites, siteFilter]);
 
   const ncByTicket = useMemo(() => {
     const map = {};
@@ -274,13 +283,13 @@ export default function KaizenBoard() {
           </p>
           <h1 className="text-2xl font-bold text-slate-900">Quadro Kaizen</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Alertas do Diário de Obra entram automaticamente. Arraste os cards para avançar na
+            Alertas do Gemba entram automaticamente. Arraste os cards para avançar na
             jornada Lean — cada fase exige o preenchimento dos dados obrigatórios.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-xs text-slate-600">
-            <span className="font-semibold">Canteiro</span>
+            <span className="font-semibold">{unitLabels.unit}</span>
             <select
               className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
               value={siteFilter}
@@ -376,7 +385,7 @@ export default function KaizenBoard() {
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-3 py-2">Título</th>
-                <th className="px-3 py-2">Canteiro</th>
+                <th className="px-3 py-2">{unitLabels.unit}</th>
                 <th className="px-3 py-2">Categoria</th>
                 <th className="px-3 py-2">Severidade</th>
                 <th className="px-3 py-2">Status</th>
@@ -484,6 +493,7 @@ export default function KaizenBoard() {
       ) : viewTab === 'recurrence' || viewTab === 'cap' ? (
         <RecurrenceAndCapPanel
           siteFilter={siteFilter}
+          unitLabel={unitLabels.unit}
           subTab={viewTab === 'cap' ? 'projects' : 'signals'}
           onError={setError}
           onToast={setToastMessage}

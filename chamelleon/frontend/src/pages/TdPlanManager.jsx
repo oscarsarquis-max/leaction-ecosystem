@@ -8,6 +8,7 @@ import TdSprintRationaleModal, {
 import {
   extractTopGaps,
   formatSprintBlockLabel,
+  humanSprintTitle,
   groupSprintsByDimensionDomain,
   resolvePlanBacklog,
   TD_STAGE,
@@ -210,7 +211,7 @@ export default function TdPlanManager() {
               Maiores gaps da organização
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Domínios oficiais PanelDX: Estratégia, Cultura, Processos, Tecnologia, Dados e
+              Domínios oficiais: Estratégia, Cultura, Processos, Tecnologia, Dados e
               Clientes.
             </p>
           </div>
@@ -235,7 +236,7 @@ export default function TdPlanManager() {
                 className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Domínio PanelDX
+                  Domínio
                 </p>
                 <h3 className="mt-1 font-semibold text-slate-900">{gap.domain}</h3>
                 <div className="mt-3 flex items-baseline gap-3">
@@ -300,6 +301,10 @@ export default function TdPlanManager() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {sprints.map((sprint) => {
                     const block = formatSprintBlockLabel(sprint);
+                    const title = humanSprintTitle(sprint.title) || sprint.title;
+                    const showBlock =
+                      block?.dimBlock &&
+                      block.dimBlock.toLowerCase() !== String(title).trim().toLowerCase();
                     return (
                       <article
                         key={sprint.id}
@@ -311,17 +316,19 @@ export default function TdPlanManager() {
                           className="w-full text-left"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <h4 className="font-semibold text-slate-900">{sprint.title}</h4>
+                            <h4 className="font-semibold text-slate-900">{title}</h4>
                             <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
                               {sprint.origin_type === 'kaizen_emergent' ? 'Emergente' : 'Baseline'}
                             </span>
                           </div>
-                          {block?.dimBlock && (
+                          {showBlock && (
                             <p className="mt-2 text-xs font-medium text-chameleon-dark">{block.dimBlock}</p>
                           )}
-                          {block?.meta?.deliverableName && (
+                          {block?.meta?.deliverableName &&
+                            humanSprintTitle(block.meta.deliverableName).toLowerCase() !==
+                              String(title).trim().toLowerCase() && (
                             <p className="mt-1 text-[11px] text-slate-500">
-                              Entregável: {block.meta.deliverableName}
+                              Entregável: {humanSprintTitle(block.meta.deliverableName)}
                             </p>
                           )}
                           {block?.meta?.gapFp != null && (

@@ -476,3 +476,90 @@ def upsert_sprint_squad(sprint_id: str):
         return jsonify({"error": str(exc)}), 403
     except Exception:
         return jsonify({"error": "Erro ao salvar Squad da sprint."}), 500
+
+
+def _td_value_error(exc: ValueError):
+    msg = str(exc)
+    lowered = msg.lower()
+    status = 404 if "não encontrad" in lowered else 400
+    return jsonify({"error": msg}), status
+
+
+@td_bp.get("/blocos")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def list_blocos():
+    try:
+        blocos = TdService().list_blocos()
+        return jsonify({"status": "ok", "blocos": blocos}), 200
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao listar blocos da taxonomia."}), 500
+
+
+@td_bp.get("/sprints/<sprint_id>/atividades")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def list_sprint_atividades(sprint_id: str):
+    try:
+        atividades = TdService().list_atividades(sprint_id)
+        return jsonify({"status": "ok", "atividades": atividades}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao listar atividades da sprint."}), 500
+
+
+@td_bp.post("/sprints/<sprint_id>/atividades")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def create_sprint_atividade(sprint_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        atividade = TdService().create_atividade(sprint_id, payload)
+        return jsonify({"status": "ok", "atividade": atividade.to_dict()}), 201
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao criar atividade."}), 500
+
+
+@td_bp.put("/atividades/<atividade_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def update_atividade(atividade_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        atividade = TdService().update_atividade(atividade_id, payload)
+        return jsonify({"status": "ok", "atividade": atividade.to_dict()}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao atualizar atividade."}), 500
+
+
+@td_bp.get("/key-results/<kr_id>/atividades")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def list_kr_atividades(kr_id: str):
+    try:
+        atividades = TdService().list_atividades_do_kr(kr_id)
+        return jsonify({"status": "ok", "atividades": atividades}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao listar atividades do Key Result."}), 500

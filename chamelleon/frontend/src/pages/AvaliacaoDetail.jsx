@@ -73,7 +73,7 @@ export default function AvaliacaoDetail() {
           <h2 className="mt-2 text-2xl font-bold text-slate-800">Formulário do Survey</h2>
           <p className="mt-1 text-sm text-slate-500">
             Cliente: <span className="font-medium text-slate-700">{survey.tenant_name}</span> ·
-            Framework: <span className="font-medium">{survey.framework_id}</span>
+            Framework: <span className="font-medium">{survey.framework_name || survey.framework_id}</span>
           </p>
         </div>
         <button

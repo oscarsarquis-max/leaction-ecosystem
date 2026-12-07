@@ -96,7 +96,7 @@ export default function FiveWhysModal({
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
             <section className="rounded-xl border border-orange-100 bg-orange-50/60 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-orange-800">
-                Ocorrência original (RDO)
+                {occurrence.originLabel}
               </p>
               <dl className="mt-3 space-y-2 text-sm">
                 <div>

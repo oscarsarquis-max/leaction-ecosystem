@@ -8,6 +8,7 @@ import {
   updateOkrKeyResult,
   updateOkrKpi,
 } from '../services/okrApi';
+import { listTdAtividadesDoKr } from '../services/tdApi';
 
 function formatMetric(value, unit) {
   const num = Number(value);
@@ -15,6 +16,54 @@ function formatMetric(value, unit) {
     ? num.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
     : '—';
   return unit ? `${formatted} ${unit}` : formatted;
+}
+
+const STATUS_ATIVIDADE = {
+  Backlog: 'Backlog',
+  Em_Andamento: 'Em andamento',
+  Concluida: 'Concluída',
+  Bloqueada: 'Bloqueada',
+};
+
+function KrAtividades({ krId }) {
+  const [itens, setItens] = useState(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    listTdAtividadesDoKr(krId)
+      .then((res) => {
+        if (!cancelado) setItens(res.atividades || []);
+      })
+      .catch(() => {
+        if (!cancelado) setItens([]);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [krId]);
+
+  if (!itens) return null;
+  return (
+    <div className="mt-3 border-t border-slate-200 pt-2">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+        Atividades vinculadas
+      </p>
+      {itens.length === 0 ? (
+        <p className="mt-1 text-xs text-slate-500">Nenhuma atividade ligada a este Key Result.</p>
+      ) : (
+        <ul className="mt-1 space-y-1">
+          {itens.map((item) => (
+            <li key={item.id} className="text-xs text-slate-700">
+              <span className="font-semibold">{item.title}</span>
+              {' · '}
+              {STATUS_ATIVIDADE[item.status] || item.status}
+              {item.sprint_title ? ` · sprint ${item.sprint_title}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function ProgressBar({ pct, tone = 'green' }) {
@@ -502,6 +551,7 @@ function DriverPanel({
                         onSave={(value) => onUpdateKr(kr.id, value)}
                       />
                     </div>
+                    <KrAtividades krId={kr.id} />
                   </div>
                 ))}
               </div>
@@ -707,7 +757,7 @@ export default function OkrDashboard() {
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Estratégia e OKRs</h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-600">
-            Todo cliente já nasce com os 5 direcionadores canônicos PanelDX (objetivos, KRs e KPIs
+            Todo cliente já nasce com os 5 direcionadores canônicos (objetivos, KRs e KPIs
             sugeridos). Pode editar valores e criar itens novos associados a qualquer direcionador.
           </p>
         </div>

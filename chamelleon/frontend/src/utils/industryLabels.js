@@ -83,6 +83,11 @@ export const INDUSTRY_TYPE_OPTIONS = [
   { value: 'Outro', label: 'Outro / Genérico' },
 ];
 
+/** Mesma regra do backend: só Construção sincroniza com o Diário de Obra. */
+export function isConstructionIndustry(industryType) {
+  return String(industryType || '').toLowerCase().startsWith('constr');
+}
+
 /**
  * @param {string | null | undefined} industryType
  * @returns {{

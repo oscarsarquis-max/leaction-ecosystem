@@ -3,7 +3,7 @@ export default function JourneyStepper({ steps = [] }) {
 
   return (
     <section className="rounded-xl border border-violet-100 bg-white p-5 shadow-sm">
-      <p className="text-xs font-bold uppercase tracking-wider text-amber-600">Jornada PanelDX</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-amber-600">Jornada de Transformação Digital</p>
       <h2 className="mt-1 text-lg font-bold text-[#4A2E80]">Progresso da transformação</h2>
       <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((step, index) => (

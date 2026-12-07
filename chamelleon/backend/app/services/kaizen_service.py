@@ -276,6 +276,7 @@ class KaizenService:
 
         site_ids = {t["operational_site_id"] for t in tickets_dicts if t.get("operational_site_id")}
         owner_ids = {t["owner_user_id"] for t in tickets_dicts if t.get("owner_user_id")}
+        event_ids = {t["origin_event_id"] for t in tickets_dicts if t.get("origin_event_id")}
         sites = (
             {
                 str(s.id): s.name
@@ -292,9 +293,18 @@ class KaizenService:
             if owner_ids
             else {}
         )
+        sources = (
+            {
+                str(event.id): event.source_app
+                for event in GembaEvent.query.filter(GembaEvent.id.in_(event_ids)).all()
+            }
+            if event_ids
+            else {}
+        )
         for t in tickets_dicts:
             t["operational_site_name"] = sites.get(t.get("operational_site_id"))
             t["owner_name"] = owners.get(t.get("owner_user_id"))
+            t["source_app"] = sources.get(t.get("origin_event_id"))
         return tickets_dicts
 
     def _get_ticket_or_404(self, ticket_id: str) -> KaizenTicket:

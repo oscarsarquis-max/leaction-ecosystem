@@ -37,8 +37,6 @@ export const DEV_STANDARD_USERS = {
 export const ROUTE_PERMISSIONS = {
   '/': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR, ROLE_EXECUTOR],
   '/meus-dados': [ROLE_LED, ROLE_CONSULTOR],
-  '/plano-geral': [ROLE_LED],
-  '/kanban': [ROLE_LED],
   '/avaliacoes': [ROLE_SYSADMIN, ROLE_CONSULTOR],
   '/my-assessment': [ROLE_SYSADMIN, ROLE_CONSULTOR, ROLE_LED],
   '/usuarios': [ROLE_SYSADMIN],
@@ -57,7 +55,6 @@ export const ROUTE_PERMISSIONS = {
   // Compatibilidade com rotas antigas
   '/operational-planning': [ROLE_SYSADMIN, ROLE_LED],
   '/operational-reports': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR],
-  '/portal': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR, ROLE_EXECUTOR],
 };
 
 export const OKR_NAV_ITEM = {
@@ -192,7 +189,7 @@ export const NAV_ITEMS = [
   CONTEXT_ORG_NAV,
   OPERATIONAL_AREA_NAV,
   TD_AREA_NAV,
-  { to: '/usuarios', label: 'Utilizadores', roles: ROUTE_PERMISSIONS['/usuarios'] },
+  { to: '/usuarios', label: 'Usuários', roles: ROUTE_PERMISSIONS['/usuarios'] },
   { to: '/questoes', label: 'Questões', roles: ROUTE_PERMISSIONS['/questoes'] },
   { to: '/builder', label: 'Frameworks (Builder)', roles: ROUTE_PERMISSIONS['/builder'] },
 ];

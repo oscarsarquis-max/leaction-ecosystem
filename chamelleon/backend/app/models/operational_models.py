@@ -55,6 +55,8 @@ class OperationalSite(db.Model):
         index=True,
     )
     satellite_site_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    # Instituição do inove4us (instituicao_b2b_id). Só leitura na origem; o vínculo mora aqui.
+    inove_instituicao_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Cache legado do planejamento semanal { "YYYY-MM-DD": "meta..." } — não remover.
     weekly_goals: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
@@ -78,6 +80,7 @@ class OperationalSite(db.Model):
                 str(self.organizational_unit_id) if self.organizational_unit_id else None
             ),
             "satellite_site_id": self.satellite_site_id,
+            "inove_instituicao_id": self.inove_instituicao_id,
             "is_active": self.is_active,
             "weekly_goals": self.weekly_goals or {},
             "created_at": self.created_at.isoformat() if self.created_at else None,

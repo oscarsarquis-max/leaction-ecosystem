@@ -119,7 +119,7 @@ def load_la_template_methodology_structure() -> dict[str, Any]:
         "dimension_key": SECTOR_DIMENSION_TEMPLATE_KEY,
         "name_dime": la_data.get("nome", "Aprendizagem em Ação (LA)"),
         "desc_dime": (
-            "Template metodológico canônico PanelDX — substituído pela 5ª dimensão setorial."
+            "Template metodológico canônico — substituído pela 5ª dimensão setorial."
         ),
         "is_template": True,
         "domains": _domain_blocks_from_knowledge(la_data),

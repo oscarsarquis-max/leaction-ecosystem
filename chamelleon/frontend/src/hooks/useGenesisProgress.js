@@ -31,7 +31,7 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
   const generateRef = useRef(null);
   const finishedRef = useRef(false);
 
-  const hintPool = hints.length > 0 ? hints : ['O Consultor LeAction está priorizando gaps do diagnóstico PanelDX.'];
+  const hintPool = hints.length > 0 ? hints : ['O Consultor LeAction está priorizando gaps do diagnóstico.'];
   const currentHint = hintPool[hintIndex % hintPool.length];
 
   const stopTimers = useCallback(() => {
