@@ -214,6 +214,8 @@ server {
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
     location / {
         proxy_pass http://127.0.0.1:$PORT;
+        proxy_next_upstream error timeout http_502 http_503;
+        proxy_next_upstream_tries 3;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
@@ -229,6 +231,8 @@ server {
     server_name $DOMAIN;
     location / {
         proxy_pass http://127.0.0.1:$PORT;
+        proxy_next_upstream error timeout http_502 http_503;
+        proxy_next_upstream_tries 3;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
