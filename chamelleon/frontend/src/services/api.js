@@ -46,7 +46,8 @@ async function requestJson(url, options = {}) {
 function authHeaders() {
   const headers = new Headers();
   const session = getSession();
-  if (session?.tenantId) headers.set('X-Tenant-ID', session.tenantId);
+  const tenantHeader = session?.activeTenantId || session?.tenantId;
+  if (tenantHeader) headers.set('X-Tenant-ID', tenantHeader);
   if (session?.userId) headers.set('X-User-ID', session.userId);
   return headers;
 }

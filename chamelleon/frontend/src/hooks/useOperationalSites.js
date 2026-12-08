@@ -26,7 +26,7 @@ function fetchSites() {
 
 /** Lista de unidades compartilhada pelas telas e pelo menu. Uma busca por sessão, até um reload. */
 export function useOperationalSites() {
-  const { tenantId } = useAuth();
+  const { effectiveTenantId: tenantId } = useAuth();
   const [sites, setSites] = useState(() => (cachedTenant === tenantId ? cachedSites || [] : []));
   const [loading, setLoading] = useState(cachedTenant !== tenantId || cachedSites == null);
   const [error, setError] = useState('');

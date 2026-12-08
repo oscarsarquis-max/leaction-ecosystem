@@ -3,8 +3,8 @@ export function resolvePostLoginTarget() {
   return { type: 'internal', path: '/' };
 }
 
-export function applyPostLoginRedirect(_loginData, navigate) {
-  const target = resolvePostLoginTarget();
-  navigate(target.path, { replace: true });
-  return target.type;
+export function applyPostLoginRedirect(loginData, navigate) {
+  const path = loginData?.redirect || resolvePostLoginTarget().path;
+  navigate(path, { replace: true });
+  return 'internal';
 }
