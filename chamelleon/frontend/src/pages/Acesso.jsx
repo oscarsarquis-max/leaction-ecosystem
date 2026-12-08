@@ -8,7 +8,7 @@ import { clearSession } from '../services/session';
 export default function Acesso() {
   const navigate = useNavigate();
   const { accessCode: accessCodeFromUrl } = useParams();
-  const { loginWithResponse, isAuthenticated, logout } = useAuth();
+  const { loginWithResponse, isAuthenticated, logout, systemRole } = useAuth();
   const [email, setEmail] = useState('');
   const [credential, setCredential] = useState('');
   const [userType, setUserType] = useState(null);
@@ -27,7 +27,10 @@ export default function Acesso() {
     }
 
     if (!isAuthenticated) return;
-    applyPostLoginRedirect(null, navigate);
+    applyPostLoginRedirect(
+      { redirect: systemRole === 'sysadmin' ? '/empresas' : '/' },
+      navigate,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

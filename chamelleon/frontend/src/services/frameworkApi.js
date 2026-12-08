@@ -98,7 +98,8 @@ export async function importFrameworkQuestionsJson(frameworkId, file) {
 
   const session = getSession();
   const headers = new Headers();
-  if (session?.tenantId) headers.set('X-Tenant-ID', session.tenantId);
+  const tenantHeader = session?.activeTenantId || session?.tenantId;
+  if (tenantHeader) headers.set('X-Tenant-ID', tenantHeader);
   if (session?.userId) headers.set('X-User-ID', session.userId);
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';

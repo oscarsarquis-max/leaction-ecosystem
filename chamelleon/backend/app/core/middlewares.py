@@ -10,26 +10,24 @@ from flask import g, jsonify, request
 
 from app.core.rbac.context import apply_rbac_to_g, resolve_rbac_context
 from app.core.tenant_framework_resolver import resolve_framework_for_tenant
-from app.database.models import db
+from app.database.models import Tenant, db
 
 
 def load_tenant_context() -> None:
     """Carrega tenant e framework ativo no contexto global da requisição (`g`)."""
-    tenant_header = request.headers.get("X-Tenant-ID")
-    if not tenant_header:
-        return
-
-    try:
-        tenant_uuid = uuid.UUID(str(tenant_header).strip())
-    except (ValueError, TypeError):
-        return
-
-    g.tenant_id = tenant_uuid
-
-    framework = resolve_framework_for_tenant(tenant_uuid)
-    if framework:
-        g.framework_id = framework.id
-        g.framework_metadata = framework.rules_metadata
+    tenant_header = (request.headers.get("X-Tenant-ID") or "").strip()
+    if tenant_header:
+        try:
+            tenant_uuid = uuid.UUID(tenant_header)
+        except (ValueError, TypeError):
+            tenant_uuid = None
+        tenant = db.session.get(Tenant, tenant_uuid) if tenant_uuid else None
+        if tenant is not None:
+            g.tenant_id = tenant.id
+            framework = resolve_framework_for_tenant(tenant.id)
+            if framework:
+                g.framework_id = framework.id
+                g.framework_metadata = framework.rules_metadata
 
     ctx = resolve_rbac_context()
     if ctx:

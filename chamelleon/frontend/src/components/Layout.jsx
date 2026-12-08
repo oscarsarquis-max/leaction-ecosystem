@@ -5,6 +5,8 @@ import {
   NAV_ITEMS,
   ROLE_LED,
   ROLE_CONSULTOR,
+  ROLE_SYSADMIN,
+  SYSADMIN_NAV_GROUPS,
 } from '../config/rbac';
 import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
@@ -37,7 +39,37 @@ function NavItemLink({ item, classNameBuilder }) {
   );
 }
 
-function SidebarNav({ items }) {
+function applyLabelsToGroups(groups, options) {
+  return (groups || []).map((group) => ({
+    ...group,
+    items: applyOperationalLabels(group.items, options),
+  }));
+}
+
+function flattenNav(items) {
+  return (items || []).flatMap((item) => {
+    if (item.children?.length) {
+      return item.children.map((child) => ({ ...child, group: item.label }));
+    }
+    return [{ ...item, group: item.group || '' }];
+  });
+}
+
+function resolveHeader(pathname, entries) {
+  if (pathname.startsWith('/selecionar-empresa')) {
+    return { kicker: 'Sysadmin', title: 'Escolha a empresa' };
+  }
+  const ranked = [...entries].sort((a, b) => (b.to || '').length - (a.to || '').length);
+  const match = ranked.find((item) => {
+    if (!item.to) return false;
+    if (item.end) return pathname === item.to;
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  });
+  if (!match) return { kicker: 'Chamelleon', title: 'Painel' };
+  return { kicker: match.group || 'Chamelleon', title: match.label };
+}
+
+function SidebarNav({ items, groups }) {
   const location = useLocation();
   // Estado natural: só nível 1 visível; grupos abrem sob demanda.
   const [openGroups, setOpenGroups] = useState({});
@@ -58,9 +90,20 @@ function SidebarNav({ items }) {
       isActive ? 'bg-slate-100' : 'hover:bg-slate-50',
     ].join(' ');
 
+  const sections = groups
+    ? groups
+    : [{ label: null, items }];
+
   return (
-    <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-      {items.map((item) => {
+    <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      {sections.map((section) => (
+        <div key={section.label || 'menu'} className="space-y-1">
+          {section.label && (
+            <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              {section.label}
+            </p>
+          )}
+          {section.items.map((item) => {
         if (item.children?.length) {
           const childActive = item.children.some((child) =>
             location.pathname.startsWith(child.to),
@@ -103,7 +146,9 @@ function SidebarNav({ items }) {
             classNameBuilder={topItemClass}
           />
         );
-      })}
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -150,37 +195,70 @@ function MobileNav({ items }) {
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { userName, roleLabel, tenantName, sector, systemRole, journey, logout } = useAuth();
+  const {
+    userName,
+    roleLabel,
+    tenantName,
+    sector,
+    systemRole,
+    journey,
+    logout,
+    activeTenant,
+    clearCompany,
+  } = useAuth();
   const journeyFlags = resolveJourneyFlags(journey);
-
-  const isClientUser = systemRole === ROLE_LED || systemRole === ROLE_CONSULTOR;
-  // Fallback: se o papel ainda não hidratou, monta menu de lead completo (não esconde ops).
-  const visibleNav = isClientUser || !systemRole
-    ? buildLeadNavItems(journeyFlags, journey, systemRole || ROLE_LED)
-    : filterNavItems(NAV_ITEMS, systemRole);
   const { sites, loading: sitesLoading, labels: siteLabels, allConstruction } = useOperationalSites();
-  const navItems = applyOperationalLabels(visibleNav, {
+  const labelOptions = {
     ready: !sitesLoading && sites.length > 0,
     labels: siteLabels,
     allConstruction,
-  });
+  };
+
+  const isSysadmin = systemRole === ROLE_SYSADMIN;
+  const isClientUser = systemRole === ROLE_LED || systemRole === ROLE_CONSULTOR;
+  const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
+  const visibleNav = isSysadmin
+    ? navGroups.flatMap((group) => group.items)
+    : isClientUser || !systemRole
+      ? buildLeadNavItems(journeyFlags, journey, systemRole || ROLE_LED)
+      : filterNavItems(NAV_ITEMS, systemRole);
+  const navItems = isSysadmin ? visibleNav : applyOperationalLabels(visibleNav, labelOptions);
+  const headerEntries = isSysadmin
+    ? navGroups.flatMap((section) =>
+        flattenNav(section.items).map((item) => ({
+          ...item,
+          group: item.group || section.label,
+        })),
+      )
+    : [];
+  const resolvedHeader = isSysadmin ? resolveHeader(location.pathname, headerEntries) : null;
 
   const onCompanies = location.pathname.startsWith('/empresas');
-  const headerTitle = onCompanies
-    ? 'Empresas'
-    : isClientUser
-      ? 'Meu Diagnóstico'
-      : 'Painel de Maturidade';
-  const headerKicker = onCompanies
-    ? 'Visão consolidada'
-    : isClientUser
-      ? 'Resultado e maturidade'
-      : 'Visão executiva';
+  const headerTitle = resolvedHeader
+    ? resolvedHeader.title
+    : onCompanies
+      ? 'Empresas'
+      : isClientUser
+        ? 'Meu Diagnóstico'
+        : 'Painel de Maturidade';
+  const headerKicker = resolvedHeader
+    ? resolvedHeader.kicker
+    : onCompanies
+      ? 'Visão consolidada'
+      : isClientUser
+        ? 'Resultado e maturidade'
+        : 'Visão executiva';
   const showSectorQualifier = Boolean(sector) && isClientUser;
 
   function handleLogout() {
     logout();
     navigate('/acesso', { replace: true });
+  }
+
+  function handleSwitchCompany() {
+    clearCompany();
+    const next = `${location.pathname}${location.search || ''}`;
+    navigate(`/selecionar-empresa?next=${encodeURIComponent(next)}`);
   }
 
   return (
@@ -198,14 +276,10 @@ export default function Layout() {
                 {sector}
               </span>
             )}
-            <div className="mt-3 text-center">
-              <p className="text-sm font-bold tracking-wide text-chameleon-dark">Chamelleon</p>
-              <p className="text-xs text-slate-500">Maturity Intelligence</p>
-            </div>
           </div>
         </div>
 
-        <SidebarNav items={navItems} />
+        <SidebarNav items={navItems} groups={navGroups} />
       </aside>
 
       <div className="flex min-h-screen w-full flex-1 flex-col lg:ml-64">
@@ -221,16 +295,40 @@ export default function Layout() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              {isSysadmin && activeTenant && (
+                <div className="flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-sm text-emerald-900">
+                  <span aria-hidden="true" className="text-emerald-600">●</span>
+                  <span>
+                    Visualizando <strong>{activeTenant.name}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSwitchCompany}
+                    className="font-semibold text-emerald-800 underline"
+                  >
+                    Trocar empresa
+                  </button>
+                </div>
+              )}
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                   Sessão ativa
                 </p>
-                <p className="text-sm font-medium text-slate-800">
-                  {tenantName || userName}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {tenantName ? `${userName} · ${roleLabel}` : roleLabel}
-                </p>
+                {isSysadmin ? (
+                  <>
+                    <p className="text-sm font-medium text-slate-800">{userName}</p>
+                    <p className="text-xs text-slate-500">Administrador do sistema</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-medium text-slate-800">
+                      {tenantName || userName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {tenantName ? `${userName} · ${roleLabel}` : roleLabel}
+                    </p>
+                  </>
+                )}
               </div>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-chameleon text-sm font-bold text-white">
                 {userName

@@ -19,5 +19,9 @@ export function clearSession() {
 
 export function isAuthenticated() {
   const session = getSession();
-  return Boolean(session?.userId && session?.tenantId);
+  return Boolean(session?.userId && (session?.tenantId || session?.systemRole === 'sysadmin'));
+}
+
+export function sessionTenantHeader(session = getSession()) {
+  return session?.activeTenantId || session?.tenantId || null;
 }

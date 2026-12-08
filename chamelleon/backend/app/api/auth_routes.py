@@ -7,7 +7,7 @@ from flask import Blueprint, g, jsonify, request
 logger = logging.getLogger(__name__)
 
 from app.core.middlewares import require_tenant_membership
-from app.core.rbac.constants import ROLE_LABELS
+from app.core.rbac.constants import ROLE_LABELS, ROLE_SYSADMIN
 from app.core.rbac.decorators import require_auth
 from app.core.tenant_framework_resolver import resolve_framework_for_tenant
 from app.services.client_journey_service import build_journey_payload
@@ -135,38 +135,48 @@ def login():
 
 
 @auth_bp.get("/me")
-@require_tenant_membership
 @require_auth
 def get_current_user():
-    tenant = db.session.get(Tenant, g.tenant_id)
-    membership = TenantUser.query.filter_by(
-        tenant_id=g.tenant_id, user_id=g.user_id
-    ).first()
+    is_sysadmin = g.system_role == ROLE_SYSADMIN
+    tenant_id = getattr(g, "tenant_id", None)
+    if not tenant_id and not is_sysadmin:
+        return jsonify({"error": "Contexto de tenant ausente."}), 403
 
-    framework = resolve_framework_for_tenant(g.tenant_id)
+    tenant = db.session.get(Tenant, tenant_id) if tenant_id else None
+    membership = (
+        TenantUser.query.filter_by(tenant_id=tenant_id, user_id=g.user_id).first()
+        if tenant_id
+        else None
+    )
+
+    framework = resolve_framework_for_tenant(tenant_id) if tenant_id else None
     sector = None
     if framework:
         metadata = framework.rules_metadata or {}
         sector = metadata.get("sector") or framework.industry
 
-    journey = build_journey_payload(tenant) if tenant else None
+    journey = build_journey_payload(tenant) if tenant and not is_sysadmin else None
+    active_tenant = (
+        {"tenant_id": str(tenant.id), "name": tenant.name} if is_sysadmin and tenant else None
+    )
 
-    return jsonify(
-        {
-            "status": "ok",
-            "user_id": str(g.user_id),
-            "user_name": getattr(g, "user_name", None),
-            "user_email": getattr(g, "user_email", None),
-            "system_role": g.system_role,
-            "role_label": ROLE_LABELS.get(g.system_role, g.system_role),
-            "tenant_id": str(g.tenant_id),
-            "tenant_name": tenant.name if tenant else None,
-            "framework_id": getattr(g, "framework_id", None),
-            "sector": sector,
-            "membership_role": membership.role if membership else None,
-            "journey": journey,
-        }
-    ), 200
+    payload = {
+        "status": "ok",
+        "user_id": str(g.user_id),
+        "user_name": getattr(g, "user_name", None),
+        "user_email": getattr(g, "user_email", None),
+        "system_role": g.system_role,
+        "role_label": ROLE_LABELS.get(g.system_role, g.system_role),
+        "tenant_id": None if is_sysadmin else (str(tenant_id) if tenant_id else None),
+        "tenant_name": None if is_sysadmin else (tenant.name if tenant else None),
+        "framework_id": None if is_sysadmin else getattr(g, "framework_id", None),
+        "sector": None if is_sysadmin else sector,
+        "membership_role": membership.role if membership else None,
+        "journey": None if is_sysadmin else journey,
+    }
+    if is_sysadmin:
+        payload["active_tenant"] = active_tenant
+    return jsonify(payload), 200
 
 
 @auth_bp.get("/users")

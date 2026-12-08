@@ -44,6 +44,7 @@ export const ROUTE_PERMISSIONS = {
   '/questoes': [ROLE_SYSADMIN],
   '/diagnostico': [ROLE_LED],
   '/builder': [ROLE_SYSADMIN],
+  '/selecionar-empresa': [ROLE_SYSADMIN],
   '/kaizen': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR, ROLE_EXECUTOR],
   '/settings/organization': [ROLE_SYSADMIN, ROLE_LED],
   '/operational/sites': [ROLE_SYSADMIN, ROLE_LED],
@@ -137,7 +138,7 @@ export const OPERATIONAL_AREA_NAV = {
     },
     {
       to: '/operational/reports',
-      label: 'Relatórios de Execução (RDO)',
+      label: 'Relatórios de Execução',
       roles: ROUTE_PERMISSIONS['/operational/reports'],
     },
     {
@@ -181,6 +182,35 @@ export const LEAD_NAV_ITEMS = [
   { to: '/', label: 'Painel Gerencial', end: true },
   { to: '/my-assessment', label: 'Minha Avaliação' },
   { to: '/meus-dados', label: 'Meus Dados' },
+];
+
+/** Menu só do sysadmin. Demais papéis continuam em NAV_ITEMS. */
+export const SYSADMIN_NAV_GROUPS = [
+  {
+    label: 'Portfólio',
+    items: [
+      { to: '/empresas', label: 'Empresas', end: true, roles: ROUTE_PERMISSIONS['/empresas'] },
+      { to: '/kaizen', label: 'Kaizen', roles: ROUTE_PERMISSIONS['/kaizen'] },
+      {
+        to: '/settings/organization',
+        label: 'Cadastro Organizacional',
+        roles: ROUTE_PERMISSIONS['/settings/organization'],
+      },
+      { to: '/avaliacoes', label: 'Avaliações', roles: ROUTE_PERMISSIONS['/avaliacoes'] },
+      { to: '/usuarios', label: 'Usuários', roles: ROUTE_PERMISSIONS['/usuarios'] },
+    ],
+  },
+  {
+    label: 'Por empresa',
+    items: [OPERATIONAL_AREA_NAV, TD_AREA_NAV],
+  },
+  {
+    label: 'Global',
+    items: [
+      { to: '/questoes', label: 'Questões', roles: ROUTE_PERMISSIONS['/questoes'] },
+      { to: '/builder', label: 'Frameworks (Builder)', roles: ROUTE_PERMISSIONS['/builder'] },
+    ],
+  },
 ];
 
 export const NAV_ITEMS = [

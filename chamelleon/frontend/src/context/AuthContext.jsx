@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ROLE_LABELS } from '../config/rbac';
+import { ROLE_LABELS, ROLE_SYSADMIN } from '../config/rbac';
 import { getAuthMe } from '../services/api';
 import { clearSession, getSession, isAuthenticated, saveSession } from '../services/session';
 
@@ -20,6 +20,25 @@ function sessionToProfile(session) {
 }
 
 function normalizeSessionPatch(current, me) {
+  const isSysadmin = (me.system_role || current.systemRole) === ROLE_SYSADMIN;
+  if (isSysadmin) {
+    const cleaned = {
+      ...current,
+      systemRole: ROLE_SYSADMIN,
+      tenantId: null,
+      tenantName: null,
+      frameworkId: null,
+      sector: null,
+    };
+    const changed =
+      current.systemRole !== ROLE_SYSADMIN ||
+      current.tenantId ||
+      current.tenantName ||
+      current.frameworkId ||
+      current.sector;
+    return changed ? cleaned : null;
+  }
+
   const nextFrameworkId = me.framework_id ?? null;
   const nextSector = me.sector ?? null;
   const currentFrameworkId = current.frameworkId ?? null;
@@ -41,9 +60,25 @@ function normalizeSessionPatch(current, me) {
   };
 }
 
+function withoutFixedCompany(session) {
+  if (!session || session.systemRole !== ROLE_SYSADMIN) return session;
+  if (!session.tenantId && !session.tenantName && !session.frameworkId && !session.sector) {
+    return session;
+  }
+  const next = {
+    ...session,
+    tenantId: null,
+    tenantName: null,
+    frameworkId: null,
+    sector: null,
+  };
+  saveSession(next);
+  return next;
+}
+
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(getSession);
-  const [profile, setProfile] = useState(() => sessionToProfile(getSession()));
+  const [session, setSession] = useState(() => withoutFixedCompany(getSession()));
+  const [profile, setProfile] = useState(() => sessionToProfile(withoutFixedCompany(getSession())));
   const [loading, setLoading] = useState(true);
   const hasHydratedRef = useRef(false);
 
@@ -84,15 +119,19 @@ export function AuthProvider({ children }) {
 
   const loginWithResponse = useCallback(
     (data) => {
+      const isSysadmin = data.system_role === ROLE_SYSADMIN;
       const next = {
         userId: data.user_id,
-        tenantId: data.tenant_id,
+        tenantId: isSysadmin ? null : data.tenant_id,
         systemRole: data.system_role,
         userName: data.user_name,
         email: data.email,
-        tenantName: data.tenant_name,
-        frameworkId: data.framework_id,
-        sector: data.sector ?? null,
+        tenantName: isSysadmin ? null : data.tenant_name,
+        frameworkId: isSysadmin ? null : data.framework_id,
+        sector: isSysadmin ? null : (data.sector ?? null),
+        activeTenantId: isSysadmin ? null : undefined,
+        activeTenantName: isSysadmin ? null : undefined,
+        activeTenantIndustry: isSysadmin ? null : undefined,
         authType: data.auth_type,
         token: data.token || null,
       };
@@ -114,8 +153,46 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
+  const selectCompany = useCallback(({ id, name, industry }) => {
+    const current = getSession();
+    if (!current) return null;
+    const next = {
+      ...current,
+      activeTenantId: id,
+      activeTenantName: name,
+      activeTenantIndustry: industry || null,
+    };
+    saveSession(next);
+    setSession(next);
+    return next;
+  }, []);
+
+  const clearCompany = useCallback(() => {
+    const current = getSession();
+    if (!current) return null;
+    const next = {
+      ...current,
+      activeTenantId: null,
+      activeTenantName: null,
+      activeTenantIndustry: null,
+    };
+    saveSession(next);
+    setSession(next);
+    return next;
+  }, []);
+
   const value = useMemo(() => {
     const role = profile?.system_role || session?.systemRole;
+    const isSysadmin = role === ROLE_SYSADMIN;
+    const tenantId = isSysadmin ? null : (profile?.tenant_id || session?.tenantId || null);
+    const tenantName = isSysadmin ? null : (profile?.tenant_name || session?.tenantName || null);
+    const activeTenant = session?.activeTenantId
+      ? {
+          id: session.activeTenantId,
+          name: session.activeTenantName,
+          industry: session.activeTenantIndustry || null,
+        }
+      : null;
     return {
       session,
       isAuthenticated: isAuthenticated(),
@@ -124,21 +201,25 @@ export function AuthProvider({ children }) {
       userEmail: profile?.user_email || session?.email,
       systemRole: role,
       roleLabel: ROLE_LABELS[role] || role,
-      tenantId: profile?.tenant_id || session?.tenantId,
-      tenantName: profile?.tenant_name || session?.tenantName,
-      frameworkId: profile?.framework_id || session?.frameworkId,
-      sector: profile?.sector || session?.sector,
-      journey: profile?.journey || null,
+      tenantId,
+      tenantName,
+      effectiveTenantId: activeTenant?.id || tenantId || null,
+      activeTenant,
+      frameworkId: isSysadmin ? null : (profile?.framework_id || session?.frameworkId),
+      sector: isSysadmin ? null : (profile?.sector || session?.sector),
+      journey: isSysadmin ? null : (profile?.journey || null),
       loading,
       loginWithResponse,
       logout,
+      selectCompany,
+      clearCompany,
       refreshProfile,
-      isAdmin: role === 'sysadmin',
+      isAdmin: isSysadmin,
       isLead: role === 'led',
       isConsultor: role === 'consultor',
       isExecutor: role === 'executor',
     };
-  }, [session, profile, loading, loginWithResponse, logout, refreshProfile]);
+  }, [session, profile, loading, loginWithResponse, logout, selectCompany, clearCompany, refreshProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

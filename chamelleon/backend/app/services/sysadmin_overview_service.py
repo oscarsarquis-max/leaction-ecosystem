@@ -6,6 +6,8 @@ from collections import defaultdict
 from datetime import datetime
 from typing import Any
 
+from sqlalchemy import func
+
 from app.database.models import (
     AssessmentItem,
     AssessmentResponse,
@@ -13,6 +15,8 @@ from app.database.models import (
     Framework,
     Tenant,
     TenantFramework,
+    TenantUser,
+    db,
 )
 from app.models.td_models import (
     TD_ATIVIDADE_STATUSES,
@@ -191,6 +195,13 @@ def list_companies_overview() -> list[dict[str, Any]]:
     for activity in TdAtividade.query.all():
         activities_by_tenant[activity.tenant_id].append(activity)
 
+    user_counts = {
+        row[0]: int(row[1])
+        for row in db.session.query(TenantUser.tenant_id, func.count())
+        .group_by(TenantUser.tenant_id)
+        .all()
+    }
+
     catalog_cache: dict[str, list[AssessmentItem]] = {}
     companies: list[dict[str, Any]] = []
     for tenant in tenants:
@@ -209,6 +220,7 @@ def list_companies_overview() -> list[dict[str, Any]]:
                 "framework_status": link.status if link else None,
                 "framework_started_at": _iso(link.started_at) if link else None,
                 "assessment": _progress(link, submissions, catalog_cache),
+                "users_count": user_counts.get(tenant.id, 0),
                 "last_activity_at": _last_activity(
                     [
                         moment

@@ -9,7 +9,7 @@ from typing import Any
 from flask import g, request
 
 from app.core.rbac.constants import ROLE_SYSADMIN, SYSTEM_ROLES
-from app.database.models import TenantUser, User, db
+from app.database.models import Tenant, TenantUser, User, db
 
 
 @dataclass(frozen=True)
@@ -62,6 +62,22 @@ def resolve_rbac_context() -> RbacContext | None:
     user = db.session.get(User, user_id)
     if not user:
         return None
+
+    is_sysadmin = (
+        TenantUser.query.filter_by(user_id=user_id, role=ROLE_SYSADMIN).first() is not None
+    )
+    if is_sysadmin:
+        header_tenant = _parse_uuid_header("X-Tenant-ID")
+        tenant_id = None
+        if header_tenant is not None and db.session.get(Tenant, header_tenant) is not None:
+            tenant_id = header_tenant
+        return RbacContext(
+            user_id=user_id,
+            system_role=ROLE_SYSADMIN,
+            user_name=user.name,
+            user_email=user.email,
+            tenant_id=tenant_id,
+        )
 
     tenant_id = getattr(g, "tenant_id", None) or _parse_uuid_header("X-Tenant-ID")
     system_role = _resolve_role_header()

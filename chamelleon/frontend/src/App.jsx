@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import RequireActiveCompany from './components/RequireActiveCompany';
 import RequireAuth from './components/RequireAuth';
-import { ROUTE_PERMISSIONS } from './config/rbac';
+import { ROUTE_PERMISSIONS, ROLE_SYSADMIN } from './config/rbac';
+import { useAuth } from './context/AuthContext';
 import Acesso from './pages/Acesso';
 import Assessment from './pages/Assessment';
 import AvaliacaoDetail from './pages/AvaliacaoDetail';
@@ -24,6 +26,26 @@ import TdKanban from './pages/TdKanban';
 import ProfessionalsManager from './pages/ProfessionalsManager';
 import OkrDashboard from './pages/OkrDashboard';
 import SysadminOverview from './pages/SysadminOverview';
+import SelecionarEmpresa from './pages/SelecionarEmpresa';
+
+function HomeRoute() {
+  const { systemRole, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
+        Carregando perfil...
+      </div>
+    );
+  }
+  if (systemRole === ROLE_SYSADMIN) {
+    return <Navigate to="/empresas" replace />;
+  }
+  return (
+    <ProtectedRoute roles={ROUTE_PERMISSIONS['/']}>
+      <Dashboard />
+    </ProtectedRoute>
+  );
+}
 
 export default function App() {
   return (
@@ -43,14 +65,7 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route
-          index
-          element={
-            <ProtectedRoute roles={ROUTE_PERMISSIONS['/']}>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+        <Route index element={<HomeRoute />} />
         <Route
           path="my-assessment"
           element={
@@ -72,7 +87,10 @@ export default function App() {
           path="kaizen"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/kaizen']}>
-              <KaizenBoard />
+              {/* TEMPORÁRIO: remover no Prompt 41 */}
+              <RequireActiveCompany>
+                <KaizenBoard />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -86,13 +104,23 @@ export default function App() {
         />
         <Route
           path="avaliacoes"
-          element={<Navigate to="/my-assessment" replace />}
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/avaliacoes']}>
+              {/* TEMPORÁRIO: remover no Prompt 43 */}
+              <RequireActiveCompany>
+                <Avaliacoes />
+              </RequireActiveCompany>
+            </ProtectedRoute>
+          }
         />
         <Route
           path="avaliacoes/:id"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/avaliacoes']}>
-              <AvaliacaoDetail />
+              {/* TEMPORÁRIO: remover no Prompt 43 */}
+              <RequireActiveCompany>
+                <AvaliacaoDetail />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -100,7 +128,10 @@ export default function App() {
           path="settings/organization"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/settings/organization']}>
-              <OrganizationSettings />
+              {/* TEMPORÁRIO: remover no Prompt 42 */}
+              <RequireActiveCompany>
+                <OrganizationSettings />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -108,7 +139,9 @@ export default function App() {
           path="operational/sites"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/operational/sites']}>
-              <OperationalSitesManager />
+              <RequireActiveCompany>
+                <OperationalSitesManager />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -116,7 +149,9 @@ export default function App() {
           path="operational/planning"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/operational/planning']}>
-              <OperationalPlanning />
+              <RequireActiveCompany>
+                <OperationalPlanning />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -124,7 +159,9 @@ export default function App() {
           path="operational/reports"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/operational/reports']}>
-              <OperationalReports />
+              <RequireActiveCompany>
+                <OperationalReports />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -132,7 +169,9 @@ export default function App() {
           path="professionals-manager"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/professionals-manager']}>
-              <ProfessionalsManager />
+              <RequireActiveCompany>
+                <ProfessionalsManager />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -140,7 +179,9 @@ export default function App() {
           path="strategic-planning"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/strategic-planning']}>
-              <OkrDashboard />
+              <RequireActiveCompany>
+                <OkrDashboard />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -148,7 +189,9 @@ export default function App() {
           path="td/plan"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/td/plan']}>
-              <TdPlanManager />
+              <RequireActiveCompany>
+                <TdPlanManager />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
@@ -156,13 +199,23 @@ export default function App() {
           path="td/kanban"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/td/kanban']}>
-              <TdKanban />
+              <RequireActiveCompany>
+                <TdKanban />
+              </RequireActiveCompany>
             </ProtectedRoute>
           }
         />
         {/* Compatibilidade: rotas antigas redirecionam para a Área Operacional */}
         <Route path="operational-planning" element={<Navigate to="/operational/planning" replace />} />
         <Route path="operational-reports" element={<Navigate to="/operational/reports" replace />} />
+        <Route
+          path="selecionar-empresa"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/selecionar-empresa']}>
+              <SelecionarEmpresa />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="empresas"
           element={

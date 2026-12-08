@@ -306,6 +306,12 @@ class LeadAuthService:
             return self._build_session(user, lead_access, auth_type="lead")
 
         if user.password_hash and check_password_hash(user.password_hash, credential):
+            sysadmin_membership = TenantUser.query.filter_by(
+                user_id=user.id, role=ROLE_SYSADMIN
+            ).first()
+            if sysadmin_membership:
+                return self._build_sysadmin_session(user)
+
             membership = (
                 TenantUser.query.filter_by(user_id=user.id)
                 .order_by(TenantUser.role.asc())
@@ -423,6 +429,22 @@ class LeadAuthService:
             "redirect": "/" if has_diagnostic else "/my-assessment",
         }
 
+    def _build_sysadmin_session(self, user: User) -> dict[str, Any]:
+        """Sysadmin entra sem empresa. A empresa ativa é escolha explícita no seletor."""
+        return {
+            "success": True,
+            "auth_type": "team",
+            "system_role": ROLE_SYSADMIN,
+            "user_id": str(user.id),
+            "user_name": user.name,
+            "email": user.email,
+            "tenant_id": None,
+            "tenant_name": None,
+            "framework_id": None,
+            "sector": None,
+            "redirect": "/empresas",
+        }
+
     def _build_team_session(self, user: User, membership: TenantUser) -> dict[str, Any]:
         tenant = db.session.get(Tenant, membership.tenant_id)
         tenant_fw = (
@@ -447,7 +469,7 @@ class LeadAuthService:
             lead_redirect = "/" if has_diagnostic else "/my-assessment"
 
         redirects = {
-            ROLE_SYSADMIN: "/builder",
+            ROLE_SYSADMIN: "/empresas",
             ROLE_LED: lead_redirect,
             "consultor": "/my-assessment",
             "executor": "/",
