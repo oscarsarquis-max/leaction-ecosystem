@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { KAIZEN_STAGES } from '../constants/kaizen';
+import { ROLE_SYSADMIN } from '../config/rbac';
+import { useAuth } from '../context/AuthContext';
+import { companyInitials, sectorStyle } from '../utils/sectorColors';
 import { fetchKaizenKanban, updateKaizenTicket } from '../services/kaizenApi';
 import { listOperationalSites, listOperationalUsers } from '../services/operationalApi';
 import {
@@ -19,6 +23,9 @@ import RecurrenceAndCapPanel from './kaizen/RecurrenceAndCapPanel';
 const GATED_STAGES = new Set(['Contencao', 'Cinco_Porques', 'Padronizacao', 'Concluido']);
 
 export default function KaizenBoard() {
+  const navigate = useNavigate();
+  const { systemRole, activeTenant } = useAuth();
+  const isSysadmin = systemRole === ROLE_SYSADMIN;
   const [board, setBoard] = useState(emptyKanbanBoard);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -275,8 +282,32 @@ export default function KaizenBoard() {
     pendingTransition &&
     ['Contencao', 'Padronizacao', 'Concluido'].includes(pendingTransition.toStage);
 
+  const companyStyle = sectorStyle(activeTenant?.industry);
+
   return (
     <div className="space-y-6">
+      {isSysadmin && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-sm font-bold"
+              style={{ background: companyStyle.tint, color: companyStyle.color }}
+            >
+              {companyInitials(activeTenant?.name)}
+            </span>
+            <h2 className="truncate text-base font-semibold text-slate-900">
+              Quadro Kaizen — {activeTenant?.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/kaizen')}
+            className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            ← Voltar ao portfólio
+          </button>
+        </div>
+      )}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-chameleon">

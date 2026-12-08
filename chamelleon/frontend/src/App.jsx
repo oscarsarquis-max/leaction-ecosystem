@@ -27,6 +27,37 @@ import ProfessionalsManager from './pages/ProfessionalsManager';
 import OkrDashboard from './pages/OkrDashboard';
 import SysadminOverview from './pages/SysadminOverview';
 import SelecionarEmpresa from './pages/SelecionarEmpresa';
+import KaizenPortfolio from './pages/KaizenPortfolio';
+
+function KaizenRoute() {
+  const { systemRole, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
+        Carregando perfil...
+      </div>
+    );
+  }
+  if (systemRole === ROLE_SYSADMIN) return <KaizenPortfolio />;
+  return <KaizenBoard />;
+}
+
+function KaizenQuadroRoute() {
+  const { systemRole, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
+        Carregando perfil...
+      </div>
+    );
+  }
+  if (systemRole !== ROLE_SYSADMIN) return <Navigate to="/kaizen" replace />;
+  return (
+    <RequireActiveCompany>
+      <KaizenBoard />
+    </RequireActiveCompany>
+  );
+}
 
 function HomeRoute() {
   const { systemRole, loading } = useAuth();
@@ -87,10 +118,15 @@ export default function App() {
           path="kaizen"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/kaizen']}>
-              {/* TEMPORÁRIO: remover no Prompt 41 */}
-              <RequireActiveCompany>
-                <KaizenBoard />
-              </RequireActiveCompany>
+              <KaizenRoute />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="kaizen/quadro"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/kaizen']}>
+              <KaizenQuadroRoute />
             </ProtectedRoute>
           }
         />

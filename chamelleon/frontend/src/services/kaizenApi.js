@@ -1,5 +1,9 @@
 import { apiRequest } from './api';
 
+export function fetchKaizenPortfolio() {
+  return apiRequest('/sysadmin/kaizen-portfolio');
+}
+
 export function fetchKaizenKanban({ operationalSiteId } = {}) {
   const params = new URLSearchParams({ kanban: '1' });
   if (operationalSiteId) params.set('operational_site_id', operationalSiteId);

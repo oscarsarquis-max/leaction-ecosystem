@@ -52,6 +52,28 @@ def _choose_link(links: list[TenantFramework]) -> TenantFramework | None:
     return max(pool, key=lambda link: link.started_at or datetime.min)
 
 
+def load_tenant_framework_index() -> tuple[
+    dict[Any, list[TenantFramework]], dict[str, Framework]
+]:
+    """Vínculos e catálogo usados pela visão de empresas. Só leitura."""
+    links_by_tenant: dict[Any, list[TenantFramework]] = defaultdict(list)
+    for link in TenantFramework.query.all():
+        links_by_tenant[link.tenant_id].append(link)
+    frameworks = {framework.id: framework for framework in Framework.query.all()}
+    return links_by_tenant, frameworks
+
+
+def chosen_framework(
+    tenant_id: Any,
+    links_by_tenant: dict[Any, list[TenantFramework]],
+    frameworks: dict[str, Framework],
+) -> tuple[TenantFramework | None, Framework | None]:
+    """Mesma escolha de framework da visão de empresas, sem regravar vínculo."""
+    link = _choose_link(links_by_tenant.get(tenant_id, []))
+    framework = frameworks.get(link.framework_id) if link else None
+    return link, framework
+
+
 def _catalog(framework_id: str, cache: dict[str, list[AssessmentItem]]) -> list[AssessmentItem]:
     if framework_id not in cache:
         cache[framework_id] = AssessmentItem.query.filter_by(framework_id=framework_id).all()
@@ -179,11 +201,7 @@ def _roadmap(sprints: list[TdSprint], activities: list[TdAtividade]) -> dict[str
 def list_companies_overview() -> list[dict[str, Any]]:
     """Uma empresa por tenant. O gráfico sai de assessment_submissions, sem tabela nova."""
     tenants = Tenant.query.order_by(Tenant.name.asc()).all()
-    links_by_tenant: dict[Any, list[TenantFramework]] = defaultdict(list)
-    for link in TenantFramework.query.all():
-        links_by_tenant[link.tenant_id].append(link)
-
-    frameworks = {framework.id: framework for framework in Framework.query.all()}
+    links_by_tenant, frameworks = load_tenant_framework_index()
     subs_by_tenant: dict[Any, list[AssessmentSubmission]] = defaultdict(list)
     for submission in AssessmentSubmission.query.order_by(AssessmentSubmission.created_at.asc()).all():
         subs_by_tenant[submission.tenant_id].append(submission)
@@ -205,8 +223,7 @@ def list_companies_overview() -> list[dict[str, Any]]:
     catalog_cache: dict[str, list[AssessmentItem]] = {}
     companies: list[dict[str, Any]] = []
     for tenant in tenants:
-        link = _choose_link(links_by_tenant.get(tenant.id, []))
-        framework = frameworks.get(link.framework_id) if link else None
+        link, framework = chosen_framework(tenant.id, links_by_tenant, frameworks)
         submissions = subs_by_tenant.get(tenant.id, [])
         sprints = sprints_by_tenant.get(tenant.id, [])
         activities = activities_by_tenant.get(tenant.id, [])
