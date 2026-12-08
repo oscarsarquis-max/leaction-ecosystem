@@ -1,4 +1,4 @@
-"""Resolve o framework ativo de um tenant (TenantFramework + fallbacks)."""
+"""Resolve o framework ativo de um tenant, sem trocar o setor da empresa."""
 
 from __future__ import annotations
 
@@ -53,40 +53,55 @@ def _ensure_tenant_framework_link(tenant_id: uuid.UUID, framework_id: str) -> Fr
     return framework
 
 
+def _sector_key(framework: Framework | None) -> str:
+    if framework is None:
+        return ""
+    metadata = framework.rules_metadata or {}
+    raw = framework.industry or metadata.get("sector") or ""
+    return normalize_sector_name(str(raw))
+
+
+def _recency_key(framework: Framework) -> tuple[str, str]:
+    """Framework não tem created_at. Usa a data de publicação no metadata, se houver."""
+    metadata = framework.rules_metadata or {}
+    stamp = ""
+    for key in ("published_at", "created_at", "updated_at"):
+        raw = metadata.get(key)
+        if raw:
+            stamp = str(raw)
+            break
+    return (stamp, framework.id)
+
+
 def resolve_framework_for_tenant(tenant_id: uuid.UUID) -> Framework | None:
-    """Retorna framework ativo do tenant; tenta re-vincular se o catálogo foi republicado."""
-    framework = _framework_from_link(_active_framework_link(tenant_id))
+    """Devolve o framework ativo do mesmo setor. Nunca troca a empresa de setor."""
+    link = _active_framework_link(tenant_id)
+    framework = _framework_from_link(link)
     if framework:
         return framework
-
-    stale_link = _active_framework_link(tenant_id)
-    if stale_link:
-        stale_link.status = "inactive"
-        db.session.commit()
-
-    active_frameworks = Framework.query.filter_by(is_active=True).order_by(Framework.name).all()
-    if not active_frameworks:
-        from app.core.bootstrap import ensure_published_framework
-
-        ensure_published_framework()
-        active_frameworks = Framework.query.filter_by(is_active=True).order_by(Framework.name).all()
-    if not active_frameworks:
+    if link is None:
         return None
 
-    if len(active_frameworks) == 1:
-        return _ensure_tenant_framework_link(tenant_id, active_frameworks[0].id)
-
-    has_lead = (
-        TenantUser.query.filter_by(tenant_id=tenant_id, role=ROLE_LED).first() is not None
-    )
-    if not has_lead:
+    stale = db.session.get(Framework, link.framework_id)
+    sector = _sector_key(stale)
+    candidates = [
+        row
+        for row in Framework.query.filter_by(is_active=True).all()
+        if sector and _sector_key(row) == sector
+    ]
+    if not candidates:
+        logger.error("Tenant %s sem framework ativo do setor %s", tenant_id, sector)
         return None
 
-    for candidate in active_frameworks:
-        if candidate.industry:
-            return _ensure_tenant_framework_link(tenant_id, candidate.id)
-
-    return _ensure_tenant_framework_link(tenant_id, active_frameworks[0].id)
+    if len(candidates) > 1:
+        logger.warning(
+            "Tenant %s tem mais de um framework ativo do setor %s: %s",
+            tenant_id,
+            sector,
+            [row.id for row in candidates],
+        )
+    chosen = max(candidates, key=_recency_key)
+    return _ensure_tenant_framework_link(tenant_id, chosen.id)
 
 
 def relink_orphan_lead_tenants(framework_id: str, sector: str) -> int:

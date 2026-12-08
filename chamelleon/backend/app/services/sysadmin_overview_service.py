@@ -129,7 +129,22 @@ def _progress(
     }
 
 
-def _history_point(submission: AssessmentSubmission) -> dict[str, Any]:
+def _framework_sector(framework: Framework | None) -> str | None:
+    if framework is None:
+        return None
+    metadata = framework.rules_metadata or {}
+    sector = metadata.get("sector") or framework.industry
+    if sector is None:
+        return None
+    text = str(sector).strip()
+    return text or None
+
+
+def _history_point(
+    submission: AssessmentSubmission,
+    frameworks: dict[str, Framework],
+) -> dict[str, Any]:
+    framework = frameworks.get(submission.framework_id)
     return {
         "submission_id": str(submission.id),
         "created_at": _iso(submission.created_at),
@@ -138,6 +153,9 @@ def _history_point(submission: AssessmentSubmission) -> dict[str, Any]:
         "pgen_fut": _num(submission.pgen_fut),
         "pgen_gap": _num(submission.pgen_gap),
         "status": submission.status,
+        "framework_id": submission.framework_id,
+        "framework_name": framework.name if framework else None,
+        "framework_sector": _framework_sector(framework),
     }
 
 
@@ -247,7 +265,9 @@ def list_companies_overview() -> list[dict[str, Any]]:
                     [sprint.updated_at for sprint in sprints],
                     [activity.updated_at for activity in activities],
                 ),
-                "history": [_history_point(submission) for submission in submissions],
+                "history": [
+                    _history_point(submission, frameworks) for submission in submissions
+                ],
                 "roadmap": _roadmap(sprints, activities),
             }
         )
