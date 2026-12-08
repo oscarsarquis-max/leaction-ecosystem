@@ -7,6 +7,7 @@ import {
   listNonConformities,
   updateNonConformity,
 } from '../services/complianceApi';
+import SiteSelect from './operational/SiteSelect';
 import { getIndustryLabels, getLabelsFromSites } from '../utils/industryLabels';
 import { emptyKanbanBoard } from '../utils/kaizenTicketMeta';
 import { TdToast } from './td/TdSprintModal';
@@ -290,21 +291,18 @@ export default function KaizenBoard() {
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-xs text-slate-600">
             <span className="font-semibold">{unitLabels.unit}</span>
-            <select
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
+            <SiteSelect
+              sites={sites}
               value={siteFilter}
-              onChange={(e) => {
+              labels={unitLabels}
+              allowAll
+              emptyLabel={`Todos os ${unitLabels.unitPlural.toLowerCase()}`}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
+              onChange={(nextId) => {
                 setLoading(true);
-                setSiteFilter(e.target.value);
+                setSiteFilter(nextId);
               }}
-            >
-              <option value="">Todos</option>
-              {sites.map((site) => (
-                <option key={site.id} value={site.id}>
-                  {site.name}
-                </option>
-              ))}
-            </select>
+            />
           </label>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
             {totalTickets} ticket{totalTickets === 1 ? '' : 's'}

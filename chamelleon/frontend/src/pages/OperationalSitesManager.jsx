@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { EmptyState, LoadingState } from '../components/operational/AsyncState';
+import { StatusBadge } from '../components/operational/StatusBadge';
+import { useOperationalSites } from '../hooks/useOperationalSites';
 import {
   createOperationalSite,
   deleteOperationalSite,
-  listOperationalSites,
   listOperationalUsers,
   syncOperationalSiteSatellite,
   syncOperationalSiteRoster,
@@ -12,9 +15,9 @@ import { listOrganizationalUnits } from '../services/organizationApi';
 import { getSiteComplianceStatus } from '../services/complianceApi';
 import {
   getIndustryLabels,
-  getLabelsFromSites,
   INDUSTRY_TYPE_OPTIONS,
   isConstructionIndustry,
+  operationalSectionTitles,
 } from '../utils/industryLabels';
 
 const EMPTY_SITE = {
@@ -26,37 +29,75 @@ const EMPTY_SITE = {
   inove_instituicao_id: '',
 };
 
+function complianceTone(compliance) {
+  if ((compliance?.pendentes || 0) > 0) return 'danger';
+  if ((compliance?.atencao || 0) > 0) return 'warning';
+  if ((compliance?.total_professionals || 0) > 0) return 'success';
+  return 'neutral';
+}
+
 export default function OperationalSitesManager() {
-  const [sites, setSites] = useState([]);
+  const {
+    sites,
+    loading,
+    error: loadError,
+    reload,
+    labels: listLabels,
+    allConstruction,
+  } = useOperationalSites();
   const [managers, setManagers] = useState([]);
   const [organizationalUnits, setOrganizationalUnits] = useState([]);
   const [siteCompliance, setSiteCompliance] = useState({});
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [siteForm, setSiteForm] = useState(EMPTY_SITE);
   const [editingSiteId, setEditingSiteId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const pageTitle = operationalSectionTitles(listLabels, { construction: allConstruction })[
+    '/operational/sites'
+  ];
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [sitesRes, usersRes, unitsRes] = await Promise.all([
-        listOperationalSites(),
-        listOperationalUsers(),
-        listOrganizationalUnits().catch(() => ({ units: [] })),
-      ]);
-      setSites(sitesRes.sites || []);
-      setManagers(
-        (usersRes.users || []).filter((u) => u.system_role === 'led' && u.is_active !== false),
-      );
-      setOrganizationalUnits(unitsRes.units || []);
-      const constructionSites = (sitesRes.sites || []).filter((s) =>
-        String(s.industry_type || '')
-          .toLowerCase()
-          .startsWith('constr'),
-      );
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [usersRes, unitsRes] = await Promise.all([
+          listOperationalUsers(),
+          listOrganizationalUnits().catch(() => ({ units: [] })),
+        ]);
+        if (cancelled) return;
+        setManagers(
+          (usersRes.users || []).filter((u) => u.system_role === 'led' && u.is_active !== false),
+        );
+        setOrganizationalUnits(unitsRes.units || []);
+      } catch (err) {
+        if (!cancelled) setError(err.message || 'Erro ao carregar unidades operacionais.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (editingSiteId) return;
+    const types = [...new Set(sites.map((site) => site.industry_type).filter(Boolean))];
+    if (types.length !== 1) return;
+    setSiteForm((prev) => {
+      if (prev.name || prev.industry_type !== EMPTY_SITE.industry_type) return prev;
+      if (prev.industry_type === types[0]) return prev;
+      return { ...prev, industry_type: types[0] };
+    });
+  }, [sites, editingSiteId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const constructionSites = sites.filter((site) => isConstructionIndustry(site.industry_type));
+    if (!constructionSites.length) {
+      setSiteCompliance({});
+      return undefined;
+    }
+    (async () => {
       const complianceEntries = await Promise.all(
         constructionSites.map(async (site) => {
           try {
@@ -67,19 +108,12 @@ export default function OperationalSitesManager() {
           }
         }),
       );
-      setSiteCompliance(Object.fromEntries(complianceEntries));
-    } catch (err) {
-      setError(err.message || 'Erro ao carregar unidades operacionais.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const listLabels = useMemo(() => getLabelsFromSites(sites), [sites]);
+      if (!cancelled) setSiteCompliance(Object.fromEntries(complianceEntries));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sites]);
   const formLabels = useMemo(
     () => getIndustryLabels(siteForm.industry_type),
     [siteForm.industry_type],
@@ -120,7 +154,7 @@ export default function OperationalSitesManager() {
       }
       setSiteForm(EMPTY_SITE);
       setEditingSiteId(null);
-      await loadData();
+      await reload();
     } catch (err) {
       setError(err.message || 'Erro ao salvar unidade.');
     } finally {
@@ -134,7 +168,7 @@ export default function OperationalSitesManager() {
     try {
       await deleteOperationalSite(site.id);
       setMessage(`${labels.unit} desativado(a).`);
-      await loadData();
+      await reload();
     } catch (err) {
       setError(err.message || `Erro ao desativar ${labels.unit.toLowerCase()}.`);
     }
@@ -147,7 +181,7 @@ export default function OperationalSitesManager() {
     try {
       const res = await syncOperationalSiteSatellite(siteId);
       setMessage(res.site?.message || 'Sincronização concluída.');
-      await loadData();
+      await reload();
     } catch (err) {
       const site = sites.find((item) => item.id === siteId);
       setError(
@@ -156,7 +190,7 @@ export default function OperationalSitesManager() {
             ? 'Falha ao sincronizar com o Diário de Obra.'
             : 'Falha ao sincronizar a unidade.'),
       );
-      await loadData();
+      await reload();
     } finally {
       setSaving(false);
     }
@@ -176,7 +210,7 @@ export default function OperationalSitesManager() {
           ? `Equipe sincronizada com o Diário (${count} pessoa(s) no roster).`
           : `Equipe sincronizada — nenhum profissional de campo vinculado a este(a) ${siteLabels.unit.toLowerCase()}.`,
       );
-      await loadData();
+      await reload();
     } catch (err) {
       const site = sites.find((item) => item.id === siteId);
       setError(
@@ -193,16 +227,16 @@ export default function OperationalSitesManager() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-slate-900">Gestão de Unidades</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{pageTitle}</h1>
         <p className="mt-1 text-sm text-slate-600">
           Cadastre e mantenha {listLabels.unitPlural.toLowerCase()} do tenant. Os rótulos
           adaptam-se ao setor de cada unidade.
         </p>
       </header>
 
-      {error && (
+      {(error || loadError) && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error}
+          {error || loadError}
         </div>
       )}
       {message && (
@@ -212,7 +246,7 @@ export default function OperationalSitesManager() {
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Carregando…</p>
+        <LoadingState>Carregando {listLabels.unitPlural.toLowerCase()}…</LoadingState>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <form
@@ -363,35 +397,37 @@ export default function OperationalSitesManager() {
                 <tbody className="divide-y divide-slate-100">
                   {sites.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-4 text-slate-500">
-                        Nenhum(a) {listLabels.unit.toLowerCase()} cadastrado(a).
+                      <td colSpan={6} className="px-1 py-4">
+                        <EmptyState compact>
+                          Nenhum(a) {listLabels.unit.toLowerCase()} cadastrado(a).
+                        </EmptyState>
                       </td>
                     </tr>
                   )}
                   {sites.map((site) => {
                     const siteLabels = getIndustryLabels(site.industry_type);
                     const compliance = siteCompliance[site.id];
-                    let complianceBadge = '—';
-                    let complianceClass = 'text-slate-400';
-                    if (compliance) {
-                      const label = `${compliance.aptos ?? 0}/${compliance.total_professionals ?? 0}`;
-                      if ((compliance.pendentes || 0) > 0) {
-                        complianceClass = 'rounded-full bg-red-100 px-2 py-0.5 text-red-800';
-                      } else if ((compliance.atencao || 0) > 0) {
-                        complianceClass = 'rounded-full bg-amber-100 px-2 py-0.5 text-amber-900';
-                      } else if ((compliance.total_professionals || 0) > 0) {
-                        complianceClass =
-                          'rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800';
-                      }
-                      complianceBadge = label;
-                    }
+                    const complianceBadge = compliance
+                      ? `${compliance.aptos ?? 0}/${compliance.total_professionals ?? 0}`
+                      : null;
                     return (
                       <tr key={site.id}>
                         <td className="px-1 py-3 align-top">
-                          <p className="font-medium text-slate-900">{site.name}</p>
+                          <Link
+                            to={`/operational/planning?siteId=${site.id}`}
+                            className="font-medium text-slate-900 hover:underline"
+                          >
+                            {site.name}
+                          </Link>
                           {site.location && (
                             <p className="text-xs text-slate-500">{site.location}</p>
                           )}
+                          <Link
+                            to={`/operational/reports?siteId=${site.id}`}
+                            className="mt-0.5 block text-xs font-medium text-chameleon-dark hover:underline"
+                          >
+                            Relatórios
+                          </Link>
                         </td>
                         <td className="px-1 py-3 align-top text-xs text-slate-600">
                           {site.organizational_unit_id
@@ -399,11 +435,16 @@ export default function OperationalSitesManager() {
                             : '—'}
                         </td>
                         <td className="px-1 py-3 align-top text-xs">
-                          <span className={complianceClass}>{complianceBadge}</span>
+                          {complianceBadge ? (
+                            <StatusBadge tone={complianceTone(compliance)} variant="pill">
+                              {complianceBadge}
+                            </StatusBadge>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
                         </td>
                         <td className="px-1 py-3 align-top text-xs text-slate-600">
-                          {site.industry_type || '—'}
-                          <p className="mt-0.5 text-slate-400">{siteLabels.unit}</p>
+                          {siteLabels.unit}
                         </td>
                         <td className="px-1 py-3 align-top text-xs">
                           {site.satellite_site_id ? (

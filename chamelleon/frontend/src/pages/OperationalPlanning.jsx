@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { EmptyState, LoadingState } from '../components/operational/AsyncState';
+import SiteSelect from '../components/operational/SiteSelect';
+import { useOperationalSites } from '../hooks/useOperationalSites';
 import {
   getWeeklyGoals,
-  listOperationalSites,
   pushWeeklyGoals,
   syncOperationalSiteSatellite,
 } from '../services/operationalApi';
 import {
   getIndustryLabels,
-  getLabelsFromSites,
   isConstructionIndustry,
+  operationalSectionTitles,
   selectUnitPrompt,
 } from '../utils/industryLabels';
 
@@ -51,8 +53,17 @@ function descriptionsFromApi(dayItems) {
 }
 
 export default function OperationalPlanning() {
-  const [sites, setSites] = useState([]);
-  const [siteId, setSiteId] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    sites,
+    loading,
+    error: loadError,
+    reload,
+    patchSite,
+    labels,
+    allConstruction,
+  } = useOperationalSites();
+  const [siteId, setSiteId] = useState(() => searchParams.get('siteId') || '');
   const [weekDates, setWeekDates] = useState(() => weekIsoDates());
   const [commitments, setCommitments] = useState(() =>
     emptyCommitmentsForWeek(weekIsoDates()),
@@ -60,26 +71,16 @@ export default function OperationalPlanning() {
   const [referenceDate, setReferenceDate] = useState(() =>
     new Date().toISOString().slice(0, 10),
   );
-  const [loading, setLoading] = useState(true);
   const [loadingGoals, setLoadingGoals] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-
-  const loadSites = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await listOperationalSites();
-      const list = data.sites || [];
-      setSites(list);
-      setSiteId((prev) => prev || (list[0]?.id ?? ''));
-    } catch (err) {
-      setError(err.message || 'Erro ao carregar unidades.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const pageTitle = operationalSectionTitles(labels, { construction: allConstruction })[
+    '/operational/planning'
+  ];
+  const sitesTitle = operationalSectionTitles(labels, { construction: allConstruction })[
+    '/operational/sites'
+  ];
 
   const loadCommitmentsForWeek = useCallback(async (currentSiteId, dates) => {
     if (!currentSiteId || !dates?.length) {
@@ -108,8 +109,18 @@ export default function OperationalPlanning() {
   }, []);
 
   useEffect(() => {
-    loadSites();
-  }, [loadSites]);
+    if (loading) return;
+    const fromUrl = searchParams.get('siteId') || '';
+    const known = sites.some((site) => site.id === fromUrl);
+    const next = known ? fromUrl : sites[0]?.id || '';
+    setSiteId(next);
+    if (fromUrl !== next) {
+      const params = new URLSearchParams(searchParams);
+      if (next) params.set('siteId', next);
+      else params.delete('siteId');
+      setSearchParams(params, { replace: true });
+    }
+  }, [loading, sites, searchParams, setSearchParams]);
 
   useEffect(() => {
     const dates = weekIsoDates(referenceDate);
@@ -122,13 +133,7 @@ export default function OperationalPlanning() {
   }, [referenceDate, siteId, loadCommitmentsForWeek]);
 
   const selectedSite = useMemo(() => sites.find((s) => s.id === siteId), [sites, siteId]);
-  const labels = useMemo(
-    () =>
-      selectedSite
-        ? getIndustryLabels(selectedSite.industry_type)
-        : getLabelsFromSites(sites),
-    [selectedSite, sites],
-  );
+  const selectedLabels = selectedSite ? getIndustryLabels(selectedSite.industry_type) : labels;
   const showFieldDiary = selectedSite
     ? isConstructionIndustry(selectedSite.industry_type)
     : sites.length > 0 && sites.every((site) => isConstructionIndustry(site.industry_type));
@@ -214,11 +219,7 @@ export default function OperationalPlanning() {
           `Plano persistido (${localCount} compromisso(s) locais; ${sat} no Diário).`,
         );
       }
-      if (data.site) {
-        setSites((prev) =>
-          prev.map((s) => (s.id === data.site.id ? { ...s, ...data.site } : s)),
-        );
-      }
+      if (data.site) patchSite(data.site);
     } catch (err) {
       setError(err.message || 'Erro ao salvar o planejamento semanal.');
     } finally {
@@ -237,9 +238,9 @@ export default function OperationalPlanning() {
     try {
       const res = await syncOperationalSiteSatellite(siteId);
       setMessage(
-        res.site?.message || `${labels.unit} sincronizado(a) com o Diário de Obra.`,
+        res.site?.message || `${selectedLabels.unit} sincronizado(a) com o Diário de Obra.`,
       );
-      await loadSites();
+      await reload();
     } catch (err) {
       setError(
         err.message ||
@@ -253,17 +254,18 @@ export default function OperationalPlanning() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-slate-900">Planejamento Semanal</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{pageTitle}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Defina os compromissos diários (Last Planner) por {labels.unit.toLowerCase()}.
+          Defina os compromissos diários
+          {showFieldDiary ? ' (Last Planner)' : ''} por {selectedLabels.unit.toLowerCase()}.
           {showFieldDiary &&
             ' Os compromissos são salvos no Chamelleon e publicados no Diário de Obra quando o canteiro estiver sincronizado.'}
         </p>
       </header>
 
-      {error && (
+      {(error || loadError) && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error}
+          {error || loadError}
         </div>
       )}
       {message && (
@@ -272,26 +274,26 @@ export default function OperationalPlanning() {
         </div>
       )}
 
+      {(loading || sites.length > 0) && (
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <label className="block text-sm">
           <span className="font-medium text-slate-700">
             {selectUnitPrompt(selectedSite?.industry_type)}
           </span>
-          <select
-            className="mt-1 min-w-[220px] rounded-lg border border-slate-300 px-3 py-2"
+          <SiteSelect
+            sites={sites}
             value={siteId}
-            onChange={(e) => setSiteId(e.target.value)}
-          >
-            <option value="">{selectUnitPrompt(null)}</option>
-            {sites.map((site) => {
-              const siteLabels = getIndustryLabels(site.industry_type);
-              return (
-                <option key={site.id} value={site.id}>
-                  {site.name} · {siteLabels.unit}
-                </option>
-              );
-            })}
-          </select>
+            labels={labels}
+            allowEmpty={false}
+            className="mt-1 min-w-[220px] rounded-lg border border-slate-300 px-3 py-2"
+            onChange={(nextId) => {
+              setSiteId(nextId);
+              const params = new URLSearchParams(searchParams);
+              if (nextId) params.set('siteId', nextId);
+              else params.delete('siteId');
+              setSearchParams(params, { replace: true });
+            }}
+          />
         </label>
         <div className="flex items-center gap-2">
           <button
@@ -310,9 +312,17 @@ export default function OperationalPlanning() {
           </button>
         </div>
       </div>
+      )}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Carregando…</p>
+        <LoadingState>Carregando {labels.unitPlural.toLowerCase()}…</LoadingState>
+      ) : sites.length === 0 ? (
+        <EmptyState>
+          Nenhum(a) {labels.unit.toLowerCase()} cadastrado(a).{' '}
+          <Link to="/operational/sites" className="font-medium text-chameleon-dark hover:underline">
+            {sitesTitle}
+          </Link>
+        </EmptyState>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {selectedSite &&
@@ -320,7 +330,7 @@ export default function OperationalPlanning() {
             !selectedSite.satellite_site_id && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <p>
-                Este(a) {labels.unit.toLowerCase()} ainda não está vinculado(a) ao
+                Este(a) {selectedLabels.unit.toLowerCase()} ainda não está vinculado(a) ao
                 Diário de Obra. Você já pode salvar compromissos no Chamelleon; para
                 publicar no Diário, sincronize:
               </p>
@@ -337,16 +347,16 @@ export default function OperationalPlanning() {
                   to="/operational/sites"
                   className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
                 >
-                  Ir para Gestão de Unidades
+                  Ir para {sitesTitle}
                 </Link>
               </div>
             </div>
           )}
 
           {loadingGoals && (
-            <p className="text-xs text-slate-500">
+            <LoadingState className="text-xs">
               Carregando compromissos salvos da semana…
-            </p>
+            </LoadingState>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

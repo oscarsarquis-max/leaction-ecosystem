@@ -8,7 +8,23 @@ import {
 } from '../config/rbac';
 import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
+import { useOperationalSites } from '../hooks/useOperationalSites';
+import { operationalSectionTitles } from '../utils/industryLabels';
 import { buildLeadNavItems, resolveJourneyFlags } from '../utils/journeyState';
+
+function applyOperationalLabels(items, { ready, labels, allConstruction }) {
+  if (!ready) return items;
+  const titles = operationalSectionTitles(labels, { construction: allConstruction });
+  return items.map((item) => {
+    if (!item.children?.length) return item;
+    return {
+      ...item,
+      children: item.children.map((child) =>
+        titles[child.to] ? { ...child, label: titles[child.to] } : child,
+      ),
+    };
+  });
+}
 
 function NavItemLink({ item, classNameBuilder }) {
   return (
@@ -141,6 +157,12 @@ export default function Layout() {
   const visibleNav = isClientUser || !systemRole
     ? buildLeadNavItems(journeyFlags, journey, systemRole || ROLE_LED)
     : filterNavItems(NAV_ITEMS, systemRole);
+  const { sites, loading: sitesLoading, labels: siteLabels, allConstruction } = useOperationalSites();
+  const navItems = applyOperationalLabels(visibleNav, {
+    ready: !sitesLoading && sites.length > 0,
+    labels: siteLabels,
+    allConstruction,
+  });
 
   const headerTitle = isClientUser ? 'Meu Diagnóstico' : 'Painel de Maturidade';
   const headerKicker = isClientUser ? 'Resultado e maturidade' : 'Visão executiva';
@@ -173,7 +195,7 @@ export default function Layout() {
           </div>
         </div>
 
-        <SidebarNav items={visibleNav} />
+        <SidebarNav items={navItems} />
       </aside>
 
       <div className="flex min-h-screen w-full flex-1 flex-col lg:ml-64">
@@ -233,7 +255,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <MobileNav items={visibleNav} />
+        <MobileNav items={navItems} />
 
         <main className="flex-1 bg-slate-50 p-4 sm:p-6 lg:p-8">
           <Outlet />
