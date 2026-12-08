@@ -8,7 +8,7 @@ import {
   updateNonConformity,
 } from '../services/complianceApi';
 import SiteSelect from './operational/SiteSelect';
-import { getIndustryLabels, getLabelsFromSites } from '../utils/industryLabels';
+import { allUnitsLabel, getIndustryLabels, getLabelsFromSites } from '../utils/industryLabels';
 import { emptyKanbanBoard } from '../utils/kaizenTicketMeta';
 import { TdToast } from './td/TdSprintModal';
 import FiveWhysModal from './kaizen/FiveWhysModal';
@@ -296,7 +296,7 @@ export default function KaizenBoard() {
               value={siteFilter}
               labels={unitLabels}
               allowAll
-              emptyLabel={`Todos os ${unitLabels.unitPlural.toLowerCase()}`}
+              emptyLabel={allUnitsLabel(unitLabels)}
               className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
               onChange={(nextId) => {
                 setLoading(true);

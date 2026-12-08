@@ -29,6 +29,10 @@ const EMPTY_SITE = {
   inove_instituicao_id: '',
 };
 
+function blankSiteForm(industryType = EMPTY_SITE.industry_type) {
+  return { ...EMPTY_SITE, industry_type: industryType };
+}
+
 function complianceTone(compliance) {
   if ((compliance?.pendentes || 0) > 0) return 'danger';
   if ((compliance?.atencao || 0) > 0) return 'warning';
@@ -50,8 +54,9 @@ export default function OperationalSitesManager() {
   const [siteCompliance, setSiteCompliance] = useState({});
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [siteForm, setSiteForm] = useState(EMPTY_SITE);
+  const [siteForm, setSiteForm] = useState(() => blankSiteForm());
   const [editingSiteId, setEditingSiteId] = useState(null);
+  const [sectorTouched, setSectorTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const pageTitle = operationalSectionTitles(listLabels, { construction: allConstruction })[
     '/operational/sites'
@@ -80,15 +85,20 @@ export default function OperationalSitesManager() {
   }, []);
 
   useEffect(() => {
-    if (editingSiteId) return;
+    if (editingSiteId || sectorTouched) return;
     const types = [...new Set(sites.map((site) => site.industry_type).filter(Boolean))];
     if (types.length !== 1) return;
     setSiteForm((prev) => {
-      if (prev.name || prev.industry_type !== EMPTY_SITE.industry_type) return prev;
-      if (prev.industry_type === types[0]) return prev;
-      return { ...prev, industry_type: types[0] };
+      const draftBlank =
+        !prev.name &&
+        !prev.location &&
+        !prev.manager_id &&
+        !prev.organizational_unit_id &&
+        !prev.inove_instituicao_id;
+      if (!draftBlank || prev.industry_type === types[0]) return prev;
+      return blankSiteForm(types[0]);
     });
-  }, [sites, editingSiteId]);
+  }, [sites, editingSiteId, sectorTouched]);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,14 +162,19 @@ export default function OperationalSitesManager() {
           setMessage(`${labels.unit} criado(a) com sucesso.`);
         }
       }
-      setSiteForm(EMPTY_SITE);
-      setEditingSiteId(null);
       await reload();
+      closeEditor();
     } catch (err) {
       setError(err.message || 'Erro ao salvar unidade.');
     } finally {
       setSaving(false);
     }
+  }
+
+  function closeEditor() {
+    setEditingSiteId(null);
+    setSectorTouched(false);
+    setSiteForm(blankSiteForm());
   }
 
   async function handleDeactivateSite(site) {
@@ -262,7 +277,10 @@ export default function OperationalSitesManager() {
                 <select
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                   value={siteForm.industry_type}
-                  onChange={(e) => setSiteForm({ ...siteForm, industry_type: e.target.value })}
+                  onChange={(e) => {
+                    setSectorTouched(true);
+                    setSiteForm({ ...siteForm, industry_type: e.target.value });
+                  }}
                 >
                   {INDUSTRY_TYPE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -367,10 +385,7 @@ export default function OperationalSitesManager() {
                 <button
                   type="button"
                   className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
-                  onClick={() => {
-                    setEditingSiteId(null);
-                    setSiteForm(EMPTY_SITE);
-                  }}
+                  onClick={closeEditor}
                 >
                   Cancelar
                 </button>
@@ -465,6 +480,7 @@ export default function OperationalSitesManager() {
                               type="button"
                               className="text-xs font-medium text-chameleon-dark hover:underline"
                               onClick={() => {
+                                setSectorTouched(false);
                                 setEditingSiteId(site.id);
                                 setSiteForm({
                                   name: site.name,
