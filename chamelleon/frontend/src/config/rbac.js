@@ -40,6 +40,7 @@ export const ROUTE_PERMISSIONS = {
   '/avaliacoes': [ROLE_SYSADMIN, ROLE_CONSULTOR],
   '/my-assessment': [ROLE_SYSADMIN, ROLE_CONSULTOR, ROLE_LED],
   '/usuarios': [ROLE_SYSADMIN],
+  '/empresas': [ROLE_SYSADMIN],
   '/questoes': [ROLE_SYSADMIN],
   '/diagnostico': [ROLE_LED],
   '/builder': [ROLE_SYSADMIN],
@@ -183,6 +184,7 @@ export const LEAD_NAV_ITEMS = [
 ];
 
 export const NAV_ITEMS = [
+  { to: '/empresas', label: 'Empresas', end: true, roles: ROUTE_PERMISSIONS['/empresas'] },
   GERENCIAL_NAV_ITEM,
   KAIZEN_NAV_ITEM,
   ORGANIZATION_NAV_ITEM,

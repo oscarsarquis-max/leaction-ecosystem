@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   buildFrameworkProposal,
   deleteFramework,
@@ -100,6 +101,9 @@ function cloneProposal(result) {
 }
 
 export default function FrameworkBuilder() {
+  const [searchParams] = useSearchParams();
+  const frameworkFromQuery = searchParams.get('framework');
+  const openedQueryRef = useRef('');
   const [frameworkName, setFrameworkName] = useState('');
   const [sector, setSector] = useState('');
   const [strategicGuidelines, setStrategicGuidelines] = useState('');
@@ -157,6 +161,14 @@ export default function FrameworkBuilder() {
   useEffect(() => {
     refreshCatalog();
   }, [refreshCatalog]);
+
+  useEffect(() => {
+    if (loadingCatalog || !frameworkFromQuery || openedQueryRef.current === frameworkFromQuery) {
+      return;
+    }
+    openedQueryRef.current = frameworkFromQuery;
+    handleOpenFramework(frameworkFromQuery, 'edit');
+  }, [loadingCatalog, frameworkFromQuery]);
 
   useEffect(() => {
     if (proposal) {

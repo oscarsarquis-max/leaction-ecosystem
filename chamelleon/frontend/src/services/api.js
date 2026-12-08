@@ -271,6 +271,10 @@ export function deactivateAdminUser(userId) {
   });
 }
 
+export function getCompaniesOverview() {
+  return apiRequest('/sysadmin/companies-overview');
+}
+
 export function regenerateAdminUserCode(userId) {
   return apiRequest(`/admin/users/${encodeURIComponent(userId)}/regenerate-code`, {
     method: 'POST',

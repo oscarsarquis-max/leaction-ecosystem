@@ -149,6 +149,7 @@ function MobileNav({ items }) {
 
 export default function Layout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { userName, roleLabel, tenantName, sector, systemRole, journey, logout } = useAuth();
   const journeyFlags = resolveJourneyFlags(journey);
 
@@ -164,8 +165,17 @@ export default function Layout() {
     allConstruction,
   });
 
-  const headerTitle = isClientUser ? 'Meu Diagnóstico' : 'Painel de Maturidade';
-  const headerKicker = isClientUser ? 'Resultado e maturidade' : 'Visão executiva';
+  const onCompanies = location.pathname.startsWith('/empresas');
+  const headerTitle = onCompanies
+    ? 'Empresas'
+    : isClientUser
+      ? 'Meu Diagnóstico'
+      : 'Painel de Maturidade';
+  const headerKicker = onCompanies
+    ? 'Visão consolidada'
+    : isClientUser
+      ? 'Resultado e maturidade'
+      : 'Visão executiva';
   const showSectorQualifier = Boolean(sector) && isClientUser;
 
   function handleLogout() {
