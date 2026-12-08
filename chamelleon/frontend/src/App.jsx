@@ -23,6 +23,7 @@ import TdPlanManager from './pages/TdPlanManager';
 import TdKanban from './pages/TdKanban';
 import ProfessionalsManager from './pages/ProfessionalsManager';
 import OkrDashboard from './pages/OkrDashboard';
+import SysadminOverview from './pages/SysadminOverview';
 
 export default function App() {
   return (
@@ -162,6 +163,14 @@ export default function App() {
         {/* Compatibilidade: rotas antigas redirecionam para a Área Operacional */}
         <Route path="operational-planning" element={<Navigate to="/operational/planning" replace />} />
         <Route path="operational-reports" element={<Navigate to="/operational/reports" replace />} />
+        <Route
+          path="empresas"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/empresas']}>
+              <SysadminOverview />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="usuarios"
           element={

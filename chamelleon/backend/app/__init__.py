@@ -18,6 +18,7 @@ from app.api.td_routes import td_bp
 from app.api.okr_routes import okr_bp
 from app.api.users_routes import users_bp
 from app.api.seed_routes import seed_bp
+from app.api.sysadmin_routes import sysadmin_bp
 from app.api.webhook_routes import webhook_bp
 from app.core.gemba_webhook_auth import resolve_gemba_webhook_secret
 from app.core.middlewares import load_tenant_context
@@ -53,6 +54,7 @@ def create_app() -> Flask:
     _enable_dev_cors(app)
     app.before_request(load_tenant_context)
     app.register_blueprint(admin_users_bp, url_prefix="/api/admin")
+    app.register_blueprint(sysadmin_bp, url_prefix="/api/sysadmin")
     app.register_blueprint(client_journey_bp, url_prefix="/api/client")
     app.register_blueprint(assessment_bp, url_prefix="/api/assessment")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
