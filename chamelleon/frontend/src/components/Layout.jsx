@@ -55,9 +55,13 @@ function flattenNav(items) {
   });
 }
 
-function resolveHeader(pathname, entries) {
+function resolveHeader(pathname, entries, activeTenant) {
   if (pathname.startsWith('/selecionar-empresa')) {
     return { kicker: 'Sysadmin', title: 'Escolha a empresa' };
+  }
+  if (pathname.startsWith('/kaizen/quadro')) {
+    const name = activeTenant?.name;
+    return { kicker: 'Portfólio', title: name ? `Kaizen · ${name}` : 'Kaizen' };
   }
   const ranked = [...entries].sort((a, b) => (b.to || '').length - (a.to || '').length);
   const match = ranked.find((item) => {
@@ -231,7 +235,9 @@ export default function Layout() {
         })),
       )
     : [];
-  const resolvedHeader = isSysadmin ? resolveHeader(location.pathname, headerEntries) : null;
+  const resolvedHeader = isSysadmin
+    ? resolveHeader(location.pathname, headerEntries, activeTenant)
+    : null;
 
   const onCompanies = location.pathname.startsWith('/empresas');
   const headerTitle = resolvedHeader

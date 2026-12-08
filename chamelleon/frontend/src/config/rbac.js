@@ -233,6 +233,7 @@ export function hasRole(userRole, allowedRoles) {
 
 export function canAccessRoute(userRole, path) {
   let key = path.split('/').slice(0, 2).join('/') || '/';
+  if (path.startsWith('/kaizen')) key = '/kaizen';
   if (path.startsWith('/avaliacoes/')) key = '/avaliacoes';
   if (path.startsWith('/my-assessment')) key = '/my-assessment';
   if (path.startsWith('/settings/')) key = '/settings/organization';
