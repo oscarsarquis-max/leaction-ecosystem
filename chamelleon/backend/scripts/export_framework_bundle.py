@@ -18,7 +18,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 from app import create_app
 from app.services.framework_bundle_service import export_framework_bundle
 
-DEFAULT_FRAMEWORKS = ("telecomunicacoes-v1", "construcao-civil-v1")
+DEFAULT_FRAMEWORKS = ("telecomunicacoes-v1", "construcao-civil-v1", "educacao-v1")
 
 
 def main() -> int:

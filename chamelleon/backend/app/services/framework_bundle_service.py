@@ -9,6 +9,7 @@ from typing import Any
 
 from app.database.models import (
     AssessmentItem,
+    AssessmentResponse,
     Framework,
     FrameworkBlock,
     FrameworkDeliverable,
@@ -124,6 +125,9 @@ def export_framework_bundle(framework_id: str) -> dict[str, Any]:
                 "question_type": item.question_type,
                 "options": item.options,
                 "item_metadata": item.item_metadata,
+                "legacy_id_ques": item.legacy_id_ques,
+                "is_presurvey_item": item.is_presurvey_item,
+                "rubric_grades": item.rubric_grades,
             }
             for item in items
         ],
@@ -149,27 +153,45 @@ def import_framework_bundle(
         raise ValueError("Bundle sem framework_id.")
 
     existing = db.session.get(Framework, framework_id)
+    if existing and not replace:
+        raise ValueError(f"Framework '{framework_id}' ja existe. Use replace=True.")
+
     if existing and replace:
+        answered = (
+            db.session.query(AssessmentResponse.id)
+            .join(AssessmentItem, AssessmentItem.id == AssessmentResponse.assessment_item_id)
+            .filter(AssessmentItem.framework_id == framework_id)
+            .count()
+        )
+        if answered:
+            raise ValueError(
+                f"Framework '{framework_id}' tem {answered} resposta(s) gravada(s). "
+                "Importação interrompida para não apagar respostas."
+            )
         AssessmentItem.query.filter_by(framework_id=framework_id).delete(synchronize_session=False)
         MaturityLevel.query.filter_by(framework_id=framework_id).delete(synchronize_session=False)
         FrameworkDeliverable.query.filter_by(framework_id=framework_id).delete(synchronize_session=False)
         FrameworkBlock.query.filter_by(framework_id=framework_id).delete(synchronize_session=False)
         FrameworkDomain.query.filter_by(framework_id=framework_id).delete(synchronize_session=False)
         FrameworkDimension.query.filter_by(framework_id=framework_id).delete(synchronize_session=False)
-        db.session.delete(existing)
+        existing.name = framework_data["name"]
+        existing.industry = framework_data.get("industry")
+        existing.version = framework_data.get("version")
+        existing.rules_metadata = framework_data.get("rules_metadata")
+        existing.is_active = bool(framework_data.get("is_active", True))
         db.session.flush()
-    elif existing and not replace:
-        raise ValueError(f"Framework '{framework_id}' ja existe. Use replace=True.")
-
-    framework = Framework(
-        id=framework_id,
-        name=framework_data["name"],
-        industry=framework_data.get("industry"),
-        version=framework_data.get("version"),
-        rules_metadata=framework_data.get("rules_metadata"),
-        is_active=bool(framework_data.get("is_active", True)),
-    )
-    db.session.add(framework)
+    else:
+        db.session.add(
+            Framework(
+                id=framework_id,
+                name=framework_data["name"],
+                industry=framework_data.get("industry"),
+                version=framework_data.get("version"),
+                rules_metadata=framework_data.get("rules_metadata"),
+                is_active=bool(framework_data.get("is_active", True)),
+            )
+        )
+        db.session.flush()
 
     for row in bundle.get("maturity_levels") or []:
         db.session.add(
@@ -244,6 +266,10 @@ def import_framework_bundle(
         )
 
     for row in bundle.get("assessment_items") or []:
+        meta = row.get("item_metadata") or {}
+        legacy_id = row.get("legacy_id_ques")
+        if legacy_id is None:
+            legacy_id = meta.get("legacy_id_ques")
         db.session.add(
             AssessmentItem(
                 id=uuid.UUID(row["id"]),
@@ -252,7 +278,10 @@ def import_framework_bundle(
                 question_text=row["question_text"],
                 question_type=row["question_type"],
                 options=row.get("options"),
-                item_metadata=row.get("item_metadata"),
+                item_metadata=meta or None,
+                legacy_id_ques=int(legacy_id) if legacy_id is not None else None,
+                is_presurvey_item=bool(row.get("is_presurvey_item", False)),
+                rubric_grades=row.get("rubric_grades"),
             )
         )
 
@@ -261,6 +290,6 @@ def import_framework_bundle(
     return {
         "status": "ok",
         "framework_id": framework_id,
-        "name": framework.name,
+        "name": framework_data.get("name"),
         "counts": counts,
     }
