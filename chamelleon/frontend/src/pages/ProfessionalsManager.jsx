@@ -15,6 +15,8 @@ import {
   updateProfessional,
 } from '../services/tdApi';
 import ProfessionalCompliancePanel from '../components/ProfessionalCompliancePanel';
+import SiteSelect from '../components/operational/SiteSelect';
+import { getLabelsFromSites } from '../utils/industryLabels';
 
 const ACCESS_OPTIONS = [
   { value: ROLE_LED, label: ROLE_LABELS[ROLE_LED] },
@@ -383,21 +385,18 @@ export default function ProfessionalsManager() {
             </label>
             <label className="block text-xs font-semibold text-slate-600">
               Unidade operacional (opcional)
-              <select
+              <SiteSelect
+                sites={sites}
                 value={form.operational_site_id}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, operational_site_id: e.target.value }))
-                }
+                labels={getLabelsFromSites(sites)}
+                allowAll
+                emptyLabel="— Não vinculado —"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
                 disabled={accessLocked}
-              >
-                <option value="">— Não vinculado —</option>
-                {sites.map((site) => (
-                  <option key={site.id} value={site.id}>
-                    {site.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(nextId) =>
+                  setForm((f) => ({ ...f, operational_site_id: nextId }))
+                }
+              />
             </label>
             {!completingUser && (
               <label className="block text-xs font-semibold text-slate-600">

@@ -1,39 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { EmptyState, LoadingState } from '../components/operational/AsyncState';
 import OccurrencesCharts from '../components/operational/OccurrencesCharts';
 import RdoDetailsModal from '../components/operational/RdoDetailsModal';
+import SiteSelect from '../components/operational/SiteSelect';
+import { StatTile, StatusBadge, ToneCard, statusTone } from '../components/operational/StatusBadge';
+import { useOperationalSites } from '../hooks/useOperationalSites';
 import {
   getOperationalReportsSummary,
   listOperationalReports,
-  listOperationalSites,
   reopenOperationalDay,
 } from '../services/operationalApi';
-import { getIndustryLabels, getLabelsFromSites } from '../utils/industryLabels';
+import {
+  getIndustryLabels,
+  getLabelsFromSites,
+  industryDisplayName,
+  isConstructionIndustry,
+  operationalSectionTitles,
+} from '../utils/industryLabels';
 import { getImpedimentTags, getReportDate } from '../utils/rdoReportUtils';
-function statusTone(report) {
-  if (report.pending) return 'pending';
-  if (report.goal_achieved === true) return 'success';
-  if (report.goal_achieved === false) return 'danger';
-  return 'neutral';
+
+function reportSiteId(report) {
+  return report?.operational_site_id || report?.site_id || '';
 }
-
-const TONE_STYLES = {
-  success: 'border-emerald-300 bg-emerald-50',
-  danger: 'border-red-300 bg-red-50',
-  pending: 'border-slate-200 bg-slate-50',
-  neutral: 'border-amber-200 bg-amber-50',
-};
-
-const TONE_DOT = {
-  success: 'bg-emerald-500',
-  danger: 'bg-red-500',
-  pending: 'bg-slate-400',
-  neutral: 'bg-amber-400',
-};
-
-const TAG_TONE_STYLES = {
-  danger: 'bg-red-100 text-red-800 ring-red-200',
-  warning: 'bg-amber-100 text-amber-900 ring-amber-200',
-};
 
 function ReportCard({ report, onOpenDetails }) {
   const tone = statusTone(report);
@@ -41,11 +30,13 @@ function ReportCard({ report, onOpenDetails }) {
   const impedimentTags = getImpedimentTags(report);
   const reportDate = getReportDate(report);
 
+  const siteId = reportSiteId(report);
+
   return (
-    <article className={`rounded-xl border-2 p-4 shadow-sm ${TONE_STYLES[tone]}`}>
+    <ToneCard tone={tone}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${TONE_DOT[tone]}`} />
+          <StatusBadge tone={tone} className="mt-1.5" />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               {reportDate}
@@ -53,12 +44,31 @@ function ReportCard({ report, onOpenDetails }) {
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               {labels.unit}
             </p>
-            <h3 className="font-semibold text-slate-900">{report.site_name}</h3>
+            <h3 className="font-semibold text-slate-900">
+              {siteId ? (
+                <Link to={`/operational/planning?siteId=${siteId}`} className="hover:underline">
+                  {report.site_name}
+                </Link>
+              ) : (
+                report.site_name
+              )}
+            </h3>
+            {siteId && (
+              <Link
+                to={`/operational/reports?siteId=${siteId}`}
+                className="text-xs font-medium text-chameleon-dark hover:underline"
+              >
+                Consolidado desta unidade
+              </Link>
+            )}
             {report.site_location && (
               <p className="text-xs text-slate-600">{report.site_location}</p>
             )}
             <p className="mt-2 text-sm text-slate-700">
-              {report.pending && `Sem RDO assinado neste(a) ${labels.unit.toLowerCase()}.`}
+              {report.pending &&
+                (isConstructionIndustry(report.industry_type)
+                  ? `Sem RDO assinado neste(a) ${labels.unit.toLowerCase()}.`
+                  : `Sem relatório assinado neste(a) ${labels.unit.toLowerCase()}.`)}
               {!report.pending && report.goal_achieved === true && 'Meta atingida no Gemba.'}
               {!report.pending && report.goal_achieved === false && 'Meta não atingida.'}
               {!report.pending && report.goal_achieved == null && 'Daily sem resposta de meta.'}
@@ -71,14 +81,9 @@ function ReportCard({ report, onOpenDetails }) {
             {impedimentTags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {impedimentTags.map((tag) => (
-                  <span
-                    key={tag.id}
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
-                      TAG_TONE_STYLES[tag.tone] || TAG_TONE_STYLES.warning
-                    }`}
-                  >
+                  <StatusBadge key={tag.id} tone={tag.tone || 'warning'} variant="pill">
                     {tag.label}
-                  </span>
+                  </StatusBadge>
                 ))}
               </div>
             )}
@@ -96,7 +101,7 @@ function ReportCard({ report, onOpenDetails }) {
           </button>
         </div>
       )}
-    </article>
+    </ToneCard>
   );
 }
 
@@ -108,7 +113,8 @@ function DailyFarolTab({ reportDate, setReportDate, reports, loading, error, onO
     const siteId = report.operational_site_id || report.site_id;
     if (!siteId) return;
     const key = `${siteId}-${reportDate}`;
-    if (!window.confirm(`Reabrir o dia ${reportDate} em ${report.site_name}? O executor poderá editar o RDO novamente.`)) {
+    const diaryLabel = isConstructionIndustry(report.industry_type) ? 'o RDO' : 'o relatório';
+    if (!window.confirm(`Reabrir o dia ${reportDate} em ${report.site_name}? O executor poderá editar ${diaryLabel} novamente.`)) {
       return;
     }
     setReopeningKey(key);
@@ -139,7 +145,8 @@ function DailyFarolTab({ reportDate, setReportDate, reports, loading, error, onO
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <p className="text-sm text-slate-600">
-          Farol consolidado dos {listLabels.unitPlural.toLowerCase()} no dia selecionado.
+          Farol consolidado {listLabels.unitArticle === 'a' ? 'das' : 'dos'}{' '}
+          {listLabels.unitPlural.toLowerCase()} no dia selecionado.
         </p>
         <label className="block text-sm">
           <span className="font-medium text-slate-700">Data</span>
@@ -175,14 +182,23 @@ function DailyFarolTab({ reportDate, setReportDate, reports, loading, error, onO
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {!loading && reports.length === 0 && (
+            {loading && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-slate-500">
-                  Nenhum(a) {listLabels.unit.toLowerCase()} cadastrado(a).
+                <td colSpan={4} className="px-4 py-6">
+                  <LoadingState>Carregando farol…</LoadingState>
                 </td>
               </tr>
             )}
-            {reports.map((report) => {
+            {!loading && reports.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-6">
+                  <EmptyState compact>
+                    Nenhum(a) {listLabels.unit.toLowerCase()} cadastrado(a).
+                  </EmptyState>
+                </td>
+              </tr>
+            )}
+            {!loading && reports.map((report) => {
               const labels = getIndustryLabels(report.industry_type);
               const tone = statusTone(report);
               const farolLabel =
@@ -201,15 +217,31 @@ function DailyFarolTab({ reportDate, setReportDate, reports, loading, error, onO
                   }
                 >
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{report.site_name}</p>
+                    {reportSiteId(report) ? (
+                      <Link
+                        to={`/operational/planning?siteId=${reportSiteId(report)}`}
+                        className="font-medium text-slate-900 hover:underline"
+                      >
+                        {report.site_name}
+                      </Link>
+                    ) : (
+                      <p className="font-medium text-slate-900">{report.site_name}</p>
+                    )}
                     <p className="text-xs text-slate-500">{labels.unit}</p>
+                    {reportSiteId(report) && (
+                      <Link
+                        to={`/operational/reports?siteId=${reportSiteId(report)}`}
+                        className="text-xs font-medium text-chameleon-dark hover:underline"
+                      >
+                        Consolidado
+                      </Link>
+                    )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">{report.industry_type || '—'}</td>
+                  <td className="px-4 py-3 text-xs text-slate-600">
+                    {industryDisplayName(report.industry_type)}
+                  </td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-2 text-sm text-slate-700">
-                      <span className={`h-2.5 w-2.5 rounded-full ${TONE_DOT[tone]}`} />
-                      {farolLabel}
-                    </span>
+                    <StatusBadge tone={tone}>{farolLabel}</StatusBadge>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex flex-wrap justify-end gap-2">
@@ -244,23 +276,12 @@ function DailyFarolTab({ reportDate, setReportDate, reports, loading, error, onO
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
-          <p className="text-2xl font-bold text-emerald-700">{stats.success}</p>
-          <p className="text-xs font-medium text-emerald-800">Metas batidas</p>
-        </div>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center">
-          <p className="text-2xl font-bold text-red-700">{stats.danger}</p>
-          <p className="text-xs font-medium text-red-800">Metas perdidas</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
-          <p className="text-2xl font-bold text-slate-600">{stats.pending}</p>
-          <p className="text-xs font-medium text-slate-700">Sem relatório</p>
-        </div>
+        <StatTile tone="success" value={stats.success} label="Metas batidas" />
+        <StatTile tone="danger" value={stats.danger} label="Metas perdidas" />
+        <StatTile tone="pending" value={stats.pending} label="Sem relatório" />
       </div>
 
-      {loading ? (
-        <p className="text-sm text-slate-500">Carregando farol…</p>
-      ) : (
+      {!loading && reports.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           {reports.map((report) => (
             <ReportCard
@@ -288,6 +309,7 @@ function ConsolidatedTab({
   onSiteId,
   onReload,
   onOpenDetails,
+  plannerLanguage,
 }) {
   const listLabels = useMemo(() => getLabelsFromSites(sites), [sites]);
 
@@ -314,18 +336,13 @@ function ConsolidatedTab({
         </label>
         <label className="block min-w-[200px] flex-1 text-sm">
           <span className="font-medium text-slate-700">{listLabels.unit}</span>
-          <select
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
+          <SiteSelect
+            sites={sites}
             value={siteId}
-            onChange={(e) => onSiteId(e.target.value)}
-          >
-            <option value="">Todos os {listLabels.unitPlural.toLowerCase()}</option>
-            {sites.map((site) => (
-              <option key={site.id} value={site.id}>
-                {site.name}
-              </option>
-            ))}
-          </select>
+            labels={listLabels}
+            allowAll
+            onChange={onSiteId}
+          />
         </label>
         <button
           type="button"
@@ -342,32 +359,31 @@ function ConsolidatedTab({
         </div>
       )}
 
-      {loading && <p className="text-sm text-slate-500">Carregando consolidado…</p>}
+      {loading && <LoadingState>Carregando consolidado…</LoadingState>}
 
       {!loading && summary && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 text-center shadow-sm">
-              <p className="text-2xl font-bold text-slate-900">{summary.total_days_planned ?? 0}</p>
-              <p className="text-xs font-medium text-slate-600">Dias planejados / reportados</p>
-            </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
-              <p className="text-2xl font-bold text-emerald-700">
-                {summary.total_goals_achieved ?? 0}
-              </p>
-              <p className="text-xs font-medium text-emerald-800">Metas atingidas</p>
-            </div>
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-center">
-              <p className="text-2xl font-bold text-indigo-700">{summary.success_rate ?? 0}%</p>
-              <p className="text-xs font-medium text-indigo-800">Taxa de sucesso</p>
-            </div>
-            <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-center">
-              <p className="text-2xl font-bold text-violet-700">{summary.ppc ?? 0}%</p>
-              <p className="text-xs font-medium text-violet-800">
-                PPC ({summary.total_commitments_completed ?? 0}/
-                {summary.total_commitments_promised ?? 0} compromissos)
-              </p>
-            </div>
+            <StatTile
+              tone="neutral"
+              value={summary.total_days_planned ?? 0}
+              label="Dias planejados / reportados"
+            />
+            <StatTile
+              tone="success"
+              value={summary.total_goals_achieved ?? 0}
+              label="Metas atingidas"
+            />
+            <StatTile tone="info" value={`${summary.success_rate ?? 0}%`} label="Taxa de sucesso" />
+            <StatTile
+              tone="accent"
+              value={`${summary.ppc ?? 0}%`}
+              label={
+                plannerLanguage
+                  ? `PPC (${summary.total_commitments_completed ?? 0}/${summary.total_commitments_promised ?? 0} compromissos)`
+                  : `Cumprimento do plano (${summary.total_commitments_completed ?? 0}/${summary.total_commitments_promised ?? 0} compromissos)`
+              }
+            />
           </div>
 
           <section className="space-y-4">
@@ -386,11 +402,14 @@ function ConsolidatedTab({
           <section className="space-y-4">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
-                Restrições de planejamento (Last Planner)
+                {plannerLanguage
+                  ? 'Restrições de planejamento (Last Planner)'
+                  : 'Restrições de planejamento'}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                Bloqueios categorizados que impediram compromissos — material, mão de
-                obra, equipamento, frente de trabalho.
+                {plannerLanguage
+                  ? 'Bloqueios categorizados que impediram compromissos — material, mão de obra, equipamento, frente de trabalho.'
+                  : 'Bloqueios categorizados que impediram os compromissos do período.'}
               </p>
             </div>
             <OccurrencesCharts
@@ -412,9 +431,7 @@ function ConsolidatedTab({
 
             <div className="mt-4 space-y-3">
               {(summary.consolidated_impediments || []).length === 0 && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
-                  Nenhum impeditivo no período.
-                </div>
+                <EmptyState>Nenhum impeditivo no período.</EmptyState>
               )}
               {(summary.consolidated_impediments || []).map((item) => {
                 const labels = getIndustryLabels(item.industry_type);
@@ -428,7 +445,18 @@ function ConsolidatedTab({
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                           {labels.unit} · {item.date}
                         </p>
-                        <h3 className="font-semibold text-slate-900">{item.site_name}</h3>
+                        <h3 className="font-semibold text-slate-900">
+                          {reportSiteId(item) ? (
+                            <Link
+                              to={`/operational/planning?siteId=${reportSiteId(item)}`}
+                              className="hover:underline"
+                            >
+                              {item.site_name}
+                            </Link>
+                          ) : (
+                            item.site_name
+                          )}
+                        </h3>
                         {item.sprint_daily_goal && (
                           <p className="mt-1 text-xs text-slate-600">
                             Meta: {item.sprint_daily_goal}
@@ -437,13 +465,13 @@ function ConsolidatedTab({
                         {item.restrictions?.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {item.restrictions.map((restr, idx) => (
-                              <span
+                              <StatusBadge
                                 key={`${item.id}-r-${idx}-${restr.category}`}
-                                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${TAG_TONE_STYLES.warning}`}
-                                title={restr.title || restr.category}
+                                tone="warning"
+                                variant="pill"
                               >
-                                {restr.category}
-                              </span>
+                                <span title={restr.title || restr.category}>{restr.category}</span>
+                              </StatusBadge>
                             ))}
                           </div>
                         )}
@@ -481,7 +509,10 @@ function defaultRange() {
 }
 
 export default function OperationalReports() {
-  const [activeTab, setActiveTab] = useState('daily');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const siteIdParam = searchParams.get('siteId') || '';
+  const { sites, labels, allConstruction } = useOperationalSites();
+  const [activeTab, setActiveTab] = useState(() => (siteIdParam ? 'consolidated' : 'daily'));
   const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reports, setReports] = useState([]);
   const [dailyLoading, setDailyLoading] = useState(true);
@@ -491,11 +522,14 @@ export default function OperationalReports() {
   const range = useMemo(() => defaultRange(), []);
   const [startDate, setStartDate] = useState(range.start);
   const [endDate, setEndDate] = useState(range.end);
-  const [siteId, setSiteId] = useState('');
-  const [sites, setSites] = useState([]);
+  const [siteId, setSiteId] = useState(siteIdParam);
   const [summary, setSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
+  const pageTitle = operationalSectionTitles(labels, { construction: allConstruction })[
+    '/operational/reports'
+  ];
+  const pluralArticle = labels.unitArticle === 'a' ? 'das' : 'dos';
 
   const loadDaily = useCallback(async () => {
     setDailyLoading(true);
@@ -533,17 +567,41 @@ export default function OperationalReports() {
     loadDaily();
   }, [loadDaily]);
 
+  const appliedSiteParam = useRef(undefined);
   useEffect(() => {
-    listOperationalSites()
-      .then((data) => setSites(data.sites || []))
-      .catch(() => setSites([]));
-  }, []);
+    const paramChanged = appliedSiteParam.current !== siteIdParam;
+    appliedSiteParam.current = siteIdParam;
+    if (siteIdParam && !sites.length) return;
+    const known = !siteIdParam || sites.some((site) => site.id === siteIdParam);
+    if (siteIdParam && !known) {
+      const params = new URLSearchParams(searchParams);
+      params.delete('siteId');
+      setSearchParams(params, { replace: true });
+      setSiteId('');
+      return;
+    }
+    setSiteId(siteIdParam);
+    if (paramChanged && siteIdParam) setActiveTab('consolidated');
+  }, [siteIdParam, sites, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (activeTab === 'consolidated') {
       loadSummary();
     }
   }, [activeTab, loadSummary]);
+
+  function handleSiteId(nextId) {
+    setSiteId(nextId);
+    const params = new URLSearchParams(searchParams);
+    if (nextId) params.set('siteId', nextId);
+    else params.delete('siteId');
+    setSearchParams(params, { replace: true });
+  }
+
+  const selectedSite = sites.find((site) => site.id === siteId);
+  const plannerLanguage = selectedSite
+    ? isConstructionIndustry(selectedSite.industry_type)
+    : allConstruction;
 
   const tabs = [
     { id: 'daily', label: 'Visão Diária (Farol)' },
@@ -553,9 +611,10 @@ export default function OperationalReports() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-slate-900">Relatórios Operacionais</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{pageTitle}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Acompanhe o farol do dia e o desempenho consolidado da Área Operacional.
+          Acompanhe o farol do dia e o desempenho consolidado {pluralArticle}{' '}
+          {labels.unitPlural.toLowerCase()}.
         </p>
       </header>
 
@@ -601,9 +660,10 @@ export default function OperationalReports() {
           error={summaryError}
           onStartDate={setStartDate}
           onEndDate={setEndDate}
-          onSiteId={setSiteId}
+          onSiteId={handleSiteId}
           onReload={loadSummary}
           onOpenDetails={setSelected}
+          plannerLanguage={plannerLanguage}
         />
       )}
 

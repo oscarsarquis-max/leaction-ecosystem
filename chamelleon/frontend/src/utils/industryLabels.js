@@ -134,3 +134,27 @@ export function selectUnitPrompt(industryType) {
   const labels = getIndustryLabels(industryType);
   return labels.selectPrompt || `Selecione ${labels.unitArticle} ${labels.unit}`;
 }
+
+/** Nome amigável do setor (a opção do cadastro), no lugar do código cru. */
+export function industryDisplayName(industryType) {
+  const key = String(industryType || '').trim();
+  if (!key) return '—';
+  const option = INDUSTRY_TYPE_OPTIONS.find((item) => item.value === key);
+  if (option) return option.label;
+  return getIndustryLabels(key).unit;
+}
+
+/**
+ * Títulos da seção Gestão Operacional.
+ * As chaves são as rotas; rbac.js continua com o texto estático de fallback.
+ */
+export function operationalSectionTitles(labels, { construction = false } = {}) {
+  const plural = labels?.unitPlural || DEFAULT_LABELS.unitPlural;
+  return {
+    '/operational/sites': `Gestão de ${plural}`,
+    '/operational/planning': `Planejamento Semanal de ${plural}`,
+    '/operational/reports': construction
+      ? `Relatórios de ${plural} (RDO)`
+      : `Relatórios de ${plural}`,
+  };
+}
