@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ROLE_SYSADMIN } from '../config/rbac';
+import { useAuth } from '../context/AuthContext';
 import { getOrganizationProfile, updateOrganizationProfile } from '../services/api';
+import { companyInitials, sectorStyle } from '../utils/sectorColors';
 import {
   createOrganizationalUnit,
   deleteOrganizationalUnit,
@@ -34,6 +37,10 @@ const EMPTY_UNIT = {
 };
 
 export default function OrganizationSettings() {
+  const navigate = useNavigate();
+  const { systemRole, activeTenant } = useAuth();
+  const isSysadmin = systemRole === ROLE_SYSADMIN;
+  const companyStyle = sectorStyle(activeTenant?.industry);
   const [form, setForm] = useState(EMPTY_FORM);
   const [profile, setProfile] = useState(null);
   const [units, setUnits] = useState([]);
@@ -154,6 +161,28 @@ export default function OrganizationSettings() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      {isSysadmin && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-sm font-bold"
+              style={{ background: companyStyle.tint, color: companyStyle.color }}
+            >
+              {companyInitials(activeTenant?.name)}
+            </span>
+            <h2 className="truncate text-base font-semibold text-slate-900">
+              Cadastro — {activeTenant?.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/settings/organization')}
+            className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            ← Voltar ao cadastro consolidado
+          </button>
+        </div>
+      )}
       <header>
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Organização

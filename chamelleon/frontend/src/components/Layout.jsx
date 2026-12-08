@@ -63,6 +63,13 @@ function resolveHeader(pathname, entries, activeTenant) {
     const name = activeTenant?.name;
     return { kicker: 'Portfólio', title: name ? `Kaizen · ${name}` : 'Kaizen' };
   }
+  if (pathname.startsWith('/settings/organization/empresa')) {
+    const name = activeTenant?.name;
+    return {
+      kicker: 'Portfólio',
+      title: name ? `Cadastro Organizacional · ${name}` : 'Cadastro Organizacional',
+    };
+  }
   const ranked = [...entries].sort((a, b) => (b.to || '').length - (a.to || '').length);
   const match = ranked.find((item) => {
     if (!item.to) return false;

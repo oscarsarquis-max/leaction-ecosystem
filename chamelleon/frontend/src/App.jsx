@@ -18,6 +18,7 @@ import FrameworkBuilder from './pages/FrameworkBuilder';
 import Questoes from './pages/Questoes';
 import Usuarios from './pages/Usuarios';
 import OrganizationSettings from './pages/OrganizationSettings';
+import OrganizationPortfolio from './pages/OrganizationPortfolio';
 import OperationalSitesManager from './pages/OperationalSitesManager';
 import OperationalPlanning from './pages/OperationalPlanning';
 import OperationalReports from './pages/OperationalReports';
@@ -55,6 +56,36 @@ function KaizenQuadroRoute() {
   return (
     <RequireActiveCompany>
       <KaizenBoard />
+    </RequireActiveCompany>
+  );
+}
+
+function OrganizationRoute() {
+  const { systemRole, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
+        Carregando perfil...
+      </div>
+    );
+  }
+  if (systemRole === ROLE_SYSADMIN) return <OrganizationPortfolio />;
+  return <OrganizationSettings />;
+}
+
+function OrganizationEmpresaRoute() {
+  const { systemRole, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
+        Carregando perfil...
+      </div>
+    );
+  }
+  if (systemRole !== ROLE_SYSADMIN) return <Navigate to="/settings/organization" replace />;
+  return (
+    <RequireActiveCompany>
+      <OrganizationSettings />
     </RequireActiveCompany>
   );
 }
@@ -164,10 +195,15 @@ export default function App() {
           path="settings/organization"
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/settings/organization']}>
-              {/* TEMPORÁRIO: remover no Prompt 42 */}
-              <RequireActiveCompany>
-                <OrganizationSettings />
-              </RequireActiveCompany>
+              <OrganizationRoute />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="settings/organization/empresa"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/settings/organization']}>
+              <OrganizationEmpresaRoute />
             </ProtectedRoute>
           }
         />

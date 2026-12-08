@@ -1,5 +1,13 @@
 import { apiRequest } from './api';
 
+export function fetchOrganizationPortfolio() {
+  return apiRequest('/sysadmin/organization-portfolio');
+}
+
+export function fetchOrganizationPortfolioDetail(tenantId) {
+  return apiRequest(`/sysadmin/organization-portfolio/${encodeURIComponent(tenantId)}`);
+}
+
 export function listOrganizationalUnits() {
   return apiRequest('/organization/units');
 }
