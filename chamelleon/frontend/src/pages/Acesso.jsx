@@ -143,7 +143,7 @@ export default function Acesso() {
           <img
             src="/images/camelleonlogo.png"
             alt="Chamelleon"
-            className="mx-auto mb-3 h-16 w-16 rounded-xl object-cover"
+            className="mx-auto mb-4 h-48 w-48 rounded-xl object-cover"
           />
           <h1 className="text-2xl font-bold text-slate-800">Bem-vindo</h1>
           <p className="mt-1 text-sm text-slate-500">
