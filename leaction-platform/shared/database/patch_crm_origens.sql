@@ -14,7 +14,10 @@ INSERT INTO crm_origens (slug, nome, descricao)
 VALUES
     ('paneldx', 'PanelDX', 'Transformação Digital Educacional'),
     ('inove4us', 'inove4us', 'Mesa do Inovador (freemium)'),
-    ('inove4us-school', 'inove4us School', 'B2B escolar — Editor Pedagógico, AEE/PEI e operação')
+    ('inove4us-school', 'inove4us School', 'B2B escolar — Editor Pedagógico, AEE/PEI e operação'),
+    ('lojadepaes', 'Loja de Pães', 'Encomenda de pães por fornada — o aceite da padaria ocupa a data'),
+    ('lepain', 'LePain', 'Blog LePain · Bread & Sense (lepain.lojadepaes.com.br)'),
+    ('centraldopadeiro', 'Central do Padeiro', 'Portal do ecossistema do pão (centraldopadeiro.com.br)')
 ON CONFLICT (slug) DO UPDATE SET
     nome = EXCLUDED.nome,
     descricao = COALESCE(EXCLUDED.descricao, crm_origens.descricao),

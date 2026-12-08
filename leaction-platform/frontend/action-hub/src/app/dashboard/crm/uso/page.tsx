@@ -83,11 +83,24 @@ function formatTempo(seconds: number): string {
   return mm ? `${h} h ${mm} min` : `${h} h`;
 }
 
+/** Nomes curtos dos sistemas já conhecidos; os demais usam o nome cadastrado em Origens. */
+const NOMES_CURTOS: Record<string, string> = {
+  inove4us: 'Inove',
+  'inove4us-school': 'School',
+  lojadepaes: 'Loja de Pães',
+  recipes: 'Recipes',
+  lepain: 'LePain',
+  centraldopadeiro: 'Central do Padeiro',
+};
+
+let nomesDasOrigens: Record<string, string> = {};
+
 function sistemaLabel(s: string | null | undefined): string {
-  if (s === 'inove4us') return 'Inove';
-  if (s === 'inove4us-school') return 'School';
-  return s || '—';
+  if (!s) return '—';
+  return NOMES_CURTOS[s] || nomesDasOrigens[s] || s;
 }
+
+type OrigemOpt = { slug: string; nome: string };
 
 function featureId(f: { chave: string; sistema: string | null }): string {
   return `${f.chave}|${f.sistema || ''}`;
@@ -141,6 +154,10 @@ export default function CrmUsoPage() {
   const [sistema, setSistema] = useState('');
   const [instituicaoId, setInstituicaoId] = useState('');
   const [contas, setContas] = useState<ContaOpt[]>([]);
+  const [origens, setOrigens] = useState<OrigemOpt[]>([
+    { slug: 'inove4us', nome: 'Inove' },
+    { slug: 'inove4us-school', nome: 'School' },
+  ]);
   const [data, setData] = useState<UsoResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -156,6 +173,34 @@ export default function CrmUsoPage() {
       requireLogin('/dashboard/crm/uso', 'Faça login para acessar o uso do Sponge.');
     }
   }, [hydrated, isAuthenticated, requireLogin]);
+
+  // Sistemas do filtro: as origens cadastradas no Sponge (Loja, Recipes, LePain, Central...).
+  useEffect(() => {
+    if (!hydrated || !isAuthenticated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/crm/origens', { cache: 'no-store' });
+        const json = (await res.json()) as {
+          origens?: Array<{ slug: string; nome: string; ativo?: boolean; fonte?: string }>;
+        };
+        if (cancelled || !Array.isArray(json.origens)) return;
+        const lista = json.origens
+          .filter((o) => o.slug && o.ativo !== false && o.fonte !== 'detectada')
+          .map((o) => ({ slug: o.slug, nome: NOMES_CURTOS[o.slug] || o.nome || o.slug }));
+        nomesDasOrigens = Object.fromEntries(lista.map((o) => [o.slug, o.nome]));
+        if (lista.length) {
+          lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+          setOrigens(lista);
+        }
+      } catch {
+        /* sem a lista, o filtro fica com Inove e School */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, isAuthenticated]);
 
   useEffect(() => {
     if (!hydrated || !isAuthenticated) return;
@@ -352,8 +397,11 @@ export default function CrmUsoPage() {
               className="mt-1 block w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm font-medium text-stone-800"
             >
               <option value="">Todos</option>
-              <option value="inove4us">Inove</option>
-              <option value="inove4us-school">School</option>
+              {origens.map((o) => (
+                <option key={o.slug} value={o.slug}>
+                  {o.nome}
+                </option>
+              ))}
             </select>
           </label>
           <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">
