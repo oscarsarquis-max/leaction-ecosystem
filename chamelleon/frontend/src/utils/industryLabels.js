@@ -135,6 +135,17 @@ export function selectUnitPrompt(industryType) {
   return labels.selectPrompt || `Selecione ${labels.unitArticle} ${labels.unit}`;
 }
 
+/**
+ * Opção "Todos os canteiros" / "Todas as unidades escolares".
+ * `unitArticle` singular basta: o gênero não muda no plural
+ * (`o` → "Todos os", `a` → "Todas as"). Não há campo extra no dicionário.
+ */
+export function allUnitsLabel(labels) {
+  const feminine = (labels?.unitArticle || 'a') === 'a';
+  const plural = (labels?.unitPlural || 'unidades').toLowerCase();
+  return feminine ? `Todas as ${plural}` : `Todos os ${plural}`;
+}
+
 /** Nome amigável do setor (a opção do cadastro), no lugar do código cru. */
 export function industryDisplayName(industryType) {
   const key = String(industryType || '').trim();
