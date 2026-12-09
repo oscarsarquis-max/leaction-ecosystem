@@ -16,11 +16,14 @@ from app.models.kaizen_models import (
     SOURCE_APP_INOVE4US,
     STAGE_ALERTA,
     GembaEvent,
+    GembaPoint,
     KaizenTicket,
     Restriction,
 )
 from app.models.operational_models import OperationalSite
 from app.services.andon_triage_service import AndonTriageService
+from app.services.field_operations_profile_service import resolve_gemba_profile
+from app.services.gemba_point_escalation_service import GembaPointEscalationService
 from app.services.operational_service import OperationalService
 from app.services.restriction_escalation_service import RestrictionEscalationService
 
@@ -89,12 +92,10 @@ class GembaIngestionService:
         )
 
     def ingest_inove_event(self, payload: dict[str, Any]) -> GembaIngestionResult:
-        """Irmão de ingest_rdo_event: uma aula problemática do inove4us vira Gemba.
+        """Uma aula problemática vira registro. O Kaizen só nasce na repetição da turma.
 
-        Não grava relatório de obra. A severidade vem pronta no payload
-        (decisão revisável: substituição=Atencao, interrompida=Alerta).
-        A recorrência usa RestrictionEscalationService, o mesmo limiar dos outros Gembas.
-        O chamador faz o commit.
+        Severidade Critica abre ticket na hora. Sem turma identificada, fica só o
+        registro. O chamador faz o commit. Tickets já gravados não são reescritos.
         """
         if not isinstance(payload, dict):
             raise ValueError("Payload JSON inválido.")
@@ -116,11 +117,8 @@ class GembaIngestionService:
         severity = str(payload.get("severity") or "").strip() or (
             "Alerta" if ocorrencia == "interrompida" else "Atencao"
         )
-        site_id = self._optional_site_id(payload.get("operational_site_id"))
-        if site_id is not None:
-            site = db.session.get(OperationalSite, site_id)
-            if site is None or site.tenant_id != tenant_id:
-                site_id = None
+        site_id, site = self._site_for_tenant(payload.get("operational_site_id"), tenant_id)
+        point_id = self._point_for_tenant(payload.get("gemba_point_id"), tenant_id, site_id)
 
         event = GembaEvent(
             tenant_id=tenant_id,
@@ -135,17 +133,6 @@ class GembaIngestionService:
 
         description = str(payload.get("description") or "").strip() or None
         title = str(payload.get("title") or "Aula com ocorrência").strip()[:255]
-        ticket = KaizenTicket(
-            tenant_id=tenant_id,
-            origin_event_id=event.id,
-            operational_site_id=site_id,
-            title=title,
-            description=description,
-            workflow_stage=STAGE_ALERTA,
-            severity=severity[:16],
-            root_cause_analysis=dict(DEFAULT_ROOT_CAUSE_ANALYSIS),
-            is_operator_retrained=False,
-        )
         restriction = Restriction(
             tenant_id=tenant_id,
             category=ocorrencia,
@@ -153,24 +140,97 @@ class GembaIngestionService:
             description=description,
             origin_event_id=event.id,
             operational_site_id=site_id,
+            gemba_point_id=point_id,
             occurrence_date=event.event_date,
         )
-        db.session.add(ticket)
         db.session.add(restriction)
         db.session.flush()
 
-        escalated = RestrictionEscalationService().check_and_escalate(
-            tenant_id=tenant_id,
-            operational_site_id=site_id,
-            category=ocorrencia,
-            reference_date=event.event_date,
-        )
+        tickets: list[KaizenTicket] = []
+        if point_id is not None and severity == "Critica":
+            ticket = self._critical_ticket(
+                tenant_id=tenant_id,
+                event=event,
+                site_id=site_id,
+                point_id=point_id,
+                title=title,
+                description=description,
+            )
+            restriction.escalated_ticket_id = ticket.id
+            db.session.flush()
+            tickets.append(ticket)
+        elif point_id is not None and site is not None:
+            profile = resolve_gemba_profile(site.industry_type)
+            recurrence = (profile or {}).get("recurrence") or {}
+            if profile and recurrence.get("scope") == "point_any":
+                outcome = GembaPointEscalationService().check_and_escalate(
+                    point_id,
+                    event.event_date,
+                    restriction_id=restriction.id,
+                    recurrence=recurrence,
+                )
+                if outcome.created and outcome.ticket is not None:
+                    tickets.append(outcome.ticket)
+
         return GembaIngestionResult(
             event=event,
-            tickets=[ticket],
+            tickets=tickets,
             restrictions=[restriction],
-            escalated_tickets=[escalated] if escalated else [],
+            escalated_tickets=list(tickets),
         )
+
+    def _site_for_tenant(
+        self, raw: Any, tenant_id: uuid.UUID
+    ) -> tuple[uuid.UUID | None, OperationalSite | None]:
+        site_id = self._optional_site_id(raw)
+        if site_id is None:
+            return None, None
+        site = db.session.get(OperationalSite, site_id)
+        if site is None or site.tenant_id != tenant_id:
+            return None, None
+        return site_id, site
+
+    def _point_for_tenant(
+        self,
+        raw: Any,
+        tenant_id: uuid.UUID,
+        site_id: uuid.UUID | None,
+    ) -> uuid.UUID | None:
+        point_id = self._optional_site_id(raw)
+        if point_id is None:
+            return None
+        point = db.session.get(GembaPoint, point_id)
+        if point is None or point.tenant_id != tenant_id:
+            return None
+        if site_id is not None and point.operational_site_id != site_id:
+            return None
+        return point_id
+
+    @staticmethod
+    def _critical_ticket(
+        *,
+        tenant_id: uuid.UUID,
+        event: GembaEvent,
+        site_id: uuid.UUID | None,
+        point_id: uuid.UUID,
+        title: str,
+        description: str | None,
+    ) -> KaizenTicket:
+        ticket = KaizenTicket(
+            tenant_id=tenant_id,
+            origin_event_id=event.id,
+            operational_site_id=site_id,
+            gemba_point_id=point_id,
+            title=title,
+            description=description,
+            workflow_stage=STAGE_ALERTA,
+            severity="Critica",
+            root_cause_analysis=dict(DEFAULT_ROOT_CAUSE_ANALYSIS),
+            is_operator_retrained=False,
+        )
+        db.session.add(ticket)
+        db.session.flush()
+        return ticket
 
     @staticmethod
     def _optional_site_id(raw: Any) -> uuid.UUID | None:

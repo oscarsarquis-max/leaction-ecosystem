@@ -212,6 +212,15 @@ class KaizenService:
             raise ValueError(
                 "Preencha a causa raiz (5 Porquês) antes de escalar para o plano organizacional."
             )
+        control = self._control_flag(rca.get("within_local_control"))
+        if control is True:
+            raise ValueError(
+                "A causa está sob controle da unidade: padronize localmente."
+            )
+        if control is not False:
+            raise ValueError(
+                "Responda se a causa está sob controle da unidade antes de escalar."
+            )
 
         domain = str(payload.get("paneldx_domain") or payload.get("domain") or "").strip()
         if domain not in TD_OFFICIAL_DOMAINS_SET:
@@ -274,17 +283,24 @@ class KaizenService:
         from app.database.models import User
         from app.models.operational_models import OperationalSite
 
+        from app.models.kaizen_models import GembaPoint
+        from app.services.field_operations_profile_service import resolve_gemba_profile
+
         site_ids = {t["operational_site_id"] for t in tickets_dicts if t.get("operational_site_id")}
+        point_ids = {t["gemba_point_id"] for t in tickets_dicts if t.get("gemba_point_id")}
         owner_ids = {t["owner_user_id"] for t in tickets_dicts if t.get("owner_user_id")}
         event_ids = {t["origin_event_id"] for t in tickets_dicts if t.get("origin_event_id")}
-        sites = (
-            {
-                str(s.id): s.name
-                for s in OperationalSite.query.filter(OperationalSite.id.in_(site_ids)).all()
-            }
-            if site_ids
+        points = (
+            {str(p.id): p for p in GembaPoint.query.filter(GembaPoint.id.in_(point_ids)).all()}
+            if point_ids
             else {}
         )
+        for point in points.values():
+            site_ids.add(str(point.operational_site_id))
+        site_rows = (
+            OperationalSite.query.filter(OperationalSite.id.in_(site_ids)).all() if site_ids else []
+        )
+        sites = {str(s.id): s for s in site_rows}
         owners = (
             {
                 str(u.id): u.name
@@ -302,7 +318,15 @@ class KaizenService:
             else {}
         )
         for t in tickets_dicts:
-            t["operational_site_name"] = sites.get(t.get("operational_site_id"))
+            point = points.get(t.get("gemba_point_id"))
+            site_id = t.get("operational_site_id") or (
+                str(point.operational_site_id) if point else None
+            )
+            site = sites.get(site_id)
+            profile = resolve_gemba_profile(site.industry_type) if site else None
+            t["gemba_point_name"] = point.name if point else None
+            t["gemba"] = profile
+            t["operational_site_name"] = site.name if site else None
             t["owner_name"] = owners.get(t.get("owner_user_id"))
             t["source_app"] = sources.get(t.get("origin_event_id"))
         return tickets_dicts
@@ -445,12 +469,36 @@ class KaizenService:
     def _merge_root_cause(
         incoming: Any,
         existing: dict[str, Any] | None = None,
-    ) -> dict[str, str]:
+    ) -> dict[str, Any]:
         base = dict(DEFAULT_ROOT_CAUSE_ANALYSIS)
         if existing:
-            base.update({k: str(v) for k, v in existing.items() if k in base})
+            for key, value in existing.items():
+                if key not in base:
+                    continue
+                if key == "within_local_control":
+                    base[key] = KaizenService._control_flag(value)
+                elif value is not None:
+                    base[key] = str(value)
         if isinstance(incoming, dict):
             for key in base:
-                if key in incoming and incoming[key] is not None:
+                if key not in incoming:
+                    continue
+                if key == "within_local_control":
+                    base[key] = KaizenService._control_flag(incoming.get(key))
+                elif incoming[key] is not None:
                     base[key] = str(incoming[key]).strip()
         return base
+
+    @staticmethod
+    def _control_flag(value: Any) -> bool | None:
+        if value is None or value is False or value is True:
+            return value if isinstance(value, bool) or value is None else None
+        if isinstance(value, str):
+            text = value.strip().lower()
+            if text in ("", "null", "none"):
+                return None
+            if text in ("true", "sim", "1"):
+                return True
+            if text in ("false", "nao", "não", "0"):
+                return False
+        return None

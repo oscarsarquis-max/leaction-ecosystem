@@ -4,6 +4,10 @@ export function listOperationalSites() {
   return apiRequest('/operational/sites');
 }
 
+export function listGembaPoints(siteId) {
+  return apiRequest(`/operational/sites/${siteId}/gemba-points`);
+}
+
 export function createOperationalSite(payload) {
   return apiRequest('/operational/sites', {
     method: 'POST',

@@ -27,6 +27,7 @@ export default function FiveWhysModal({
     why_4: '',
     why_5: '',
     root_cause: '',
+    within_local_control: null,
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +42,12 @@ export default function FiveWhysModal({
       why_4: analysis.why_4 || '',
       why_5: analysis.why_5 || '',
       root_cause: analysis.root_cause || '',
+      within_local_control:
+        analysis.within_local_control === true
+          ? true
+          : analysis.within_local_control === false
+            ? false
+            : null,
     });
     setError('');
   }, [ticket]);
@@ -48,6 +55,7 @@ export default function FiveWhysModal({
   if (!open || !ticket) return null;
 
   const occurrence = parseOccurrenceFromTicket(ticket);
+  const controlUnit = ticket.gemba?.control_unit_label || 'unidade';
 
   function updateField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -57,6 +65,10 @@ export default function FiveWhysModal({
     event.preventDefault();
     if (requireComplete && !form.why_1.trim() && !form.root_cause.trim()) {
       setError('Preencha pelo menos o 1º porquê ou a causa raiz para avançar.');
+      return;
+    }
+    if (form.within_local_control !== true && form.within_local_control !== false) {
+      setError('Responda se a causa raiz está sob controle da unidade.');
       return;
     }
     setSaving(true);
@@ -157,6 +169,42 @@ export default function FiveWhysModal({
                   className="w-full resize-none rounded-xl border border-violet-200 bg-violet-50/40 px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none ring-violet-200 transition focus:border-violet-400 focus:ring-2"
                 />
               </div>
+
+              <fieldset className="rounded-xl border border-slate-200 p-4">
+                <legend className="px-1 text-sm font-semibold text-slate-800">
+                  A causa raiz está sob controle da {controlUnit}?
+                </legend>
+                <div className="mt-2 flex gap-4 text-sm text-slate-700">
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="within_local_control"
+                      checked={form.within_local_control === true}
+                      onChange={() => updateField('within_local_control', true)}
+                    />
+                    Sim
+                  </label>
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="within_local_control"
+                      checked={form.within_local_control === false}
+                      onChange={() => updateField('within_local_control', false)}
+                    />
+                    Não
+                  </label>
+                </div>
+                {form.within_local_control === true && (
+                  <p className="mt-2 text-sm text-slate-600">
+                    Segue para Padronização no quadro Kaizen.
+                  </p>
+                )}
+                {form.within_local_control === false && (
+                  <p className="mt-2 text-sm text-slate-600">
+                    Pode virar desafio da gestão (sprint).
+                  </p>
+                )}
+              </fieldset>
             </section>
 
             {error && (
@@ -172,6 +220,8 @@ export default function FiveWhysModal({
                   ...form,
                   root_cause: form.root_cause || form.why_5,
                 }}
+                withinLocalControl={form.within_local_control}
+                controlUnitLabel={controlUnit}
                 disabled={!form.why_1.trim() && !form.root_cause.trim() && !form.why_5.trim()}
                 onSuccess={(response) => {
                   onEscalated?.(response);

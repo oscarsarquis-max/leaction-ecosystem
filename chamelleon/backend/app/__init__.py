@@ -389,6 +389,42 @@ def _apply_schema_patches() -> None:
             )
         db.session.commit()
 
+    if "gemba_points" in tables:
+        if "restrictions" in tables:
+            cols = {c["name"] for c in inspector.get_columns("restrictions")}
+            if "gemba_point_id" not in cols:
+                db.session.execute(
+                    text(
+                        "ALTER TABLE restrictions "
+                        "ADD COLUMN gemba_point_id UUID "
+                        "REFERENCES gemba_points(id) ON DELETE SET NULL"
+                    )
+                )
+                db.session.execute(
+                    text(
+                        "CREATE INDEX IF NOT EXISTS ix_restrictions_gemba_point_id "
+                        "ON restrictions (gemba_point_id)"
+                    )
+                )
+                db.session.commit()
+        if "kaizen_tickets" in tables:
+            cols = {c["name"] for c in inspector.get_columns("kaizen_tickets")}
+            if "gemba_point_id" not in cols:
+                db.session.execute(
+                    text(
+                        "ALTER TABLE kaizen_tickets "
+                        "ADD COLUMN gemba_point_id UUID "
+                        "REFERENCES gemba_points(id) ON DELETE SET NULL"
+                    )
+                )
+                db.session.execute(
+                    text(
+                        "CREATE INDEX IF NOT EXISTS ix_kaizen_tickets_gemba_point_id "
+                        "ON kaizen_tickets (gemba_point_id)"
+                    )
+                )
+                db.session.commit()
+
     if "td_sprints" in tables:
         cols = {c["name"] for c in inspector.get_columns("td_sprints")}
         sprint_patches = {

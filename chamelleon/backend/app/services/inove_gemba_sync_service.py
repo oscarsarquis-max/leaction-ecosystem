@@ -18,6 +18,7 @@ from app.database.models import db
 from app.models.inove_sync_models import InoveSyncCursor, InoveSyncedLesson
 from app.models.operational_models import OperationalSite
 from app.services.gemba_ingestion_service import GembaIngestionService
+from app.services.gemba_point_service import ensure_gemba_point, normalize_point_key
 
 logger = logging.getLogger(__name__)
 
@@ -45,10 +46,33 @@ SELECT e.id_evento,
        COALESCE(e.meta_json->>'instituicao_id', '') AS instituicao_local_id,
        a.turma_nome,
        a.disciplina_id AS aula_disciplina_id,
-       COALESCE(e.meta_json->>'disciplina_nome', '') AS nome_disciplina
+       COALESCE(
+           NULLIF(btrim(a.turma_nome), ''),
+           NULLIF(btrim(e.turma), ''),
+           NULLIF(btrim(e.meta_json->>'turma'), '')
+       ) AS turma_nome_resolvida,
+       COALESCE(
+           NULLIF(btrim(d.nome), ''),
+           NULLIF(btrim(e.meta_json->>'disciplina_nome'), ''),
+           ''
+       ) AS nome_disciplina,
+       NULLIF(btrim(e.meta_json->>'professor_b2c_id'), '') AS professor_b2c_id,
+       CASE
+           WHEN NULLIF(btrim(prof_b2c.nome_clie), '') IS NOT NULL THEN btrim(prof_b2c.nome_clie)
+           WHEN e.id_clie_responsavel IS NOT NULL
+            AND e.id_clie_responsavel IS DISTINCT FROM e.id_clie
+           THEN COALESCE(btrim(prof_resp.nome_clie), '')
+           ELSE ''
+       END AS professor_nome
   FROM public.inove_agenda_eventos e
   JOIN public.ctdi_clie c ON c.id_clie = e.id_clie
   LEFT JOIN public.inove_aulas_simples a ON a.id_evento_agenda = e.id_evento
+  LEFT JOIN public.inove_disciplinas d
+         ON d.id = COALESCE(e.disciplina_id, a.disciplina_id)
+  LEFT JOIN public.ctdi_clie prof_b2c
+         ON prof_b2c.id_clie::text = NULLIF(btrim(e.meta_json->>'professor_b2c_id'), '')
+  LEFT JOIN public.ctdi_clie prof_resp
+         ON prof_resp.id_clie = e.id_clie_responsavel
  WHERE e.ocorrencia_tipo IN ('interrompida', 'substituicao')
  ORDER BY e.id_evento
 """
@@ -93,6 +117,8 @@ class InoveGembaSyncService:
         skipped = 0
         unmapped = 0
         escalated = 0
+        points_created = 0
+        without_turma = 0
         ingestion = GembaIngestionService()
 
         for row in lessons:
@@ -128,19 +154,44 @@ class InoveGembaSyncService:
                 )
                 continue
 
-            result = ingestion.ingest_inove_event(
-                {
-                    "tenant_id": str(site.tenant_id),
-                    "operational_site_id": str(site.id),
-                    "event_date": self._event_date(row.get("data_evento")),
-                    "ocorrencia_tipo": tipo,
-                    "severity": SEVERITY_BY_TIPO[tipo],
-                    "title": self._title(row, tipo),
-                    "description": self._description(row),
-                    "source_event_id": source_id,
-                    "instituicao_id": instituicao_key,
-                }
-            )
+            turma_nome = str(
+                row.get("turma_nome_resolvida") or row.get("turma_nome") or row.get("turma") or ""
+            ).strip()
+            disciplina_nome = str(row.get("nome_disciplina") or "").strip()
+            professor_nome = str(row.get("professor_nome") or "").strip()
+            point = None
+            if turma_nome:
+                point, created_point = ensure_gemba_point(
+                    tenant_id=site.tenant_id,
+                    operational_site_id=site.id,
+                    kind="turma",
+                    name=turma_nome,
+                    external_key=normalize_point_key(turma_nome),
+                )
+                if created_point:
+                    points_created += 1
+            else:
+                without_turma += 1
+
+            payload = {
+                "tenant_id": str(site.tenant_id),
+                "operational_site_id": str(site.id),
+                "event_date": self._event_date(row.get("data_evento")),
+                "ocorrencia_tipo": tipo,
+                "severity": SEVERITY_BY_TIPO[tipo],
+                "title": self._title(row, tipo),
+                "description": self._description(row),
+                "source_event_id": source_id,
+                "instituicao_id": instituicao_key,
+            }
+            if point is not None:
+                payload["gemba_point_id"] = str(point.id)
+                payload["turma_nome"] = turma_nome
+            if disciplina_nome:
+                payload["disciplina_nome"] = disciplina_nome
+            if professor_nome:
+                payload["professor_nome"] = professor_nome
+            result = ingestion.ingest_inove_event(payload)
             db.session.add(
                 InoveSyncedLesson(
                     source_event_id=source_id,
@@ -165,6 +216,9 @@ class InoveGembaSyncService:
             "skipped": skipped,
             "unmapped": unmapped,
             "escalated": escalated,
+            "points_created": points_created,
+            "without_turma": without_turma,
+            "tickets_opened": escalated,
         }
 
     @classmethod
@@ -248,20 +302,27 @@ class InoveGembaSyncService:
 
     @staticmethod
     def _title(row: dict[str, Any], tipo: str) -> str:
-        turma = str(row.get("turma_nome") or row.get("turma") or "turma").strip()
+        turma = str(
+            row.get("turma_nome_resolvida") or row.get("turma_nome") or row.get("turma") or "turma"
+        ).strip()
         label = "Aula interrompida" if tipo == "interrompida" else "Aula em substituição"
         return f"{label} — {turma}"[:255]
 
     @staticmethod
     def _description(row: dict[str, Any]) -> str:
-        turma = str(row.get("turma_nome") or row.get("turma") or "").strip()
+        turma = str(
+            row.get("turma_nome_resolvida") or row.get("turma_nome") or row.get("turma") or ""
+        ).strip()
         disciplina = str(row.get("nome_disciplina") or "").strip()
+        professor = str(row.get("professor_nome") or "").strip()
         nota = str(row.get("ocorrencia_nota") or "").strip()
         parts = []
         if turma:
             parts.append(f"Turma: {turma}")
         if disciplina:
             parts.append(f"Disciplina: {disciplina}")
+        if professor:
+            parts.append(f"Professor: {professor}")
         if nota:
             parts.append(f"Nota do professor: {nota}")
         titulo = str(row.get("titulo") or "").strip()

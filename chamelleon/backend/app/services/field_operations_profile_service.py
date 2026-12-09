@@ -3,9 +3,14 @@
 Definido pelo sysadmin no Framework Builder ao editar um framework publicado.
 Fonte de verdade pra app.core.professional_role_catalog quando presente
 (com fallback pro dict hardcoded quando a indústria ainda não tem perfil definido).
+
+O bloco ``gemba`` descreve o lugar onde o setor enxerga o trabalho. Só existe
+para setor que tem aplicativo de origem. Educação e Construção trazem um padrão;
+os demais setores devolvem None até o perfil gravar o bloco.
 """
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from app.database.models import Framework, db
@@ -13,6 +18,137 @@ from app.models.operational_models import IndustryType
 
 FIELD_PROFILE_KEY = "field_operations_profile"
 VALID_INDUSTRY_TYPES = tuple(t.value for t in IndustryType)
+GEMBA_LEVELS = ("site", "point")
+GEMBA_SCOPES = ("point_any", "site_category")
+
+# Padrão quando o perfil do setor ainda não gravou o bloco gemba.
+_DEFAULT_GEMBA: dict[str, dict[str, Any]] = {
+    "Educacao": {
+        "level": "point",
+        "point_kind": "turma",
+        "site_label": "Escola",
+        "point_label": "Turma",
+        "point_label_plural": "Turmas",
+        "control_unit_label": "escola",
+        "recurrence": {"threshold": 2, "window_days": 7, "scope": "point_any"},
+    },
+    "Construcao": {
+        "level": "site",
+        "point_kind": None,
+        "site_label": "Canteiro",
+        "point_label": None,
+        "point_label_plural": None,
+        "control_unit_label": "canteiro",
+        "recurrence": {"threshold": 3, "window_days": 14, "scope": "site_category"},
+    },
+}
+
+
+def canonical_industry(value: Any) -> str | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    for member in IndustryType:
+        if member.value.lower() == text.lower() or member.name.lower() == text.lower():
+            return member.value
+    lowered = text.lower()
+    if lowered.startswith("constr"):
+        return IndustryType.CONSTRUCAO.value
+    if lowered.startswith("educ"):
+        return IndustryType.EDUCACAO.value
+    return None
+
+
+def default_gemba_profile(industry_type: Any) -> dict[str, Any] | None:
+    industry = canonical_industry(industry_type)
+    if not industry or industry not in _DEFAULT_GEMBA:
+        return None
+    return copy.deepcopy(_DEFAULT_GEMBA[industry])
+
+
+def _saved_field_profile(industry_type: str) -> dict[str, Any] | None:
+    rows = Framework.query.filter(Framework.is_active.is_(True)).all()
+    for framework in rows:
+        profile = (framework.rules_metadata or {}).get(FIELD_PROFILE_KEY) or {}
+        if canonical_industry(profile.get("industry_type")) == industry_type:
+            return profile
+    return None
+
+
+def resolve_gemba_profile(industry_type: Any) -> dict[str, Any] | None:
+    """Perfil de Gemba do setor. None quando o setor não tem aplicativo de origem."""
+    industry = canonical_industry(industry_type)
+    if not industry:
+        return None
+    saved = _saved_field_profile(industry)
+    if saved and saved.get("gemba"):
+        return _normalize_gemba(saved["gemba"], industry)
+    return default_gemba_profile(industry)
+
+
+def _normalize_gemba(raw: Any, industry_type: str | None) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError("O bloco gemba precisa ser um objeto.")
+    base = default_gemba_profile(industry_type) or {
+        "level": "site",
+        "point_kind": None,
+        "site_label": "Unidade",
+        "point_label": None,
+        "point_label_plural": None,
+        "control_unit_label": "unidade",
+        "recurrence": {"threshold": 3, "window_days": 14, "scope": "site_category"},
+    }
+    level = str(raw.get("level") or base["level"]).strip()
+    if level not in GEMBA_LEVELS:
+        raise ValueError("gemba.level deve ser site ou point.")
+    point_kind = str(raw.get("point_kind") or "").strip() or None
+    if level == "point" and not point_kind:
+        point_kind = base.get("point_kind")
+    if level == "point" and not point_kind:
+        raise ValueError("Informe o tipo do ponto de Gemba.")
+    if level != "point":
+        point_kind = None
+
+    incoming = raw.get("recurrence") if isinstance(raw.get("recurrence"), dict) else {}
+    scope = str(incoming.get("scope") or base["recurrence"]["scope"]).strip()
+    if scope not in GEMBA_SCOPES:
+        raise ValueError("gemba.recurrence.scope deve ser point_any ou site_category.")
+    try:
+        threshold = int(incoming.get("threshold") or base["recurrence"]["threshold"])
+        window_days = int(incoming.get("window_days") or base["recurrence"]["window_days"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Limiar e janela do Gemba precisam ser números.") from exc
+    if threshold < 1 or window_days < 1:
+        raise ValueError("Limiar e janela do Gemba precisam ser positivos.")
+
+    def label(key: str, fallback: Any) -> str | None:
+        text = str(raw.get(key) or "").strip()
+        if text:
+            return text
+        fallback_text = str(fallback or "").strip()
+        return fallback_text or None
+
+    return {
+        "level": level,
+        "point_kind": point_kind,
+        "site_label": label("site_label", base.get("site_label")) or "Unidade",
+        "point_label": label("point_label", base.get("point_label")),
+        "point_label_plural": label("point_label_plural", base.get("point_label_plural")),
+        "control_unit_label": label("control_unit_label", base.get("control_unit_label"))
+        or "unidade",
+        "recurrence": {
+            "threshold": threshold,
+            "window_days": window_days,
+            "scope": scope,
+        },
+    }
+
+
+def _gemba_for_stored_profile(profile: dict[str, Any]) -> dict[str, Any] | None:
+    industry = canonical_industry(profile.get("industry_type"))
+    if profile.get("gemba"):
+        return _normalize_gemba(profile["gemba"], industry)
+    return default_gemba_profile(industry)
 
 
 def get_field_operations_profile(framework_id: str) -> dict[str, Any]:
@@ -25,6 +161,7 @@ def get_field_operations_profile(framework_id: str) -> dict[str, Any]:
         "satellite_type": profile.get("satellite_type"),
         "tracked_elements": profile.get("tracked_elements") or [],
         "role_catalog": profile.get("role_catalog") or [],
+        "gemba": _gemba_for_stored_profile(profile),
     }
 
 
@@ -32,6 +169,7 @@ def update_field_operations_profile(framework_id: str, payload: dict[str, Any]) 
     framework = db.session.get(Framework, framework_id)
     if not framework:
         raise ValueError(f"Framework '{framework_id}' não encontrado.")
+    existing = (framework.rules_metadata or {}).get(FIELD_PROFILE_KEY) or {}
 
     industry_type = str(payload.get("industry_type") or "").strip() or None
     satellite_type = str(payload.get("satellite_type") or "").strip() or None
@@ -80,12 +218,29 @@ def update_field_operations_profile(framework_id: str, payload: dict[str, Any]) 
             continue
         role_catalog.append({"value": value, "label": label})
 
+    if "gemba" in payload:
+        gemba_raw = payload.get("gemba")
+        if gemba_raw in (None, "", {}):
+            gemba = None
+        else:
+            if not satellite_type:
+                raise ValueError(
+                    "Gemba automático exige o aplicativo de origem do setor."
+                )
+            gemba = _normalize_gemba(gemba_raw, industry_type)
+    else:
+        gemba = existing.get("gemba")
+        if gemba and not satellite_type:
+            gemba = None
+
     profile = {
         "industry_type": industry_type,
         "satellite_type": satellite_type,
         "tracked_elements": tracked_elements,
         "role_catalog": role_catalog,
     }
+    if gemba:
+        profile["gemba"] = gemba
     framework.rules_metadata = {**(framework.rules_metadata or {}), FIELD_PROFILE_KEY: profile}
     db.session.commit()
-    return profile
+    return get_field_operations_profile(framework_id)

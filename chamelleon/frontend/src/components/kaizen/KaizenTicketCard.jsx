@@ -9,6 +9,14 @@ const SEVERITY_STYLES = {
   Atencao: 'bg-amber-100 text-amber-900 ring-amber-200',
 };
 
+function pointCaption(ticket) {
+  const label = ticket.gemba?.point_label;
+  const name = ticket.gemba_point_name || '';
+  if (!label) return name;
+  if (name.toLowerCase().startsWith(label.toLowerCase())) return name;
+  return `${label} ${name}`;
+}
+
 function formatDate(iso) {
   if (!iso) return '';
   try {
@@ -63,6 +71,11 @@ export default function KaizenTicketCard({
         {ticket.operational_site_name && (
           <span className="inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
             {ticket.operational_site_name}
+          </span>
+        )}
+        {ticket.gemba_point_name && (
+          <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200">
+            {pointCaption(ticket)}
           </span>
         )}
         {badges.map((badge) => (

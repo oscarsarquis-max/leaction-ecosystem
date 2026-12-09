@@ -121,8 +121,9 @@ def save_five_whys(ticket_id: str):
     """
     payload = request.get_json(silent=True) or {}
     try:
-        ticket = KaizenService().save_five_whys(ticket_id, payload)
-        return jsonify({"status": "ok", "ticket": ticket.to_dict()}), 200
+        service = KaizenService()
+        ticket = service.save_five_whys(ticket_id, payload)
+        return jsonify({"status": "ok", "ticket": service.get_ticket(str(ticket.id))}), 200
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 404
     except PermissionError as exc:

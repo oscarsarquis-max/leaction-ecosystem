@@ -101,6 +101,22 @@ def delete_site(site_id: str):
         return jsonify({"error": "Erro ao desativar unidade operacional."}), 500
 
 
+@operational_bp.get("/sites/<site_id>/gemba-points")
+@require_tenant_context
+@require_auth
+@require_role(*_MANAGER_ROLES)
+def list_gemba_points(site_id: str):
+    from app.services.gemba_point_service import GembaPointQueryService
+
+    try:
+        payload = GembaPointQueryService().list_for_site(site_id)
+        return jsonify({"status": "ok", **payload}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except Exception:
+        return jsonify({"error": "Erro ao listar pontos de Gemba."}), 500
+
+
 @operational_bp.post("/sites/<site_id>/sync-satellite")
 @require_tenant_context
 @require_auth

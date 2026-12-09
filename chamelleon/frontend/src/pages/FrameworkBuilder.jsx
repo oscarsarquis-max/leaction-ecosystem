@@ -25,7 +25,23 @@ const EMPTY_FIELD_PROFILE = {
   satellite_type: '',
   tracked_elements: [],
   role_catalog: [],
+  gemba: null,
 };
+
+function gembaFromApi(gemba) {
+  if (!gemba) return null;
+  return {
+    level: gemba.level === 'point' ? 'point' : 'site',
+    point_kind: gemba.point_kind || '',
+    site_label: gemba.site_label || '',
+    point_label: gemba.point_label || '',
+    point_label_plural: gemba.point_label_plural || '',
+    control_unit_label: gemba.control_unit_label || '',
+    threshold: gemba.recurrence?.threshold ?? 2,
+    window_days: gemba.recurrence?.window_days ?? 7,
+    scope: gemba.recurrence?.scope || 'point_any',
+  };
+}
 
 const APPROVAL_STATUS_LABELS = {
   under_review: 'Em análise',
@@ -347,6 +363,7 @@ export default function FrameworkBuilder() {
               label: item.label || '',
             }))
           : [],
+        gemba: gembaFromApi(profile?.gemba),
       });
     } catch {
       setFieldProfile(EMPTY_FIELD_PROFILE);
@@ -416,11 +433,28 @@ export default function FrameworkBuilder() {
     setSuccess('');
     setSavingFieldProfile(true);
     try {
+      const gemba = fieldProfile.satellite_type && fieldProfile.gemba
+        ? {
+            level: fieldProfile.gemba.level,
+            point_kind:
+              fieldProfile.gemba.level === 'point' ? fieldProfile.gemba.point_kind : null,
+            site_label: fieldProfile.gemba.site_label,
+            point_label: fieldProfile.gemba.point_label,
+            point_label_plural: fieldProfile.gemba.point_label_plural,
+            control_unit_label: fieldProfile.gemba.control_unit_label,
+            recurrence: {
+              threshold: Number(fieldProfile.gemba.threshold),
+              window_days: Number(fieldProfile.gemba.window_days),
+              scope: fieldProfile.gemba.scope,
+            },
+          }
+        : null;
       const saved = await updateFieldOperationsProfile(editingFrameworkId, {
         industry_type: fieldProfile.industry_type || null,
         satellite_type: fieldProfile.satellite_type || null,
         tracked_elements: fieldProfile.tracked_elements,
         role_catalog: fieldProfile.role_catalog,
+        gemba,
       });
       setFieldProfile({
         industry_type: saved?.industry_type || '',
@@ -438,6 +472,7 @@ export default function FrameworkBuilder() {
               label: item.label || '',
             }))
           : [],
+        gemba: gembaFromApi(saved?.gemba),
       });
       setSuccess('Perfil de Campo salvo.');
     } catch (err) {
@@ -478,6 +513,13 @@ export default function FrameworkBuilder() {
       role_catalog[index] = { ...role_catalog[index], [field]: value };
       return { ...prev, role_catalog };
     });
+  };
+
+  const updateGembaField = (field, value) => {
+    setFieldProfile((prev) => ({
+      ...prev,
+      gemba: { ...(prev.gemba || {}), [field]: value },
+    }));
   };
 
   const addRoleCatalogItem = () => {
@@ -1423,6 +1465,170 @@ export default function FrameworkBuilder() {
                           + Adicionar papel
                         </button>
                       </div>
+
+                      {(fieldProfile.satellite_type || fieldProfile.gemba) && (
+                        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                          <div>
+                            <h4 className="text-sm font-semibold text-slate-800">
+                              Gemba deste setor
+                            </h4>
+                            <p className="mt-1 text-xs text-slate-500">
+                              O Gemba nasce do aplicativo de origem. Sem esse aplicativo, o setor
+                              não ganha Gemba automático. Educação usa a turma; construção usa o
+                              canteiro.
+                            </p>
+                          </div>
+                          {fieldProfile.gemba ? (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="block text-sm">
+                                <span className="font-medium text-slate-700">Nível</span>
+                                <select
+                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                  value={fieldProfile.gemba.level}
+                                  onChange={(e) => updateGembaField('level', e.target.value)}
+                                >
+                                  <option value="site">A própria unidade</option>
+                                  <option value="point">Um ponto abaixo da unidade</option>
+                                </select>
+                              </label>
+                              {fieldProfile.gemba.level === 'point' && (
+                                <label className="block text-sm">
+                                  <span className="font-medium text-slate-700">Tipo do ponto</span>
+                                  <input
+                                    type="text"
+                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                    value={fieldProfile.gemba.point_kind}
+                                    onChange={(e) => updateGembaField('point_kind', e.target.value)}
+                                    placeholder="turma"
+                                  />
+                                </label>
+                              )}
+                              <label className="block text-sm">
+                                <span className="font-medium text-slate-700">Rótulo da unidade</span>
+                                <input
+                                  type="text"
+                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                  value={fieldProfile.gemba.site_label}
+                                  onChange={(e) => updateGembaField('site_label', e.target.value)}
+                                  placeholder="Escola"
+                                />
+                              </label>
+                              <label className="block text-sm">
+                                <span className="font-medium text-slate-700">
+                                  Sob controle da
+                                </span>
+                                <input
+                                  type="text"
+                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                  value={fieldProfile.gemba.control_unit_label}
+                                  onChange={(e) =>
+                                    updateGembaField('control_unit_label', e.target.value)
+                                  }
+                                  placeholder="escola"
+                                />
+                              </label>
+                              {fieldProfile.gemba.level === 'point' && (
+                                <>
+                                  <label className="block text-sm">
+                                    <span className="font-medium text-slate-700">
+                                      Rótulo do ponto
+                                    </span>
+                                    <input
+                                      type="text"
+                                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                      value={fieldProfile.gemba.point_label}
+                                      onChange={(e) =>
+                                        updateGembaField('point_label', e.target.value)
+                                      }
+                                      placeholder="Turma"
+                                    />
+                                  </label>
+                                  <label className="block text-sm">
+                                    <span className="font-medium text-slate-700">
+                                      Rótulo no plural
+                                    </span>
+                                    <input
+                                      type="text"
+                                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                      value={fieldProfile.gemba.point_label_plural}
+                                      onChange={(e) =>
+                                        updateGembaField('point_label_plural', e.target.value)
+                                      }
+                                      placeholder="Turmas"
+                                    />
+                                  </label>
+                                </>
+                              )}
+                              <label className="block text-sm">
+                                <span className="font-medium text-slate-700">
+                                  Repetições para abrir Kaizen
+                                </span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                  value={fieldProfile.gemba.threshold}
+                                  onChange={(e) => updateGembaField('threshold', e.target.value)}
+                                />
+                              </label>
+                              <label className="block text-sm">
+                                <span className="font-medium text-slate-700">Janela (dias)</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                  value={fieldProfile.gemba.window_days}
+                                  onChange={(e) => updateGembaField('window_days', e.target.value)}
+                                />
+                              </label>
+                              <label className="block text-sm sm:col-span-2">
+                                <span className="font-medium text-slate-700">Como contar</span>
+                                <select
+                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                                  value={fieldProfile.gemba.scope}
+                                  onChange={(e) => updateGembaField('scope', e.target.value)}
+                                >
+                                  <option value="point_any">
+                                    Mesmo ponto, qualquer tipo de ocorrência
+                                  </option>
+                                  <option value="site_category">
+                                    Mesma unidade e mesma categoria
+                                  </option>
+                                </select>
+                              </label>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              <p className="text-xs text-slate-500">
+                                Este setor ainda não tem Gemba automático. Defina o bloco quando o
+                                aplicativo de origem existir.
+                              </p>
+                              <button
+                                type="button"
+                                className="text-xs font-semibold text-chameleon hover:underline"
+                                onClick={() =>
+                                  setFieldProfile((prev) => ({
+                                    ...prev,
+                                    gemba: {
+                                      level: 'site',
+                                      point_kind: '',
+                                      site_label: '',
+                                      point_label: '',
+                                      point_label_plural: '',
+                                      control_unit_label: 'unidade',
+                                      threshold: 2,
+                                      window_days: 7,
+                                      scope: 'site_category',
+                                    },
+                                  }))
+                                }
+                              >
+                                Definir Gemba deste setor
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       <div>
                         <button

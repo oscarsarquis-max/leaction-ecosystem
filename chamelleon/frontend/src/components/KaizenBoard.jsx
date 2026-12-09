@@ -36,6 +36,7 @@ export default function KaizenBoard() {
   const [toastMessage, setToastMessage] = useState('');
   const [sites, setSites] = useState([]);
   const [siteFilter, setSiteFilter] = useState('');
+  const [pointFilter, setPointFilter] = useState('');
   const [viewTab, setViewTab] = useState('board');
   const [nonConformities, setNonConformities] = useState([]);
   const [savingNcId, setSavingNcId] = useState(null);
@@ -85,6 +86,33 @@ export default function KaizenBoard() {
       .then((res) => setTenantUsers(res.users || []))
       .catch(() => setTenantUsers([]));
   }, []);
+
+  const pointProfile = useMemo(() => {
+    const relevant = sites.filter(
+      (site) => !siteFilter || String(site.id) === String(siteFilter),
+    );
+    return relevant.find((site) => site.gemba?.level === 'point')?.gemba || null;
+  }, [sites, siteFilter]);
+
+  const pointOptions = useMemo(() => {
+    if (pointProfile?.level !== 'point') return [];
+    const options = new Map();
+    for (const stage of KAIZEN_STAGES) {
+      for (const ticket of board[stage.id] || []) {
+        if (!ticket.gemba_point_id) continue;
+        if (siteFilter && String(ticket.operational_site_id) !== String(siteFilter)) continue;
+        options.set(ticket.gemba_point_id, ticket.gemba_point_name || 'Sem nome');
+      }
+    }
+    return [...options.entries()];
+  }, [board, pointProfile, siteFilter]);
+
+  function ticketsForStage(stageId) {
+    return (board[stageId] || []).filter((ticket) => {
+      if (!pointFilter) return true;
+      return String(ticket.gemba_point_id) === String(pointFilter);
+    });
+  }
 
   const unitLabels = useMemo(() => {
     if (siteFilter) {
@@ -272,7 +300,7 @@ export default function KaizenBoard() {
   }
 
   const totalTickets = KAIZEN_STAGES.reduce(
-    (sum, stage) => sum + (board[stage.id]?.length || 0),
+    (sum, stage) => sum + ticketsForStage(stage.id).length,
     0,
   );
 
@@ -332,9 +360,33 @@ export default function KaizenBoard() {
               onChange={(nextId) => {
                 setLoading(true);
                 setSiteFilter(nextId);
+                setPointFilter('');
               }}
             />
           </label>
+          {pointProfile?.level === 'point' && (
+            <label className="flex items-center gap-2 text-xs text-slate-600">
+              <span className="font-semibold">
+                {pointProfile.point_label || 'Ponto'}
+              </span>
+              <select
+                value={pointFilter}
+                onChange={(event) => setPointFilter(event.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
+              >
+                <option value="">
+                  {pointProfile.point_label_plural
+                    ? `Todas as ${pointProfile.point_label_plural.toLowerCase()}`
+                    : 'Todos'}
+                </option>
+                {pointOptions.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {pointProfile.point_label ? `${pointProfile.point_label} ${name}` : name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
             {totalTickets} ticket{totalTickets === 1 ? '' : 's'}
           </span>
@@ -531,7 +583,7 @@ export default function KaizenBoard() {
         <div className="-mx-1 overflow-x-auto pb-2">
           <div className="flex min-w-[1100px] gap-3 px-1">
             {KAIZEN_STAGES.map((stage) => {
-              const tickets = board[stage.id] || [];
+              const tickets = ticketsForStage(stage.id);
               const isTarget = dropTarget === stage.id;
 
               return (

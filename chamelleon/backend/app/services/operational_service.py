@@ -955,11 +955,14 @@ class OperationalService:
 
     @staticmethod
     def _site_dict(site: OperationalSite) -> dict[str, Any]:
+        from app.services.field_operations_profile_service import resolve_gemba_profile
+
         data = site.to_dict()
         data["satellite_sync_pending"] = bool(
             OperationalService._is_construction(site.industry_type)
             and not site.satellite_site_id
         )
+        data["gemba"] = resolve_gemba_profile(site.industry_type)
         return data
 
     def _get_site(self, site_id: Any) -> OperationalSite:

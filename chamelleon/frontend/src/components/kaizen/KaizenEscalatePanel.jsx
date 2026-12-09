@@ -5,6 +5,8 @@ import { escalateKaizenTicket } from '../../services/kaizenApi';
 export default function KaizenEscalatePanel({
   ticketId,
   rootCauseAnalysis,
+  withinLocalControl = null,
+  controlUnitLabel = 'unidade',
   disabled = false,
   onSuccess,
   onError,
@@ -36,6 +38,16 @@ export default function KaizenEscalatePanel({
       setSubmitting(false);
     }
   }
+
+  if (withinLocalControl === true) {
+    return (
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+        Causa sob controle da {controlUnitLabel} — padronize localmente.
+      </p>
+    );
+  }
+
+  if (withinLocalControl !== false) return null;
 
   if (!open) {
     return (

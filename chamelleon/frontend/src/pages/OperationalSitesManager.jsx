@@ -6,6 +6,7 @@ import { useOperationalSites } from '../hooks/useOperationalSites';
 import {
   createOperationalSite,
   deleteOperationalSite,
+  listGembaPoints,
   listOperationalUsers,
   syncOperationalSiteSatellite,
   syncOperationalSiteRoster,
@@ -33,6 +34,28 @@ function blankSiteForm(industryType = EMPTY_SITE.industry_type) {
   return { ...EMPTY_SITE, industry_type: industryType };
 }
 
+function GembaPointList({ label, points }) {
+  return (
+    <div className="mt-2 text-xs text-slate-600">
+      <p className="font-semibold text-slate-700">{label}</p>
+      {points.length === 0 ? (
+        <p className="text-slate-400">Nenhum registro ainda.</p>
+      ) : (
+        <ul className="mt-1 space-y-0.5">
+          {points.map((point) => (
+            <li key={point.id}>
+              {point.name}
+              {' — '}
+              {point.occurrences_7d} em 7 dias
+              {point.open_kaizen ? ' — Kaizen aberto' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function complianceTone(compliance) {
   if ((compliance?.pendentes || 0) > 0) return 'danger';
   if ((compliance?.atencao || 0) > 0) return 'warning';
@@ -52,6 +75,7 @@ export default function OperationalSitesManager() {
   const [managers, setManagers] = useState([]);
   const [organizationalUnits, setOrganizationalUnits] = useState([]);
   const [siteCompliance, setSiteCompliance] = useState({});
+  const [gembaBySite, setGembaBySite] = useState({});
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [siteForm, setSiteForm] = useState(() => blankSiteForm());
@@ -124,6 +148,32 @@ export default function OperationalSitesManager() {
       cancelled = true;
     };
   }, [sites]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const pointSites = sites.filter((site) => site.gemba?.level === 'point');
+    if (!pointSites.length) {
+      setGembaBySite({});
+      return undefined;
+    }
+    (async () => {
+      const entries = await Promise.all(
+        pointSites.map(async (site) => {
+          try {
+            const payload = await listGembaPoints(site.id);
+            return [site.id, payload];
+          } catch {
+            return [site.id, null];
+          }
+        }),
+      );
+      if (!cancelled) setGembaBySite(Object.fromEntries(entries));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sites]);
+
   const formLabels = useMemo(
     () => getIndustryLabels(siteForm.industry_type),
     [siteForm.industry_type],
@@ -436,6 +486,12 @@ export default function OperationalSitesManager() {
                           </Link>
                           {site.location && (
                             <p className="text-xs text-slate-500">{site.location}</p>
+                          )}
+                          {site.gemba?.level === 'point' && (
+                            <GembaPointList
+                              label={site.gemba.point_label_plural || 'Pontos'}
+                              points={gembaBySite[site.id]?.points || []}
+                            />
                           )}
                           <Link
                             to={`/operational/reports?siteId=${site.id}`}

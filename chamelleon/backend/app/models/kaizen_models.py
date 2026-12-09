@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -51,13 +51,15 @@ SEVERITY_MEDIA = "Media"
 SEVERITY_BAIXA = "Baixa"
 KAIZEN_SEVERITIES = (SEVERITY_CRITICA, SEVERITY_ALTA, SEVERITY_MEDIA, SEVERITY_BAIXA)
 
-DEFAULT_ROOT_CAUSE_ANALYSIS: dict[str, str] = {
+DEFAULT_ROOT_CAUSE_ANALYSIS: dict[str, Any] = {
     "why_1": "",
     "why_2": "",
     "why_3": "",
     "why_4": "",
     "why_5": "",
     "root_cause": "",
+    # true = a unidade resolve; false = pode virar sprint; null = ainda não respondido.
+    "within_local_control": None,
 }
 
 # --- Gemba Walk ---
@@ -144,6 +146,59 @@ class KaizenInsight(db.Model):
         }
 
 
+class GembaPoint(db.Model):
+    """Ponto de Gemba abaixo da unidade operacional (turma na escola; frente no futuro)."""
+
+    __tablename__ = "gemba_points"
+    __table_args__ = (
+        UniqueConstraint(
+            "operational_site_id",
+            "kind",
+            "external_key",
+            name="uq_gemba_points_site_kind_key",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    operational_site_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("operational_sites.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    external_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "operational_site_id": str(self.operational_site_id),
+            "kind": self.kind,
+            "name": self.name,
+            "external_key": self.external_key,
+            "is_active": self.is_active,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
 class KaizenTicket(db.Model):
     """Ticket Kaizen — jornada Lean desde o alerta até a padronização (POP)."""
 
@@ -189,6 +244,12 @@ class KaizenTicket(db.Model):
         nullable=True,
         index=True,
     )
+    gemba_point_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("gemba_points.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -226,6 +287,7 @@ class KaizenTicket(db.Model):
             if self.escalated_to_sprint_id
             else None,
             "is_escalated": self.escalated_to_sprint_id is not None,
+            "gemba_point_id": str(self.gemba_point_id) if self.gemba_point_id else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
@@ -304,6 +366,12 @@ class Restriction(db.Model):
         nullable=True,
         index=True,
     )
+    gemba_point_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("gemba_points.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -329,6 +397,7 @@ class Restriction(db.Model):
                 str(self.escalated_ticket_id) if self.escalated_ticket_id else None
             ),
             "is_escalated": self.escalated_ticket_id is not None,
+            "gemba_point_id": str(self.gemba_point_id) if self.gemba_point_id else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

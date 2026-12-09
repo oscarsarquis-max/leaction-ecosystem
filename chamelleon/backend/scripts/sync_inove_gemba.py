@@ -29,8 +29,9 @@ def main() -> int:
     with app.app_context():
         summary = InoveGembaSyncService().sync()
     print(
-        "inove gemba: lidas={read} criadas={created} ignoradas={skipped} "
-        "sem_unidade={unmapped} escaladas={escalated}".format(**summary)
+        "inove gemba: lidas={read} registros={created} turmas={points_created} "
+        "sem_turma={without_turma} tickets={tickets_opened} ignoradas={skipped} "
+        "sem_unidade={unmapped}".format(**summary)
     )
     return 0
 
