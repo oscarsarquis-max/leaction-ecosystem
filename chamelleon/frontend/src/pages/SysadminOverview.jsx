@@ -114,6 +114,11 @@ function CompanyCard({ company }) {
             style={{ width: `${Math.min(100, progress.progress_pct || 0)}%` }}
           />
         </div>
+        {progress.cycle_framework_name && (
+          <p className="mt-2 text-xs text-amber-800">
+            Ciclo em andamento no framework anterior: {progress.cycle_framework_name}
+          </p>
+        )}
       </div>
 
       <div className="mt-4">

@@ -8,11 +8,14 @@ o administrador edita e grava novamente.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections import defaultdict
 from typing import Any
 
 from flask import g
+
+logger = logging.getLogger(__name__)
 
 from app.core.rbac.constants import ROLE_LED, ROLE_SYSADMIN
 from app.core.sector_constants import DEFAULT_FRAMEWORK_ID
@@ -54,9 +57,11 @@ class AssessmentService:
             raise ValueError("A lista de respostas não pode estar vazia.")
 
         tenant_id = g.tenant_id
-        framework_id = g.framework_id
         user_uuid = self._as_uuid(user_id, "user_id")
-        submission = self._get_or_create_draft_submission(user_uuid, tenant_id, framework_id)
+        framework_id = self._cycle_framework_id(user_uuid)
+        submission = self._find_draft_submission(user_uuid)
+        if submission is None:
+            submission = self._get_or_create_draft_submission(user_uuid, tenant_id, framework_id)
 
         self._upsert_responses(submission, user_uuid, tenant_id, answers_list)
         db.session.commit()
@@ -69,7 +74,10 @@ class AssessmentService:
 
     def get_draft(self, user_id: uuid.UUID | str) -> dict[str, Any] | None:
         """Rascunho em andamento ou último diagnóstico concluído do framework ativo."""
-        self.ensure_assessment_started(user_id)
+        if not self._find_draft_submission(user_id) and not self._find_latest_completed_submission(
+            user_id
+        ):
+            self.ensure_assessment_started(user_id)
         submission = self._find_draft_submission(user_id)
         if not submission:
             submission = self._find_latest_completed_submission(user_id)
@@ -99,14 +107,17 @@ class AssessmentService:
 
     def ensure_assessment_started(self, user_id: uuid.UUID | str) -> dict[str, Any]:
         """Garante submission em andamento para o utilizador (auto-início do questionário)."""
-        if self._find_latest_completed_submission(user_id):
-            return {"started": False, "status": "completed"}
-        if self._find_draft_submission(user_id):
-            return {"started": False, "status": "in_progress"}
+        user_uuid = self._as_uuid(user_id, "user_id")
+        draft = self._find_draft_submission(user_uuid)
+        if draft:
+            return {
+                "started": False,
+                "status": "in_progress",
+                "submission_id": str(draft.id),
+            }
 
         tenant_id = g.tenant_id
-        framework_id = g.framework_id
-        user_uuid = self._as_uuid(user_id, "user_id")
+        framework_id = self._cycle_framework_id(user_uuid)
         submission = self._get_or_create_draft_submission(user_uuid, tenant_id, framework_id)
         db.session.commit()
         return {"started": True, "status": submission.status, "submission_id": str(submission.id)}
@@ -234,14 +245,26 @@ class AssessmentService:
         answers_list: list[dict[str, Any]],
     ) -> dict[str, Any]:
         tenant_id = g.tenant_id
-        framework_id = g.framework_id
         user_uuid = self._as_uuid(user_id, "user_id")
+        framework_id = self._cycle_framework_id(user_uuid)
 
         if not answers_list:
             raise ValueError("A lista de respostas não pode estar vazia.")
 
-        if self._find_latest_completed_submission(user_id):
-            existing = self._find_latest_completed_submission(user_id)
+        submission = self._find_draft_submission(user_uuid)
+        if submission:
+            framework_id = submission.framework_id
+        else:
+            existing = (
+                AssessmentSubmission.query.filter_by(
+                    tenant_id=tenant_id,
+                    user_id=user_uuid,
+                    framework_id=framework_id,
+                    status="completed",
+                )
+                .order_by(AssessmentSubmission.created_at.desc())
+                .first()
+            )
             if existing and existing.report_data and existing.score_global is not None:
                 raise ValueError(
                     "Diagnóstico já concluído. Revise o questionário e atualize a Realidade (Presente)."
@@ -249,10 +272,7 @@ class AssessmentService:
             if existing:
                 submission = existing
                 submission.status = "in_progress"
-            else:
-                submission = self._find_draft_submission(user_id)
-        else:
-            submission = self._find_draft_submission(user_id)
+                framework_id = submission.framework_id
 
         if not submission:
             submission = AssessmentSubmission(
@@ -362,8 +382,10 @@ class AssessmentService:
         }
 
     def get_questionnaire(self) -> dict[str, Any]:
-        """Catálogo publicado do framework ativo — somente leitura (lead e admin no diagnóstico)."""
-        framework_id = g.framework_id
+        """Catálogo do ciclo em andamento, ou do framework vigente se o ciclo ainda não existe."""
+        user_id = getattr(g, "user_id", None)
+        framework_id = self._cycle_framework_id(user_id) if user_id else g.framework_id
+        current_id = g.framework_id
         items = (
             AssessmentItem.query.filter_by(framework_id=framework_id)
             .order_by(AssessmentItem.axis.asc(), AssessmentItem.id.asc())
@@ -428,8 +450,14 @@ class AssessmentService:
                 ).all()
                 completeness = completeness_summary(items, completed_responses, items_by_id)
 
+        cycle_framework = db.session.get(Framework, framework_id)
+        current_framework = db.session.get(Framework, current_id)
         return {
             "framework_id": framework_id,
+            "cycle_framework_id": framework_id,
+            "cycle_framework_name": cycle_framework.name if cycle_framework else None,
+            "current_framework_id": current_id,
+            "current_framework_name": current_framework.name if current_framework else None,
             "total_items": len(items),
             "required_questions_per_dimension": 18,
             "required_domains_per_temporal": 9,
@@ -752,7 +780,9 @@ class AssessmentService:
             raise ValueError("Questão não encontrada.")
         if getattr(g, "system_role", None) == ROLE_SYSADMIN:
             return item
-        if item.framework_id != g.framework_id:
+        user_id = getattr(g, "user_id", None)
+        allowed = self._cycle_framework_id(user_id) if user_id else g.framework_id
+        if item.framework_id != allowed:
             raise ValueError("Questão não encontrada no framework ativo.")
         return item
 
@@ -816,25 +846,34 @@ class AssessmentService:
                 "Envie apenas assessment_item_id e selected_value."
             )
 
+    def _cycle_framework_id(self, user_id: uuid.UUID | str) -> str:
+        """Framework do ciclo em andamento. Sem rascunho, vale o framework vigente."""
+        draft = self._find_draft_submission(user_id)
+        if draft:
+            return draft.framework_id
+        return g.framework_id
+
     def _find_draft_submission(self, user_id: uuid.UUID | str) -> AssessmentSubmission | None:
         user_uuid = self._as_uuid(user_id, "user_id")
-        submission = AssessmentSubmission.query.filter_by(
-            tenant_id=g.tenant_id,
-            user_id=user_uuid,
-            framework_id=g.framework_id,
-            status="in_progress",
-        ).first()
-        if submission:
-            return submission
-        return (
+        drafts = (
             AssessmentSubmission.query.filter_by(
                 tenant_id=g.tenant_id,
                 user_id=user_uuid,
                 status="in_progress",
             )
-            .order_by(AssessmentSubmission.created_at.desc())
-            .first()
+            .order_by(AssessmentSubmission.created_at.asc(), AssessmentSubmission.id.asc())
+            .all()
         )
+        if not drafts:
+            return None
+        if len(drafts) > 1:
+            logger.warning(
+                "Usuário %s na empresa %s tem ciclos in_progress duplicados: %s. Segue o mais antigo.",
+                user_uuid,
+                g.tenant_id,
+                [str(row.id) for row in drafts],
+            )
+        return drafts[0]
 
     def _find_latest_completed_submission(
         self, user_id: uuid.UUID | str, framework_id: str | None = None
@@ -952,12 +991,16 @@ class AssessmentService:
         tenant_id: uuid.UUID,
         framework_id: str,
     ) -> AssessmentSubmission:
-        submission = AssessmentSubmission.query.filter_by(
-            tenant_id=tenant_id,
-            user_id=user_uuid,
-            framework_id=framework_id,
-            status="in_progress",
-        ).first()
+        submission = (
+            AssessmentSubmission.query.filter_by(
+                tenant_id=tenant_id,
+                user_id=user_uuid,
+                framework_id=framework_id,
+                status="in_progress",
+            )
+            .order_by(AssessmentSubmission.created_at.asc(), AssessmentSubmission.id.asc())
+            .first()
+        )
         if submission:
             return submission
 

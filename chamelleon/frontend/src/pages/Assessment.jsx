@@ -104,6 +104,7 @@ export default function Assessment() {
   const [error, setError] = useState('');
   const [frameworkUnavailable, setFrameworkUnavailable] = useState(false);
   const [frameworkId, setFrameworkId] = useState('');
+  const [cycleNotice, setCycleNotice] = useState(null);
   const [dimensions, setDimensions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [notes, setNotes] = useState({});
@@ -171,6 +172,16 @@ export default function Assessment() {
 
         const loadedDimensions = data.dimensions || [];
         setFrameworkId(data.framework_id || sessionFrameworkId);
+        setCycleNotice(
+          data.cycle_framework_id &&
+            data.current_framework_id &&
+            data.cycle_framework_id !== data.current_framework_id
+            ? {
+                cycle: data.cycle_framework_name,
+                current: data.current_framework_name,
+              }
+            : null
+        );
         setDimensions(loadedDimensions);
 
         const map = {};
@@ -416,6 +427,11 @@ export default function Assessment() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 pb-44">
+      {cycleNotice && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Este ciclo começou no framework {cycleNotice.cycle} e será concluído nele. O próximo ciclo usará {cycleNotice.current}.
+        </div>
+      )}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wider text-chameleon">
           {isMyAssessment ? 'Minha Avaliação' : 'Diagnóstico de Maturidade'}

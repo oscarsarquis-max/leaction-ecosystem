@@ -80,10 +80,50 @@ def _catalog(framework_id: str, cache: dict[str, list[AssessmentItem]]) -> list[
     return cache[framework_id]
 
 
+def _measure_progress(
+    submission: AssessmentSubmission | None,
+    framework_id: str,
+    catalog_cache: dict[str, list[AssessmentItem]],
+) -> dict[str, Any]:
+    items = _catalog(framework_id, catalog_cache)
+    if submission is None:
+        return {
+            "status": "not_started",
+            "progress_pct": 0,
+            "answered": 0,
+            "total": len(items),
+        }
+    if submission.status == "completed":
+        total = len(items)
+        return {
+            "status": "completed",
+            "progress_pct": 100,
+            "answered": total,
+            "total": total,
+        }
+
+    responses = AssessmentResponse.query.filter_by(submission_id=submission.id).all()
+    items_by_id = {item.id: item for item in items}
+    summary = completeness_summary(items, responses, items_by_id)
+    expected = summary.get("total_expected") or 0
+    answered = summary.get("total_answered") or 0
+    if expected <= 0:
+        expected = len(items)
+        answered = sum(1 for response in responses if _num(response.selected_value) is not None)
+    pct = round((answered / expected) * 100, 1) if expected else 0
+    return {
+        "status": submission.status or "in_progress",
+        "progress_pct": min(100, pct),
+        "answered": answered,
+        "total": expected,
+    }
+
+
 def _progress(
     link: TenantFramework | None,
     submissions: list[AssessmentSubmission],
     catalog_cache: dict[str, list[AssessmentItem]],
+    frameworks: dict[str, Framework] | None = None,
 ) -> dict[str, Any]:
     if link is None:
         return {
@@ -94,39 +134,23 @@ def _progress(
         }
 
     framework_subs = [sub for sub in submissions if sub.framework_id == link.framework_id]
-    items = _catalog(link.framework_id, catalog_cache)
+    current_open = [sub for sub in framework_subs if sub.status == "in_progress"]
+    other_open = [
+        sub
+        for sub in submissions
+        if sub.status == "in_progress" and sub.framework_id != link.framework_id
+    ]
+    if other_open and not current_open:
+        cycle = other_open[0]
+        payload = _measure_progress(cycle, cycle.framework_id, catalog_cache)
+        framework = (frameworks or {}).get(cycle.framework_id)
+        payload["cycle_framework_name"] = framework.name if framework else cycle.framework_id
+        return payload
+
     latest = framework_subs[-1] if framework_subs else None
     if latest is None:
-        return {
-            "status": "not_started",
-            "progress_pct": 0,
-            "answered": 0,
-            "total": len(items),
-        }
-    if latest.status == "completed":
-        total = len(items)
-        return {
-            "status": "completed",
-            "progress_pct": 100,
-            "answered": total,
-            "total": total,
-        }
-
-    responses = AssessmentResponse.query.filter_by(submission_id=latest.id).all()
-    items_by_id = {item.id: item for item in items}
-    summary = completeness_summary(items, responses, items_by_id)
-    expected = summary.get("total_expected") or 0
-    answered = summary.get("total_answered") or 0
-    if expected <= 0:
-        expected = len(items)
-        answered = sum(1 for response in responses if _num(response.selected_value) is not None)
-    pct = round((answered / expected) * 100, 1) if expected else 0
-    return {
-        "status": latest.status or "in_progress",
-        "progress_pct": min(100, pct),
-        "answered": answered,
-        "total": expected,
-    }
+        return _measure_progress(None, link.framework_id, catalog_cache)
+    return _measure_progress(latest, link.framework_id, catalog_cache)
 
 
 def _framework_sector(framework: Framework | None) -> str | None:
@@ -254,7 +278,7 @@ def list_companies_overview() -> list[dict[str, Any]]:
                 "framework_name": framework.name if framework else None,
                 "framework_status": link.status if link else None,
                 "framework_started_at": _iso(link.started_at) if link else None,
-                "assessment": _progress(link, submissions, catalog_cache),
+                "assessment": _progress(link, submissions, catalog_cache, frameworks),
                 "users_count": user_counts.get(tenant.id, 0),
                 "last_activity_at": _last_activity(
                     [

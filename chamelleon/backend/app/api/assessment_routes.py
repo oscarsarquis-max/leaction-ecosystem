@@ -214,7 +214,6 @@ def submit_assessment():
             user_id=user_id,
             answers_list=respostas,
         )
-        result["framework_id"] = g.framework_id
         return jsonify(result), 200
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400

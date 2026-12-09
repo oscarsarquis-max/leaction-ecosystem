@@ -39,6 +39,9 @@ class TenantFrameworkResolverTests(unittest.TestCase):
             "p42b-hist-a",
             "p42b-hist-b",
             "p42b-orphan",
+            "p42c-a-old",
+            "p42c-a-new",
+            "p42c-b-old",
         ]
         cls.tenant_ids: list[uuid.UUID] = []
         cls.user_ids: list[uuid.UUID] = []
@@ -94,6 +97,24 @@ class TenantFrameworkResolverTests(unittest.TestCase):
                         name="Prompt 42b Histórico B",
                         industry="Construção Civil",
                         is_active=True,
+                    ),
+                    Framework(
+                        id="p42c-a-old",
+                        name="Prompt 42c setor A antigo",
+                        industry="prompt42c-setor-a",
+                        is_active=False,
+                    ),
+                    Framework(
+                        id="p42c-a-new",
+                        name="Prompt 42c setor A novo",
+                        industry="prompt42c-setor-a",
+                        is_active=True,
+                    ),
+                    Framework(
+                        id="p42c-b-old",
+                        name="Prompt 42c setor B antigo",
+                        industry="prompt42c-setor-b",
+                        is_active=False,
                     ),
                 ]
             )
@@ -267,6 +288,51 @@ class TenantFrameworkResolverTests(unittest.TestCase):
                             link.status = status
                             link.framework_id = framework_id
                 db.session.commit()
+
+    def test_publish_sector_a_relinks_orphan_of_the_same_sector(self):
+        with self.app.app_context():
+            tenant = self._tenant("Prompt 42c órfã A")
+            self._lead(tenant, "prompt42c-a@example.invalid")
+            old = self._link(tenant, "p42c-a-old")
+            db.session.commit()
+
+            linked = relink_orphan_lead_tenants("p42c-a-new", "prompt42c-setor-a")
+
+            db.session.refresh(old)
+            active = [
+                row.framework_id for row in self._links(tenant.id) if row.status == "active"
+            ]
+            self.assertEqual(linked, 1)
+            self.assertEqual(old.status, "inactive")
+            self.assertEqual(active, ["p42c-a-new"])
+
+    def test_publish_sector_a_does_not_touch_orphan_of_sector_b(self):
+        with self.app.app_context():
+            tenant = self._tenant("Prompt 42c órfã B")
+            self._lead(tenant, "prompt42c-b@example.invalid")
+            old = self._link(tenant, "p42c-b-old")
+            db.session.commit()
+            before = [(row.id, row.framework_id, row.status) for row in self._links(tenant.id)]
+
+            relink_orphan_lead_tenants("p42c-a-new", "prompt42c-setor-a")
+
+            db.session.refresh(old)
+            after = [(row.id, row.framework_id, row.status) for row in self._links(tenant.id)]
+            self.assertEqual(after, before)
+            self.assertEqual(old.status, "active")
+            self.assertEqual(old.framework_id, "p42c-b-old")
+
+    def test_publish_sector_a_does_not_touch_company_without_link(self):
+        with self.app.app_context():
+            tenant = self._tenant("Prompt 42c sem vínculo")
+            self._lead(tenant, "prompt42c-none@example.invalid")
+            db.session.commit()
+
+            with self.assertLogs("app.core.tenant_framework_resolver", level="WARNING") as logs:
+                relink_orphan_lead_tenants("p42c-a-new", "prompt42c-setor-a")
+
+            self.assertEqual(self._links(tenant.id), [])
+            self.assertTrue(any(str(tenant.id) in line for line in logs.output))
 
     def test_history_keeps_every_framework(self):
         with self.app.app_context():

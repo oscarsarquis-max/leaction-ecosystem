@@ -105,14 +105,17 @@ def resolve_framework_for_tenant(tenant_id: uuid.UUID) -> Framework | None:
 
 
 def relink_orphan_lead_tenants(framework_id: str, sector: str) -> int:
-    """Re-vincula leads sem framework ativo após publicação de um novo catálogo setorial."""
+    """Re-vincula leads órfãos do mesmo setor do catálogo publicado.
+
+    Empresa sem vínculo fica como está. Empresa de outro setor também.
+    """
     framework = db.session.get(Framework, framework_id)
     if not framework or not framework.is_active:
         return 0
 
+    published_sector = _sector_key(framework)
     sector_norm = normalize_sector_name(sector)
-    framework_sector = normalize_sector_name(framework.industry or "")
-    if framework_sector and framework_sector != sector_norm:
+    if not published_sector or (sector_norm and published_sector != sector_norm):
         return 0
 
     linked = 0
@@ -124,7 +127,15 @@ def relink_orphan_lead_tenants(framework_id: str, sector: str) -> int:
             continue
         seen_tenants.add(tenant_id)
 
-        if _framework_from_link(_active_framework_link(tenant_id)):
+        link = _active_framework_link(tenant_id)
+        if _framework_from_link(link):
+            continue
+        if link is None:
+            logger.warning("Tenant %s sem vínculo; a publicação não re-vincula.", tenant_id)
+            continue
+
+        stale = db.session.get(Framework, link.framework_id)
+        if _sector_key(stale) != published_sector:
             continue
 
         _ensure_tenant_framework_link(tenant_id, framework_id)

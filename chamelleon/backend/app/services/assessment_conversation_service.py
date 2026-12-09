@@ -185,7 +185,7 @@ class AssessmentConversationService:
     ) -> dict[str, Any]:
         user_uuid = self.assessment._as_uuid(g.user_id, "user_id")
         tenant_id = g.tenant_id
-        framework_id = g.framework_id
+        framework_id = self.assessment._cycle_framework_id(user_uuid)
         submission = self.assessment._get_or_create_draft_submission(
             user_uuid, tenant_id, framework_id
         )
