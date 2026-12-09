@@ -35,6 +35,34 @@ BASE_ROLE_LABELS: dict[str, str] = {
     "Outro": "Outro",
 }
 
+# Valores sem acento no banco. O rótulo com acento fica na tela.
+EDUCATION_ROLES: tuple[tuple[str, str], ...] = (
+    ("Professor", "Professor"),
+    ("Coordenacao", "Coordenação"),
+    ("Direcao", "Direção"),
+    ("Secretaria", "Secretaria"),
+    ("TI_Escola", "TI da escola"),
+    ("Outro", "Outro"),
+)
+
+EDUCATION_ROLE_LABELS: dict[str, str] = dict(EDUCATION_ROLES)
+
+# Papéis de TI que uma escola pode ter herdado. Continuam válidos na gravação
+# e aparecem como "Outro" no Cockpit — não são convertidos.
+IT_ROLE_VALUES = tuple(value for value in PROFESSIONAL_ROLES if value != "Outro")
+
+
+def education_role_catalog() -> list[dict[str, str]]:
+    return [
+        {"value": value, "label": label, "group": "educacao"}
+        for value, label in EDUCATION_ROLES
+    ]
+
+
+def education_valid_roles() -> tuple[str, ...]:
+    """O que a tela oferece, mais os papéis de TI já gravados."""
+    return tuple(value for value, _label in EDUCATION_ROLES) + IT_ROLE_VALUES
+
 
 def _framework_role_catalog(industry_type: str) -> list[dict[str, str]] | None:
     """Catálogo definido pelo sysadmin (Perfil de Campo) pra essa indústria, se existir."""

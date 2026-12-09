@@ -37,125 +37,144 @@ export function resolveJourneyFlags(journey) {
   };
 }
 
+const EDUCATION_SECTORS = new Set(['educacao', 'education', 'edu', 'ensino']);
+
+/** Educação quando o framework é o canônico ou o setor da empresa já é de escola. */
+export function usesEducationNav(frameworkId, sector) {
+  if ((frameworkId || '').toLowerCase() === 'educacao-v1') return true;
+  const text = (sector || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+  return EDUCATION_SECTORS.has(text);
+}
+
+function child(to, label, roles, extra = {}) {
+  return { to, label, roles, ...extra };
+}
+
 /**
- * Menu do gestor por pergunta. Só entra tela que já existe.
- * O consultor fica com o que ROUTE_PERMISSIONS já libera dentro de cada grupo.
+ * Menu do líder: um item-pai por tema, com subitens. Educação troca os rótulos;
+ * os outros setores ficam com os rótulos de hoje. Nada se repete.
  */
-export function buildLeadNavGroups(journey, systemRole = ROLE_LED) {
+export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {}) {
   const role = systemRole || ROLE_LED;
+  const education = Boolean(options.education);
   const submissionId = journey?.latest_submission_id || null;
-  const groups = [
+  const parents = [
     {
-      label: 'Painel',
-      items: [
-        {
-          to: '/',
-          label: 'Cockpit',
-          headerTitle: 'Cockpit da Transformação',
-          end: true,
-          roles: ROUTE_PERMISSIONS['/'],
-        },
-      ],
+      label: education ? 'Painel' : 'Cockpit',
+      to: '/',
+      end: true,
+      icon: 'painel',
+      roles: ROUTE_PERMISSIONS['/'],
     },
     {
       label: 'Diagnóstico',
-      items: [
+      icon: 'diagnostico',
+      children: [
         ...(submissionId
-          ? [
-              {
-                to: `/relatorio/${submissionId}`,
-                label: 'Relatório da rodada',
-                roles: ROUTE_PERMISSIONS['/my-assessment'],
-              },
-            ]
+          ? [child(`/relatorio/${submissionId}`, 'Relatório da rodada', ROUTE_PERMISSIONS['/my-assessment'])]
           : []),
-        {
-          to: '/my-assessment',
-          label: 'Avaliação da empresa',
-          roles: ROUTE_PERMISSIONS['/my-assessment'],
-        },
+        child(
+          '/my-assessment',
+          education ? 'Avaliação da escola' : 'Avaliação da empresa',
+          ROUTE_PERMISSIONS['/my-assessment'],
+        ),
       ],
     },
     {
       label: 'Estratégia',
-      items: [
-        {
-          to: '/strategic-planning',
-          label: 'Objetivos e resultados-chave',
-          roles: ROUTE_PERMISSIONS['/strategic-planning'],
-        },
+      icon: 'estrategia',
+      children: [
+        child(
+          '/strategic-planning',
+          'Objetivos e resultados-chave',
+          ROUTE_PERMISSIONS['/strategic-planning'],
+        ),
       ],
     },
     {
       label: 'Roadmap',
-      items: [
-        {
-          to: '/td/plan',
-          label: 'Plano de transformação',
-          roles: ROUTE_PERMISSIONS['/td/plan'],
-        },
-        {
-          to: '/td/kanban',
-          label: 'Execução',
-          roles: ROUTE_PERMISSIONS['/td/kanban'],
-        },
+      icon: 'roadmap',
+      children: [
+        child('/td/plan', 'Plano de transformação', ROUTE_PERMISSIONS['/td/plan']),
+        child(
+          '/td/kanban',
+          education ? 'Execução das sprints' : 'Execução',
+          ROUTE_PERMISSIONS['/td/kanban'],
+        ),
       ],
     },
     {
       label: 'Gemba',
-      items: [
-        {
-          to: '/operational/planning',
-          label: 'Planejamento semanal',
-          roles: ROUTE_PERMISSIONS['/operational/planning'],
-        },
-        {
-          to: '/kaizen',
-          label: 'Kaizen',
-          roles: ROUTE_PERMISSIONS['/kaizen'],
-        },
-        {
-          to: '/operational/reports',
-          label: 'Ocorrências',
-          roles: ROUTE_PERMISSIONS['/operational/reports'],
-        },
-      ],
+      icon: 'gemba',
+      children: education
+        ? [
+            child('/operational/planning', 'Semana da escola', ROUTE_PERMISSIONS['/operational/planning']),
+            child('/operational/reports', 'Turmas e ocorrências', ROUTE_PERMISSIONS['/operational/reports']),
+            child('/kaizen', 'Kaizen', ROUTE_PERMISSIONS['/kaizen']),
+          ]
+        : [
+            child('/operational/planning', 'Planejamento semanal', ROUTE_PERMISSIONS['/operational/planning']),
+            child('/kaizen', 'Kaizen', ROUTE_PERMISSIONS['/kaizen']),
+            child('/operational/reports', 'Ocorrências', ROUTE_PERMISSIONS['/operational/reports']),
+          ],
     },
     {
       label: 'Organização',
-      items: [
-        {
-          to: '/settings/organization',
-          label: 'Empresa e unidades',
-          roles: ROUTE_PERMISSIONS['/settings/organization'],
-        },
-        {
-          to: '/meus-dados',
-          label: 'Contexto do negócio',
-          roles: ROUTE_PERMISSIONS['/meus-dados'],
-        },
-        {
-          to: '/operational/sites',
-          label: 'Unidades operacionais',
-          roles: ROUTE_PERMISSIONS['/operational/sites'],
-        },
-        {
-          to: '/professionals-manager',
-          label: 'Equipe',
-          roles: ROUTE_PERMISSIONS['/professionals-manager'],
-        },
+      icon: 'organizacao',
+      children: [
+        child(
+          '/settings/organization',
+          education ? 'A escola' : 'Empresa e unidades',
+          ROUTE_PERMISSIONS['/settings/organization'],
+        ),
+        child(
+          '/meus-dados',
+          education ? 'Contexto da escola' : 'Contexto do negócio',
+          ROUTE_PERMISSIONS['/meus-dados'],
+        ),
+        child(
+          '/operational/sites',
+          education ? 'Turmas' : 'Unidades operacionais',
+          ROUTE_PERMISSIONS['/operational/sites'],
+        ),
+        child('/professionals-manager', 'Equipe', ROUTE_PERMISSIONS['/professionals-manager']),
       ],
     },
   ];
 
-  return groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => hasRole(role, item.roles)),
-    }))
-    .filter((group) => group.items.length > 0);
+  return parents
+    .map((item) => {
+      if (!item.children) return hasRole(role, item.roles) ? item : null;
+      const children = item.children.filter((childItem) => hasRole(role, childItem.roles));
+      return children.length ? { ...item, children } : null;
+    })
+    .filter(Boolean);
 }
 
-export function buildLeadNavItems(journeyFlags, journey, systemRole = ROLE_LED) {
-  return buildLeadNavGroups(journey, systemRole).flatMap((group) => group.items);
+export function leadHeaderPath(pathname, items, tenantName) {
+  const parents = items || [];
+  let parent = null;
+  let leaf = null;
+  const ranked = parents.flatMap((item) =>
+    (item.children || []).map((childItem) => ({ ...childItem, parent: item.label })),
+  );
+  ranked.sort((a, b) => (b.to || '').length - (a.to || '').length);
+  const match = ranked.find((item) => item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`)));
+  if (match) {
+    parent = match.parent;
+    leaf = match.label;
+  } else if (pathname === '/') {
+    parent = parents.find((item) => item.to === '/')?.label || 'Painel';
+  }
+  return [tenantName, parent, leaf].filter(Boolean).join(' · ');
+}
+
+export function buildLeadNavItems(journeyFlags, journey, systemRole = ROLE_LED, options = {}) {
+  return buildLeadNavGroups(journey, systemRole, options).flatMap((item) =>
+    item.children?.length ? item.children : [item],
+  );
 }

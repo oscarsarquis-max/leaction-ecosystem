@@ -88,12 +88,26 @@ class CapacityService:
         )
         return {r[0] for r in rows if r[0]}
 
+    def _uses_education_roles(self) -> bool:
+        from app.services.okr_framework_matrix import tenant_uses_education_matrix
+
+        return tenant_uses_education_matrix(self._tenant_id())
+
     def list_role_catalog(self) -> list[dict[str, str]]:
+        if self._uses_education_roles():
+            from app.core.professional_role_catalog import education_role_catalog
+
+            return education_role_catalog()
         return get_role_catalog(self._tenant_industry_types() or None)
 
     def _validate_role(self, role: str) -> str:
         role = str(role or "").strip()
-        valid = get_valid_roles(self._tenant_industry_types() or None)
+        if self._uses_education_roles():
+            from app.core.professional_role_catalog import education_valid_roles
+
+            valid = education_valid_roles()
+        else:
+            valid = get_valid_roles(self._tenant_industry_types() or None)
         if role not in valid:
             raise ValueError(f"role inválido. Use um de: {', '.join(valid)}")
         return role

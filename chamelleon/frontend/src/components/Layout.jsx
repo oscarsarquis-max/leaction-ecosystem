@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   filterNavItems,
@@ -12,7 +12,24 @@ import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
 import { useOperationalSites } from '../hooks/useOperationalSites';
 import { operationalSectionTitles } from '../utils/industryLabels';
-import { buildLeadNavGroups, resolveJourneyFlags } from '../utils/journeyState';
+import { buildLeadNavGroups, leadHeaderPath, resolveJourneyFlags, usesEducationNav } from '../utils/journeyState';
+
+const NAV_ICON = {
+  painel: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
+  diagnostico: 'M9 4h6M8 8h8M7 12h10M9 16h6M12 4v16',
+  estrategia: 'M12 3.5 14 9h5.5L15 12.8l1.6 5.7L12 15.6 7.4 18.5 9 12.8 4.5 9H10z',
+  roadmap: 'M5 7h9M5 12h14M5 17h7',
+  gemba: 'M12 3 4 7v10l8 4 8-4V7z',
+  organizacao: 'M8 21V9h8v12M4 21h16M12 9V4',
+};
+
+function NavGlyph({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={NAV_ICON[name] || NAV_ICON.painel} />
+    </svg>
+  );
+}
 
 function applyOperationalLabels(items, { ready, labels, allConstruction }) {
   if (!ready) return items;
@@ -80,24 +97,19 @@ function resolveHeader(pathname, entries, activeTenant) {
   return { kicker: match.group || 'Chamelleon', title: match.label };
 }
 
-function leadScreenTitle(pathname, groups, showCockpit) {
-  if (pathname === '/') {
-    return showCockpit ? 'Cockpit da Transformação' : 'Meu Diagnóstico';
-  }
-  const items = (groups || []).flatMap((group) => group.items || []);
-  const ranked = [...items].sort((a, b) => (b.to || '').length - (a.to || '').length);
-  const match = ranked.find((item) => {
-    if (!item.to) return false;
-    if (item.end) return pathname === item.to;
-    return pathname === item.to || pathname.startsWith(`${item.to}/`);
-  });
-  return match?.headerTitle || match?.label || 'Painel';
-}
-
-function SidebarNav({ items, groups }) {
+function SidebarNav({ items, groups, accordion = false }) {
   const location = useLocation();
-  // Estado natural: só nível 1 visível; grupos abrem sob demanda.
+  const activeParent = (items || []).find((item) =>
+    (item.children || []).some(
+      (child) => location.pathname === child.to || location.pathname.startsWith(`${child.to}/`),
+    ),
+  );
   const [openGroups, setOpenGroups] = useState({});
+  const [openLabel, setOpenLabel] = useState(null);
+
+  useEffect(() => {
+    if (accordion) setOpenLabel(activeParent?.label || null);
+  }, [accordion, location.pathname, activeParent?.label]);
 
   function toggleGroup(label) {
     setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
@@ -133,18 +145,25 @@ function SidebarNav({ items, groups }) {
           const childActive = item.children.some((child) =>
             location.pathname.startsWith(child.to),
           );
-          const isOpen = Boolean(openGroups[item.label]);
+          const isOpen = accordion ? openLabel === item.label : Boolean(openGroups[item.label]);
           return (
             <div key={item.label} className="space-y-0.5">
               <button
                 type="button"
-                onClick={() => toggleGroup(item.label)}
+                onClick={() =>
+                  accordion
+                    ? setOpenLabel((current) => (current === item.label ? null : item.label))
+                    : toggleGroup(item.label)
+                }
                 className={[
                   'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-bold text-chameleon-dark transition-colors',
                   childActive ? 'bg-chameleon/10' : 'hover:bg-chameleon/5',
                 ].join(' ')}
               >
-                <span>{item.label}</span>
+                <span className="flex items-center gap-2">
+                  {item.icon && <NavGlyph name={item.icon} />}
+                  {item.label}
+                </span>
                 <span className="text-xs font-bold text-chameleon-dark/60">
                   {isOpen ? '▾' : '▸'}
                 </span>
@@ -165,11 +184,18 @@ function SidebarNav({ items, groups }) {
         }
 
         return (
-          <NavItemLink
+          <NavLink
             key={`${item.to}::${item.label}`}
-            item={item}
-            classNameBuilder={topItemClass}
-          />
+            to={item.to}
+            end={item.end}
+            className={topItemClass}
+          >
+            <span className="flex items-center gap-2">
+              {item.icon && <NavGlyph name={item.icon} />}
+              {item.icon === 'gear' && <GearIcon className="h-4 w-4 shrink-0" />}
+              {item.label}
+            </span>
+          </NavLink>
         );
           })}
         </div>
@@ -225,6 +251,7 @@ export default function Layout() {
     roleLabel,
     tenantName,
     sector,
+    frameworkId,
     systemRole,
     journey,
     logout,
@@ -241,18 +268,22 @@ export default function Layout() {
 
   const isSysadmin = systemRole === ROLE_SYSADMIN;
   const isClientUser = systemRole === ROLE_LED || systemRole === ROLE_CONSULTOR;
+  const educationNav = usesEducationNav(
+    frameworkId,
+    isSysadmin ? activeTenant?.industry : sector,
+  );
   const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
-  const leadGroups = isClientUser || !systemRole
-    ? buildLeadNavGroups(journey, systemRole || ROLE_LED)
+  const leadItems = isClientUser || !systemRole
+    ? buildLeadNavGroups(journey, systemRole || ROLE_LED, { education: educationNav })
     : null;
   const visibleNav = isSysadmin
     ? navGroups.flatMap((group) => group.items)
-    : leadGroups
-      ? leadGroups.flatMap((group) => group.items)
+    : leadItems
+      ? leadItems
       : filterNavItems(NAV_ITEMS, systemRole);
   const navItems = isSysadmin
     ? visibleNav
-    : leadGroups
+    : leadItems
       ? visibleNav
       : applyOperationalLabels(visibleNav, labelOptions);
   const showCockpit =
@@ -275,16 +306,16 @@ export default function Layout() {
     : onCompanies
       ? 'Empresas'
       : isClientUser
-        ? leadScreenTitle(location.pathname, leadGroups, showCockpit)
+        ? leadHeaderPath(location.pathname, leadItems, tenantName || activeTenant?.name)
         : 'Painel de Maturidade';
   const headerKicker = resolvedHeader
     ? resolvedHeader.kicker
     : onCompanies
       ? 'Visão consolidada'
       : isClientUser
-        ? [tenantName, sector].filter(Boolean).join(' · ') || 'Chamelleon'
+        ? ''
         : 'Visão executiva';
-  const showSectorQualifier = Boolean(sector) && isClientUser;
+  const sectorSeal = isSysadmin ? activeTenant?.industry : sector;
 
   function handleLogout() {
     logout();
@@ -307,25 +338,27 @@ export default function Layout() {
               alt="Chamelleon"
               className="h-48 w-48 rounded-xl object-cover shadow-sm"
             />
-            {showSectorQualifier && (
-              <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                {sector}
+            {sectorSeal && (
+              <span className="mt-[6px] rounded-full bg-emerald-100 px-2.5 py-0.5 font-display text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-800">
+                {sectorSeal}
               </span>
             )}
           </div>
         </div>
 
-        <SidebarNav items={navItems} groups={navGroups || leadGroups} />
+        <SidebarNav items={isSysadmin ? navItems : leadItems || navItems} groups={navGroups} accordion={!isSysadmin} />
       </aside>
 
       <div className="flex min-h-screen w-full flex-1 flex-col lg:ml-64">
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-chameleon">
-                {headerKicker}
-              </p>
-              <h1 className="truncate text-base font-semibold text-slate-800 sm:text-lg">
+              {headerKicker ? (
+                <p className="text-xs font-medium uppercase tracking-wider text-chameleon">
+                  {headerKicker}
+                </p>
+              ) : null}
+              <h1 className="truncate font-display text-base font-semibold tracking-tight text-slate-800 sm:text-lg">
                 {headerTitle}
               </h1>
             </div>

@@ -28,6 +28,7 @@ const ACCESS_OPTIONS = [
 const ROLE_GROUP_LABELS = {
   squad: 'Papéis de Squad (Transformação Digital)',
   Construcao: 'Papéis Operacionais de Campo (Construção)',
+  educacao: 'Funções da escola',
 };
 
 function roleGroupLabel(group) {
@@ -37,7 +38,7 @@ function roleGroupLabel(group) {
 const EMPTY = {
   name: '',
   email: '',
-  role: 'Dev',
+  role: 'Outro',
   system_role: ROLE_SQUAD_MEMBER,
   operational_site_id: '',
   observations: '',
@@ -53,7 +54,11 @@ const DEFAULT_LICENSES = {
 };
 
 function roleLabelFromCatalog(catalog, role) {
-  return catalog.find((r) => r.value === role)?.label || role || '—';
+  const found = catalog.find((item) => item.value === role);
+  if (found) return found.label;
+  const education = catalog.some((item) => item.value === 'Professor' || item.group === 'educacao');
+  if (education) return 'Outro';
+  return role || '—';
 }
 
 function groupRoles(catalog) {

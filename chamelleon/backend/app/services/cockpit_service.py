@@ -90,14 +90,41 @@ def build_cockpit(tenant_id) -> dict[str, Any]:
 
     gap_coverage = _gap_coverage(submissions[-1] if submissions else None, sprints)
     challenges, challenge_counts = _challenges(sprints, activities, squad_ids, key_results)
+    maturity = _maturity(submissions)
+    from app.services.cockpit_school import build_school_blocks
+
+    school = build_school_blocks(
+        tenant_id,
+        today=now,
+        latest=submissions[-1] if submissions else None,
+        history=(maturity or {}).get("history"),
+    )
+    if maturity is not None:
+        maturity["next_round_target"] = school["next_round_target"]
+    for row in challenges:
+        extra = school["challenge_extra"].get(row["id"], {})
+        row["owner_name"] = extra.get("owner_name")
+        row["kr_code"] = extra.get("kr_code")
+        if extra.get("kr_text") and not row.get("kr"):
+            row["kr"] = extra["kr_text"]
+    gemba = _gemba(tenant_id, now.date(), sites)
+    if gemba is not None:
+        gemba.update(school["gemba_extra"])
     return {
-        "maturity": _maturity(submissions),
+        "maturity": maturity,
+        "levels": school["levels"],
+        "dimensions": school["dimensions"],
+        "matrix": school["matrix"],
+        "briefing": school["briefing"],
+        "kpis": school["kpis"],
+        "team": school["team"],
+        "education": school["education"],
         "decisions": _decisions(now, sprints, squad_ids, key_results, gap_coverage, tickets),
         "challenges": challenges,
         "challenge_counts": challenge_counts,
         "gap_coverage": gap_coverage,
         "key_results": _key_results(now, key_results, sprints, activities),
-        "gemba": _gemba(tenant_id, now.date(), sites),
+        "gemba": gemba,
     }
 
 
@@ -330,14 +357,19 @@ def _challenges(sprints, activities, squad_ids, key_results):
         if sprint.kanban_stage == TdKanbanStage.CONCLUIDA.value:
             continue
         stage = _STAGE_LABEL.get(sprint.kanban_stage, "Em estruturação")
+        total = total_by_sprint[sprint.id]
+        done = done_by_sprint[sprint.id]
         rows.append(
             {
+                "id": str(sprint.id),
                 "title": sprint.title,
                 "origin": _origin_label(sprint.origin_type),
+                "origin_type": sprint.origin_type,
                 "domain": sprint.paneldx_domain,
                 "stage": stage,
-                "activities_done": done_by_sprint[sprint.id],
-                "activities_total": total_by_sprint[sprint.id],
+                "activities_done": done,
+                "activities_total": total,
+                "progress_pct": round(done / total * 100.0, 1) if total else None,
                 "kr": kr_by_id.get(sprint.linked_kr_id),
                 "has_squad": sprint.id in squad_ids,
                 "_updated_at": sprint.updated_at or sprint.created_at,

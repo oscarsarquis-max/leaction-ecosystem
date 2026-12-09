@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   createOkrKeyResult,
   deleteOkrKeyResult,
@@ -163,6 +164,8 @@ const vazioKr = {
 };
 
 export default function OkrDashboard() {
+  const [params, setParams] = useSearchParams();
+  const prefillConsumido = useRef(false);
   const [data, setData] = useState(null);
   const [catalog, setCatalog] = useState(null);
   const [erro, setErro] = useState('');
@@ -232,6 +235,25 @@ export default function OkrDashboard() {
     });
     setKrId(item.id);
   }
+
+  useEffect(() => {
+    if (!data || prefillConsumido.current) return;
+    const dimension = params.get('dimension');
+    const domain = params.get('domain');
+    if (!dimension || !domain) return;
+    prefillConsumido.current = true;
+    abrirNovo({
+      dimension_key: dimension,
+      domain_key: domain,
+      framework_block_id: params.get('block') || '',
+      description: params.get('entrega') || '',
+      kr_type: 'entrega',
+      measurement_source: 'roadmap',
+    });
+    const next = new URLSearchParams(params);
+    ['dimension', 'domain', 'block', 'entrega'].forEach((key) => next.delete(key));
+    setParams(next, { replace: true });
+  }, [data, params, setParams]);
 
   function abrirNovo(prefill) {
     const chave = prefill?.dimension_key || driver?.dimension_key || dimensao;

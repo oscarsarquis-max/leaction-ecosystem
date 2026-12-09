@@ -277,6 +277,12 @@ export function getCockpit() {
   return apiRequest('/client/cockpit');
 }
 
+export function getCockpitCell(dimensionKey, domainKey) {
+  return apiRequest(
+    `/client/cockpit/cell/${encodeURIComponent(dimensionKey)}/${encodeURIComponent(domainKey)}`,
+  );
+}
+
 export function getCompaniesOverview() {
   return apiRequest('/sysadmin/companies-overview');
 }
