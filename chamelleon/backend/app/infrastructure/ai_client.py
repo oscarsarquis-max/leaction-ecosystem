@@ -12,9 +12,9 @@ from botocore.config import Config
 
 logger = logging.getLogger(__name__)
 
-# Claude Sonnet 4 via inference profile AWS Bedrock.
+# Claude Sonnet 4.6 via inference profile AWS Bedrock.
 BEDROCK_MODEL_ID = os.getenv(
-    "BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-4-20250514-v1:0"
+    "BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-4-6"
 )
 BEDROCK_REGION = os.getenv("BEDROCK_REGION") or os.getenv("AWS_REGION", "us-east-1")
 
