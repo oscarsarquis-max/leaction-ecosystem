@@ -5,6 +5,10 @@
     set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   };
 
+  function track(tipo, dados) {
+    if (typeof window.spongeTrack === "function") { window.spongeTrack(tipo, dados); }
+  }
+
   function post(url, body) {
     return fetch(url, {
       method: "POST",
@@ -27,6 +31,7 @@
       post("/api/rn/quero", { slug: slug }).then(function (data) {
         btn.setAttribute("aria-pressed", "true");
         store.set("lp_quero_" + slug, "1");
+        track("rn_quero", { item: slug });
         var count = btn.querySelector(".rn-count");
         if (count && typeof data.count === "number") { count.textContent = String(data.count); }
       }).catch(function () {}).then(function () { btn.disabled = false; });
@@ -38,6 +43,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-share]"), function (a) {
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
+        track("compartilhar");
         navigator.share({ text: a.getAttribute("data-share") }).catch(function () {});
       });
     });
@@ -97,6 +103,7 @@
     Array.prototype.forEach.call(box.querySelectorAll(".rn-opt"), function (b) { b.disabled = true; });
     post("/api/rn/enquete/voto", { enquete_id: poll.id, opcao_id: optionId }).then(function (data) {
       store.set("lp_poll_" + poll.id, String(optionId));
+      track("enquete_votar");
       poll.resultado = data.resultado; poll.total = data.total; poll.votou = true;
       render(poll, String(optionId));
       var note = box.querySelector(".rn-poll-note");

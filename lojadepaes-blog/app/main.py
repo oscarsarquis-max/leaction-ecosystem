@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from app import cms, rn
+from app import cms, rn, tracking
 from app.copy import COPY, MONTHS, RADII, SENSE_ORDER, SENSES
 from app.sanitize import clean as sanitize_html
 
@@ -386,6 +386,40 @@ def story_links(post: dict, lang: str, fallback: bool, secao: str) -> tuple[str,
 @app.get("/api/v1/health")
 def health() -> dict:
     return {"ok": True, "service": "lepain"}
+
+
+def _ip_do_pedido(request: Request) -> str:
+    encaminhado = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    if encaminhado:
+        return encaminhado[:80]
+    real = (request.headers.get("X-Real-IP") or "").strip()
+    if real:
+        return real[:80]
+    return (request.client.host if request.client else "desconhecido")[:80]
+
+
+@app.post("/api/tracking/enviar", status_code=204)
+async def api_tracking_enviar(request: Request) -> Response:
+    """Público, mesmo site, limite por IP. Sempre 204."""
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    ip = _ip_do_pedido(request)
+    id_sessao = str(payload.get("id_sessao") or "")
+    tipo_evento = str(payload.get("tipo_evento") or "")
+    if tracking.dentro_do_limite(ip) and tracking.evento_valido(id_sessao, tipo_evento):
+        tracking.encaminhar(
+            id_sessao=id_sessao,
+            tipo_evento=tipo_evento,
+            url_pagina=str(payload.get("url_pagina") or ""),
+            ip=ip,
+            user_agent=request.headers.get("User-Agent") or "",
+            dados=tracking.dados_limpos(payload.get("dados")),
+        )
+    return Response(status_code=204)
 
 
 @app.post("/api/cms/purge")

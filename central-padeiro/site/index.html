@@ -224,8 +224,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #a6d94f;outline-offset:2p
   };}
   var dlg=document.getElementById("gigio"),btn=document.getElementById("gigio-botao"),txt=document.getElementById("gigio-fala"),ops=document.getElementById("gigio-opcoes"),volta=document.getElementById("gigio-voltar");
   var ESTILO="font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;background:#fff;color:#0b3d2c;border:1.5px solid #0b3d2c;border-radius:99px;padding:10px 16px;text-decoration:none;display:block";
-  function ir(p){var a=fala()[p]||fala().inicio;txt.textContent=a[0];ops.innerHTML="";a[1].forEach(function(o){var el;if(o[1].charAt(0)==="@"){el=document.createElement("a");el.href=LINK[o[1].slice(1)];if(/^https?:/.test(el.href)&&el.hostname!==location.hostname){el.target="_blank";el.rel="noopener";}}else{el=document.createElement("button");el.type="button";el.addEventListener("click",function(){ir(o[1]);});}el.className="cp-op";el.style.cssText=ESTILO;el.textContent=o[0];ops.appendChild(el);});volta.hidden=(p==="inicio");}
-  function abrir(){dlg.hidden=false;btn.setAttribute("aria-expanded","true");ir("inicio");var f=ops.querySelector("button,a");f&&f.focus();}
+  function ir(p){var a=fala()[p]||fala().inicio;txt.textContent=a[0];ops.innerHTML="";a[1].forEach(function(o){var el;if(o[1].charAt(0)==="@"){el=document.createElement("a");el.href=LINK[o[1].slice(1)];if(/^https?:/.test(el.href)&&el.hostname!==location.hostname){el.target="_blank";el.rel="noopener";}}else{el=document.createElement("button");el.type="button";el.addEventListener("click",function(){window.spongeTrack&&window.spongeTrack("gigio_perguntar",{pergunta:o[1]});ir(o[1]);});}el.className="cp-op";el.style.cssText=ESTILO;el.textContent=o[0];ops.appendChild(el);});volta.hidden=(p==="inicio");}
+  function abrir(){window.spongeTrack&&window.spongeTrack("gigio_abrir");dlg.hidden=false;btn.setAttribute("aria-expanded","true");ir("inicio");var f=ops.querySelector("button,a");f&&f.focus();}
   function fechar(){dlg.hidden=true;btn.setAttribute("aria-expanded","false");btn.focus();}
   btn.addEventListener("click",function(){dlg.hidden?abrir():fechar();});
   document.getElementById("gigio-fechar").addEventListener("click",fechar);
@@ -237,5 +237,6 @@ a:focus-visible,button:focus-visible{outline:3px solid #a6d94f;outline-offset:2p
   fetch("https://gestao.lojadepaes.com.br/api/v1/planos",{mode:"cors",credentials:"omit"}).then(function(r){return r.ok?r.json():null;}).then(function(l){if(!Array.isArray(l))return;l.forEach(function(p){if(typeof p.preco==="number"&&P.hasOwnProperty(p.id)){P[p.id]=brl(p.preco);var el=document.querySelector('[data-preco="'+p.id+'"]');if(el)el.textContent=P[p.id];}});}).catch(function(){});
 })();
 </script>
+<script src="/assets/js/sponge.js" data-endpoint="https://gestao.lojadepaes.com.br/api/v1/tracking/central" defer></script>
 </body>
 </html>

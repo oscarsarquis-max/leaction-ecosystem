@@ -39,12 +39,19 @@ _ORIGENS_DO_PORTAL = frozenset(
 
 
 def _cors_dos_planos(request: Request, response) -> None:
-    if request.method.upper() not in {"GET", "HEAD"}:
-        return
-    if request.url.path.rstrip("/") != "/api/v1/planos":
-        return
+    method = request.method.upper()
+    path = request.url.path.rstrip("/")
     origem = request.headers.get("origin", "")
     if origem not in _ORIGENS_DO_PORTAL:
+        return
+    portal = False
+    if method in {"GET", "HEAD"} and path == "/api/v1/planos":
+        portal = True
+    elif method in {"POST", "OPTIONS"} and path == "/api/v1/tracking/central":
+        portal = True
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    if not portal:
         return
     response.headers["Access-Control-Allow-Origin"] = origem
     variar = response.headers.get("vary", "")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import urllib.error
 import urllib.request
@@ -21,7 +22,21 @@ from app.core.config import Settings
 log = logging.getLogger("gestao.tracking")
 
 SISTEMA_ORIGEM = "recipes"
+SISTEMA_CENTRAL = "centraldopadeiro"
 EVENTOS = {"pageview", "cadastro_concluir", "checkout_iniciar"}
+EVENTOS_CENTRAL = {
+    "pageview",
+    "cta_recipes",
+    "cta_loja",
+    "cta_lepain",
+    "cta_parceiro",
+    "cta_whatsapp",
+    "cta_instagram",
+    "cta_externo",
+    "gigio_abrir",
+    "gigio_perguntar",
+}
+CAMPOS_CENTRAL = ("rotulo", "secao", "pergunta")
 HUB_PADRAO = "https://actionhub.com.br/hub-api"
 
 _janelas: dict[str, deque[float]] = {}
@@ -49,14 +64,45 @@ def dentro_do_limite(ip: str, maximo: int) -> bool:
     return True
 
 
-def evento_valido(id_sessao: str, tipo_evento: str) -> bool:
-    if tipo_evento not in EVENTOS:
-        return False
+def _sessao_uuid(id_sessao: str) -> bool:
     try:
         uuid.UUID(str(id_sessao))
     except (ValueError, AttributeError, TypeError):
         return False
     return True
+
+
+def evento_valido(id_sessao: str, tipo_evento: str) -> bool:
+    if tipo_evento not in EVENTOS:
+        return False
+    return _sessao_uuid(id_sessao)
+
+
+def evento_central_valido(id_sessao: str, tipo_evento: str) -> bool:
+    if tipo_evento not in EVENTOS_CENTRAL:
+        return False
+    return _sessao_uuid(id_sessao)
+
+
+def rotulo_curto(value: object) -> str | None:
+    """Até 60 caracteres. E-mail ou 10+ dígitos não seguem."""
+    text = re.sub(r"\s+", " ", str(value or "")).strip()[:60]
+    if not text or "@" in text or len(re.sub(r"\D", "", text)) >= 10:
+        return None
+    return text
+
+
+def dados_central(dados: object) -> dict | None:
+    if not isinstance(dados, dict):
+        return None
+    limpos: dict[str, str] = {}
+    for key in CAMPOS_CENTRAL:
+        if key not in dados:
+            continue
+        item = rotulo_curto(dados[key])
+        if item:
+            limpos[key] = item
+    return limpos or None
 
 
 def encaminhar(
@@ -68,10 +114,11 @@ def encaminhar(
     ip: str,
     user_agent: str,
     dados: dict | None,
+    sistema: str = SISTEMA_ORIGEM,
 ) -> bool:
     """Repassa o evento ao Hub. Devolve `True` se o Hub aceitou. Nunca levanta."""
     corpo: dict[str, object] = {
-        "sistema_origem": SISTEMA_ORIGEM,
+        "sistema_origem": sistema,
         "id_sessao": id_sessao,
         "tipo_evento": tipo_evento,
         "url_pagina": (url_pagina or "/")[:2048],
