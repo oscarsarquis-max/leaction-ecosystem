@@ -11,6 +11,10 @@ from urllib.parse import urlparse
 
 from werkzeug.security import generate_password_hash
 
+from app.core.sector_constants import (
+    is_canonical_education_framework,
+    is_canonical_education_sector,
+)
 from app.core.dev_users import (
     DEV_DEFAULT_SECTOR,
     DEV_FRAMEWORK_CONSTRUCAO_ID,
@@ -463,6 +467,86 @@ def apply_dev_client_stage_for_email(
     )
 
 
+_DEV_CONTEXT_NOTE = "Dado de desenvolvimento — não é informação real da escola."
+
+_CORPORATE_CONTEXT = {
+    "dados_clientes": (
+        "Base corporativa e residencial em expansão; decisores em TI e operações; "
+        "alta exigência de SLA e experiência digital."
+    ),
+    "dados_etnograficos": (
+        "Base corporativa e residencial em expansão; decisores em TI e operações; "
+        "alta exigência de SLA e experiência digital."
+    ),
+    "dados_mercado": (
+        "Setor altamente competitivo e regulado; pressão de concorrentes digitais; "
+        "demanda por fibra e serviços em nuvem em crescimento."
+    ),
+    "mercado_resumo": (
+        "Setor altamente competitivo e regulado; pressão de concorrentes digitais; "
+        "demanda por fibra e serviços em nuvem em crescimento."
+    ),
+    "clima_organizacional": (
+        "Cultura orientada a resultados com resistência em processos legados; "
+        "liderança aberta à transformação; equipes precisam de capacitação contínua."
+    ),
+    "clima_resumo": (
+        "Cultura orientada a resultados com resistência em processos legados; "
+        "liderança aberta à transformação; equipes precisam de capacitação contínua."
+    ),
+}
+
+_SCHOOL_CONTEXT = {
+    "dados_clientes": (
+        f"{_DEV_CONTEXT_NOTE} Famílias e estudantes acompanhados pela secretaria."
+    ),
+    "dados_etnograficos": (
+        f"{_DEV_CONTEXT_NOTE} Rotina de aula, turma e intervalo, sem nome de pessoa."
+    ),
+    "dados_mercado": (
+        f"{_DEV_CONTEXT_NOTE} Rede de escolas da região, sem nome de concorrente."
+    ),
+    "mercado_resumo": (
+        f"{_DEV_CONTEXT_NOTE} Contexto escolar genérico para o diagnóstico de demonstração."
+    ),
+    "clima_organizacional": (
+        f"{_DEV_CONTEXT_NOTE} Equipe docente em formação, com coordenação presente."
+    ),
+    "clima_resumo": (
+        f"{_DEV_CONTEXT_NOTE} Clima de escola em transformação pedagógica."
+    ),
+}
+
+
+def _framework_sector_label(framework) -> str | None:
+    if framework is None:
+        return None
+    metadata = getattr(framework, "rules_metadata", None) or {}
+    sector = metadata.get("sector") or getattr(framework, "industry", None)
+    if sector is None:
+        return None
+    text = str(sector).strip()
+    return text or None
+
+
+def sector_label_for_framework(framework, explicit: str | None = None) -> str:
+    """Setor do retorno do seed. Framework de Educação não cai em construção."""
+    if explicit:
+        return explicit
+    return _framework_sector_label(framework) or DEV_DEFAULT_SECTOR
+
+
+def context_data_for_framework(framework) -> dict[str, Any]:
+    """Contexto do estágio 3. Educação recebe texto de escola, marcado como dado de desenvolvimento."""
+    sector = _framework_sector_label(framework)
+    education = is_canonical_education_framework(getattr(framework, "id", None)) or (
+        is_canonical_education_sector(sector)
+    )
+    body = dict(_SCHOOL_CONTEXT if education else _CORPORATE_CONTEXT)
+    body["completed_at"] = datetime.now(timezone.utc).isoformat()
+    return body
+
+
 def apply_dev_client_stage(
     stage: int,
     *,
@@ -490,7 +574,7 @@ def apply_dev_client_stage(
         user = db.session.get(User, user_id)
         lead_email = user.email if user else ""
         access_code = None
-        sector_label = sector or getattr(framework, "sector", None) or DEV_DEFAULT_SECTOR
+        sector_label = sector_label_for_framework(framework, sector)
     else:
         profile = _resolve_sector_profile(sector, framework_id)
         tenant_id = profile["tenant_id"]
@@ -499,7 +583,7 @@ def apply_dev_client_stage(
         framework = ensure_demo_accounts(sector=sector or DEV_DEFAULT_SECTOR)
         lead_email = profile["email"]
         access_code = profile["access_code"]
-        sector_label = sector or DEV_DEFAULT_SECTOR
+        sector_label = sector_label_for_framework(framework, sector)
 
     removed = reset_lead_diagnostic_data(tenant_id=tenant_id, user_id=user_id)
 
@@ -557,33 +641,7 @@ def apply_dev_client_stage(
     tenant = db.session.get(Tenant, submission.tenant_id)
     if tenant:
         tenant.has_active_project = True
-        tenant.context_data = {
-            "dados_clientes": (
-                "Base corporativa e residencial em expansão; decisores em TI e operações; "
-                "alta exigência de SLA e experiência digital."
-            ),
-            "dados_etnograficos": (
-                "Base corporativa e residencial em expansão; decisores em TI e operações; "
-                "alta exigência de SLA e experiência digital."
-            ),
-            "dados_mercado": (
-                "Setor altamente competitivo e regulado; pressão de concorrentes digitais; "
-                "demanda por fibra e serviços em nuvem em crescimento."
-            ),
-            "mercado_resumo": (
-                "Setor altamente competitivo e regulado; pressão de concorrentes digitais; "
-                "demanda por fibra e serviços em nuvem em crescimento."
-            ),
-            "clima_organizacional": (
-                "Cultura orientada a resultados com resistência em processos legados; "
-                "liderança aberta à transformação; equipes precisam de capacitação contínua."
-            ),
-            "clima_resumo": (
-                "Cultura orientada a resultados com resistência em processos legados; "
-                "liderança aberta à transformação; equipes precisam de capacitação contínua."
-            ),
-            "completed_at": datetime.now(timezone.utc).isoformat(),
-        }
+        tenant.context_data = context_data_for_framework(framework)
     result["submission_id"] = str(submission.id)
     result["score_global"] = submission.score_global
     result["nivel_maturidade"] = submission.maturity_level_name

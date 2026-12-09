@@ -9,9 +9,9 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from app.core.sector_constants import LEGACY_DOMAIN_ID_TO_KEY
+from app.core.sector_constants import DOMAIN_NAMES_PT, LEGACY_DOMAIN_ID_TO_KEY
 from app.core.td_constants import ASSESSMENT_DOMAIN_TO_TD, TD_OFFICIAL_DOMAINS
-from app.database.models import AssessmentSubmission, Framework, db
+from app.database.models import AssessmentSubmission, Framework, FrameworkDomain, db
 from app.models.capacity_models import SprintSquad
 from app.models.kaizen_models import (
     KAIZEN_WORKFLOW_STAGES,
@@ -232,7 +232,7 @@ def _decisions(now, sprints, squad_ids, key_results, gap_coverage, tickets) -> l
                     "why": "causa raiz sem decisão",
                     "title": ticket.title,
                     "action_label": "Decidir",
-                    "href": "/kaizen",
+                    "href": f"/kaizen?ticket={ticket.id}",
                 },
             )
         )
@@ -371,9 +371,65 @@ def _active_by_domain(sprints) -> Counter:
     return counts
 
 
+def _framework_domain_labels(framework_id: str | None) -> dict[str, str]:
+    """Nome do domínio no framework da empresa, por chave (ds) e por id legado ('1')."""
+    if not framework_id:
+        return {}
+    labels: dict[str, str] = {}
+    rows = FrameworkDomain.query.filter_by(framework_id=framework_id).all()
+    for row in rows:
+        name = (row.name_doma or "").strip()
+        if not name:
+            continue
+        if row.domain_key:
+            labels[row.domain_key.strip().lower()] = name
+        if row.legacy_id_doma is not None:
+            labels[str(int(row.legacy_id_doma))] = name
+    return labels
+
+
+def _diagnostic_name(raw_key: Any, labels: dict[str, str]) -> str | None:
+    text = str(raw_key or "").strip()
+    if not text or text in TD_OFFICIAL_DOMAINS:
+        return None
+    if text in labels:
+        return labels[text]
+    lowered = text.lower()
+    if lowered in labels:
+        return labels[lowered]
+    canon = LEGACY_DOMAIN_ID_TO_KEY.get(int(text)) if text.isdigit() else None
+    if canon is None and lowered in LEGACY_DOMAIN_ID_TO_KEY.values():
+        canon = lowered
+    if canon and canon in labels:
+        return labels[canon]
+    if canon:
+        return DOMAIN_NAMES_PT.get(canon)
+    return None
+
+
+def _sources_by_td(score_maps: list[dict[str, Any] | None], labels: dict[str, str]) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = defaultdict(list)
+    seen: dict[str, set[str]] = defaultdict(set)
+    for scores in score_maps:
+        for key in scores or {}:
+            domain = _map_assessment_domain(key)
+            if not domain:
+                continue
+            name = _diagnostic_name(key, labels) or str(key)
+            if name in seen[domain]:
+                continue
+            seen[domain].add(name)
+            found[domain].append(name)
+    return found
+
+
 def _gap_coverage(submission: AssessmentSubmission | None, sprints) -> list[dict[str, Any]]:
-    present = _average_by_td(submission.pdom_pres if submission else None)
-    ambition = _average_by_td(submission.pdom_fut if submission else None)
+    present_raw = submission.pdom_pres if submission else None
+    future_raw = submission.pdom_fut if submission else None
+    labels = _framework_domain_labels(submission.framework_id if submission else None)
+    present = _average_by_td(present_raw)
+    ambition = _average_by_td(future_raw)
+    sources = _sources_by_td([present_raw, future_raw], labels)
     active = _active_by_domain(sprints)
     rows = []
     for domain in TD_OFFICIAL_DOMAINS:
@@ -381,12 +437,19 @@ def _gap_coverage(submission: AssessmentSubmission | None, sprints) -> list[dict
         fut = ambition[domain]
         gap = round(fut - pres, 2) if pres is not None and fut is not None else None
         active_count = int(active.get(domain, 0))
+        source_names = sources.get(domain) or []
+        # Sem domínio do diagnóstico por trás (hoje: Clientes) a linha só aparece
+        # se já houver desafio ativo — e o frontend troca a barra pelo aviso.
+        if not source_names and active_count == 0:
+            continue
         rows.append(
             {
                 "domain": domain,
                 "present": pres,
                 "ambition": fut,
                 "gap": gap,
+                "sources": source_names,
+                "has_diagnostic": bool(source_names),
                 "active_challenges": active_count,
                 "uncovered": bool(gap is not None and gap >= 1.0 and active_count == 0),
             }

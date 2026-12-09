@@ -13,6 +13,7 @@ from app.core.rbac.constants import ROLE_LED
 from app.database.models import (
     AssessmentSubmission,
     Framework,
+    FrameworkDomain,
     Tenant,
     TenantFramework,
     TenantUser,
@@ -81,6 +82,33 @@ class CockpitTests(unittest.TestCase):
             db.session.flush()
             db.session.add_all(
                 [
+                    FrameworkDomain(
+                        framework_id=cls.fw_b,
+                        legacy_id_doma=1,
+                        domain_key="ds",
+                        name_doma="Estratégia Digital (ds)",
+                    ),
+                    FrameworkDomain(
+                        framework_id=cls.fw_b,
+                        domain_key="dg",
+                        name_doma="Governança Digital (dg)",
+                    ),
+                    FrameworkDomain(
+                        framework_id=cls.fw_b,
+                        domain_key="bm",
+                        name_doma="Modelo de Negócio Digital (bm)",
+                    ),
+                    FrameworkDomain(
+                        framework_id=cls.fw_b,
+                        legacy_id_doma=4,
+                        domain_key="dc",
+                        name_doma="Cultura de Dados (dc)",
+                    ),
+                    FrameworkDomain(
+                        framework_id=cls.fw_b,
+                        domain_key="ic",
+                        name_doma="Cultura de Inovação (ic)",
+                    ),
                     TenantUser(tenant_id=cls.tenant_a, user_id=cls.user_a, role=ROLE_LED),
                     TenantUser(tenant_id=cls.tenant_b, user_id=cls.user_b, role=ROLE_LED),
                     TenantFramework(
@@ -375,6 +403,9 @@ class CockpitTests(unittest.TestCase):
             )
             TenantUser.query.filter(TenantUser.tenant_id.in_(ids)).delete(synchronize_session=False)
             Tenant.query.filter(Tenant.id.in_(ids)).delete(synchronize_session=False)
+            FrameworkDomain.query.filter(FrameworkDomain.framework_id.in_([cls.fw_a, cls.fw_b])).delete(
+                synchronize_session=False
+            )
             Framework.query.filter(Framework.id.in_([cls.fw_a, cls.fw_b])).delete(
                 synchronize_session=False
             )
@@ -413,7 +444,7 @@ class CockpitTests(unittest.TestCase):
                 "gap_descoberto",
             ],
         )
-        self.assertEqual(cockpit["decisions"][0]["href"], "/kaizen")
+        self.assertTrue(cockpit["decisions"][0]["href"].startswith("/kaizen?ticket="))
         self.assertEqual(cockpit["decisions"][1]["why"], "sem squad há 9 dias")
         self.assertEqual(cockpit["decisions"][2]["why"], "parada há 20 dias")
         self.assertIn("40", cockpit["decisions"][3]["why"])
@@ -439,8 +470,16 @@ class CockpitTests(unittest.TestCase):
         self.assertFalse(by_domain["Processos"]["uncovered"])
         self.assertEqual(by_domain["Dados"]["gap"], 2.5)
         self.assertTrue(by_domain["Dados"]["uncovered"])
-        self.assertIsNone(by_domain["Tecnologia"]["gap"])
-        self.assertIsNone(by_domain["Clientes"]["present"])
+        self.assertEqual(
+            by_domain["Estratégia"]["sources"],
+            ["Estratégia Digital (ds)", "Governança Digital (dg)"],
+        )
+        self.assertEqual(by_domain["Dados"]["sources"], ["Cultura de Dados (dc)"])
+        self.assertEqual(by_domain["Processos"]["sources"], ["Modelo de Negócio Digital (bm)"])
+        self.assertEqual(by_domain["Cultura"]["sources"], ["Cultura de Inovação (ic)"])
+        self.assertTrue(by_domain["Estratégia"]["has_diagnostic"])
+        self.assertNotIn("Tecnologia", by_domain)
+        self.assertNotIn("Clientes", by_domain)
 
         progresses = [row["progress_pct"] for row in cockpit["key_results"]]
         self.assertEqual(progresses, [20.0, 25.0, 100.0])
@@ -504,3 +543,33 @@ class CockpitTests(unittest.TestCase):
             headers={"X-User-ID": str(self.user_b), "X-Tenant-ID": str(self.tenant_a)},
         )
         self.assertEqual(leaked.status_code, 403)
+
+
+class EducationSeedContextTests(unittest.TestCase):
+    def test_education_framework_gets_school_text_and_sector(self):
+        from types import SimpleNamespace
+
+        from app.services.dev_client_seed_service import (
+            context_data_for_framework,
+            sector_label_for_framework,
+        )
+
+        school = SimpleNamespace(
+            id="educacao-v1",
+            industry="educação",
+            rules_metadata={"sector": "educação"},
+        )
+        self.assertEqual(sector_label_for_framework(school, None), "educação")
+        context = context_data_for_framework(school)
+        self.assertIn("Dado de desenvolvimento", context["dados_clientes"])
+        self.assertIn("estudantes", context["dados_clientes"])
+        self.assertNotIn("fibra", context["dados_mercado"])
+
+        corporate = SimpleNamespace(
+            id="construcao-civil-v1",
+            industry="construção",
+            rules_metadata={},
+        )
+        self.assertEqual(sector_label_for_framework(corporate, None), "construção")
+        self.assertIn("fibra", context_data_for_framework(corporate)["dados_mercado"])
+        self.assertEqual(sector_label_for_framework(school, "telecom"), "telecom")

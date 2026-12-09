@@ -33,6 +33,13 @@ const KAIZEN_STAGES = [
   { key: 'Padronizacao', label: 'em padronização', color: '#6d28d9' },
 ];
 
+function gapPhrase(gap) {
+  if (gap == null || Number.isNaN(Number(gap))) return 'gap —';
+  const value = Number(gap);
+  if (value <= 0) return `acima da ambição em ${formatScore(Math.abs(value))}`;
+  return `gap ${formatScore(value)}`;
+}
+
 function formatScore(value) {
   if (value == null || Number.isNaN(Number(value))) return '—';
   return Number(value).toLocaleString('pt-BR', {
@@ -129,8 +136,8 @@ function MaturityCard({ maturity }) {
             </span>
           )}
           <span className="text-sm text-slate-600">
-            Nível {maturity.maturity_level_name || '—'} · ambição {formatScore(maturity.pgen_fut)} · gap{' '}
-            {formatScore(maturity.pgen_gap)}
+            Nível {maturity.maturity_level_name || '—'} · ambição {formatScore(maturity.pgen_fut)} ·{' '}
+            {gapPhrase(maturity.pgen_gap)}
           </span>
         </div>
       </div>
@@ -301,13 +308,24 @@ function GapCard({ domains }) {
       </div>
       {domains.map((row) => {
         const gap = Number(row.gap);
+        const above = row.gap != null && gap <= 0;
         const width = row.gap == null || gap <= 0 ? 0 : Math.min(100, (gap / 2.5) * 100);
+        const sources = (row.sources || []).filter(Boolean);
+        const tooltip = sources.length
+          ? `Diagnóstico: ${sources.join(', ')}`
+          : 'Sem dado no diagnóstico';
         return (
-          <div key={row.domain} className="grid grid-cols-[92px_1fr_108px] items-center gap-3">
+          <div key={row.domain} className="grid grid-cols-[92px_1fr_108px] items-center gap-3" title={tooltip}>
             <span className="text-sm font-semibold text-slate-800">{row.domain}</span>
-            <span className="h-2.5 overflow-hidden rounded-full bg-[#f3f4f2]" title={row.gap == null ? 'Sem rodada neste domínio' : `Gap ${formatScore(row.gap)}`}>
+            {above ? (
+              <span className="text-xs font-semibold text-[#15803d]">acima da ambição</span>
+            ) : row.gap == null ? (
+              <span className="text-xs text-slate-500">sem dado no diagnóstico</span>
+            ) : (
+            <span className="h-2.5 overflow-hidden rounded-full bg-[#f3f4f2]" title={tooltip}>
               <span className="block h-full rounded-full bg-[#d97706]" style={{ width: `${width}%` }} />
             </span>
+            )}
             <span
               className={`text-right text-xs font-bold ${row.uncovered ? 'text-red-700' : 'text-slate-700'}`}
             >

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { KAIZEN_STAGES } from '../constants/kaizen';
 import { ROLE_SYSADMIN } from '../config/rbac';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +24,9 @@ const GATED_STAGES = new Set(['Contencao', 'Cinco_Porques', 'Padronizacao', 'Con
 
 export default function KaizenBoard() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const ticketFromUrl = searchParams.get('ticket');
+  const openedTicketRef = useRef(null);
   const { systemRole, activeTenant } = useAuth();
   const isSysadmin = systemRole === ROLE_SYSADMIN;
   const [board, setBoard] = useState(emptyKanbanBoard);
@@ -77,6 +80,20 @@ export default function KaizenBoard() {
   useEffect(() => {
     loadBoard();
   }, [loadBoard]);
+
+  useEffect(() => {
+    if (!ticketFromUrl || loading) return;
+    if (openedTicketRef.current === ticketFromUrl) return;
+    for (const stage of KAIZEN_STAGES) {
+      const ticket = (board[stage.id] || []).find(
+        (item) => String(item.id) === String(ticketFromUrl),
+      );
+      if (!ticket) continue;
+      openedTicketRef.current = ticketFromUrl;
+      setInvestigationTicket(ticket);
+      return;
+    }
+  }, [ticketFromUrl, board, loading]);
 
   useEffect(() => {
     listOperationalSites()
