@@ -357,7 +357,7 @@ function KeyResultsCard({ keyResults }) {
           Estratégia · resultados-chave
         </p>
         <Link to="/strategic-planning" className="text-xs font-semibold text-[#15803d] hover:text-[#166534]">
-          Objetivos e KRs →
+          Objetivos e resultados-chave →
         </Link>
       </div>
       {keyResults.length === 0 ? (

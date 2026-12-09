@@ -531,3 +531,59 @@ def _apply_schema_patches() -> None:
                 )
             )
             db.session.commit()
+
+    _patch_okr_framework_columns(tables)
+
+
+def _patch_okr_framework_columns(tables: list[str]) -> None:
+    """Colunas da matriz de OKR nascida do framework e o histórico de check-ins."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+
+    def _add(table: str, column: str, ddl: str) -> None:
+        if table not in tables:
+            return
+        cols = {c["name"] for c in inspector.get_columns(table)}
+        if column in cols:
+            return
+        db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {ddl}"))
+        db.session.commit()
+
+    _add("okr_drivers", "dimension_key", "dimension_key VARCHAR(16)")
+    _add("okr_drivers", "origin", "origin VARCHAR(16) NOT NULL DEFAULT 'manual'")
+    _add("okr_drivers", "customized", "customized BOOLEAN NOT NULL DEFAULT false")
+    _add("okr_objectives", "owner_name", "owner_name VARCHAR(255)")
+    _add("okr_objectives", "customized", "customized BOOLEAN NOT NULL DEFAULT false")
+    _add("okr_key_results", "kr_type", "kr_type VARCHAR(16) NOT NULL DEFAULT 'manual'")
+    _add("okr_key_results", "measurement_source", "measurement_source VARCHAR(32)")
+    _add("okr_key_results", "domain_key", "domain_key VARCHAR(32)")
+    _add("okr_key_results", "framework_block_id", "framework_block_id UUID")
+    _add("okr_key_results", "start_value", "start_value DOUBLE PRECISION")
+    _add("okr_key_results", "owner_name", "owner_name VARCHAR(255)")
+    _add("okr_key_results", "origin", "origin VARCHAR(16) NOT NULL DEFAULT 'manual'")
+    _add("okr_key_results", "customized", "customized BOOLEAN NOT NULL DEFAULT false")
+
+    if "okr_checkins" not in tables:
+        db.session.execute(
+            text(
+                """
+                CREATE TABLE okr_checkins (
+                    id UUID PRIMARY KEY,
+                    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                    kind VARCHAR(8) NOT NULL,
+                    ref_id UUID NOT NULL,
+                    value DOUBLE PRECISION NOT NULL,
+                    recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    source VARCHAR(32)
+                )
+                """
+            )
+        )
+        db.session.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_okr_checkins_tenant_id ON okr_checkins (tenant_id)")
+        )
+        db.session.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_okr_checkins_ref_id ON okr_checkins (ref_id)")
+        )
+        db.session.commit()

@@ -22,6 +22,7 @@ async function parseResponse(response) {
     const err = new Error(message);
     err.code = data.code;
     err.status = response.status;
+    err.details = data;
     throw err;
   }
   return data;

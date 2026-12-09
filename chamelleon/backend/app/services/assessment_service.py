@@ -358,6 +358,9 @@ class AssessmentService:
         from app.services.client_journey_service import advance_after_assessment
 
         advance_after_assessment(tenant_id)
+        from app.services.okr_maturity import sync_maturity_krs
+
+        sync_maturity_krs(tenant_id, commit=False)
         action_plan_id = submission.action_plan_id
         db.session.commit()
 

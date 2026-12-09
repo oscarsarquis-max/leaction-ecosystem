@@ -62,7 +62,7 @@ export const ROUTE_PERMISSIONS = {
 
 export const OKR_NAV_ITEM = {
   to: '/strategic-planning',
-  label: 'Planejamento Estratégico (OKR)',
+  label: 'Objetivos e resultados-chave',
   roles: ROUTE_PERMISSIONS['/strategic-planning'],
 };
 

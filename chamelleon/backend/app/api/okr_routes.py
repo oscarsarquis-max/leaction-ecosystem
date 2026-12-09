@@ -12,7 +12,7 @@ from app.core.rbac import (
     require_auth,
     require_role,
 )
-from app.services.okr_service import OkrService
+from app.services.okr_service import OkrConflict, OkrService
 
 okr_bp = Blueprint("okr", __name__)
 
@@ -172,3 +172,133 @@ def update_kpi(kpi_id: str):
         return jsonify({"error": str(exc)}), 403
     except Exception:
         return jsonify({"error": "Erro ao atualizar KPI."}), 500
+
+
+def _value_error(exc: ValueError, default_status: int = 400):
+    message = str(exc)
+    status = 404 if "não encontrado" in message.lower() else default_status
+    return jsonify({"error": message}), status
+
+
+@okr_bp.get("/framework-catalog")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def get_framework_catalog():
+    try:
+        catalog = OkrService().framework_catalog()
+        return jsonify({"status": "ok", **catalog}), 200
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao carregar o catálogo do framework."}), 500
+
+
+@okr_bp.put("/drivers/<driver_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def update_driver(driver_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        driver = OkrService().update_driver(driver_id, payload)
+        return jsonify({"status": "ok", "driver": driver.to_dict(include_tree=True)}), 200
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@okr_bp.delete("/drivers/<driver_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def delete_driver(driver_id: str):
+    try:
+        OkrService().delete_driver(driver_id)
+        return jsonify({"status": "ok"}), 200
+    except OkrConflict as exc:
+        return jsonify({"error": str(exc), "activities": exc.activities}), 409
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@okr_bp.put("/objectives/<objective_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def update_objective(objective_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        objective = OkrService().update_objective(objective_id, payload)
+        return jsonify({"status": "ok", "objective": objective.to_dict(include_krs=True)}), 200
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@okr_bp.delete("/objectives/<objective_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def delete_objective(objective_id: str):
+    try:
+        OkrService().delete_objective(objective_id)
+        return jsonify({"status": "ok"}), 200
+    except OkrConflict as exc:
+        return jsonify({"error": str(exc), "activities": exc.activities}), 409
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@okr_bp.delete("/key-results/<kr_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def delete_key_result(kr_id: str):
+    try:
+        OkrService().delete_key_result(kr_id)
+        return jsonify({"status": "ok"}), 200
+    except OkrConflict as exc:
+        return jsonify({"error": str(exc), "activities": exc.activities}), 409
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@okr_bp.post("/key-results/<kr_id>/move-activities")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def move_kr_activities(kr_id: str):
+    payload = request.get_json(silent=True) or {}
+    target = payload.get("target_kr_id")
+    if not target:
+        return jsonify({"error": "Informe o resultado-chave de destino."}), 400
+    try:
+        moved = OkrService().move_activities(kr_id, str(target))
+        return jsonify({"status": "ok", "moved": moved}), 200
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@okr_bp.delete("/kpis/<kpi_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def delete_kpi(kpi_id: str):
+    try:
+        OkrService().delete_kpi(kpi_id)
+        return jsonify({"status": "ok"}), 200
+    except ValueError as exc:
+        return _value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403

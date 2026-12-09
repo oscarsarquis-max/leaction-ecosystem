@@ -55,3 +55,39 @@ export function updateOkrKpi(kpiId, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function fetchOkrCatalog() {
+  return apiRequest('/okr/framework-catalog');
+}
+
+export function updateOkrDriver(driverId, payload) {
+  return apiRequest(`/okr/drivers/${encodeURIComponent(driverId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateOkrObjective(objectiveId, payload) {
+  return apiRequest(`/okr/objectives/${encodeURIComponent(objectiveId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteOkrKeyResult(krId) {
+  return apiRequest(`/okr/key-results/${encodeURIComponent(krId)}`, { method: 'DELETE' });
+}
+
+export function moveOkrActivities(krId, targetKrId) {
+  return apiRequest(`/okr/key-results/${encodeURIComponent(krId)}/move-activities`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_kr_id: targetKrId }),
+  });
+}
+
+export function deleteOkrKpi(kpiId) {
+  return apiRequest(`/okr/kpis/${encodeURIComponent(kpiId)}`, { method: 'DELETE' });
+}

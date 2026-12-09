@@ -316,3 +316,74 @@ def finalize_maturity_calculation(
             },
         },
     }
+
+
+def urgency_label(value: float | None) -> str | None:
+    """Rótulo da urgência (média das perguntas de futuro, escala 0–5)."""
+    if value is None:
+        return None
+    if value < 0.5:
+        return "Sem previsão"
+    if value < 1.5:
+        return "Longo prazo"
+    if value < 3.5:
+        return "Médio prazo"
+    return "Curto prazo"
+
+
+def compute_cell_scores(answers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Médias de presente e de urgência por célula dimensão × domínio.
+
+    As perguntas de futuro medem urgência (0 a 5), não o nível desejado.
+    """
+    from app.core.sector_constants import LEGACY_DIME_ID_TO_KEY, LEGACY_DOMAIN_ID_TO_KEY
+
+    buckets: dict[tuple[str, str], dict[str, list[float]]] = {}
+
+    def _key_from_legacy(raw: Any, table: dict[int, str]) -> str | None:
+        if raw is None or raw == "":
+            return None
+        try:
+            return table.get(int(raw))
+        except (TypeError, ValueError):
+            return None
+
+    for answer in answers or []:
+        grade = _safe_grad(answer.get("grad_ques"))
+        if grade is None:
+            grade = _safe_grad(answer.get("selected_value"))
+        if grade is None:
+            continue
+        prefu = normalize_prefu(answer.get("prefu_ques"))
+        if prefu not in ("P", "F"):
+            continue
+        dimension = str(answer.get("dimension_key") or "").strip() or _key_from_legacy(
+            answer.get("id_dime"), LEGACY_DIME_ID_TO_KEY
+        )
+        domain = str(answer.get("domain_key") or "").strip().lower() or _key_from_legacy(
+            answer.get("id_doma"), LEGACY_DOMAIN_ID_TO_KEY
+        )
+        if not dimension or not domain:
+            continue
+        bucket = buckets.setdefault((dimension, domain), {"P": [], "F": []})
+        bucket[prefu].append(grade)
+
+    cells: list[dict[str, Any]] = []
+    for (dimension, domain), bucket in buckets.items():
+        pres_vals = bucket["P"]
+        fut_vals = bucket["F"]
+        pres = round(sum(pres_vals) / len(pres_vals), 2) if pres_vals else None
+        fut = round(sum(fut_vals) / len(fut_vals), 2) if fut_vals else None
+        cells.append(
+            {
+                "dimension_key": dimension,
+                "domain_key": domain,
+                "pres": pres,
+                "fut": fut,
+                "n_questions": len(pres_vals) + len(fut_vals),
+                "urgency": fut,
+                "urgency_label": urgency_label(fut),
+            }
+        )
+    cells.sort(key=lambda row: (row["dimension_key"], row["domain_key"]))
+    return cells

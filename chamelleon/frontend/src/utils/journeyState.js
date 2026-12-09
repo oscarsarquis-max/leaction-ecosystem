@@ -81,7 +81,7 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED) {
       items: [
         {
           to: '/strategic-planning',
-          label: 'Objetivos e KRs',
+          label: 'Objetivos e resultados-chave',
           roles: ROUTE_PERMISSIONS['/strategic-planning'],
         },
       ],

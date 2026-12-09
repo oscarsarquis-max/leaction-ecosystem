@@ -28,6 +28,9 @@ class OkrDriver(db.Model):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    dimension_key: Mapped[str | None] = mapped_column(String(16))
+    origin: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    customized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -55,6 +58,9 @@ class OkrDriver(db.Model):
             "id": str(self.id),
             "tenant_id": str(self.tenant_id),
             "name": self.name,
+            "dimension_key": self.dimension_key,
+            "origin": self.origin,
+            "customized": bool(self.customized),
             "sort_order": self.sort_order,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
@@ -86,6 +92,8 @@ class OkrObjective(db.Model):
         index=True,
     )
     description: Mapped[str] = mapped_column(Text, nullable=False)
+    owner_name: Mapped[str | None] = mapped_column(String(255))
+    customized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -109,6 +117,8 @@ class OkrObjective(db.Model):
             "tenant_id": str(self.tenant_id),
             "driver_id": str(self.driver_id),
             "description": self.description,
+            "owner_name": self.owner_name,
+            "customized": bool(self.customized),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
@@ -138,9 +148,17 @@ class OkrKeyResult(db.Model):
         index=True,
     )
     description: Mapped[str] = mapped_column(Text, nullable=False)
+    kr_type: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    measurement_source: Mapped[str | None] = mapped_column(String(32))
+    domain_key: Mapped[str | None] = mapped_column(String(32))
+    framework_block_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    start_value: Mapped[float | None] = mapped_column(Float)
     target_value: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     current_value: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     metric_unit: Mapped[str] = mapped_column(String(64), nullable=False, default="%")
+    owner_name: Mapped[str | None] = mapped_column(String(255))
+    origin: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    customized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -164,9 +182,17 @@ class OkrKeyResult(db.Model):
             "tenant_id": str(self.tenant_id),
             "objective_id": str(self.objective_id),
             "description": self.description,
+            "kr_type": self.kr_type,
+            "measurement_source": self.measurement_source,
+            "domain_key": self.domain_key,
+            "framework_block_id": str(self.framework_block_id) if self.framework_block_id else None,
+            "start_value": self.start_value,
             "target_value": self.target_value,
             "current_value": self.current_value,
             "metric_unit": self.metric_unit,
+            "owner_name": self.owner_name,
+            "origin": self.origin,
+            "customized": bool(self.customized),
             "progress_pct": self.progress_pct(),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
@@ -228,4 +254,37 @@ class OkrKpi(db.Model):
             "progress_pct": self.progress_pct(),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class OkrCheckin(db.Model):
+    """Histórico de valor de um KR ou KPI."""
+
+    __tablename__ = "okr_checkins"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    ref_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    source: Mapped[str | None] = mapped_column(String(32))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": str(self.id),
+            "kind": self.kind,
+            "ref_id": str(self.ref_id),
+            "value": self.value,
+            "recorded_at": self.recorded_at.isoformat() if self.recorded_at else None,
+            "source": self.source,
         }

@@ -9,8 +9,23 @@ from sqlalchemy import func
 from flask import g
 
 from app.database.models import db
-from app.models.okr_models import OkrDriver, OkrKeyResult, OkrKpi, OkrObjective
+from app.models.okr_models import OkrCheckin, OkrDriver, OkrKeyResult, OkrKpi, OkrObjective
 from app.services.okr_canonical import CANONICAL_OKR_MATRIX
+from app.services.okr_framework_matrix import seed_education_matrix, tenant_uses_education_matrix
+
+KR_TYPES = frozenset({"maturidade", "entrega", "evidencia", "pulso", "manual"})
+MEASUREMENT_SOURCES = frozenset(
+    {"diagnostico", "roadmap", "inove4us", "kaizen", "pulso", "manual"}
+)
+DOMAIN_KEYS = frozenset({"ds", "bm", "ic", "dc", "cc", "dg", "dp", "cap", "dm"})
+
+
+class OkrConflict(Exception):
+    """Exclusão bloqueada porque ainda há atividades ligadas."""
+
+    def __init__(self, message: str, activities: int = 0):
+        super().__init__(message)
+        self.activities = activities
 
 
 def ensure_canonical_okrs_for_tenant(
@@ -81,6 +96,14 @@ class OkrService:
         if existing:
             return False
 
+        if tenant_uses_education_matrix(resolved_tenant_id):
+            seed_education_matrix(resolved_tenant_id)
+            if commit:
+                db.session.commit()
+            else:
+                db.session.flush()
+            return True
+
         for item in CANONICAL_OKR_MATRIX:
             driver = OkrDriver(
                 tenant_id=resolved_tenant_id,
@@ -130,42 +153,94 @@ class OkrService:
         return True
 
     def list_dashboard(self) -> dict[str, Any]:
-        """Garante seed e devolve árvore completa ordenada por direcionador."""
+        """Garante a sugestão, sincroniza a maturidade e devolve o painel enriquecido."""
+        from app.services.okr_dashboard import build_okr_dashboard
+        from app.services.okr_maturity import sync_maturity_krs
+
         seeded = self.ensure_canonical_seed()
         tenant_id = self._tenant_id()
-        drivers = (
-            db.session.query(OkrDriver)
-            .filter(OkrDriver.tenant_id == tenant_id)
-            .order_by(OkrDriver.sort_order.asc(), OkrDriver.name.asc())
-            .all()
-        )
-        return {
-            "seeded": seeded,
-            "drivers": [d.to_dict(include_tree=True) for d in drivers],
-        }
+        sync_maturity_krs(tenant_id)
+        return build_okr_dashboard(tenant_id, seeded=seeded)
+
+    def framework_catalog(self) -> dict[str, Any]:
+        from app.services.okr_dashboard import framework_catalog
+
+        return framework_catalog(self._tenant_id())
 
     def update_key_result(self, kr_id: str, payload: dict[str, Any]) -> OkrKeyResult:
         tenant_id = self._tenant_id()
-        kr = (
-            db.session.query(OkrKeyResult)
-            .filter(
-                OkrKeyResult.id == uuid.UUID(str(kr_id)),
-                OkrKeyResult.tenant_id == tenant_id,
-            )
-            .first()
-        )
-        if not kr:
-            raise ValueError("Key Result não encontrado.")
+        kr = self._get_key_result(kr_id)
+        touched = False
 
-        if "current_value" in payload and payload["current_value"] is not None:
-            kr.current_value = float(payload["current_value"])
+        if "description" in payload and payload.get("description"):
+            kr.description = str(payload["description"]).strip()
+            touched = True
+        if "kr_type" in payload and payload.get("kr_type"):
+            kr_type = str(payload["kr_type"]).strip().lower()
+            if kr_type not in KR_TYPES:
+                raise ValueError("Tipo de resultado-chave inválido.")
+            kr.kr_type = kr_type
+            touched = True
+        if "measurement_source" in payload:
+            source = payload.get("measurement_source")
+            source = str(source).strip().lower() if source else None
+            if source and source not in MEASUREMENT_SOURCES:
+                raise ValueError("Fonte de medição inválida.")
+            kr.measurement_source = source
+            touched = True
+        if "domain_key" in payload:
+            domain_key = payload.get("domain_key")
+            domain_key = str(domain_key).strip().lower() if domain_key else None
+            if domain_key and domain_key not in DOMAIN_KEYS:
+                raise ValueError("Domínio inválido.")
+            kr.domain_key = domain_key
+            touched = True
+        if "framework_block_id" in payload:
+            kr.framework_block_id = self._validated_block_id(
+                tenant_id,
+                payload.get("framework_block_id"),
+                kr.objective.driver.dimension_key,
+                kr.domain_key,
+            )
+            touched = True
+        elif kr.framework_block_id and kr.domain_key:
+            self._validated_block_id(
+                tenant_id,
+                kr.framework_block_id,
+                kr.objective.driver.dimension_key,
+                kr.domain_key,
+            )
+        if "start_value" in payload:
+            raw = payload.get("start_value")
+            kr.start_value = float(raw) if raw is not None and raw != "" else None
+            touched = True
         if "target_value" in payload and payload["target_value"] is not None:
             kr.target_value = float(payload["target_value"])
-        if payload.get("description"):
-            kr.description = str(payload["description"]).strip()
-        if payload.get("metric_unit"):
+            touched = True
+        if "metric_unit" in payload and payload.get("metric_unit"):
             kr.metric_unit = str(payload["metric_unit"]).strip()[:64]
+            touched = True
+        if "owner_name" in payload:
+            owner = str(payload.get("owner_name") or "").strip()
+            kr.owner_name = owner[:255] or None
+            touched = True
+        if "current_value" in payload and payload["current_value"] is not None:
+            new_value = float(payload["current_value"])
+            if abs(float(kr.current_value or 0) - new_value) >= 0.001:
+                from app.services.okr_maturity import record_checkin
 
+                record_checkin(
+                    tenant_id,
+                    "kr",
+                    kr.id,
+                    new_value,
+                    kr.measurement_source or "manual",
+                )
+                kr.current_value = new_value
+            touched = True
+
+        if touched:
+            kr.customized = True
         db.session.commit()
         db.session.refresh(kr)
         return kr
@@ -184,7 +259,12 @@ class OkrService:
             raise ValueError("KPI não encontrado.")
 
         if "current_value" in payload and payload["current_value"] is not None:
-            kpi.current_value = float(payload["current_value"])
+            new_value = float(payload["current_value"])
+            if abs(float(kpi.current_value or 0) - new_value) >= 0.001:
+                from app.services.okr_maturity import record_checkin
+
+                record_checkin(tenant_id, "kpi", kpi.id, new_value, "manual")
+                kpi.current_value = new_value
         if "target_value" in payload and payload["target_value"] is not None:
             kpi.target_value = float(payload["target_value"])
         if payload.get("name"):
@@ -326,16 +406,49 @@ class OkrService:
         target_value = float(payload.get("target_value") if payload.get("target_value") is not None else 0)
         current_value = float(payload.get("current_value") if payload.get("current_value") is not None else 0)
         metric_unit = str(payload.get("metric_unit") or "%").strip()[:64] or "%"
+        kr_type = str(payload.get("kr_type") or "manual").strip().lower()
+        if kr_type not in KR_TYPES:
+            raise ValueError("Tipo de resultado-chave inválido.")
+        source = payload.get("measurement_source")
+        source = str(source).strip().lower() if source else None
+        if source and source not in MEASUREMENT_SOURCES:
+            raise ValueError("Fonte de medição inválida.")
+        domain_key = payload.get("domain_key")
+        domain_key = str(domain_key).strip().lower() if domain_key else None
+        if domain_key and domain_key not in DOMAIN_KEYS:
+            raise ValueError("Domínio inválido.")
+        start_raw = payload.get("start_value")
+        start_value = float(start_raw) if start_raw is not None and start_raw != "" else None
+        owner = str(payload.get("owner_name") or "").strip() or None
+        block_id = self._validated_block_id(
+            tenant_id,
+            payload.get("framework_block_id"),
+            objective.driver.dimension_key,
+            domain_key,
+        )
 
         kr = OkrKeyResult(
             tenant_id=tenant_id,
             objective_id=objective.id,
             description=description,
+            kr_type=kr_type,
+            measurement_source=source,
+            domain_key=domain_key,
+            framework_block_id=block_id,
+            start_value=start_value,
             target_value=target_value,
             current_value=current_value,
             metric_unit=metric_unit,
+            owner_name=owner[:255] if owner else None,
+            origin="manual",
+            customized=True,
         )
         db.session.add(kr)
+        db.session.flush()
+        if current_value != 0:
+            from app.services.okr_maturity import record_checkin
+
+            record_checkin(tenant_id, "kr", kr.id, current_value, source or "manual")
         db.session.commit()
         db.session.refresh(kr)
         return kr
@@ -370,3 +483,158 @@ class OkrService:
         db.session.commit()
         db.session.refresh(kpi)
         return kpi
+
+    def update_driver(self, driver_id: str, payload: dict[str, Any]) -> OkrDriver:
+        driver = self._get_driver(driver_id)
+        name = str(payload.get("name") or "").strip()
+        if not name:
+            raise ValueError("Informe o nome do direcionador.")
+        driver.name = name[:255]
+        driver.customized = True
+        db.session.commit()
+        return self._driver_tree(driver.id)
+
+    def update_objective(self, objective_id: str, payload: dict[str, Any]) -> OkrObjective:
+        objective = self._get_objective(objective_id)
+        if "description" in payload:
+            description = str(payload.get("description") or "").strip()
+            if not description:
+                raise ValueError("Informe a descrição do objetivo.")
+            objective.description = description
+        if "owner_name" in payload:
+            owner = str(payload.get("owner_name") or "").strip()
+            objective.owner_name = owner[:255] or None
+        objective.customized = True
+        db.session.commit()
+        db.session.refresh(objective)
+        return objective
+
+    def delete_key_result(self, kr_id: str) -> None:
+        kr = self._get_key_result(kr_id)
+        count = self._activity_count([kr.id])
+        if count:
+            nome = "atividade" if count == 1 else "atividades"
+            raise OkrConflict(
+                f"Este resultado-chave tem {count} {nome}. Mova antes de excluir.",
+                activities=count,
+            )
+        self._delete_checkins(kr.tenant_id, kr.id)
+        db.session.delete(kr)
+        db.session.commit()
+
+    def move_activities(self, kr_id: str, target_kr_id: str) -> int:
+        from app.models.td_models import TdAtividade
+
+        source = self._get_key_result(kr_id)
+        target = self._get_key_result(target_kr_id)
+        if source.id == target.id:
+            raise ValueError("Escolha outro resultado-chave.")
+        moved = (
+            TdAtividade.query.filter_by(tenant_id=source.tenant_id, key_result_id=source.id)
+            .update({TdAtividade.key_result_id: target.id}, synchronize_session=False)
+        )
+        db.session.commit()
+        return int(moved or 0)
+
+    def delete_objective(self, objective_id: str) -> None:
+        objective = self._get_objective(objective_id)
+        kr_ids = [kr.id for kr in objective.key_results]
+        count = self._activity_count(kr_ids)
+        if count:
+            raise OkrConflict(
+                f"O objetivo tem {count} atividade(s) ligada(s) a resultados-chave.",
+                activities=count,
+            )
+        for kr_id in kr_ids:
+            self._delete_checkins(objective.tenant_id, kr_id)
+        db.session.delete(objective)
+        db.session.commit()
+
+    def delete_driver(self, driver_id: str) -> None:
+        driver = self._get_driver(driver_id)
+        kr_ids = [kr.id for objective in driver.objectives for kr in objective.key_results]
+        count = self._activity_count(kr_ids)
+        if count:
+            raise OkrConflict(
+                f"O direcionador tem {count} atividade(s) ligada(s) a resultados-chave.",
+                activities=count,
+            )
+        for kr_id in kr_ids:
+            self._delete_checkins(driver.tenant_id, kr_id)
+        for kpi in list(driver.kpis):
+            self._delete_checkins(driver.tenant_id, kpi.id)
+        db.session.delete(driver)
+        db.session.commit()
+
+    def delete_kpi(self, kpi_id: str) -> None:
+        tenant_id = self._tenant_id()
+        kpi = (
+            db.session.query(OkrKpi)
+            .filter(OkrKpi.id == uuid.UUID(str(kpi_id)), OkrKpi.tenant_id == tenant_id)
+            .first()
+        )
+        if not kpi:
+            raise ValueError("KPI não encontrado.")
+        self._delete_checkins(tenant_id, kpi.id)
+        db.session.delete(kpi)
+        db.session.commit()
+
+    def _get_key_result(self, kr_id: str) -> OkrKeyResult:
+        tenant_id = self._tenant_id()
+        kr = (
+            db.session.query(OkrKeyResult)
+            .filter(
+                OkrKeyResult.id == uuid.UUID(str(kr_id)),
+                OkrKeyResult.tenant_id == tenant_id,
+            )
+            .first()
+        )
+        if not kr:
+            raise ValueError("Key Result não encontrado.")
+        return kr
+
+    def _activity_count(self, kr_ids: list[uuid.UUID]) -> int:
+        if not kr_ids:
+            return 0
+        from app.models.td_models import TdAtividade
+
+        return (
+            db.session.query(TdAtividade.id)
+            .filter(TdAtividade.key_result_id.in_(kr_ids))
+            .count()
+        )
+
+    def _delete_checkins(self, tenant_id: uuid.UUID, ref_id: uuid.UUID) -> None:
+        OkrCheckin.query.filter_by(tenant_id=tenant_id, ref_id=ref_id).delete(
+            synchronize_session=False
+        )
+
+    def _validated_block_id(
+        self,
+        tenant_id: uuid.UUID,
+        raw_block_id: Any,
+        dimension_key: str | None,
+        domain_key: str | None,
+    ) -> uuid.UUID | None:
+        if raw_block_id in (None, ""):
+            return None
+        from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+        from app.database.models import FrameworkBlock
+
+        try:
+            block_id = raw_block_id if isinstance(raw_block_id, uuid.UUID) else uuid.UUID(str(raw_block_id))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Bloco inválido.") from exc
+        block = db.session.get(FrameworkBlock, block_id)
+        if not block:
+            raise ValueError("Bloco não encontrado.")
+        framework = resolve_framework_for_tenant(tenant_id)
+        if framework is None or block.framework_id != framework.id:
+            raise ValueError("O bloco não pertence ao framework desta escola.")
+        block_dimension = block.dimension.dimension_key if block.dimension else None
+        block_domain = (block.domain.domain_key or "").lower() if block.domain else None
+        if dimension_key and block_dimension and block_dimension != dimension_key:
+            raise ValueError("O bloco é de outra dimensão.")
+        if domain_key and block_domain and block_domain != domain_key:
+            raise ValueError("O bloco é de outro domínio.")
+        return block.id
