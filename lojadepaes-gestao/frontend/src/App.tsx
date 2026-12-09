@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { registrarEvento, telaDoEndereco } from "./lib/rastreio";
 import { podeSair } from "./lib/guardaSaida";
 import { GestaoContext, type GestaoCtx } from "./contexto";
 import {
@@ -165,6 +166,14 @@ export function App() {
       setErroOrg(textoDoErro(falha, "Não foi possível trocar de organização agora."));
     }
   }
+
+  // SPG1: uma marca por tela visitada, só com a padaria aberta (sem dados dela).
+  const organizacaoAberta = estado.fase === "logado" && Boolean(estado.sessao.organizacao);
+  useEffect(() => {
+    if (organizacaoAberta) {
+      registrarEvento(`tela_${telaDoEndereco(local.path)}`);
+    }
+  }, [organizacaoAberta, local.path]);
 
   const contexto: GestaoCtx | null = useMemo(
     () =>

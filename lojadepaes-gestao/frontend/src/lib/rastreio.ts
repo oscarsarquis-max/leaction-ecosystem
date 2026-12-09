@@ -6,7 +6,49 @@
 const CHAVE = "recipes_crm_sessao";
 const VALIDADE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type EventoFunil = "pageview" | "cadastro_concluir" | "checkout_iniciar";
+export type EventoFunil =
+  | "pageview"
+  | "cadastro_concluir"
+  | "checkout_iniciar"
+  // SPG1: uso dentro do sistema (telas e ações), sem nenhum dado da padaria.
+  | `tela_${TelaGestao}`
+  | "receita_salvar"
+  | "entrada_lancar"
+  | "produto_criar"
+  | "producao_programar"
+  | "gigio_sugerir";
+
+export type TelaGestao =
+  | "hoje"
+  | "entradas"
+  | "ingredientes"
+  | "produtos"
+  | "receitas"
+  | "producao"
+  | "custos"
+  | "plano"
+  | "configuracoes";
+
+/** Tela do sistema pelo endereço. Não usa "pageview" para não mexer no funil de cadastro do Recipes. */
+export function telaDoEndereco(path: string): TelaGestao {
+  if (path.startsWith("/entradas")) return "entradas";
+  if (path.startsWith("/ingredientes")) return "ingredientes";
+  if (path.startsWith("/produtos")) return "produtos";
+  if (path.startsWith("/receitas")) return "receitas";
+  if (path.startsWith("/producao")) return "producao";
+  if (path.startsWith("/gestao/custos")) return "custos";
+  if (path.startsWith("/gestao/plano")) return "plano";
+  if (path.startsWith("/gestao/")) return "configuracoes";
+  return "hoje";
+}
+
+/** Registra a ação só quando ela deu certo; devolve a mesma resposta. */
+export function comRastro<T>(promessa: Promise<T>, tipo: EventoFunil): Promise<T> {
+  return promessa.then((resposta) => {
+    registrarEvento(tipo);
+    return resposta;
+  });
+}
 
 function novoId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();

@@ -82,3 +82,21 @@ test('LePain e Central não gravam instituição nem dado pessoal, como a Loja',
   });
   assert.equal(school.instituicaoNome, 'Escola');
 });
+
+test('Recipes (SPG1-C): telas e ações caem na funcionalidade certa; o acesso segue igual', () => {
+  assert.equal(cls('recipes', 'tela_hoje', '/'), 'hoje');
+  assert.equal(cls('recipes', 'tela_entradas', '/entradas'), 'entradas');
+  assert.equal(cls('recipes', 'entrada_lancar', '/entradas/nova'), 'entradas');
+  assert.equal(cls('recipes', 'tela_receitas', '/receitas/x'), 'receitas');
+  assert.equal(cls('recipes', 'receita_salvar', '/receitas/x'), 'receitas');
+  assert.equal(cls('recipes', 'gigio_sugerir', '/receitas/x'), 'gigio');
+  assert.equal(cls('recipes', 'producao_programar', '/producao'), 'producao');
+  assert.equal(cls('recipes', 'tela_custos', '/gestao/custos'), 'custos');
+  assert.equal(cls('recipes', 'tela_configuracoes', '/gestao/usuarios'), 'configuracoes');
+  assert.equal(cls('recipes', 'tela_plano', '/gestao/plano'), 'comercial');
+  assert.equal(cls('recipes', 'checkout_iniciar', '/gestao/plano'), 'comercial');
+  assert.equal(cls('recipes', 'cadastro_concluir', '/'), 'acesso');
+  assert.equal(cls('recipes', 'pageview', '/'), 'acesso');
+  assert.equal(cls('recipes', 'pageview', '/gestao/plano'), 'comercial');
+});
+

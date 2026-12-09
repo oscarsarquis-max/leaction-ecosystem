@@ -1,4 +1,5 @@
 import type { ResumoReceita } from "./situacaoReceita";
+import { comRastro } from "./rastreio";
 export type Papel = "dono" | "operador" | "somente_leitura";
 
 export type Organizacao = {
@@ -682,7 +683,8 @@ export const listarEntradas = (filtro: FiltroEntradas) =>
 export const detalheEntrada = (id: string) => pedir<EntradaDetalhe>("GET", `/entradas/${id}`);
 export const verificarEntrada = (linhas: LinhaEnvio[]) =>
   pedir<{ linhas: AnaliseLinha[] }>("POST", "/entradas/verificar", { linhas }).then((r) => r.linhas);
-export const lancarEntrada = (corpo: EntradaEnvio) => pedir<EntradaDetalhe>("POST", "/entradas", corpo);
+export const lancarEntrada = (corpo: EntradaEnvio) =>
+  comRastro(pedir<EntradaDetalhe>("POST", "/entradas", corpo), "entrada_lancar");
 export const informarValidade = (loteId: string, corpo: { validade?: string; sem_validade?: boolean }) =>
   pedir<{ id: string }>("PATCH", `/lotes/${loteId}`, corpo);
 
@@ -999,7 +1001,7 @@ export const salvarReceita = (
     processo?: { percentual?: number | null; origem: "manual" | null; motivo?: string | null };
     coccao?: { percentual?: number | null; origem: "manual" | null; motivo?: string | null };
   },
-) => pedir<ReceitaFicha>("PUT", `/receitas/${produtoId}`, corpo);
+) => comRastro(pedir<ReceitaFicha>("PUT", `/receitas/${produtoId}`, corpo), "receita_salvar");
 export const publicarReceita = (produtoId: string, confirmarSemFermento = false) =>
   pedir<ReceitaFicha>("POST", `/receitas/${produtoId}/publicar`, {
     confirmar_sem_fermento: confirmarSemFermento,
@@ -1053,7 +1055,7 @@ export const sugerirGigio = (
     rendimento_quantidade: number | null;
     rendimento_unidade: UnidadeReceita | null;
   },
-) => pedir<SugestaoGigio>("POST", `/receitas/${produtoId}/sugestao-gigio`, corpo);
+) => comRastro(pedir<SugestaoGigio>("POST", `/receitas/${produtoId}/sugestao-gigio`, corpo), "gigio_sugerir");
 export const aplicarSugestao = (
   produtoId: string,
   corpo: {
@@ -1121,7 +1123,8 @@ export const listarProdutos = (filtro: FiltroProdutos, familiaId = "") =>
     `/produtos?filtro=${filtro}${familiaId ? `&familia_id=${encodeURIComponent(familiaId)}` : ""}`,
   );
 export const detalheProduto = (id: string) => pedir<ProdutoDetalhe>("GET", `/produtos/${id}`);
-export const criarProduto = (corpo: ProdutoEnvio) => pedir<ProdutoDetalhe>("POST", "/produtos", corpo);
+export const criarProduto = (corpo: ProdutoEnvio) =>
+  comRastro(pedir<ProdutoDetalhe>("POST", "/produtos", corpo), "produto_criar");
 export const editarProduto = (id: string, corpo: Omit<ProdutoEnvio, "modalidade">) =>
   pedir<ProdutoDetalhe>("PATCH", `/produtos/${id}`, corpo);
 export const inativarProduto = (id: string) => pedir<{ id: string; ativo: boolean }>("POST", `/produtos/${id}/inativar`);
@@ -1305,7 +1308,7 @@ export const salvarProgramacao = (id: string | null, corpo: Omit<Programacao, "i
     ? pedir<Programacao>("PATCH", `/producao/programacoes/${id}`, corpo)
     : pedir<Programacao>("POST", "/producao/programacoes", corpo);
 export const criarOrdem = (corpo: { data: string; fornada_id: string; produto_id: string; unidades: number; observacao?: string }) =>
-  pedir<OrdemProducao>("POST", "/producao/ordens", corpo);
+  comRastro(pedir<OrdemProducao>("POST", "/producao/ordens", corpo), "producao_programar");
 export const alterarOrdem = (id: string, corpo: { unidades?: number; fornada_id?: string; observacao?: string }) =>
   pedir<OrdemProducao>("PATCH", `/producao/ordens/${id}`, corpo);
 export const cancelarOrdem = (id: string) => pedir<OrdemProducao>("POST", `/producao/ordens/${id}/cancelar`);

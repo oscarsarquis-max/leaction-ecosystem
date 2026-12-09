@@ -23,7 +23,25 @@ log = logging.getLogger("gestao.tracking")
 
 SISTEMA_ORIGEM = "recipes"
 SISTEMA_CENTRAL = "centraldopadeiro"
-EVENTOS = {"pageview", "cadastro_concluir", "checkout_iniciar"}
+EVENTOS = {
+    "pageview",
+    "cadastro_concluir",
+    "checkout_iniciar",
+    "tela_hoje",
+    "tela_entradas",
+    "tela_ingredientes",
+    "tela_produtos",
+    "tela_receitas",
+    "tela_producao",
+    "tela_custos",
+    "tela_plano",
+    "tela_configuracoes",
+    "receita_salvar",
+    "entrada_lancar",
+    "produto_criar",
+    "producao_programar",
+    "gigio_sugerir",
+}
 EVENTOS_CENTRAL = {
     "pageview",
     "cta_recipes",
