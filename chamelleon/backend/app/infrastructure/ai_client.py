@@ -28,6 +28,8 @@ def _bedrock_ssl_verify_enabled() -> bool:
 
 
 def _read_timeout_for_tokens(max_tokens: int) -> int:
+    if max_tokens >= 16000:
+        return 240
     if max_tokens >= 8000:
         return 180
     if max_tokens >= 4000:

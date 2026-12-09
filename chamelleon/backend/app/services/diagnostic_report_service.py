@@ -346,7 +346,7 @@ Gere um JSON com:
 
 Máximo 5 itens no roadmap e 3 no plano tático. Ancore cada ação a um bloco do catálogo."""
 
-    raw = run_agent("estrategico", "relatorio", prompt=prompt, max_tokens=4000)
+    raw = run_agent("estrategico", "relatorio", prompt=prompt, max_tokens=8192)
     structured: dict[str, Any] = {}
     markdown = raw
 

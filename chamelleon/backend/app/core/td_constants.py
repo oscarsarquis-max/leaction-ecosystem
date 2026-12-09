@@ -51,7 +51,7 @@ ASSESSMENT_DOMAIN_TO_TD: dict[str, str] = {
 TD_GENESE_MAX_SPRINTS = 12
 TD_GENESE_ONDA1_ATIVAS = 3
 
-TD_AI_MAX_TOKENS = 8192
+TD_AI_MAX_TOKENS = 16384
 
 # Schema de sprint (prompt CoT) — campos _analise_* são raciocínio obrigatório antes da justificativa.
 TD_SPRINT_SCHEMA: dict = {

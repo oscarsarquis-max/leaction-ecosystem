@@ -7,7 +7,11 @@ from collections import defaultdict
 from typing import Any
 
 from app.core.sector_constants import LEGACY_DOMAIN_ID_TO_KEY
-from app.core.td_constants import ASSESSMENT_DOMAIN_TO_TD, TD_OFFICIAL_DOMAINS
+from app.core.td_constants import (
+    ASSESSMENT_DOMAIN_TO_TD,
+    TD_GENESE_MAX_SPRINTS,
+    TD_OFFICIAL_DOMAINS,
+)
 from app.database.models import (
     AssessmentItem,
     AssessmentResponse,
@@ -187,7 +191,7 @@ def format_block_catalog_for_prompt(candidates: list[dict[str, Any]]) -> str:
         return "Nenhum par dimensão×domínio com gap F−P positivo e bloco metodológico vinculado."
     lines = [
         "CATÁLOGO DE BLOCOS (use id_bloc exato — UUID do bloco):",
-        "Uma sprint por par dimensão×domínio com gap positivo. NÃO invente blocos.",
+        f"No JSON, no máximo {TD_GENESE_MAX_SPRINTS} sprints, as de maior gap. NÃO invente blocos.",
     ]
     for cand in candidates:
         lines.append(

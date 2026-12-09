@@ -73,12 +73,74 @@ def _extract_json_object(raw: str) -> dict[str, Any]:
     except json.JSONDecodeError:
         start = limpo.find("{")
         end = limpo.rfind("}")
-        if start < 0 or end <= start:
+        data = None
+        if start >= 0 and end > start:
+            try:
+                data = json.loads(limpo[start : end + 1])
+            except json.JSONDecodeError:
+                data = None
+        if data is None:
+            data = _recover_truncated_sprints(limpo)
+        if data is None:
             raise ValueError("IA não retornou JSON válido.")
-        data = json.loads(limpo[start : end + 1])
     if not isinstance(data, dict):
         raise ValueError("JSON da IA deve ser um objeto.")
     return data
+
+
+def _recover_truncated_sprints(text: str) -> dict[str, Any] | None:
+    """Aproveita os objetos de sprint já fechados quando o modelo estoura o limite."""
+    array_at = text.find("[")
+    if array_at < 0:
+        return None
+    sprints: list[dict[str, Any]] = []
+    cursor = array_at + 1
+    while cursor < len(text):
+        brace = text.find("{", cursor)
+        if brace < 0:
+            break
+        end = _end_of_json_object(text, brace)
+        if end is None:
+            break
+        try:
+            item = json.loads(text[brace:end])
+        except json.JSONDecodeError:
+            break
+        if isinstance(item, dict):
+            sprints.append(item)
+        cursor = end
+    if not sprints:
+        return None
+    logger.warning(
+        "JSON da Gênese veio cortado; %s sprints completas foram aproveitadas.",
+        len(sprints),
+    )
+    return {"sprints": sprints}
+
+
+def _end_of_json_object(text: str, start: int) -> int | None:
+    depth = 0
+    in_string = False
+    escape = False
+    for index in range(start, len(text)):
+        char = text[index]
+        if in_string:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+    return None
 
 
 def _coerce_float(value: Any) -> float | None:
@@ -334,6 +396,9 @@ CONSTRAINTS ADICIONAIS:
 - Use o contexto institucional para personalizar objetivo, DoD, atividades táticas e sobretudo a justificativa (triangulação obrigatória).
 - Pelo menos 1 sprint gemba_driven=true atacando impeditivos do Gemba (se houver), sempre com id_bloc.
 - Output: somente JSON válido, sem markdown.
+- No máximo {TD_GENESE_MAX_SPRINTS} sprints, escolhendo os blocos de maior gap. Não tente cobrir o catálogo inteiro.
+- Cada campo de texto tem no máximo 400 caracteres. criteria_dod.required tem no máximo 4 itens. atividades_taticas tem no máximo 4 itens.
+- Feche o objeto JSON. Não continue escrevendo depois do último sprint.
 """
 
     def _normalize_sprints(
