@@ -541,15 +541,21 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
 
     inspector = inspect(db.engine)
 
-    def _add(table: str, column: str, ddl: str) -> None:
-        if table not in tables:
-            return
-        cols = {c["name"] for c in inspector.get_columns(table)}
-        if column in cols:
-            return
-        db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {ddl}"))
-        db.session.commit()
+    known: dict[str, set[str]] = {}
 
+    def _columns(table: str) -> set[str]:
+        if table not in known:
+            known[table] = {c["name"] for c in inspector.get_columns(table)}
+        return known[table]
+
+    def _add(table: str, column: str, ddl: str) -> bool:
+        if table not in tables or column in _columns(table):
+            return False
+        db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {ddl}"))
+        _columns(table).add(column)
+        return True
+
+    added_settings = _add("tenants", "settings", "settings JSONB")
     _add("okr_drivers", "dimension_key", "dimension_key VARCHAR(16)")
     _add("okr_drivers", "origin", "origin VARCHAR(16) NOT NULL DEFAULT 'manual'")
     _add("okr_drivers", "customized", "customized BOOLEAN NOT NULL DEFAULT false")
@@ -563,6 +569,56 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
     _add("okr_key_results", "owner_name", "owner_name VARCHAR(255)")
     _add("okr_key_results", "origin", "origin VARCHAR(16) NOT NULL DEFAULT 'manual'")
     _add("okr_key_results", "customized", "customized BOOLEAN NOT NULL DEFAULT false")
+    added_target = _add(
+        "okr_key_results",
+        "target_customized",
+        "target_customized BOOLEAN NOT NULL DEFAULT false",
+    )
+    added_baseline = _add(
+        "okr_key_results",
+        "baseline_submission_id",
+        "baseline_submission_id UUID",
+    )
+    if added_target:
+        from app.services.okr_maturity import suggested_maturity_target
+
+        rows = db.session.execute(
+            text(
+                """
+                SELECT id, start_value, target_value
+                FROM okr_key_results
+                WHERE kr_type = 'maturidade' AND start_value IS NOT NULL
+                """
+            )
+        ).mappings()
+        for row in rows:
+            suggested = suggested_maturity_target(float(row["start_value"]))
+            if round(float(row["target_value"]), 1) != suggested:
+                db.session.execute(
+                    text("UPDATE okr_key_results SET target_customized = true WHERE id = :id"),
+                    {"id": row["id"]},
+                )
+    if added_baseline and "assessment_submissions" in tables:
+        db.session.execute(
+            text(
+                """
+                UPDATE okr_key_results AS kr
+                SET baseline_submission_id = latest.id
+                FROM (
+                    SELECT DISTINCT ON (tenant_id) id, tenant_id
+                    FROM assessment_submissions
+                    WHERE status = 'completed'
+                    ORDER BY tenant_id, created_at DESC
+                ) AS latest
+                WHERE kr.tenant_id = latest.tenant_id
+                  AND kr.kr_type = 'maturidade'
+                  AND kr.start_value IS NOT NULL
+                  AND kr.baseline_submission_id IS NULL
+                """
+            )
+        )
+    if added_settings or added_target or added_baseline:
+        db.session.commit()
 
     if "okr_checkins" not in tables:
         db.session.execute(

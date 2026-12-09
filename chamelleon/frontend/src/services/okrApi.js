@@ -4,6 +4,14 @@ export function fetchOkrDashboard() {
   return apiRequest('/okr/dashboard');
 }
 
+export function updateOkrPeriod(payload) {
+  return apiRequest('/okr/period', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
 export function seedOkrs() {
   return apiRequest('/okr/seed', { method: 'POST' });
 }

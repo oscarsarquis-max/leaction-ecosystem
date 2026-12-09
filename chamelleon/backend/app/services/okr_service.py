@@ -20,6 +20,17 @@ MEASUREMENT_SOURCES = frozenset(
 DOMAIN_KEYS = frozenset({"ds", "bm", "ic", "dc", "cc", "dg", "dp", "cap", "dm"})
 
 
+def _parse_period_day(value: Any):
+    from datetime import date
+
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
 class OkrConflict(Exception):
     """Exclusão bloqueada porque ainda há atividades ligadas."""
 
@@ -162,6 +173,25 @@ class OkrService:
         sync_maturity_krs(tenant_id)
         return build_okr_dashboard(tenant_id, seeded=seeded)
 
+    def update_period(self, payload: dict[str, Any]) -> dict[str, Any]:
+        from datetime import date
+
+        from app.database.models import Tenant
+        from app.services.okr_period import period_snapshot, save_okr_period
+
+        start = _parse_period_day(payload.get("start"))
+        end = _parse_period_day(payload.get("end"))
+        if start is None or end is None:
+            raise ValueError("Informe o início e o fim do período.")
+        if end < start:
+            raise ValueError("O fim do período precisa ser depois do início.")
+        tenant = db.session.get(Tenant, self._tenant_id())
+        if tenant is None:
+            raise ValueError("Empresa não encontrada.")
+        save_okr_period(tenant, start, end)
+        db.session.commit()
+        return period_snapshot(tenant, date.today())
+
     def framework_catalog(self) -> dict[str, Any]:
         from app.services.okr_dashboard import framework_catalog
 
@@ -215,7 +245,10 @@ class OkrService:
             kr.start_value = float(raw) if raw is not None and raw != "" else None
             touched = True
         if "target_value" in payload and payload["target_value"] is not None:
-            kr.target_value = float(payload["target_value"])
+            new_target = float(payload["target_value"])
+            if abs(float(kr.target_value or 0) - new_target) >= 0.001:
+                kr.target_customized = True
+            kr.target_value = new_target
             touched = True
         if "metric_unit" in payload and payload.get("metric_unit"):
             kr.metric_unit = str(payload["metric_unit"]).strip()[:64]

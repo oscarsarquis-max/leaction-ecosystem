@@ -33,6 +33,23 @@ def get_dashboard():
         return jsonify({"error": "Erro ao carregar o painel de OKRs."}), 500
 
 
+@okr_bp.put("/period")
+@require_tenant_context
+@require_auth
+@require_role(*_OKR_ROLES)
+def update_period():
+    payload = request.get_json(silent=True) or {}
+    try:
+        period = OkrService().update_period(payload)
+        return jsonify({"status": "ok", "period": period}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao gravar o período dos resultados."}), 500
+
+
 @okr_bp.post("/seed")
 @require_tenant_context
 @require_auth

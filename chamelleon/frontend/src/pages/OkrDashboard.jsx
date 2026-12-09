@@ -6,6 +6,7 @@ import {
   fetchOkrDashboard,
   moveOkrActivities,
   updateOkrKeyResult,
+  updateOkrPeriod,
   updateOkrKpi,
   updateOkrObjective,
 } from '../services/okrApi';
@@ -35,6 +36,8 @@ const STATUS_ATIVIDADE = {
 };
 
 const STATUS_COR = {
+  'Fecha na próxima rodada': 'bg-slate-200 text-slate-600',
+  'Não começou': 'bg-slate-200 text-slate-600',
   'No ritmo': 'bg-emerald-100 text-emerald-800',
   Atenção: 'bg-amber-100 text-amber-800',
   'Em risco': 'bg-red-100 text-red-800',
@@ -52,10 +55,13 @@ function numero(value, digits = 1) {
   return num.toLocaleString('pt-BR', { maximumFractionDigits: digits });
 }
 
-function ritmo(kr) {
-  const pace = kr?.pace_pct;
-  if (pace == null) return 0;
-  return Math.max(0, Math.min(100, pace));
+function limitesDaBarra(kr) {
+  const fill = Number(kr?.bar?.fill_pct);
+  const mark = Number(kr?.bar?.mark_pct);
+  return {
+    fill: Number.isFinite(fill) ? Math.max(0, Math.min(100, fill)) : 0,
+    mark: Number.isFinite(mark) ? Math.max(0, Math.min(100, mark)) : 0,
+  };
 }
 
 function Sparkline({ points, target }) {
@@ -327,6 +333,12 @@ export default function OkrDashboard() {
         description: objetivoForm.description,
         owner_name: objetivoForm.owner_name,
       });
+      if (objetivoForm.period_start && objetivoForm.period_end) {
+        await updateOkrPeriod({
+          start: objetivoForm.period_start,
+          end: objetivoForm.period_end,
+        });
+      }
       setObjetivoForm(null);
       await carregar();
     } catch (err) {
@@ -385,17 +397,29 @@ export default function OkrDashboard() {
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{erro}</p>
       )}
 
+      {data?.period && (
+        <p className="text-sm font-medium text-slate-700">
+          Ritmo esperado hoje: {numero(data.period.expected_pct)}% (semana {data.period.week} de{' '}
+          {data.period.weeks})
+        </p>
+      )}
+
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          ['No ritmo', `${summary.on_pace || 0} de ${summary.measured || 0}`],
+          [
+            'No ritmo',
+            `${summary.on_pace || 0} de ${summary.measured || 0}`,
+            `${summary.closing_next_round || 0} fecham na próxima rodada`,
+          ],
           ['Progresso do período', summary.avg_progress == null ? '—' : `${numero(summary.avg_progress)}%`],
           ['Medidos sem digitação', String(summary.automatic || 0)],
           ['Atividades ligadas', `${summary.activities_linked || 0} de ${summary.activities_total || 0}`],
-          ['Lacunas sem resultado', String(summary.lacunas || 0)],
-        ].map(([titulo, valor]) => (
+          ['Lacunas sem resultado', String(summary.lacunas || 0), ''],
+        ].map(([titulo, valor, nota]) => (
           <article key={titulo} className="rounded-2xl border border-slate-200 bg-white p-4">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{titulo}</p>
             <p className="mt-1 text-lg font-semibold text-slate-900">{valor}</p>
+            {nota ? <p className="mt-1 text-xs text-slate-500">{nota}</p> : null}
           </article>
         ))}
       </section>
@@ -460,6 +484,8 @@ export default function OkrDashboard() {
                     id: objetivo.id,
                     description: objetivo.description,
                     owner_name: objetivo.owner_name || '',
+                    period_start: data?.period?.start || '',
+                    period_end: data?.period?.end || '',
                   })
                 }
               >
@@ -509,9 +535,12 @@ export default function OkrDashboard() {
                       <div className="relative mt-1 h-1.5 rounded-full bg-slate-100">
                         <div
                           className="h-1.5 rounded-full bg-emerald-600"
-                          style={{ width: `${ritmo(item)}%` }}
+                          style={{ width: `${limitesDaBarra(item).fill}%` }}
                         />
-                        <div className="absolute top-[-3px] h-3 w-px bg-slate-700" style={{ left: '40%' }} />
+                        <div
+                          className="absolute top-[-3px] h-3 w-px bg-slate-700"
+                          style={{ left: `${limitesDaBarra(item).mark}%` }}
+                        />
                       </div>
                       <p className="mt-1 text-[11px] text-slate-500">
                         {item.activities?.total || 0} atividades
@@ -558,7 +587,7 @@ export default function OkrDashboard() {
                   <p className="mt-2 text-xs leading-relaxed text-slate-600">
                     Célula {driver.dimension_key} × {kr.domain?.name || kr.domain_key}. Vetor{' '}
                     {kr.domain?.vector || '—'}. Presente {numero(kr.cell.pres)}
-                    {kr.cell.ref != null ? ` · referência do setor ${numero(kr.cell.ref)}` : ''}. Urgência{' '}
+                    {kr.cell.ref != null ? ` · Ref. da dimensão (setor) ${numero(kr.cell.ref)}` : ''}. Urgência{' '}
                     {kr.cell.urgency_label || numero(kr.cell.urgency)}.
                   </p>
                 ) : (
@@ -566,7 +595,11 @@ export default function OkrDashboard() {
                     {kr.kr_type === 'maturidade'
                       ? data?.awaits_round
                         ? 'Aguarda a primeira rodada de diagnóstico.'
-                        : `Nota da dimensão na última rodada: ${numero(kr.current_value)}.`
+                        : `Nota da dimensão na última rodada: ${numero(kr.current_value)}.${
+                            driver.referencia != null
+                              ? ` Ref. da dimensão (setor): ${numero(driver.referencia)}.`
+                              : ''
+                          }`
                       : 'Este resultado ainda não está ligado a uma célula do diagnóstico.'}
                   </p>
                 )}
@@ -650,7 +683,7 @@ export default function OkrDashboard() {
                 <li key={item.id} className="grid gap-2 text-xs text-slate-700 md:grid-cols-4">
                   <span>
                     {item.domain?.name || 'Dimensão inteira'}
-                    {item.cell ? ` (${numero(item.cell.pres)} / ${numero(item.cell.ref)})` : ''}
+                    {item.cell?.ref != null ? ` · Ref. da dimensão (setor) ${numero(item.cell.ref)}` : ''}
                   </span>
                   <span title={(cell?.other_block_names || []).join(', ')}>
                     {item.block?.name || '—'}
@@ -990,6 +1023,33 @@ export default function OkrDashboard() {
                 }
               />
             </label>
+            <p className="mt-4 text-xs font-semibold text-slate-800">Período dos resultados</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <label>
+                Início
+                <input
+                  type="date"
+                  required
+                  className="mt-1 w-full rounded border border-slate-300 p-2"
+                  value={objetivoForm.period_start || ''}
+                  onChange={(event) =>
+                    setObjetivoForm({ ...objetivoForm, period_start: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                Fim
+                <input
+                  type="date"
+                  required
+                  className="mt-1 w-full rounded border border-slate-300 p-2"
+                  value={objetivoForm.period_end || ''}
+                  onChange={(event) =>
+                    setObjetivoForm({ ...objetivoForm, period_end: event.target.value })
+                  }
+                />
+              </label>
+            </div>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setObjetivoForm(null)}>
                 Cancelar

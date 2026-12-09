@@ -394,6 +394,8 @@ class EducationOkrTests(unittest.TestCase):
                 row.current_value = 0
                 row.target_value = 0
                 row.customized = False
+                row.target_customized = False
+                row.baseline_submission_id = None
                 OkrCheckin.query.filter_by(ref_id=row.id).delete(synchronize_session=False)
             db.session.commit()
             submission = AssessmentSubmission(
@@ -426,6 +428,7 @@ class EducationOkrTests(unittest.TestCase):
 
             sv.target_value = 4.2
             sv.customized = True
+            sv.target_customized = True
             manual = (
                 OkrKeyResult.query.join(OkrObjective)
                 .join(OkrDriver)
@@ -573,6 +576,7 @@ class EducationOkrTests(unittest.TestCase):
         with self.app.app_context():
             row = db.session.get(OkrKeyResult, uuid.UUID(pulso_id))
             self.assertTrue(row.customized)
+            self.assertTrue(row.target_customized)
             self.assertEqual(row.target_value, 95)
 
         rejected = self.client.put(
@@ -655,3 +659,233 @@ class EducationOkrTests(unittest.TestCase):
         self.assertEqual(mission["activities"]["counts"]["Backlog"], 1)
         self.assertEqual(mission["activities"]["counts"]["Concluida"], 1)
         self.assertEqual(mission["challenges"][0]["title"], "Desafio da missão")
+
+    def test_calendar_pace_uses_fixed_dates(self):
+        from datetime import date
+
+        from app.services.okr_period import calendar_status, default_bounds, expectation
+
+        start, end = default_bounds(True, date(2026, 6, 1))
+        self.assertEqual(start, date(2026, 2, 1))
+        self.assertEqual(end, date(2026, 12, 15))
+        self.assertEqual(default_bounds(False, date(2026, 6, 1)), (date(2026, 1, 1), date(2026, 12, 31)))
+
+        before = expectation(start, end, date(2026, 1, 20))
+        self.assertTrue(before["before_start"])
+        self.assertEqual(before["expected_pct"], 0.0)
+        self.assertEqual(before["week"], 0)
+        self.assertEqual(
+            calendar_status(80, before["expected_pct"], before_start=True),
+            "Não começou",
+        )
+
+        middle_day = date(2026, 7, 9)
+        middle = expectation(start, end, middle_day)
+        self.assertEqual((middle_day - start).days, 158)
+        self.assertEqual(middle["expected_pct"], 49.8)
+        self.assertEqual(middle["week"], 23)
+        self.assertEqual(middle["weeks"], 46)
+        expected = middle["expected_pct"]
+        self.assertEqual(calendar_status(expected, expected, before_start=False), "No ritmo")
+        self.assertEqual(calendar_status(expected - 10, expected, before_start=False), "Atenção")
+        self.assertEqual(calendar_status(expected - 25, expected, before_start=False), "Em risco")
+
+        ended = expectation(start, end, date(2026, 12, 15))
+        self.assertEqual(ended["expected_pct"], 100.0)
+        self.assertEqual(ended["week"], ended["weeks"])
+        self.assertEqual(calendar_status(96, 100, before_start=False), "No ritmo")
+        self.assertEqual(calendar_status(85, 100, before_start=False), "Atenção")
+        self.assertEqual(calendar_status(50, 100, before_start=False), "Em risco")
+
+    def test_maturity_waits_for_next_round_and_target_flag(self):
+        from datetime import date, datetime, timezone
+
+        from app.services.okr_dashboard import build_okr_dashboard
+
+        headers = self._headers(self.edu_user, self.edu_tenant)
+        created_ids: list[str] = []
+        previous_checkins: set[uuid.UUID] = set()
+        snapshot: list[tuple] = []
+        with self.app.app_context():
+            rows = (
+                OkrKeyResult.query.filter_by(tenant_id=self.edu_tenant, kr_type="maturidade").all()
+            )
+            snapshot = [
+                (
+                    row.id,
+                    row.description,
+                    row.start_value,
+                    row.current_value,
+                    row.target_value,
+                    row.customized,
+                    row.target_customized,
+                    row.baseline_submission_id,
+                )
+                for row in rows
+            ]
+            kr_ids = [row.id for row in rows]
+            previous_checkins = {
+                row.id
+                for row in OkrCheckin.query.filter(OkrCheckin.ref_id.in_(kr_ids)).all()
+            }
+            sv = next(
+                row
+                for row in rows
+                if row.objective.driver.dimension_key == "SV"
+            )
+            sv_id = str(sv.id)
+            original_description = sv.description
+        try:
+            with self.app.app_context():
+                for row_id, *_rest in snapshot:
+                    row = db.session.get(OkrKeyResult, row_id)
+                    row.start_value = None
+                    row.current_value = 0
+                    row.target_value = 0
+                    row.customized = False
+                    row.target_customized = False
+                    row.baseline_submission_id = None
+                first = AssessmentSubmission(
+                    tenant_id=self.edu_tenant,
+                    user_id=self.edu_user,
+                    framework_id=self.edu_fw,
+                    status="completed",
+                    pdim_pres={"1": 2.28, "2": 2.17, "3": 3.22, "4": 2.67, "5": 2.11},
+                    created_at=datetime(2098, 3, 1, tzinfo=timezone.utc),
+                )
+                db.session.add(first)
+                db.session.commit()
+                created_ids.append(str(first.id))
+                sync_maturity_krs(self.edu_tenant)
+                waiting = build_okr_dashboard(self.edu_tenant, today=date(2026, 7, 9))
+            maturity = [
+                kr
+                for driver in waiting["drivers"]
+                for objective in driver["objectives"]
+                for kr in objective["key_results"]
+                if kr["kr_type"] == "maturidade"
+            ]
+            self.assertEqual(len(maturity), 5)
+            self.assertTrue(all(kr["status"] == "Fecha na próxima rodada" for kr in maturity))
+            self.assertTrue(all(kr["bar"]["mode"] == "escala" for kr in maturity))
+            self.assertEqual(waiting["summary"]["closing_next_round"], 5)
+            paced_without_maturity = [
+                kr
+                for driver in waiting["drivers"]
+                for objective in driver["objectives"]
+                for kr in objective["key_results"]
+                if kr["kr_type"] != "maturidade" and kr["pace_pct"] is not None
+            ]
+            self.assertEqual(waiting["summary"]["measured"], len(paced_without_maturity))
+            self.assertNotIn("maturidade", {kr["kr_type"] for kr in paced_without_maturity})
+
+            edited = self.client.put(
+                f"/api/okr/key-results/{sv_id}",
+                json={"description": f"{original_description} revisada"},
+                headers=headers,
+            )
+            self.assertEqual(edited.status_code, 200, edited.get_json())
+            with self.app.app_context():
+                row = db.session.get(OkrKeyResult, uuid.UUID(sv_id))
+                self.assertTrue(row.customized)
+                self.assertFalse(row.target_customized)
+                first_row = db.session.get(AssessmentSubmission, uuid.UUID(created_ids[0]))
+                first_row.pdim_pres = {"1": 3.0, "2": 2.17, "3": 3.22, "4": 2.67, "5": 2.11}
+                db.session.commit()
+                sync_maturity_krs(self.edu_tenant)
+                db.session.refresh(row)
+                self.assertEqual(row.target_value, suggested_maturity_target(3.0))
+                self.assertFalse(row.target_customized)
+                self.assertEqual(row.start_value, 2.28)
+
+            locked = self.client.put(
+                f"/api/okr/key-results/{sv_id}",
+                json={"target_value": 4.2},
+                headers=headers,
+            )
+            self.assertEqual(locked.status_code, 200, locked.get_json())
+            with self.app.app_context():
+                row = db.session.get(OkrKeyResult, uuid.UUID(sv_id))
+                self.assertTrue(row.target_customized)
+                first_row = db.session.get(AssessmentSubmission, uuid.UUID(created_ids[0]))
+                first_row.pdim_pres = {"1": 3.4, "2": 2.17, "3": 3.22, "4": 2.67, "5": 2.11}
+                db.session.commit()
+                sync_maturity_krs(self.edu_tenant)
+                db.session.refresh(row)
+                self.assertEqual(row.target_value, 4.2)
+                still_waiting = build_okr_dashboard(self.edu_tenant, today=date(2026, 7, 9))
+                sv_payload = next(
+                    kr
+                    for driver in still_waiting["drivers"]
+                    for objective in driver["objectives"]
+                    for kr in objective["key_results"]
+                    if kr["id"] == sv_id
+                )
+                self.assertEqual(sv_payload["status"], "Fecha na próxima rodada")
+
+                second = AssessmentSubmission(
+                    tenant_id=self.edu_tenant,
+                    user_id=self.edu_user,
+                    framework_id=self.edu_fw,
+                    status="completed",
+                    pdim_pres={"1": 4.0, "2": 4.0, "3": 4.0, "4": 4.0, "5": 4.0},
+                    created_at=datetime(2099, 6, 1, tzinfo=timezone.utc),
+                )
+                db.session.add(second)
+                db.session.commit()
+                created_ids.append(str(second.id))
+                sync_maturity_krs(self.edu_tenant)
+                opened = build_okr_dashboard(self.edu_tenant, today=date(2026, 2, 1))
+                before = build_okr_dashboard(self.edu_tenant, today=date(2026, 1, 10))
+            opened_sv = next(
+                kr
+                for driver in opened["drivers"]
+                for objective in driver["objectives"]
+                for kr in objective["key_results"]
+                if kr["id"] == sv_id
+            )
+            self.assertEqual(opened_sv["status"], "No ritmo")
+            self.assertEqual(opened_sv["bar"]["mode"], "ritmo")
+            self.assertEqual(opened["summary"]["closing_next_round"], 0)
+            before_sv = next(
+                kr
+                for driver in before["drivers"]
+                for objective in driver["objectives"]
+                for kr in objective["key_results"]
+                if kr["id"] == sv_id
+            )
+            self.assertEqual(before_sv["status"], "Não começou")
+        finally:
+            with self.app.app_context():
+                for submission_id in created_ids:
+                    row = db.session.get(AssessmentSubmission, uuid.UUID(submission_id))
+                    if row is not None:
+                        db.session.delete(row)
+                fresh_ids = [
+                    row.id
+                    for row in OkrCheckin.query.filter(OkrCheckin.ref_id.in_([item[0] for item in snapshot])).all()
+                    if row.id not in previous_checkins
+                ]
+                for checkin_id in fresh_ids:
+                    checkin = db.session.get(OkrCheckin, checkin_id)
+                    if checkin is not None:
+                        db.session.delete(checkin)
+                for (
+                    row_id,
+                    description,
+                    start_value,
+                    current_value,
+                    target_value,
+                    customized,
+                    target_customized,
+                    baseline_id,
+                ) in snapshot:
+                    row = db.session.get(OkrKeyResult, row_id)
+                    row.description = description
+                    row.start_value = start_value
+                    row.current_value = current_value
+                    row.target_value = target_value
+                    row.customized = customized
+                    row.target_customized = target_customized
+                    row.baseline_submission_id = baseline_id
+                db.session.commit()

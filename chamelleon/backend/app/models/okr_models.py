@@ -159,6 +159,8 @@ class OkrKeyResult(db.Model):
     owner_name: Mapped[str | None] = mapped_column(String(255))
     origin: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
     customized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    target_customized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    baseline_submission_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -193,6 +195,7 @@ class OkrKeyResult(db.Model):
             "owner_name": self.owner_name,
             "origin": self.origin,
             "customized": bool(self.customized),
+            "target_customized": bool(self.target_customized),
             "progress_pct": self.progress_pct(),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,

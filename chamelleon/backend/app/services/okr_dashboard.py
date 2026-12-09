@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Any
 
 from sqlalchemy.orm import joinedload
@@ -54,16 +55,10 @@ def _pace_pct(current: float | None, start: float | None, target: float | None) 
     return round((float(current) - float(start)) / span * 100.0, 1)
 
 
-def _status(kr_type: str, progress: float | None, has_round: bool) -> str | None:
-    if kr_type == "maturidade" and not has_round:
-        return "aguarda a rodada"
-    if progress is None:
-        return None
-    if progress >= 40:
-        return "No ritmo"
-    if progress >= 25:
-        return "Atenção"
-    return "Em risco"
+def _scale_pct(value: float | None, scale: float = 5.0) -> float:
+    if value is None or scale == 0:
+        return 0.0
+    return round(max(0.0, min(100.0, float(value) / scale * 100.0)), 1)
 
 
 def _priority(pres: float | None, urgency: float | None) -> float | None:
@@ -204,9 +199,18 @@ def _challenges_by_kr(tenant_id: uuid.UUID) -> dict[str, list[dict[str, Any]]]:
     return grouped
 
 
-def build_okr_dashboard(tenant_id: uuid.UUID, *, seeded: bool = False) -> dict[str, Any]:
+def build_okr_dashboard(
+    tenant_id: uuid.UUID,
+    *,
+    seeded: bool = False,
+    today: date | None = None,
+) -> dict[str, Any]:
     from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+    from app.database.models import Tenant
+    from app.services.okr_period import calendar_status, period_snapshot
 
+    clock = today or date.today()
+    period = period_snapshot(db.session.get(Tenant, tenant_id), clock)
     framework = resolve_framework_for_tenant(tenant_id)
     framework_id = framework.id if framework else None
     maps = _framework_maps(framework_id)
@@ -229,6 +233,7 @@ def build_okr_dashboard(tenant_id: uuid.UUID, *, seeded: bool = False) -> dict[s
     block_ids_used: set[str] = set()
     measured_progress: list[float] = []
     on_pace = 0
+    closing_next = 0
     automatic = 0
     driver_payloads: list[dict[str, Any]] = []
     kr_lookup: dict[str, dict[str, Any]] = {}
@@ -262,14 +267,43 @@ def build_okr_dashboard(tenant_id: uuid.UUID, *, seeded: bool = False) -> dict[s
                     covered.add((driver.dimension_key, domain_key))
                 cell = cell_index.get((driver.dimension_key, domain_key)) if domain_key else None
                 progress = _pace_pct(kr.current_value, kr.start_value, kr.target_value)
-                synced = kr.kr_type == "maturidade" and kr.start_value is not None
-                status = _status(kr.kr_type, progress, has_round and synced)
-                if progress is not None:
+                awaiting_next = kr.kr_type == "maturidade" and (
+                    not has_round
+                    or kr.baseline_submission_id is None
+                    or (submission is not None and kr.baseline_submission_id == submission.id)
+                )
+                if awaiting_next:
+                    status = "Fecha na próxima rodada"
+                    closing_next += 1
+                    bar = {
+                        "mode": "escala",
+                        "fill_pct": _scale_pct(kr.current_value),
+                        "mark_pct": _scale_pct(kr.target_value),
+                    }
+                else:
+                    status = calendar_status(
+                        progress,
+                        period["expected_pct"],
+                        before_start=period["before_start"],
+                    )
+                    fill = 0.0 if progress is None else max(0.0, min(100.0, progress))
+                    bar = {
+                        "mode": "ritmo",
+                        "fill_pct": round(fill, 1),
+                        "mark_pct": period["expected_pct"],
+                    }
+                counts_for_pace = (
+                    kr.kr_type != "maturidade"
+                    and progress is not None
+                    and not period["before_start"]
+                )
+                if counts_for_pace:
                     measured_progress.append(progress)
-                    progress_values.append(progress)
                     if status == "No ritmo":
                         on_pace += 1
-                    elif status == "Atenção":
+                if not awaiting_next and progress is not None:
+                    progress_values.append(progress)
+                    if status == "Atenção":
                         attention += 1
                     elif status == "Em risco":
                         risk += 1
@@ -298,6 +332,7 @@ def build_okr_dashboard(tenant_id: uuid.UUID, *, seeded: bool = False) -> dict[s
                     "progress_pct": progress if progress is not None else kr.progress_pct(),
                     "pace_pct": progress,
                     "status": status,
+                    "bar": bar,
                     "cell": (
                         {
                             "pres": cell.get("pres"),
@@ -318,9 +353,12 @@ def build_okr_dashboard(tenant_id: uuid.UUID, *, seeded: bool = False) -> dict[s
                 kr_lookup[str(kr.id)] = payload
             objective_rows.append({**objective.to_dict(), "key_results": kr_rows})
 
-        card_progress = (
-            round(sum(progress_values) / len(progress_values), 1) if progress_values else None
-        )
+        if progress_values:
+            card_progress = round(sum(progress_values) / len(progress_values), 1)
+        elif presente is not None:
+            card_progress = _scale_pct(presente)
+        else:
+            card_progress = None
         driver_payloads.append(
             {
                 **driver.to_dict(),
@@ -408,10 +446,12 @@ def build_okr_dashboard(tenant_id: uuid.UUID, *, seeded: bool = False) -> dict[s
     return {
         "seeded": seeded,
         "awaits_round": not has_round,
+        "period": period,
         "drivers": driver_payloads,
         "summary": {
             "on_pace": on_pace,
             "measured": len(measured_progress),
+            "closing_next_round": closing_next,
             "avg_progress": avg_progress,
             "activities_linked": activities_linked,
             "activities_total": activities_total,

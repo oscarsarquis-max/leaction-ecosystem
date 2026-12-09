@@ -110,7 +110,7 @@ def cell_scores_for_submission(submission: AssessmentSubmission | None) -> list[
 
 
 def sync_maturity_krs(tenant_id: uuid.UUID | str, *, commit: bool = True) -> int:
-    """Grava o presente da dimensão nos KRs de maturidade. Não mexe em meta já editada.
+    """Grava o presente da dimensão nos KRs de maturidade. Só preserva meta marcada pelo gestor.
 
     Sem rodada concluída, os valores ficam como estão.
     """
@@ -137,11 +137,12 @@ def sync_maturity_krs(tenant_id: uuid.UUID | str, *, commit: bool = True) -> int
             continue
         if kr.start_value is None:
             kr.start_value = present
+            kr.baseline_submission_id = submission.id
         if abs(float(kr.current_value or 0) - present) >= 0.001:
             record_checkin(resolved, "kr", kr.id, present, "diagnostico")
             kr.current_value = present
             changed += 1
-        if not kr.customized:
+        if not kr.target_customized:
             kr.target_value = suggested_maturity_target(present)
     if commit:
         db.session.commit()

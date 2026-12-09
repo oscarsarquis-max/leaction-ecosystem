@@ -32,6 +32,7 @@ class Tenant(db.Model):
     )
     has_active_project: Mapped[bool] = mapped_column(default=False, nullable=False)
     context_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    settings: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
