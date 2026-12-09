@@ -112,7 +112,7 @@ function shiftIndexes(points) {
   return indexes;
 }
 
-function frameworkCaveat(points) {
+export function frameworkCaveat(points) {
   const shifts = shiftIndexes(points);
   if (!shifts.length) return '';
   const sectors = [];

@@ -3,13 +3,15 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import RequireActiveCompany from './components/RequireActiveCompany';
 import RequireAuth from './components/RequireAuth';
-import { ROUTE_PERMISSIONS, ROLE_SYSADMIN } from './config/rbac';
+import { ROUTE_PERMISSIONS, ROLE_CONSULTOR, ROLE_LED, ROLE_SYSADMIN } from './config/rbac';
 import { useAuth } from './context/AuthContext';
+import { resolveJourneyFlags } from './utils/journeyState';
 import Acesso from './pages/Acesso';
 import Assessment from './pages/Assessment';
 import AvaliacaoDetail from './pages/AvaliacaoDetail';
 import Avaliacoes from './pages/Avaliacoes';
 import Cadastro from './pages/Cadastro';
+import Cockpit from './pages/Cockpit';
 import Dashboard from './pages/Dashboard';
 import DiagnosticReport from './pages/DiagnosticReport';
 import MeusDados from './pages/MeusDados';
@@ -92,7 +94,7 @@ function OrganizationEmpresaRoute() {
 }
 
 function HomeRoute() {
-  const { systemRole, loading } = useAuth();
+  const { systemRole, loading, journey } = useAuth();
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
@@ -103,11 +105,14 @@ function HomeRoute() {
   if (systemRole === ROLE_SYSADMIN) {
     return <Navigate to="/empresas" replace />;
   }
-  return (
-    <ProtectedRoute roles={ROUTE_PERMISSIONS['/']}>
+  const flags = resolveJourneyFlags(journey);
+  const home =
+    (systemRole === ROLE_LED || systemRole === ROLE_CONSULTOR) && flags.isAvaliacaoOk ? (
+      <Cockpit />
+    ) : (
       <Dashboard />
-    </ProtectedRoute>
-  );
+    );
+  return <ProtectedRoute roles={ROUTE_PERMISSIONS['/']}>{home}</ProtectedRoute>;
 }
 
 export default function App() {

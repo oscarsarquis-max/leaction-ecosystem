@@ -10,6 +10,10 @@ export default {
           dark: '#15803d',
         },
       },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', 'Inter', 'sans-serif'],
+      },
     },
   },
   plugins: [],

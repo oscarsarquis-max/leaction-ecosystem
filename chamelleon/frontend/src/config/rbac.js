@@ -104,12 +104,12 @@ export const CONTEXT_ORG_NAV = {
   children: [
     {
       to: '/my-assessment',
-      label: 'Minha Avaliação',
+      label: 'Avaliação da empresa',
       roles: ROUTE_PERMISSIONS['/my-assessment'],
     },
     {
       to: '/meus-dados',
-      label: 'Meus Dados',
+      label: 'Contexto do negócio',
       roles: ROUTE_PERMISSIONS['/meus-dados'],
     },
   ],
@@ -180,9 +180,9 @@ export const TD_AREA_NAV = {
 
 /** Menu simplificado para lead — diagnóstico + resultado (sem listagem administrativa). */
 export const LEAD_NAV_ITEMS = [
-  { to: '/', label: 'Painel Gerencial', end: true },
-  { to: '/my-assessment', label: 'Minha Avaliação' },
-  { to: '/meus-dados', label: 'Meus Dados' },
+  { to: '/', label: 'Cockpit', end: true },
+  { to: '/my-assessment', label: 'Avaliação da empresa' },
+  { to: '/meus-dados', label: 'Contexto do negócio' },
 ];
 
 /** Menu só do sysadmin. Demais papéis continuam em NAV_ITEMS. */

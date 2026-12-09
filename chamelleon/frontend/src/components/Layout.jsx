@@ -12,7 +12,7 @@ import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
 import { useOperationalSites } from '../hooks/useOperationalSites';
 import { operationalSectionTitles } from '../utils/industryLabels';
-import { buildLeadNavItems, resolveJourneyFlags } from '../utils/journeyState';
+import { buildLeadNavGroups, resolveJourneyFlags } from '../utils/journeyState';
 
 function applyOperationalLabels(items, { ready, labels, allConstruction }) {
   if (!ready) return items;
@@ -78,6 +78,20 @@ function resolveHeader(pathname, entries, activeTenant) {
   });
   if (!match) return { kicker: 'Chamelleon', title: 'Painel' };
   return { kicker: match.group || 'Chamelleon', title: match.label };
+}
+
+function leadScreenTitle(pathname, groups, showCockpit) {
+  if (pathname === '/') {
+    return showCockpit ? 'Cockpit da Transformação' : 'Meu Diagnóstico';
+  }
+  const items = (groups || []).flatMap((group) => group.items || []);
+  const ranked = [...items].sort((a, b) => (b.to || '').length - (a.to || '').length);
+  const match = ranked.find((item) => {
+    if (!item.to) return false;
+    if (item.end) return pathname === item.to;
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  });
+  return match?.headerTitle || match?.label || 'Painel';
 }
 
 function SidebarNav({ items, groups }) {
@@ -228,12 +242,21 @@ export default function Layout() {
   const isSysadmin = systemRole === ROLE_SYSADMIN;
   const isClientUser = systemRole === ROLE_LED || systemRole === ROLE_CONSULTOR;
   const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
+  const leadGroups = isClientUser || !systemRole
+    ? buildLeadNavGroups(journey, systemRole || ROLE_LED)
+    : null;
   const visibleNav = isSysadmin
     ? navGroups.flatMap((group) => group.items)
-    : isClientUser || !systemRole
-      ? buildLeadNavItems(journeyFlags, journey, systemRole || ROLE_LED)
+    : leadGroups
+      ? leadGroups.flatMap((group) => group.items)
       : filterNavItems(NAV_ITEMS, systemRole);
-  const navItems = isSysadmin ? visibleNav : applyOperationalLabels(visibleNav, labelOptions);
+  const navItems = isSysadmin
+    ? visibleNav
+    : leadGroups
+      ? visibleNav
+      : applyOperationalLabels(visibleNav, labelOptions);
+  const showCockpit =
+    isClientUser && location.pathname === '/' && journeyFlags.isAvaliacaoOk;
   const headerEntries = isSysadmin
     ? navGroups.flatMap((section) =>
         flattenNav(section.items).map((item) => ({
@@ -252,14 +275,14 @@ export default function Layout() {
     : onCompanies
       ? 'Empresas'
       : isClientUser
-        ? 'Meu Diagnóstico'
+        ? leadScreenTitle(location.pathname, leadGroups, showCockpit)
         : 'Painel de Maturidade';
   const headerKicker = resolvedHeader
     ? resolvedHeader.kicker
     : onCompanies
       ? 'Visão consolidada'
       : isClientUser
-        ? 'Resultado e maturidade'
+        ? [tenantName, sector].filter(Boolean).join(' · ') || 'Chamelleon'
         : 'Visão executiva';
   const showSectorQualifier = Boolean(sector) && isClientUser;
 
@@ -292,7 +315,7 @@ export default function Layout() {
           </div>
         </div>
 
-        <SidebarNav items={navItems} groups={navGroups} />
+        <SidebarNav items={navItems} groups={navGroups || leadGroups} />
       </aside>
 
       <div className="flex min-h-screen w-full flex-1 flex-col lg:ml-64">
@@ -378,7 +401,7 @@ export default function Layout() {
 
         <MobileNav items={navItems} />
 
-        <main className="flex-1 bg-slate-50 p-4 sm:p-6 lg:p-8">
+        <main className={showCockpit ? 'flex-1 bg-[#f6f7f5]' : 'flex-1 bg-slate-50 p-4 sm:p-6 lg:p-8'}>
           <Outlet />
         </main>
       </div>

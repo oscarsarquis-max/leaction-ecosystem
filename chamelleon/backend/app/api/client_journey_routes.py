@@ -2,8 +2,9 @@
 
 from flask import Blueprint, g, jsonify, request
 
-from app.core.middlewares import require_tenant_membership
-from app.core.rbac.constants import ROLE_LED, ROLE_SYSADMIN
+from app.core.middlewares import require_tenant_context, require_tenant_membership
+from app.database.models import TenantUser
+from app.core.rbac.constants import ROLE_CONSULTOR, ROLE_LED, ROLE_SYSADMIN
 from app.core.rbac.decorators import require_auth, require_role
 from app.services.client_journey_service import (
     activate_project,
@@ -12,6 +13,7 @@ from app.services.client_journey_service import (
     save_client_context,
     update_organization_profile,
 )
+from app.services.cockpit_service import build_cockpit
 
 client_journey_bp = Blueprint("client_journey", __name__)
 
@@ -76,3 +78,19 @@ def update_organization_profile_route():
         ), 200
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+
+@client_journey_bp.get("/cockpit")
+@require_tenant_context
+@require_auth
+@require_role(ROLE_LED, ROLE_CONSULTOR, ROLE_SYSADMIN)
+def get_cockpit():
+    if g.system_role != ROLE_SYSADMIN:
+        member = TenantUser.query.filter_by(
+            tenant_id=g.tenant_id, user_id=g.user_id
+        ).first()
+        if member is None:
+            return jsonify(
+                {"error": "Acesso negado para o seu perfil.", "code": "forbidden"}
+            ), 403
+    return jsonify({"status": "ok", "cockpit": build_cockpit(g.tenant_id)}), 200

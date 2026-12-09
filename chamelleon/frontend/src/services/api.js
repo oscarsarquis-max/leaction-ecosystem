@@ -272,6 +272,10 @@ export function deactivateAdminUser(userId) {
   });
 }
 
+export function getCockpit() {
+  return apiRequest('/client/cockpit');
+}
+
 export function getCompaniesOverview() {
   return apiRequest('/sysadmin/companies-overview');
 }
