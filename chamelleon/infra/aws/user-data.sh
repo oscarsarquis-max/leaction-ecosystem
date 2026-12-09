@@ -62,6 +62,8 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
     }
 
     location / {
@@ -87,7 +89,7 @@ Group=ubuntu
 WorkingDirectory=/opt/chamelleon/backend
 Environment=PYTHONPATH=/opt/chamelleon/backend
 EnvironmentFile=/opt/chamelleon/backend/.env
-ExecStart=/opt/chamelleon/backend/.venv/bin/gunicorn --bind 127.0.0.1:5010 --workers 2 --timeout 120 "run:app"
+ExecStart=/opt/chamelleon/backend/.venv/bin/gunicorn --bind 127.0.0.1:5010 --worker-class gthread --workers 2 --threads 4 --timeout 180 "run:app"
 Restart=always
 RestartSec=5
 
