@@ -29,7 +29,7 @@ from app.core.td_constants import (
     TD_OFFICIAL_DOMAINS_SET,
 )
 from app.database.models import AssessmentSubmission, Tenant, db
-from app.infrastructure.ai_client import invoke_claude
+from app.agents import mark_fallback, record_outcome, run_agent
 from app.models.td_models import TdKanbanStage, TdOriginType, TdPlan, TdSprint
 from app.services.client_journey_service import (
     build_journey_payload,
@@ -153,7 +153,12 @@ class TdGenesisService:
             )
             _set_genesis_phase(tenant, "Consultor LeAction analisando com Claude…")
             db.session.commit()
-            raw = invoke_claude(prompt, max_tokens=TD_AI_MAX_TOKENS)
+            raw = run_agent(
+                "estrategico",
+                "genese",
+                prompt=prompt,
+                max_tokens=TD_AI_MAX_TOKENS,
+            )
             ai_payload = _extract_json_object(raw)
             sprints_raw = self._normalize_sprints(
                 ai_payload, survey_snapshot, impediments, block_candidates
@@ -171,6 +176,7 @@ class TdGenesisService:
             _clear_genesis_phase(tenant)
             tenant.has_active_project = True
             db.session.commit()
+            record_outcome(None, str(plan.id))
 
             return {
                 "plan": plan.to_dict(include_sprints=True),
@@ -363,6 +369,7 @@ CONSTRAINTS ADICIONAIS:
                 for index, candidate in enumerate(block_candidates)
             ]
         else:
+            mark_fallback()
             priority_domains = list(survey_snapshot.get("priority_domains") or [])
             normalized = self._fallback_sprints(survey_snapshot, impediments, priority_domains)
 

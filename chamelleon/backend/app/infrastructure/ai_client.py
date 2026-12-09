@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 
 import boto3
 from botocore.config import Config
@@ -65,15 +66,15 @@ def get_bedrock_client(*, read_timeout: int = 45):
     return boto3.client(**kwargs)
 
 
-def invoke_claude(
+def invoke_claude_with_meta(
     prompt: str = "",
     max_tokens: int = 1000,
     *,
     system: str | None = None,
     temperature: float = 0.5,
     messages: list[dict] | None = None,
-) -> str:
-    """Invoca o Claude via Bedrock e retorna o texto da resposta.
+) -> dict:
+    """Invoca o Claude e devolve o texto junto com tokens, latência e modelo.
 
     `messages` (lista de {"role", "content"}) substitui o `prompt` único
     quando informado. Chamadas que passam só `prompt` continuam iguais.
@@ -100,6 +101,7 @@ def invoke_claude(
         body_obj["system"] = system
 
     body = json.dumps(body_obj)
+    started = time.perf_counter()
 
     try:
         response = client.invoke_model(
@@ -115,4 +117,29 @@ def invoke_claude(
         ) from exc
 
     payload = json.loads(response["body"].read())
-    return str(payload["content"][0]["text"]).strip()
+    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+    return {
+        "text": str(payload["content"][0]["text"]).strip(),
+        "input_tokens": int(usage.get("input_tokens") or 0),
+        "output_tokens": int(usage.get("output_tokens") or 0),
+        "latency_ms": int((time.perf_counter() - started) * 1000),
+        "model_id": BEDROCK_MODEL_ID,
+    }
+
+
+def invoke_claude(
+    prompt: str = "",
+    max_tokens: int = 1000,
+    *,
+    system: str | None = None,
+    temperature: float = 0.5,
+    messages: list[dict] | None = None,
+) -> str:
+    """Invoca o Claude via Bedrock e retorna o texto da resposta."""
+    return invoke_claude_with_meta(
+        prompt,
+        max_tokens,
+        system=system,
+        temperature=temperature,
+        messages=messages,
+    )["text"]

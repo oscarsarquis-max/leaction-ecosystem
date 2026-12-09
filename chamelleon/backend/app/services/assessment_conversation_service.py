@@ -10,8 +10,8 @@ from typing import Any
 
 from flask import g
 
+from app.agents import mark_fallback, run_agent
 from app.database.models import AssessmentItem, AssessmentResponse, db
-from app.infrastructure.ai_client import invoke_claude
 from app.services.assessment_service import AssessmentService
 
 logger = logging.getLogger(__name__)
@@ -308,10 +308,19 @@ class AssessmentConversationService:
             )
 
         try:
-            raw = invoke_claude("", max_tokens=1800, system=system, temperature=0.4, messages=messages)
+            raw = run_agent(
+                "estrategico",
+                "conversa_avaliacao",
+                prompt="",
+                max_tokens=1800,
+                system=system,
+                temperature=0.4,
+                messages=messages,
+            )
             payload = _extract_payload(raw)
         except Exception as exc:
             logger.warning("Conversa do diagnóstico sem modelo: %s", exc)
+            mark_fallback()
             return self._fallback_reply(pending, coverage), []
 
         reply = str(payload.get("reply") or "").strip() or self._fallback_reply(pending, coverage)

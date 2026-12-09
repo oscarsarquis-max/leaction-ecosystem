@@ -29,6 +29,7 @@ import OkrDashboard from './pages/OkrDashboard';
 import SysadminOverview from './pages/SysadminOverview';
 import SelecionarEmpresa from './pages/SelecionarEmpresa';
 import KaizenPortfolio from './pages/KaizenPortfolio';
+import SysadminAgents from './pages/SysadminAgents';
 
 function KaizenRoute() {
   const { systemRole, loading } = useAuth();
@@ -317,6 +318,14 @@ export default function App() {
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/builder']}>
               <FrameworkBuilder />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="agentes"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/agentes']}>
+              <SysadminAgents />
             </ProtectedRoute>
           }
         />

@@ -1,7 +1,8 @@
 """Rotas exclusivas do sysadmin — visão consolidada por empresa."""
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, current_app, jsonify, request
 
+from app.agents.usage import agents_usage
 from app.core.rbac import ROLE_SYSADMIN, require_auth, require_role
 from app.services.sysadmin_kaizen_service import list_kaizen_portfolio
 from app.services.sysadmin_organization_service import (
@@ -22,6 +23,22 @@ def companies_overview():
         return jsonify({"status": "ok", "companies": companies, "total": len(companies)}), 200
     except Exception:
         return jsonify({"error": "Erro ao montar a visão das empresas."}), 500
+
+
+@sysadmin_bp.get("/agents-usage")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def agents_usage_view():
+    raw = request.args.get("days", "30")
+    try:
+        days = int(raw)
+    except (TypeError, ValueError):
+        days = 30
+    try:
+        return jsonify(agents_usage(days))
+    except Exception as exc:
+        current_app.logger.exception("agents-usage: %s", exc)
+        return jsonify({"error": "Não foi possível montar o uso dos agentes."}), 500
 
 
 @sysadmin_bp.get("/kaizen-portfolio")

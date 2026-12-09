@@ -24,7 +24,7 @@ from app.database.models import (
     User,
     db,
 )
-from app.infrastructure.ai_client import invoke_claude
+from app.agents import mark_fallback, record_outcome, run_agent
 from app.services.diagnostic_scoring_service import build_scoring_payload
 from app.services.methodology_catalog_service import get_all_blocks_mapping
 
@@ -291,6 +291,8 @@ def _generate_structured_action_plan(
     scoring: dict[str, Any],
     suggestions: list[dict[str, Any]],
     responses_summary: list[dict[str, Any]],
+    *,
+    submission_id: str | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Plano de ação ancorado em blocos — Markdown + JSON estruturado."""
     catalog_snippet = []
@@ -344,7 +346,7 @@ Gere um JSON com:
 
 Máximo 5 itens no roadmap e 3 no plano tático. Ancore cada ação a um bloco do catálogo."""
 
-    raw = invoke_claude(prompt, max_tokens=4000)
+    raw = run_agent("estrategico", "relatorio", prompt=prompt, max_tokens=4000)
     structured: dict[str, Any] = {}
     markdown = raw
 
@@ -358,6 +360,7 @@ Máximo 5 itens no roadmap e 3 no plano tático. Ancore cada ação a um bloco d
         logger.warning("IA não retornou JSON válido — usando Markdown bruto.")
 
     if not structured:
+        mark_fallback()
         structured = {
             "relatorio_inteligencia": {"sintese_executiva": raw[:500]},
             "roadmap_estrategico": [
@@ -370,6 +373,8 @@ Máximo 5 itens no roadmap e 3 no plano tático. Ancore cada ação a um bloco d
             ],
         }
 
+    if submission_id:
+        record_outcome(None, submission_id)
     return markdown, structured
 
 
@@ -496,6 +501,7 @@ def build_diagnostic_report(
             scoring,
             suggestions_general + suggestions_sector,
             responses_summary,
+            submission_id=str(submission.id),
         )
         report["action_plan_md"] = md
         report["structured_plan"] = structured

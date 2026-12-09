@@ -44,6 +44,7 @@ export const ROUTE_PERMISSIONS = {
   '/questoes': [ROLE_SYSADMIN],
   '/diagnostico': [ROLE_LED],
   '/builder': [ROLE_SYSADMIN],
+  '/agentes': [ROLE_SYSADMIN],
   '/selecionar-empresa': [ROLE_SYSADMIN],
   '/kaizen': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR, ROLE_EXECUTOR],
   '/settings/organization': [ROLE_SYSADMIN, ROLE_LED],
@@ -209,6 +210,7 @@ export const SYSADMIN_NAV_GROUPS = [
     items: [
       { to: '/questoes', label: 'Questões', roles: ROUTE_PERMISSIONS['/questoes'] },
       { to: '/builder', label: 'Frameworks (Builder)', roles: ROUTE_PERMISSIONS['/builder'] },
+      { to: '/agentes', label: 'Agentes de IA', roles: ROUTE_PERMISSIONS['/agentes'] },
     ],
   },
 ];

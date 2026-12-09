@@ -12,7 +12,7 @@ from typing import Any
 from flask import g
 
 from app.core.rbac import ROLE_SYSADMIN
-from app.infrastructure.ai_client import invoke_claude
+from app.agents import record_outcome, run_agent
 from app.models.td_models import TdSprint
 from app.database.models import db
 
@@ -116,8 +116,10 @@ class TdModuladorService:
         )
 
         try:
-            raw = invoke_claude(
-                user_content,
+            raw = run_agent(
+                "tatico",
+                "modulador",
+                prompt=user_content,
                 max_tokens=1500,
                 system=system_prompt,
                 temperature=0.2,
@@ -205,6 +207,7 @@ class TdModuladorService:
         sprint.goals_payload = goals
         db.session.commit()
         db.session.refresh(sprint)
+        record_outcome(None, str(sprint.id))
 
         return {
             "success": True,
