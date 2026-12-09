@@ -1,0 +1,2 @@
+# Retrato diário das padarias do Recipes. 03:00 America/Sao_Paulo = 06:00 UTC.
+0 6 * * * root docker exec gestao-api-a python -m app.retrato_conta >> /var/log/gestao-retrato.log 2>&1

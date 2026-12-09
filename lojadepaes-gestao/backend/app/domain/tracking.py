@@ -133,8 +133,15 @@ def encaminhar(
     user_agent: str,
     dados: dict | None,
     sistema: str = SISTEMA_ORIGEM,
+    instituicao_id: str | None = None,
+    instituicao_nome: str | None = None,
+    id_usuario: str | None = None,
 ) -> bool:
-    """Repassa o evento ao Hub. Devolve `True` se o Hub aceitou. Nunca levanta."""
+    """Repassa o evento ao Hub. Devolve `True` se o Hub aceitou. Nunca levanta.
+
+    `id_usuario` é o UUID da pessoa ou a referência de sistema (`sistema:snapshot`).
+    O nome e o e-mail da pessoa não entram.
+    """
     corpo: dict[str, object] = {
         "sistema_origem": sistema,
         "id_sessao": id_sessao,
@@ -144,6 +151,12 @@ def encaminhar(
         "user_agent": (user_agent or "")[:4000],
         "tempo_gasto_segundos": 0,
     }
+    if id_usuario:
+        corpo["id_usuario"] = str(id_usuario)[:80]
+    if instituicao_id:
+        corpo["instituicao_id"] = str(instituicao_id)
+    if instituicao_nome:
+        corpo["instituicao_nome"] = str(instituicao_nome)[:160]
     if dados:
         corpo["dados"] = dados
     cabecalhos = {"Content-Type": "application/json"}

@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Building2, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import {
+  NOMES_PLANO_RECIPES,
+  nomeSistema,
+  pertoDoLimite,
+  usoReceitas,
+  type RecipesRetrato,
+} from './recipesRetrato';
 
 export type ContaListItem = {
   instituicao_id: string;
@@ -19,6 +26,8 @@ export type ContaListItem = {
   tem_contrato: boolean;
   contrato_status: string | null;
   plano: string | null;
+  /** SPG2: retrato diário da padaria no Recipes (null para escolas). */
+  recipes?: RecipesRetrato | null;
 };
 
 export type ContaAvulsa = {
@@ -203,7 +212,7 @@ export default function CrmContasListPage() {
                     : ['inove4us-school', 'inove4us']
                 ).map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {nomeSistema(s)}
                   </option>
                 ))}
               </select>
@@ -297,13 +306,18 @@ export default function CrmContasListPage() {
                               Contratou e não acessou
                             </span>
                           ) : null}
+                          {pertoDoLimite(c.recipes) ? (
+                            <span className="mt-1 mr-1 inline-block rounded bg-emerald-200 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-900">
+                              Perto do limite de receitas
+                            </span>
+                          ) : null}
                           {parado && !nunca ? (
                             <span className="mt-1 inline-block rounded bg-slate-300 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700">
                               Parado
                             </span>
                           ) : null}
                         </td>
-                        <td className="px-3 py-2 text-xs">{(c.sistemas || []).join(', ') || '—'}</td>
+                        <td className="px-3 py-2 text-xs">{(c.sistemas || []).map(nomeSistema).join(', ') || '—'}</td>
                         <td className="px-3 py-2 whitespace-nowrap">{formatSp(c.ultimo_acesso)}</td>
                         <td className="px-3 py-2 whitespace-nowrap">{formatSp(c.ultimo_login)}</td>
                         <td className="px-3 py-2">
@@ -315,11 +329,38 @@ export default function CrmContasListPage() {
                             <span className="font-medium text-emerald-800">
                               {c.contrato_status || 'sim'}
                             </span>
+                          ) : c.recipes ? (
+                            // Recipes: a assinatura fica no e-mail de quem pagou; o retrato diz se o plano é pago.
+                            c.recipes.plano_pago ? (
+                              <span className="font-medium text-emerald-800">assinante</span>
+                            ) : (
+                              <span className="text-slate-500">gratuito</span>
+                            )
                           ) : (
                             <span className="text-slate-400">não</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 font-mono text-xs">{c.plano || '—'}</td>
+                        <td className="px-3 py-2 text-xs">
+                          {c.recipes ? (
+                            <>
+                              <div className="font-medium text-stone-800">
+                                {NOMES_PLANO_RECIPES[c.recipes.plano || ''] || c.recipes.plano || '—'}
+                              </div>
+                              {usoReceitas(c.recipes) ? (
+                                <div className="text-slate-500">{usoReceitas(c.recipes)}</div>
+                              ) : null}
+                              {c.recipes.usuarios != null ? (
+                                <div className="text-slate-500">
+                                  {c.recipes.limite_usuarios
+                                    ? `${c.recipes.usuarios}/${c.recipes.limite_usuarios} usuários`
+                                    : `${c.recipes.usuarios} usuários`}
+                                </div>
+                              ) : null}
+                            </>
+                          ) : (
+                            <span className="font-mono">{c.plano || '—'}</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })

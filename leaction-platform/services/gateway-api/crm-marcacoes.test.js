@@ -199,4 +199,36 @@ describe('crm-marcacoes', () => {
     });
     assert.match(onlyInt, /\) = 'interno'/);
   });
+
+  it('recipes marca o usuário do homologador e não marca padaria', () => {
+    const homo = SEED_HOMOLOGACAO.filter((row) => row.sistema_origem === 'recipes');
+    assert.equal(homo.length, 1);
+    assert.equal(homo[0].tipo, 'usuario');
+    assert.equal(homo[0].ref, '0c832ccd-3d83-4197-9a88-40d22cff8516');
+    const interno = SEED_INTERNO.filter((row) => row.sistema_origem === 'recipes');
+    assert.equal(interno.length, 0);
+    const index = indexFromSeed();
+    assert.equal(
+      resolveCategoria(
+        {
+          sistemaOrigem: 'recipes',
+          instituicaoId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          usuarioOrigemRef: homo[0].ref,
+        },
+        index
+      ),
+      'homologacao'
+    );
+    assert.equal(
+      resolveCategoria(
+        {
+          sistemaOrigem: 'recipes',
+          instituicaoId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          usuarioOrigemRef: 'sistema:snapshot',
+        },
+        index
+      ),
+      'real'
+    );
+  });
 });

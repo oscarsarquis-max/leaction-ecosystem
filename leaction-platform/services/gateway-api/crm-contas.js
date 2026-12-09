@@ -199,12 +199,39 @@ function shapeSnapshotEvent(row) {
   };
 }
 
+function nomeDaConta(meta, orderJson, identNome, instituicaoId) {
+  const doContrato = nomeFromMeta(meta, orderJson);
+  if (doContrato) return doContrato;
+  const identidade = String(identNome || '').trim();
+  if (identidade) return identidade.slice(0, 240);
+  return String(instituicaoId);
+}
+
+function shapeRecipes(dados) {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return null;
+  const numero = (valor) => {
+    if (valor == null || valor === '') return null;
+    const n = Number(valor);
+    return Number.isFinite(n) ? n : null;
+  };
+  return {
+    plano: dados.plano ? String(dados.plano) : null,
+    plano_pago: Boolean(dados.plano_pago),
+    receitas_ativas: numero(dados.receitas_ativas),
+    limite_receitas: numero(dados.limite_receitas),
+    usuarios: numero(dados.usuarios),
+    limite_usuarios: numero(dados.limite_usuarios),
+    data_ref: dados.data_ref ? String(dados.data_ref) : null,
+  };
+}
+
 function mapContaRow(row) {
   const instituicaoId = String(row.instituicao_id);
-  const nome = nomeFromMeta(row.meta_json, row.order_payload) || instituicaoId;
+  const nome = nomeDaConta(row.meta_json, row.order_payload, row.ident_nome, instituicaoId);
   return {
     instituicao_id: instituicaoId,
     nome,
+    recipes: shapeRecipes(row.snap_recipes),
     sistemas: asSistemas(row.sistemas),
     primeiro_acesso: iso(row.primeiro_acesso),
     ultimo_acesso: iso(row.ultimo_acesso),
@@ -313,6 +340,8 @@ function registerCrmContasRoutes(app, pool, auth) {
         c.plano,
         c.meta_json,
         snap.snap_school,
+        recipes_snap.snap_recipes,
+        ident.ident_nome,
         CASE
           WHEN o.external_resource_id IS NOT NULL
            AND left(btrim(o.external_resource_id), 1) = '{'
@@ -334,6 +363,24 @@ function registerCrmContasRoutes(app, pool, auth) {
          ORDER BY e.criado_em DESC
          LIMIT 1
       ) snap ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT e.dados AS snap_recipes
+          FROM crm_eventos e
+          JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+         WHERE s.instituicao_id = i.instituicao_id
+           AND e.tipo_evento = 'conta_snapshot'
+           AND s.sistema_origem = 'recipes'
+         ORDER BY e.criado_em DESC
+         LIMIT 1
+      ) recipes_snap ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT idn.nome AS ident_nome
+          FROM crm_identidades idn
+         WHERE idn.tipo = 'instituicao'
+           AND idn.instituicao_id = i.instituicao_id
+         ORDER BY idn.visto_em DESC
+         LIMIT 1
+      ) ident ON TRUE
       ${where}
       ORDER BY u.ultimo_acesso DESC NULLS LAST, i.instituicao_id ASC
     `;
@@ -1112,4 +1159,7 @@ function registerCrmContasRoutes(app, pool, auth) {
 
 module.exports = {
   registerCrmContasRoutes,
+  nomeDaConta,
+  shapeRecipes,
+  mapContaRow,
 };

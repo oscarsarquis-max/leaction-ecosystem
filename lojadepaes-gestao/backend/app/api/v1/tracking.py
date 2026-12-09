@@ -5,11 +5,20 @@ As telas mandam os eventos do funil (`pageview`, `cadastro_concluir`,
 evento inválido, limite por IP e Hub fora do ar são silenciosos.
 """
 
+import logging
+
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from app.api.deps import AppSettings
+from app.core.config import Settings
+from app.db.session import get_engine
 from app.domain import tracking
+from app.domain.auth import COOKIE_SESSAO, carregar_sessao
+from app.domain.contexto import OrganizacaoNaoEscolhida, SemOrganizacao, resolver_contexto
+
+log = logging.getLogger("gestao.tracking")
 
 router = APIRouter(tags=["tracking"])
 
@@ -32,6 +41,31 @@ def _ip_do_pedido(request: Request) -> str:
     return (request.client.host if request.client else "desconhecido")[:80]
 
 
+def _padaria_aberta(request: Request, settings: Settings) -> dict[str, str] | None:
+    """Padaria da sessão, com a mesma resolução das rotas. Sem sessão, sem padaria."""
+    token = request.cookies.get(COOKIE_SESSAO)
+    if not token:
+        return None
+    try:
+        with Session(get_engine()) as db:
+            carregado = carregar_sessao(db, settings, token, rotacionar_csrf=False)
+            if carregado is None:
+                return None
+            principal, _sessao = carregado
+            try:
+                ctx = resolver_contexto(db, principal)
+            except (SemOrganizacao, OrganizacaoNaoEscolhida):
+                return None
+            return {
+                "instituicao_id": str(ctx.organizacao.id),
+                "instituicao_nome": ctx.organizacao.nome,
+                "id_usuario": str(principal.usuario_id),
+            }
+    except Exception:
+        log.warning("tracking: sessão não lida")
+        return None
+
+
 @router.post("/tracking/enviar", status_code=204)
 def post_tracking_enviar(
     dados: EventoIn, request: Request, settings: AppSettings
@@ -40,6 +74,7 @@ def post_tracking_enviar(
     if tracking.dentro_do_limite(ip, settings.tracking_max_por_ip_minuto) and (
         tracking.evento_valido(dados.id_sessao, dados.tipo_evento)
     ):
+        padaria = _padaria_aberta(request, settings)
         tracking.encaminhar(
             settings,
             id_sessao=dados.id_sessao,
@@ -48,6 +83,9 @@ def post_tracking_enviar(
             ip=ip,
             user_agent=request.headers.get("User-Agent") or "",
             dados=dados.dados,
+            instituicao_id=padaria["instituicao_id"] if padaria else None,
+            instituicao_nome=padaria["instituicao_nome"] if padaria else None,
+            id_usuario=padaria["id_usuario"] if padaria else None,
         )
     return Response(status_code=204)
 

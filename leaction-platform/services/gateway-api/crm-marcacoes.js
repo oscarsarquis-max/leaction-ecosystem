@@ -39,6 +39,12 @@ const SEED_HOMOLOGACAO = [
     ref: '21',
     motivo: 'homologador@leaction.com.br — testes funcionais externos',
   },
+  {
+    sistema_origem: 'recipes',
+    tipo: 'usuario',
+    ref: '0c832ccd-3d83-4197-9a88-40d22cff8516',
+    motivo: 'homologador@leaction.com.br — loja demo do Recipes',
+  },
 ];
 
 /** Conta do Oscar — uso interno, fora do produtivo real (157). */
