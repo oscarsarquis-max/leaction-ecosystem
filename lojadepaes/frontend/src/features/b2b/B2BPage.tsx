@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { trackEvent } from "../../shop/tracking";
 import { Logo } from "../../components/Logo";
 import { OFFICIAL_LOGO } from "../bread-builder/catalog";
 import { ApiError } from "../../services/http";
@@ -280,6 +281,7 @@ export function B2BPage() {
     try {
       await submitPartnerLead(lead);
       setStatus("sent");
+      trackEvent("b2b_interesse_enviar");
     } catch (reason) {
       setStatus(reason instanceof ApiError && reason.status === 404 ? "closed" : "failed");
     }

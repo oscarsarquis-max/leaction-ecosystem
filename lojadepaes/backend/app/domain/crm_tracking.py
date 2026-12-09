@@ -39,8 +39,10 @@ ALLOWED_DADOS = {
     "pedido_id",
     "situacao",
     "sessao_origem_ausente",
+    "onde",
 }
 SITUACOES = {"submitted", "confirmed", "paid"}
+ONDE = {"topo", "carrinho", "fidelidade"}
 
 
 def hub_tracking_url(settings: Settings) -> str:
@@ -109,6 +111,9 @@ def _clean_dados_value(key: str, value: object) -> object | None:
         return text if text in SITUACOES else None
     if key == "sessao_origem_ausente":
         return True if value is True else None
+    if key == "onde":
+        text = str(value or "").strip()
+        return text if text in ONDE else None
     return None
 
 

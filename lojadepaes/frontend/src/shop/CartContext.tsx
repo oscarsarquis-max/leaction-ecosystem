@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { trackEvent } from "./tracking";
 import {
   addCustomToSelection,
   applyProductAddition,
@@ -71,6 +72,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setLines(applied.lines);
       setNotice(applied.message);
       setOpen(true);
+      trackEvent("carrinho_adicionar", { dados: { produto_id: slug, quantidade: quantity } });
     },
     [setOpen],
   );
@@ -78,6 +80,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addCustom = useCallback((custom: CustomSelection, quantity: number, adaptation?: AdaptationDraft | null) => {
     setLines((current) => addCustomToSelection(current, custom, quantity, adaptation));
     setOpen(false);
+    trackEvent("criar_pao_adicionar", { dados: { quantidade: quantity } });
   }, [setOpen]);
 
   const changeQuantity = useCallback((lineKey: string, quantity: number) => {

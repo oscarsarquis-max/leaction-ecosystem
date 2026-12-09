@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { trackEvent } from "../../shop/tracking";
 import { OptionCard } from "../../components/OptionCard";
 import { BakeCalendar } from "../../shop/BakeCalendar";
 import { isDaySelectable } from "../../shop/calendarDays";
@@ -56,6 +57,14 @@ export function BreadBuilder() {
   const [dateNotice, setDateNotice] = useState<string | null>(null);
   const [gigioEnabled, setGigioEnabled] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
+  const builderStarted = useRef(false);
+  // Primeira escolha no montador: conta uma vez por visita à página.
+  function markBuilderStart() {
+    if (!builderStarted.current) {
+      builderStarted.current = true;
+      trackEvent("criar_pao_iniciar");
+    }
+  }
   const [pendingProposal, setPendingProposal] = useState<BuilderProposal | null>(null);
   const [proposalError, setProposalError] = useState<string | null>(null);
   const loadingToken = useRef<string>("");
@@ -364,7 +373,10 @@ export function BreadBuilder() {
                           title={flour.name}
                           description={flour.description}
                           selected={state.flourId === flour.id}
-                          onSelect={() => selectFlour(flour.id, flour.name)}
+                          onSelect={() => {
+                            markBuilderStart();
+                            selectFlour(flour.id, flour.name);
+                          }}
                         />
                       ))}
                     </div>

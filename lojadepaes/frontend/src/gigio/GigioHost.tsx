@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { trackEvent } from "../shop/tracking";
 import gigioAvatar from "../../images/logos/avatar_gigio.png";
 import { requestJson } from "../services/http";
 import { readOrderToken } from "../shop/checkoutApi";
@@ -124,6 +125,7 @@ export function GigioHost({ path }: Props) {
         setBuilderPageContext(detail);
       }
       setOpen(true);
+      trackEvent("gigio_abrir");
     };
     window.addEventListener(GIGIO_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(GIGIO_OPEN_EVENT, onOpen);
@@ -162,6 +164,8 @@ export function GigioHost({ path }: Props) {
       return;
     }
     const credited = credit || consultDeepen || readLibraryPageContext()?.intent === "deepen";
+    // Só o fato de perguntar: o texto da conversa nunca vai para o rastro.
+    trackEvent("gigio_perguntar");
     const nextOp =
       credited && operationId && retryText === content ? operationId : credited ? crypto.randomUUID() : null;
     if (credited && nextOp) {
@@ -425,7 +429,10 @@ export function GigioHost({ path }: Props) {
           ref={launchRef}
           type="button"
           className="gigio-launch"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(true);
+            trackEvent("gigio_abrir");
+          }}
           aria-label="Conversar com Gigio"
         >
           <img src={gigioAvatar} alt="" width={56} height={56} />

@@ -57,6 +57,10 @@ def test_dados_nao_levam_pessoa_nem_valor() -> None:
     assert body["sistema_origem"] == "lojadepaes"
     assert body["dados"]["situacao"] == "submitted"
     assert "total_cents" not in body["dados"]
+    assert sanitize_dados({"onde": "carrinho"}) == {"onde": "carrinho"}
+    assert sanitize_dados({"onde": "topo"}) == {"onde": "topo"}
+    assert sanitize_dados({"onde": "fidelidade"}) == {"onde": "fidelidade"}
+    assert sanitize_dados({"onde": "checkout"}) is None
 
 
 def test_proxy_nao_espera_o_hub(tracking_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

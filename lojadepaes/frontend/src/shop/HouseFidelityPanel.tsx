@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { trackEvent } from "./tracking";
 import { BreadStrokeIcon, GiftStrokeIcon } from "../components/HeaderIcons";
 import { formatCents } from "../lib/money";
 import { ApiError } from "../services/http";
@@ -170,6 +171,7 @@ export function HouseFidelityPanel() {
           return;
         }
         const result = await submitHouseFidelitySignup(name, email, cpf);
+        trackEvent("fidelidade_cadastrar");
         writeStoredContact(result.contact_name ?? name, result.contact_email ?? email);
         rememberDemoState("visitor", preview);
         setStatus(result);
@@ -180,6 +182,7 @@ export function HouseFidelityPanel() {
       }
       if (formMode === "resume") {
         const result = await submitHouseFidelityResume(email);
+        trackEvent("entrar_codigo_pedir", { dados: { onde: "fidelidade" } });
         writeStoredContact(name || stored.name, result.contact_email ?? email);
         rememberDemoState("visitor", preview);
         setStatus(result);
@@ -189,6 +192,7 @@ export function HouseFidelityPanel() {
       }
       if (formMode === "verify") {
         const result = await verifyHouseFidelity(email, code);
+        trackEvent("entrar_codigo_sucesso", { dados: { onde: "fidelidade" } });
         setStatus(result);
         setMessage(result.message ?? (result.confirmed ? "Cadastro confirmado." : COPY.verifyHelp));
         setCode("");
@@ -214,6 +218,7 @@ export function HouseFidelityPanel() {
         if (order.access_token) {
           saveOrderToken(order.public_reference, order.access_token);
         }
+        trackEvent("fidelidade_resgatar");
         goStorefront(`/pedido/${order.public_reference}`);
       }
     } catch (reason: unknown) {

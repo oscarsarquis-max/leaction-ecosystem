@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { identifyLibrary, verifyLibrary } from "../features/baker-library/libraryApi";
+import { trackEvent } from "../shop/tracking";
 import "./code-sign-in.css";
 
 /**
@@ -41,9 +42,11 @@ type Props = {
   onSignedIn: () => void | Promise<void>;
   /** Texto do botão final; no carrinho, "Entrar e pontuar". */
   enterLabel?: string;
+  /** Onde a pessoa entrou, só para o rastro do Sponge. */
+  onde?: "topo" | "carrinho";
 };
 
-export function CodeSignIn({ onSignedIn, enterLabel = "Entrar" }: Props) {
+export function CodeSignIn({ onSignedIn, enterLabel = "Entrar", onde = "topo" }: Props) {
   const [step, setStep] = useState<"who" | "code">("who");
   const [idKind, setIdKind] = useState<IdKind>("email");
   const [email, setEmail] = useState("");
@@ -79,6 +82,7 @@ export function CodeSignIn({ onSignedIn, enterLabel = "Entrar" }: Props) {
     setError(null);
     try {
       const result = await identifyLibrary(target);
+      trackEvent("entrar_codigo_pedir", { dados: { onde } });
       setSentTo(result.email_masked ?? null);
       setCode("");
       setStep("code");
@@ -106,6 +110,7 @@ export function CodeSignIn({ onSignedIn, enterLabel = "Entrar" }: Props) {
     setError(null);
     try {
       await verifyLibrary({ ...target, code: code.trim() });
+      trackEvent("entrar_codigo_sucesso", { dados: { onde } });
       await onSignedIn();
     } catch {
       setError("Esse código não vale mais (errado, vencido ou já usado). Peça outro em Reenviar código.");

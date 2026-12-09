@@ -191,6 +191,7 @@ export function HouseFidelityCheckout({
       {signingIn ? (
         <CodeSignIn
           enterLabel="Entrar e contar ponto"
+          onde="carrinho"
           onSignedIn={async () => {
             const next = await fetchHouseFidelity();
             setStatus(next);
