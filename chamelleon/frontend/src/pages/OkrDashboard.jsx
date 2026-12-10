@@ -609,7 +609,7 @@ export default function OkrDashboard() {
                   <p className="mt-2 text-xs leading-relaxed text-slate-600">
                     Célula {driver.dimension_key} × {kr.domain?.name || kr.domain_key}. Vetor{' '}
                     {kr.domain?.vector || '—'}. Presente {numero(kr.cell.pres)}
-                    {kr.cell.ref != null ? ` · Ref. da dimensão (setor) ${numero(kr.cell.ref)}` : ''}. Urgência{' '}
+                    {driver.meta != null ? ` · Meta da dimensão ${numero(driver.meta)}` : ''}. Urgência{' '}
                     {kr.cell.urgency_label || numero(kr.cell.urgency)}.
                   </p>
                 ) : (
@@ -618,9 +618,7 @@ export default function OkrDashboard() {
                       ? data?.awaits_round
                         ? 'Aguarda a primeira rodada de diagnóstico.'
                         : `Nota da dimensão na última rodada: ${numero(kr.current_value)}.${
-                            driver.referencia != null
-                              ? ` Ref. da dimensão (setor): ${numero(driver.referencia)}.`
-                              : ''
+                            driver.meta != null ? ` Meta da dimensão: ${numero(driver.meta)}.` : ''
                           }`
                       : 'Este resultado ainda não está ligado a uma célula do diagnóstico.'}
                   </p>
@@ -705,7 +703,7 @@ export default function OkrDashboard() {
                 <li key={item.id} className="grid gap-2 text-xs text-slate-700 md:grid-cols-4">
                   <span>
                     {item.domain?.name || 'Dimensão inteira'}
-                    {item.cell?.ref != null ? ` · Ref. da dimensão (setor) ${numero(item.cell.ref)}` : ''}
+                    {driver.meta != null ? ` · Meta da dimensão ${numero(driver.meta)}` : ''}
                   </span>
                   <span title={(cell?.other_block_names || []).join(', ')}>
                     {item.block?.name || '—'}

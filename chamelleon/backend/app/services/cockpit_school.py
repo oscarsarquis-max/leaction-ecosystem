@@ -1,6 +1,7 @@
-"""Blocos do Cockpit da escola: presente, referência do setor, urgência e a meta da próxima rodada.
+"""Blocos do Cockpit da escola: presente, urgência e a meta da próxima rodada.
 
 As perguntas de futuro medem urgência (0–5). Não são ambição e não são a meta.
+O recorte setorial gravado na submissão não entra na tela: não é a referência de outras escolas.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ from app.models.kaizen_models import (
     STAGE_CONTENCAO,
     STAGE_PADRONIZACAO,
 )
-from app.models.okr_models import OkrDriver, OkrKeyResult
+from app.models.okr_models import OkrDriver, OkrKeyResult, OkrObjective
 from app.models.td_models import TdAtividade, TdKanbanStage, TdSprint
 from app.services.okr_framework_matrix import (
     DIMENSION_ORDER,
@@ -70,12 +71,6 @@ def cell_priority(present: float | None, urgency: float | None) -> float | None:
     if present is None or urgency is None:
         return None
     return round(max(0.0, 4.0 - float(present)) * float(urgency) / 2.0, 2)
-
-
-def below_dimension_reference(present: float | None, reference: float | None) -> bool | None:
-    if present is None or reference is None:
-        return None
-    return float(present) < float(reference) - 0.001
 
 
 def allocation_status(active_squads: int, limit: int = SQUAD_MAX_EXECUTION_ALLOCATIONS) -> str:
@@ -125,6 +120,26 @@ def next_round_target(tenant_id: uuid.UUID) -> float | None:
     return round(sum(float(row.target_value) for row in rows) / len(rows), 2)
 
 
+def dimension_targets(tenant_id: uuid.UUID) -> dict[str, float]:
+    """Meta do resultado-chave de maturidade de cada dimensão. Sem KR, a dimensão fica de fora."""
+    rows = (
+        db.session.query(OkrDriver.dimension_key, OkrKeyResult.target_value)
+        .join(OkrObjective, OkrObjective.driver_id == OkrDriver.id)
+        .join(OkrKeyResult, OkrKeyResult.objective_id == OkrObjective.id)
+        .filter(
+            OkrKeyResult.tenant_id == tenant_id,
+            OkrKeyResult.kr_type == "maturidade",
+            OkrKeyResult.target_value.isnot(None),
+            OkrDriver.dimension_key.isnot(None),
+        )
+        .all()
+    )
+    grouped: dict[str, list[float]] = defaultdict(list)
+    for key, target in rows:
+        grouped[str(key)].append(float(target))
+    return {key: round(sum(values) / len(values), 2) for key, values in grouped.items()}
+
+
 def strategic_briefing(gaps: list[dict[str, Any]], dimensions: list[dict[str, Any]]) -> dict[str, Any]:
     ranked = [gap for gap in gaps if gap.get("priority") is not None]
     if ranked:
@@ -138,19 +153,15 @@ def strategic_briefing(gaps: list[dict[str, Any]], dimensions: list[dict[str, An
             "Abrir a célula",
             gap.get("href") or "/strategic-planning",
         )
-    below = [
-        item
-        for item in dimensions
-        if item.get("below_reference") and item.get("distance") is not None
-    ]
-    if below:
-        worst = min(below, key=lambda item: float(item["distance"]))
+    scored = [item for item in dimensions if item.get("present") is not None]
+    if scored:
+        worst = min(scored, key=lambda item: float(item["present"]))
         return _card(
             "estrategico",
             "Agente Estratégico",
             "AE",
-            f"{worst['name']} é a dimensão mais abaixo da referência do setor.",
-            "Abaixo da referência",
+            f"{worst['name']} é a dimensão com o menor presente.",
+            "Menor presente",
             "Ver a dimensão",
             "/#jornada",
         )
@@ -278,11 +289,10 @@ def cell_detail(tenant_id: uuid.UUID, dimension_key: str, domain_key: str) -> di
         "dimension_name": (current or {}).get("name") or dimension,
         "domain_name": _domain_label(tenant_id, domain),
         "present": cell.get("pres"),
-        "reference": (current or {}).get("reference"),
+        "dimension_target": (current or {}).get("target"),
         "urgency": cell.get("urgency"),
         "urgency_label": cell.get("urgency_label"),
         "priority": cell_priority(cell.get("pres"), cell.get("urgency")),
-        "below_reference": below_dimension_reference(cell.get("pres"), (current or {}).get("reference")),
         "present_questions": questions["present"],
         "future_questions": questions["future"],
         "blocks": blocks,
@@ -379,7 +389,7 @@ def _dimensions(tenant_id: uuid.UUID, latest: AssessmentSubmission | None) -> li
         return []
     rows = FrameworkDimension.query.filter_by(framework_id=framework.id).all()
     present_map = (latest.pdim_pres or {}) if latest else {}
-    reference_map = (latest.pdim_sect_pres or {}) if latest else {}
+    targets = dimension_targets(tenant_id)
     sector_key = sector_dimension_key(tenant_id)
     ordered = sorted(
         rows,
@@ -393,17 +403,16 @@ def _dimensions(tenant_id: uuid.UUID, latest: AssessmentSubmission | None) -> li
         legacy = _KEY_TO_LEGACY.get(row.dimension_key or "")
         chave = str(legacy) if legacy is not None else None
         present = _num(present_map.get(chave)) if chave else None
-        reference = _num(reference_map.get(chave)) if chave else None
-        distance = None if present is None or reference is None else round(present - reference, 2)
+        target = targets.get(row.dimension_key or "")
+        distance = None if present is None or target is None else round(present - target, 2)
         items.append(
             {
                 "key": row.dimension_key,
                 "name": dimension_display_name(row.name_dime, row.dimension_key or ""),
                 "perspective": row.perspective_dime,
                 "present": present,
-                "reference": reference,
+                "target": target,
                 "distance": distance,
-                "below_reference": below_dimension_reference(present, reference),
                 "is_sector_dimension": bool(sector_key and row.dimension_key == sector_key),
             }
         )
@@ -456,7 +465,6 @@ def _matrix(tenant_id, latest, dimensions, board) -> dict[str, Any]:
         ),
     )
     scores = _cell_score_map(latest)
-    references = {item["key"]: item.get("reference") for item in dimensions}
     linked = defaultdict(list)
     for item in _kr_rows(tenant_id):
         if item["dimension_key"] and item["domain_key"]:
@@ -477,7 +485,6 @@ def _matrix(tenant_id, latest, dimensions, board) -> dict[str, Any]:
                     "urgency": urgency,
                     "urgency_label": score.get("urgency_label"),
                     "priority": cell_priority(present, urgency),
-                    "below_reference": below_dimension_reference(present, references.get(dimension["key"])),
                     "kr_codes": [item["code"] for item in krs],
                     "challenge_count": sum(counts.get(item["id"], 0) for item in krs),
                 }

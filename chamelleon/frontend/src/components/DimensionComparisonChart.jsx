@@ -23,7 +23,7 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
-function ChartLegend({ sectorLegendLabel = 'Setorial' }) {
+function ChartLegend() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-slate-600">
       <li className="inline-flex items-center gap-1.5">
@@ -34,10 +34,6 @@ function ChartLegend({ sectorLegendLabel = 'Setorial' }) {
         <span className="h-2.5 w-2.5 rounded-full bg-[#6c5ce7]" />
         Ambição
       </li>
-      <li className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#d97706]" />
-        {sectorLegendLabel}
-      </li>
     </ul>
   );
 }
@@ -46,14 +42,11 @@ export default function DimensionComparisonChart({
   scoresPresente = {},
   scoresFuturo = {},
   scoresGap = {},
-  scoresSetorialPresente = {},
   sectorDimensionLabel,
-  sectorLegendLabel,
 }) {
   const pdimPres = scoresPresente.pdim_scores || {};
   const pdimFut = scoresFuturo.pdim_scores || {};
   const pdimGap = scoresGap.pdim_scores || {};
-  const pdimSect = scoresSetorialPresente.pdim_scores || {};
 
   const dimShort = useMemo(() => {
     const sect = sectorDimShort(sectorDimensionLabel);
@@ -66,7 +59,6 @@ export default function DimensionComparisonChart({
     const dimNames = [];
     const clientScoresPresente = [];
     const clientScoresFuturo = [];
-    const sectorScores = [];
     const gapItems = [];
 
     dimensionRows.forEach((dim) => {
@@ -78,14 +70,12 @@ export default function DimensionComparisonChart({
       const gap = getNumericScore(pdimGap[id]) || Math.max(0, fut - pres);
       clientScoresPresente.push(pres);
       clientScoresFuturo.push(fut);
-      sectorScores.push(getNumericScore(pdimSect[id]));
       gapItems.push({ pres, fut, gap, index: gapItems.length });
     });
 
     const xScale = computeFocusedScale([
       ...clientScoresPresente,
       ...clientScoresFuturo,
-      ...sectorScores,
     ]);
 
     const gapPlugin = createDiagGapPlugin(
@@ -120,15 +110,6 @@ export default function DimensionComparisonChart({
             borderRadius: 4,
             borderSkipped: false,
           },
-          {
-            label: sectorLegendLabel || 'Setorial',
-            data: sectorScores,
-            backgroundColor: diagBarFill(DIAG_CHART.setorial),
-            borderColor: DIAG_CHART.setorial.border,
-            borderWidth: 2,
-            borderRadius: 4,
-            borderSkipped: false,
-          },
         ],
       },
     };
@@ -136,9 +117,7 @@ export default function DimensionComparisonChart({
     pdimPres,
     pdimFut,
     pdimGap,
-    pdimSect,
     sectorDimensionLabel,
-    sectorLegendLabel,
     dimShort,
   ]);
 
@@ -203,7 +182,7 @@ export default function DimensionComparisonChart({
             Escala ampliada para destacar lacunas pequenas entre realidade e ambição.
           </p>
         </div>
-        <ChartLegend sectorLegendLabel={sectorLegendLabel || 'Setorial'} />
+        <ChartLegend />
       </header>
       <div className="h-[300px]">
         <Bar data={data} options={options} plugins={[gapPlugin]} />

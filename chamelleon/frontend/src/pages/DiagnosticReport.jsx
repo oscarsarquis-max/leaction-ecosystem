@@ -169,18 +169,13 @@ export default function DiagnosticReport() {
         </section>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard label="Realidade (Presente)" value={report.score_geral_presente?.toFixed?.(2)} />
         <KpiCard label="Ambição (Futuro)" value={report.score_geral_futuro?.toFixed?.(2)} />
         <KpiCard
           label="Gap de Transformação"
           value={report.score_geral_gap?.toFixed?.(2)}
           sub="Futuro − Presente"
-        />
-        <KpiCard
-          label="Gap Setorial"
-          value={report.score_setorial?.gap?.toFixed?.(2)}
-          sub="Dimensão operacional"
         />
       </section>
 

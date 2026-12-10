@@ -244,9 +244,6 @@ def build_okr_dashboard(
     for driver in drivers:
         dimension = maps["dimensions"].get(driver.dimension_key or "")
         presente = _dimension_score(submission.pdim_pres if submission else None, driver.dimension_key)
-        referencia = _dimension_score(
-            submission.pdim_sect_pres if submission else None, driver.dimension_key
-        )
         objective_rows = []
         maturity_target = None
         risk = 0
@@ -336,7 +333,6 @@ def build_okr_dashboard(
                     "cell": (
                         {
                             "pres": cell.get("pres"),
-                            "ref": referencia,
                             "urgency": cell.get("urgency"),
                             "urgency_label": cell.get("urgency_label"),
                             "n_questions": cell.get("n_questions"),
@@ -368,7 +364,6 @@ def build_okr_dashboard(
                 ),
                 "is_sector_dimension": bool(sector_key and driver.dimension_key == sector_key),
                 "presente": presente,
-                "referencia": referencia,
                 "meta": maturity_target,
                 "progress_pct": card_progress,
                 "krs_at_risk": risk,

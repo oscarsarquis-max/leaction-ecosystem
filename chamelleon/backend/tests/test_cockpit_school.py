@@ -32,7 +32,6 @@ from app.models.okr_models import OkrDriver, OkrKeyResult, OkrObjective
 from app.models.td_models import TdKanbanStage, TdPlan, TdSprint
 from app.services.cockpit_school import (
     allocation_status,
-    below_dimension_reference,
     build_school_blocks,
     cell_detail,
     cell_priority,
@@ -45,12 +44,9 @@ from app.services.cockpit_service import build_cockpit
 
 
 class CockpitSchoolRulesTests(unittest.TestCase):
-    def test_priority_and_reference(self):
+    def test_priority(self):
         self.assertEqual(cell_priority(2, 4), 4.0)
         self.assertIsNone(cell_priority(None, 4))
-        self.assertTrue(below_dimension_reference(2.28, 2.33))
-        self.assertFalse(below_dimension_reference(3.22, 3.11))
-        self.assertIsNone(below_dimension_reference(None, 2.33))
 
     def test_briefing_each_layer_with_and_without_signal(self):
         quiet = strategic_briefing([], [])
@@ -62,11 +58,16 @@ class CockpitSchoolRulesTests(unittest.TestCase):
         )
         self.assertEqual(gap["tag"], "Lacuna descoberta")
         self.assertIn("Visão", gap["text"])
-        below = strategic_briefing(
+        lowest = strategic_briefing(
             [],
-            [{"name": "Visão Compartilhada", "below_reference": True, "distance": -0.5}],
+            [
+                {"name": "Visão Compartilhada", "present": 2.28},
+                {"name": "Arquitetura Digital", "present": 2.11},
+            ],
         )
-        self.assertEqual(below["tag"], "Abaixo da referência")
+        self.assertEqual(lowest["tag"], "Menor presente")
+        self.assertIn("Arquitetura Digital", lowest["text"])
+        self.assertFalse(strategic_briefing([], [{"name": "Sem nota"}])["signal"])
 
         self.assertFalse(tactical_briefing([], [], [])["signal"])
         risk = tactical_briefing([], [], [{"code": "HC-2", "progress": 10}, {"code": "SV-2", "progress": 40}])
@@ -292,14 +293,16 @@ class CockpitSchoolDataTests(unittest.TestCase):
             detail = cell_detail(self.tenant, "SV", "ds")
         sv = next(item for item in cockpit["dimensions"] if item["key"] == "SV")
         self.assertEqual(sv["present"], 2.28)
-        self.assertEqual(sv["reference"], 2.33)
-        self.assertTrue(sv["below_reference"])
+        self.assertEqual(sv["target"], 3.0)
+        self.assertEqual(sv["distance"], -0.72)
+        self.assertNotIn("reference", sv)
+        self.assertNotIn("below_reference", sv)
         self.assertEqual(sv["name"], "Visão Compartilhada")
         cell = cockpit["matrix"]["cells"][0]
         self.assertEqual(cell["pres"], 2.0)
         self.assertEqual(cell["urgency"], 4.0)
         self.assertEqual(cell["priority"], 4.0)
-        self.assertTrue(cell["below_reference"])
+        self.assertNotIn("below_reference", cell)
         self.assertEqual(cell["kr_codes"], ["SV-1"])
         self.assertEqual(cockpit["matrix"]["domains"][0]["name"], "Estratégia Digital")
         self.assertEqual(cockpit["maturity"]["next_round_target"], 3.0)
@@ -310,6 +313,8 @@ class CockpitSchoolDataTests(unittest.TestCase):
         self.assertEqual(len(pergunta["scale"]), 3)
         self.assertEqual(detail["future_questions"][0]["selected"]["label"], "Curto prazo")
         self.assertEqual(detail["blocks"][0]["first_deliverable"], "Texto da missão em uma página")
+        self.assertEqual(detail["dimension_target"], 3.0)
+        self.assertNotIn("reference", detail)
 
     def test_team_allocation(self):
         with self.app.app_context():

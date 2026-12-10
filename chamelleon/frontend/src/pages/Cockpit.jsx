@@ -135,8 +135,10 @@ function Radar({ dimensions }) {
     return [cx + Math.cos(angulo(index)) * raio * nota, cy + Math.sin(angulo(index)) * raio * nota];
   };
   const poligono = (campo) => itens.map((_, index) => ponto(index, itens[index][campo]).join(',')).join(' ');
+  const metas = itens.map((item, index) => (item.target == null ? null : ponto(index, item.target)));
+  const todasAsMetas = metas.length > 0 && metas.every(Boolean);
   return (
-    <svg viewBox="0 0 220 220" className="mx-auto h-52 w-52">
+    <svg viewBox="0 0 220 220" className="mx-auto h-52 w-52" role="img" aria-label="Presente e meta da próxima rodada por dimensão">
       {[0.25, 0.5, 0.75, 1].map((fator) => (
         <polygon
           key={fator}
@@ -148,7 +150,12 @@ function Radar({ dimensions }) {
           stroke="#e2e8f0"
         />
       ))}
-      <polygon points={poligono('reference')} fill="#dbeafe" opacity="0.7" stroke="#1d4ed8" />
+      {todasAsMetas && (
+        <polygon points={metas.map((par) => par.join(',')).join(' ')} fill="#dbeafe" opacity="0.7" stroke="#1d4ed8" />
+      )}
+      {!todasAsMetas && metas.map((par, index) => (
+        par && <circle key={index} cx={par[0]} cy={par[1]} r="3.5" fill="#1d4ed8" />
+      ))}
       <polygon points={poligono('present')} fill="#ccfbf1" opacity="0.85" stroke="#0f766e" />
     </svg>
   );
@@ -371,12 +378,15 @@ export default function Cockpit() {
             </ol>
           )}
           <Radar dimensions={cockpit.dimensions} />
+          <p className="text-center text-xs text-slate-500">Verde é o presente. Azul é a meta da dimensão.</p>
           <ul className="mt-2 space-y-1">
             {(cockpit.dimensions || []).map((item) => (
-              <li key={item.key} className="flex items-center justify-between text-sm">
+              <li key={item.key} className="flex items-center justify-between gap-3 text-sm">
                 <span>{item.name}{item.is_sector_dimension ? ' · setor' : ''}</span>
                 <span className="font-display tracking-tight">
-                  {item.distance == null ? '—' : `${item.distance > 0 ? '▲' : item.distance < 0 ? '▼' : '●'} ${numero(item.distance)}`}
+                  {item.present == null ? '—' : numero(item.present, 2)}
+                  {item.target != null ? ` → ${numero(item.target, 2)}` : ''}
+                  {item.distance == null ? '' : ` ${item.distance > 0 ? '▲' : item.distance < 0 ? '▼' : '●'} ${numero(item.distance, 2)}`}
                 </span>
               </li>
             ))}
@@ -400,7 +410,7 @@ export default function Cockpit() {
             ))}
           </div>
         </div>
-        <p className="mt-2 text-xs text-slate-500">O ponto laranja marca a célula abaixo da referência da dimensão. A urgência vem das perguntas de futuro, de 0 a 5.</p>
+        <p className="mt-2 text-xs text-slate-500">A urgência vem das perguntas de futuro, de 0 a 5. A prioridade junta o presente baixo com essa urgência.</p>
         {!matriz?.dimensions?.length || !matriz?.domains?.length ? (
           <p className="mt-4 text-sm text-slate-500">Ainda não há matriz neste framework.</p>
         ) : (
@@ -433,9 +443,6 @@ export default function Cockpit() {
                             style={{ background: corDaCelula(valor, leitura), outline: ativa ? '2px solid #0f766e' : 'none' }}
                           >
                             {valor == null ? '—' : numero(valor)}
-                            {cell?.below_reference && (
-                              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-orange-500" aria-label="Abaixo da referência" />
-                            )}
                           </button>
                         </td>
                       );
@@ -455,8 +462,8 @@ export default function Cockpit() {
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-4 text-sm">
                   <p>Presente <strong className="font-display tracking-tight">{numero(detalhe.present)}</strong></p>
-                  <p>Ref. da dimensão <strong className="font-display tracking-tight">{numero(detalhe.reference)}</strong></p>
                   <p>Urgência <strong className="font-display tracking-tight">{numero(detalhe.urgency)}</strong> {detalhe.urgency_label || ''}</p>
+                  <p>Meta da dimensão <strong className="font-display tracking-tight">{numero(detalhe.dimension_target)}</strong></p>
                 </div>
                 <div>
                   <h4 className="text-sm font-semibold">O que a {lugar} respondeu</h4>

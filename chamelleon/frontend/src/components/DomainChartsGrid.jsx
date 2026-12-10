@@ -8,7 +8,7 @@ import {
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import { useMemo } from 'react';
-import { DOMAIN_ROWS, getNumericScore, sectorDimShort } from '../utils/diagnosticScores';
+import { DOMAIN_ROWS, getNumericScore } from '../utils/diagnosticScores';
 import {
   computeFocusedScale,
   createDiagGapPlugin,
@@ -18,19 +18,18 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
-function DomainMiniChart({ dom, scorePres, scoreFut, scoreSect, gap, sectShort, sectFullLabel }) {
+function DomainMiniChart({ dom, scorePres, scoreFut, gap }) {
   const { data, options, gapPlugin } = useMemo(() => {
-    const xScale = computeFocusedScale([scorePres, scoreFut, scoreSect], 1.0);
+    const xScale = computeFocusedScale([scorePres, scoreFut], 1.0);
     const gapBarData =
       gap > 0.001
-        ? [[Math.min(scorePres, scoreFut), Math.max(scorePres, scoreFut)], null, null]
-        : [null, null, null];
+        ? [[Math.min(scorePres, scoreFut), Math.max(scorePres, scoreFut)], null]
+        : [null, null];
 
-    const labels = ['Real.', 'Amb.', sectShort];
+    const labels = ['Real.', 'Amb.'];
     const tooltipMap = {
       'Real.': 'Realidade',
       'Amb.': 'Ambição',
-      [sectShort]: sectFullLabel,
     };
 
     const gapPluginLocal = createDiagGapPlugin(
@@ -57,16 +56,14 @@ function DomainMiniChart({ dom, scorePres, scoreFut, scoreSect, gap, sectShort, 
           },
           {
             label: 'Nota',
-            data: [scorePres, scoreFut, scoreSect],
+            data: [scorePres, scoreFut],
             backgroundColor: [
               diagBarFill(DIAG_CHART.realidade),
               diagBarFill(DIAG_CHART.ambicao),
-              diagBarFill(DIAG_CHART.setorial),
             ],
             borderColor: [
               DIAG_CHART.realidade.border,
               DIAG_CHART.ambicao.border,
-              DIAG_CHART.setorial.border,
             ],
             borderWidth: 2,
             borderRadius: 6,
@@ -119,7 +116,7 @@ function DomainMiniChart({ dom, scorePres, scoreFut, scoreSect, gap, sectShort, 
         },
       },
     };
-  }, [dom.id, scorePres, scoreFut, scoreSect, gap, sectShort, sectFullLabel]);
+  }, [dom.id, scorePres, scoreFut, gap]);
 
   return (
     <article className="rounded-xl border border-violet-100 bg-white p-3 shadow-sm">
@@ -147,17 +144,10 @@ export default function DomainChartsGrid({
   scoresPresente = {},
   scoresFuturo = {},
   scoresGap = {},
-  scoresSetorialPresente = {},
-  sectorDimensionLabel,
-  sectorLegendLabel,
 }) {
   const pdomPres = scoresPresente.pdom_scores || {};
   const pdomFut = scoresFuturo.pdom_scores || {};
   const pdomGap = scoresGap.pdom_scores || {};
-  const pdomSect = scoresSetorialPresente.pdom_scores || {};
-
-  const sectShort = sectorDimShort(sectorDimensionLabel);
-  const sectFullLabel = sectorLegendLabel || 'Setor';
 
   if (Object.keys(pdomPres).length === 0) {
     return null;
@@ -170,7 +160,7 @@ export default function DomainChartsGrid({
           Comparativo
         </span>
         <h2 className="mt-1 text-xl font-extrabold text-[#4A2E80]">
-          Domínios — Realidade, Ambição e Referência Setorial
+          Domínios — Realidade e Ambição
         </h2>
       </header>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -178,7 +168,6 @@ export default function DomainChartsGrid({
           const id = String(dom.id);
           const scorePres = getNumericScore(pdomPres[id]);
           const scoreFut = getNumericScore(pdomFut[id]);
-          const scoreSect = getNumericScore(pdomSect[id]);
           const gap = getNumericScore(pdomGap[id]) || Math.max(0, scoreFut - scorePres);
           return (
             <DomainMiniChart
@@ -186,10 +175,7 @@ export default function DomainChartsGrid({
               dom={dom}
               scorePres={scorePres}
               scoreFut={scoreFut}
-              scoreSect={scoreSect}
               gap={gap}
-              sectShort={sectShort}
-              sectFullLabel={sectFullLabel}
             />
           );
         })}
