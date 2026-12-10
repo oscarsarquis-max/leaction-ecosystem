@@ -273,6 +273,7 @@ def list_companies_overview() -> list[dict[str, Any]]:
             {
                 "tenant_id": str(tenant.id),
                 "name": tenant.name,
+                "include_in_benchmark": bool(tenant.include_in_benchmark),
                 "industry": framework.industry if framework else None,
                 "framework_id": framework.id if framework else None,
                 "framework_name": framework.name if framework else None,

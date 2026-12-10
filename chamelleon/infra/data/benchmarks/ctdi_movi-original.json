@@ -1,0 +1,32 @@
+[
+  {
+    "id_movi": 1,
+    "name_movi": "Transformação Profunda",
+    "desc_movi": "A empresa está no início da jornada (Estágio Iniciação). Risco de obsolescência.",
+    "intv_movi": "[2.6,5.0]",
+    "lower": 2.6,
+    "upper": 5.0,
+    "lower_inclusive": true,
+    "upper_inclusive": true
+  },
+  {
+    "id_movi": 2,
+    "name_movi": "Evolução Estratégica",
+    "desc_movi": "A empresa está escalando (Estágio Escalabilidade), mas precisa conectar os silos.",
+    "intv_movi": "[1.1,2.5]",
+    "lower": 1.1,
+    "upper": 2.5,
+    "lower_inclusive": true,
+    "upper_inclusive": true
+  },
+  {
+    "id_movi": 3,
+    "name_movi": "Otimização Contínua",
+    "desc_movi": "A empresa apresenta alta maturidade (Estágio Evolução). O foco é ajustes finos e liderança.",
+    "intv_movi": "[0.0,1.0]",
+    "lower": 0.0,
+    "upper": 1.0,
+    "lower_inclusive": true,
+    "upper_inclusive": true
+  }
+]

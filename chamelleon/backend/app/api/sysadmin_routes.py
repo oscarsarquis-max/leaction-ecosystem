@@ -1,6 +1,8 @@
 """Rotas exclusivas do sysadmin — visão consolidada por empresa."""
 
-from flask import Blueprint, current_app, jsonify, request
+import uuid
+
+from flask import Blueprint, current_app, g, jsonify, request
 
 from app.agents.usage import agents_usage
 from app.services.dexter_service import list_suggestions_by_company
@@ -87,3 +89,119 @@ def organization_portfolio_detail(tenant_id):
     if payload is None:
         return jsonify({"error": "Empresa não encontrada."}), 404
     return jsonify({"status": "ok", **payload}), 200
+
+
+def _uuid_or_none(value) -> uuid.UUID | None:
+    if not value:
+        return None
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError):
+        return None
+
+
+@sysadmin_bp.put("/companies/<tenant_id>/benchmark")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def company_benchmark_flag(tenant_id):
+    from app.services.sector_benchmark import set_include_in_benchmark
+
+    body = request.get_json(silent=True) or {}
+    parsed = _uuid_or_none(tenant_id)
+    if parsed is None or "include_in_benchmark" not in body:
+        return jsonify({"error": "Informe a empresa e se ela entra na referência."}), 400
+    try:
+        payload = set_include_in_benchmark(parsed, bool(body.get("include_in_benchmark")))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except Exception:
+        current_app.logger.exception("company benchmark flag")
+        return jsonify({"error": "Não foi possível atualizar a empresa."}), 500
+    return jsonify({"status": "ok", **payload}), 200
+
+
+@sysadmin_bp.get("/sector-benchmark")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def sector_benchmark():
+    from app.services.sector_benchmark import sector_benchmark_view
+
+    framework_id = (request.args.get("framework_id") or "educacao-v1").strip()
+    try:
+        return jsonify({"status": "ok", **sector_benchmark_view(framework_id)}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except Exception:
+        current_app.logger.exception("sector benchmark")
+        return jsonify({"error": "Não foi possível montar a referência do setor."}), 500
+
+
+@sysadmin_bp.post("/sector-benchmark/recalculate")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def sector_benchmark_recalculate():
+    from app.services.sector_benchmark import recalculate_framework, sector_benchmark_view
+
+    body = request.get_json(silent=True) or {}
+    framework_id = (body.get("framework_id") or "educacao-v1").strip()
+    try:
+        result = recalculate_framework(framework_id, trigger="manual", commit=True)
+        view = sector_benchmark_view(framework_id)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        current_app.logger.exception("sector benchmark recalculate")
+        return jsonify({"error": "Não foi possível recalcular a referência."}), 500
+    return jsonify({"status": "ok", "recalculate": result, **view}), 200
+
+
+@sysadmin_bp.post("/sector-benchmark/priors")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def sector_benchmark_prior():
+    from app.services.sector_benchmark import add_prior
+
+    body = request.get_json(silent=True) or {}
+    domain = body.get("domain_key")
+    domain_key = None if domain in (None, "", "dimensao") else str(domain)
+    try:
+        payload = add_prior(
+            str(body.get("framework_id") or "").strip(),
+            str(body.get("dimension_key") or "").strip(),
+            domain_key,
+            float(body.get("low")),
+            float(body.get("high")),
+            int(body.get("weight_k") or 5),
+            body.get("note"),
+            _uuid_or_none(getattr(g, "user_id", None)),
+        )
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc) or "Ajuste inválido."}), 400
+    except Exception:
+        current_app.logger.exception("sector benchmark prior")
+        return jsonify({"error": "Não foi possível registrar o ajuste."}), 500
+    return jsonify({"status": "ok", **payload}), 201
+
+
+@sysadmin_bp.post("/sector-benchmark/restore")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def sector_benchmark_restore():
+    from app.services.sector_benchmark import restore_prior
+
+    body = request.get_json(silent=True) or {}
+    domain = body.get("domain_key")
+    domain_key = None if domain in (None, "", "dimensao") else str(domain)
+    try:
+        payload = restore_prior(
+            str(body.get("framework_id") or "").strip(),
+            str(body.get("dimension_key") or "").strip(),
+            domain_key,
+            _uuid_or_none(getattr(g, "user_id", None)),
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        current_app.logger.exception("sector benchmark restore")
+        return jsonify({"error": "Não foi possível voltar ao original."}), 500
+    return jsonify({"status": "ok", **payload}), 201

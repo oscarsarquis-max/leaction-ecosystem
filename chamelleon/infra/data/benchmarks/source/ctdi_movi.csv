@@ -1,0 +1,4 @@
+id_movi,name_movi,desc_movi,intv_movi
+1,Transformação Profunda,A empresa está no início da jornada (Estágio Iniciação). Risco de obsolescência.,"[2.6,5.0]"
+2,Evolução Estratégica,"A empresa está escalando (Estágio Escalabilidade), mas precisa conectar os silos.","[1.1,2.5]"
+3,Otimização Contínua,A empresa apresenta alta maturidade (Estágio Evolução). O foco é ajustes finos e liderança.,"[0.0,1.0]"

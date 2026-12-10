@@ -25,6 +25,7 @@ from app.core.middlewares import load_tenant_context
 from app.database.models import db
 import app.models.agent_models  # noqa: F401 — registro de uso dos agentes de IA
 import app.models.dexter_models  # noqa: F401 — sugestões ao DeXter
+import app.models.sector_benchmark_models  # noqa: F401 — referência do setor
 import app.models.capacity_models  # noqa: F401 — Pool de Talentos / SprintSquad
 import app.models.compliance_models  # noqa: F401 — treinamento / ASO / NC
 import app.models.kaizen_models  # noqa: F401 — registra tabelas Gemba-Kaizen
@@ -75,6 +76,9 @@ def create_app() -> Flask:
     with app.app_context():
         db.create_all()
         _apply_schema_patches()
+        from app.services.sector_benchmark import ensure_benchmark_baseline
+
+        ensure_benchmark_baseline()
         from app.core.bootstrap import ensure_published_framework
 
         ensure_published_framework()
@@ -245,12 +249,24 @@ def _apply_schema_patches() -> None:
             "has_active_project": "BOOLEAN NOT NULL DEFAULT FALSE",
             "context_data": "JSONB",
         }
+        added_benchmark_flag = "include_in_benchmark" not in cols
+        if added_benchmark_flag:
+            db.session.execute(
+                text(
+                    "ALTER TABLE tenants ADD COLUMN include_in_benchmark "
+                    "BOOLEAN NOT NULL DEFAULT TRUE"
+                )
+            )
         for col_name, col_def in tenant_patches.items():
             if col_name not in cols:
                 db.session.execute(
                     text(f"ALTER TABLE tenants ADD COLUMN {col_name} {col_def}")
                 )
         db.session.commit()
+        if added_benchmark_flag:
+            from app.services.sector_benchmark import mark_demo_tenants_out
+
+            mark_demo_tenants_out()
 
     if "tenant_users" in tables and "operational_sites" in tables:
         cols = {c["name"] for c in inspector.get_columns("tenant_users")}

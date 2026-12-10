@@ -5,6 +5,7 @@ Números só existem quando há dado. Ausência vira None, nunca zero inventado.
 
 from __future__ import annotations
 
+import logging
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -110,6 +111,12 @@ def build_cockpit(tenant_id) -> dict[str, Any]:
     gemba = _gemba(tenant_id, now.date(), sites)
     if gemba is not None:
         gemba.update(school["gemba_extra"])
+    try:
+        from app.services.sector_benchmark import attach_dimension_sectors
+
+        attach_dimension_sectors(tenant_id, school["dimensions"])
+    except Exception:
+        logging.getLogger(__name__).exception("Falha ao montar a referência do setor no cockpit")
     return {
         "maturity": maturity,
         "levels": school["levels"],

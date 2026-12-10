@@ -283,7 +283,7 @@ def cell_detail(tenant_id: uuid.UUID, dimension_key: str, domain_key: str) -> di
         for item in _kr_rows(tenant_id)
         if item["dimension_key"] == dimension and item["domain_key"] == domain
     ]
-    return {
+    payload = {
         "dimension_key": dimension,
         "domain_key": domain,
         "dimension_name": (current or {}).get("name") or dimension,
@@ -299,6 +299,18 @@ def cell_detail(tenant_id: uuid.UUID, dimension_key: str, domain_key: str) -> di
         "key_results": krs,
         "challenges": _linked_challenges(tenant_id, {item["id"] for item in krs}),
     }
+    return _attach_cell_sector(tenant_id, payload)
+
+
+def _attach_cell_sector(tenant_id: uuid.UUID, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from app.services.sector_benchmark import company_reference_map
+
+        mapping = company_reference_map(tenant_id)
+        payload["sector"] = mapping.get(f"{payload['dimension_key']}|{payload['domain_key']}")
+    except Exception:
+        payload["sector"] = None
+    return payload
 
 
 def _card(layer, name, sigil, text, tag, action, href) -> dict[str, Any]:

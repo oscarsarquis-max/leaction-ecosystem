@@ -468,7 +468,17 @@ def build_okr_dashboard(
             "blocks_used": len(block_ids_used),
             "blocks_total": maps["blocks_total"],
         },
+        "sector_reference": _sector_reference(tenant_id),
     }
+
+
+def _sector_reference(tenant_id: uuid.UUID) -> dict[str, Any]:
+    try:
+        from app.services.sector_benchmark import company_reference_map
+
+        return company_reference_map(tenant_id)
+    except Exception:
+        return {}
 
 
 def framework_catalog(tenant_id: uuid.UUID) -> dict[str, Any]:

@@ -32,6 +32,7 @@ import SysadminOverview from './pages/SysadminOverview';
 import SelecionarEmpresa from './pages/SelecionarEmpresa';
 import KaizenPortfolio from './pages/KaizenPortfolio';
 import SysadminAgents from './pages/SysadminAgents';
+import SectorBenchmark from './pages/SectorBenchmark';
 
 function KaizenRoute() {
   const { systemRole, loading } = useAuth();
@@ -323,6 +324,14 @@ export default function App() {
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/builder']}>
               <FrameworkBuilder />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="referencia"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/referencia']}>
+              <SectorBenchmark />
             </ProtectedRoute>
           }
         />

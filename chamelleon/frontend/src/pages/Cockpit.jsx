@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import SectorReference from '../components/SectorReference';
 import { getCockpit, getCockpitCell } from '../services/api';
 import { createTdSprint } from '../services/tdApi';
 
@@ -131,8 +132,10 @@ function Radar({ dimensions }) {
   const poligono = (campo) => itens.map((_, index) => ponto(index, itens[index][campo]).join(',')).join(' ');
   const metas = itens.map((item, index) => (item.target == null ? null : ponto(index, item.target)));
   const todasAsMetas = metas.length > 0 && metas.every(Boolean);
+  const setor = itens.map((item) => (item.sector?.kind === 'setor' ? item.sector.value : null));
+  const todoSetor = setor.length > 0 && setor.every((valor) => valor != null);
   return (
-    <svg viewBox="0 0 220 220" className="mx-auto h-52 w-52" role="img" aria-label="Presente e meta da próxima rodada por dimensão">
+    <svg viewBox="0 0 220 220" className="mx-auto h-52 w-52" role="img" aria-label="Presente, meta e mediana do setor por dimensão">
       {[0.25, 0.5, 0.75, 1].map((fator) => (
         <polygon
           key={fator}
@@ -151,6 +154,18 @@ function Radar({ dimensions }) {
         par && <circle key={index} cx={par[0]} cy={par[1]} r="3.5" fill="#1d4ed8" />
       ))}
       <polygon points={poligono('present')} fill="#ccfbf1" opacity="0.85" stroke="#0f766e" />
+      {todoSetor && (
+        <polygon
+          points={setor.map((valor, index) => ponto(index, valor).join(',')).join(' ')}
+          fill="none"
+          stroke="#94a3b8"
+          strokeDasharray="4 3"
+          strokeWidth="2"
+        />
+      )}
+      {!todoSetor && setor.map((valor, index) => (
+        valor != null && <circle key={`setor-${index}`} cx={ponto(index, valor)[0]} cy={ponto(index, valor)[1]} r="3" fill="#94a3b8" />
+      ))}
     </svg>
   );
 }
@@ -347,11 +362,28 @@ export default function Cockpit() {
             </ol>
           )}
           <Radar dimensions={cockpit.dimensions} />
-          <p className="text-center text-xs text-slate-500">Verde é o presente. Azul é a meta da dimensão.</p>
+          <p className="text-center text-xs text-slate-500">
+            Verde é o presente. Azul é a meta da dimensão.
+            {(cockpit.dimensions || []).some((item) => item.sector?.kind === 'setor')
+              ? ' Cinza tracejado é a mediana das escolas do setor.'
+              : ''}
+          </p>
+          {(cockpit.dimensions || []).some((item) => item.sector?.kind !== 'setor' && item.sector?.label) && (
+            <p className="mt-1 text-center text-xs text-slate-500">
+              {(cockpit.dimensions || []).find((item) => item.sector?.label)?.sector.label}
+            </p>
+          )}
           <ul className="mt-2 space-y-1">
             {(cockpit.dimensions || []).map((item) => (
               <li key={item.key} className="flex items-center justify-between gap-3 text-sm">
-                <span>{item.name}{item.is_sector_dimension ? ' · setor' : ''}</span>
+                <span>
+                  {item.name}{item.is_sector_dimension ? ' · setor' : ''}
+                  {item.sector?.kind === 'setor' ? (
+                    <span className="ml-2 text-xs text-slate-500">Escolas do setor ({item.sector.n})</span>
+                  ) : item.sector?.formation ? (
+                    <span className="ml-2 text-xs text-slate-500">{item.sector.formation}</span>
+                  ) : null}
+                </span>
                 <span className="font-display tracking-tight">
                   {item.present == null ? '—' : numero(item.present, 2)}
                   {item.target != null ? ` → ${numero(item.target, 2)}` : ''}
@@ -434,6 +466,7 @@ export default function Cockpit() {
                   <p>Urgência <strong className="font-display tracking-tight">{numero(detalhe.urgency)}</strong> {detalhe.urgency_label || ''}</p>
                   <p>Meta da dimensão <strong className="font-display tracking-tight">{numero(detalhe.dimension_target)}</strong></p>
                 </div>
+                <SectorReference sector={detalhe.sector} />
                 <div>
                   <h4 className="text-sm font-semibold">O que a {lugar} respondeu</h4>
                   {(detalhe.present_questions || []).length === 0 && (

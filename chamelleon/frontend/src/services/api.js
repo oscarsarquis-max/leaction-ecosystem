@@ -302,6 +302,39 @@ export function getCompaniesOverview() {
   return apiRequest('/sysadmin/companies-overview');
 }
 
+export function setCompanyBenchmark(tenantId, include) {
+  return apiRequest(`/sysadmin/companies/${encodeURIComponent(tenantId)}/benchmark`, {
+    method: 'PUT',
+    body: JSON.stringify({ include_in_benchmark: include }),
+  });
+}
+
+export function getSectorBenchmark(frameworkId) {
+  const query = frameworkId ? `?framework_id=${encodeURIComponent(frameworkId)}` : '';
+  return apiRequest(`/sysadmin/sector-benchmark${query}`);
+}
+
+export function recalculateSectorBenchmark(frameworkId) {
+  return apiRequest('/sysadmin/sector-benchmark/recalculate', {
+    method: 'POST',
+    body: JSON.stringify({ framework_id: frameworkId }),
+  });
+}
+
+export function saveSectorBenchmarkPrior(payload) {
+  return apiRequest('/sysadmin/sector-benchmark/priors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function restoreSectorBenchmark(payload) {
+  return apiRequest('/sysadmin/sector-benchmark/restore', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function regenerateAdminUserCode(userId) {
   return apiRequest(`/admin/users/${encodeURIComponent(userId)}/regenerate-code`, {
     method: 'POST',

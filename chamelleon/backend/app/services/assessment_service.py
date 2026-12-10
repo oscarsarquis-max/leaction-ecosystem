@@ -363,6 +363,13 @@ class AssessmentService:
         sync_maturity_krs(tenant_id, commit=False)
         action_plan_id = submission.action_plan_id
         db.session.commit()
+        try:
+            from app.services.sector_benchmark import recalculate_framework
+
+            recalculate_framework(framework_id, trigger="rodada_concluida", commit=True)
+        except Exception:
+            db.session.rollback()
+            logger.exception("Falha ao recalcular a referência do setor")
 
         full_result = self.get_my_latest_submission()
         if full_result:

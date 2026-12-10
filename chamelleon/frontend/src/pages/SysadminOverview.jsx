@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import CompanyExecutionTrend, { executionPoints } from '../components/CompanyExecutionTrend';
 import CompanyScoreTrend, { scoredHistory } from '../components/CompanyScoreTrend';
 import { StatusBadge } from '../components/operational/StatusBadge';
-import { getCompaniesOverview } from '../services/api';
+import { getCompaniesOverview, setCompanyBenchmark } from '../services/api';
 import { getIndustryLabels, INDUSTRY_TYPE_OPTIONS } from '../utils/industryLabels';
 
 const FRAMEWORK_STATUS = {
@@ -48,7 +48,7 @@ function formatWhen(iso) {
   return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
-function CompanyCard({ company }) {
+function CompanyCard({ company, onBenchmark }) {
   const [open, setOpen] = useState(false);
   const framework = FRAMEWORK_STATUS[company.framework_status] || {
     label: company.framework_status ? 'Sem vínculo ativo' : 'Sem framework',
@@ -179,6 +179,15 @@ function CompanyCard({ company }) {
         </div>
       </div>
 
+      <label className="mt-4 flex items-center gap-2 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          checked={company.include_in_benchmark !== false}
+          onChange={(event) => onBenchmark(company.tenant_id, event.target.checked)}
+        />
+        Entra na referência do setor
+      </label>
+
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {canExpand && (
           <button
@@ -208,6 +217,18 @@ export default function SysadminOverview() {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  function onBenchmark(tenantId, include) {
+    setCompanies((rows) =>
+      rows.map((row) => (row.tenant_id === tenantId ? { ...row, include_in_benchmark: include } : row)),
+    );
+    setCompanyBenchmark(tenantId, include).catch((err) => {
+      setCompanies((rows) =>
+        rows.map((row) => (row.tenant_id === tenantId ? { ...row, include_in_benchmark: !include } : row)),
+      );
+      setError(err.message || 'Não foi possível atualizar a referência do setor.');
+    });
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -254,7 +275,7 @@ export default function SysadminOverview() {
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {companies.map((company) => (
-            <CompanyCard key={company.tenant_id} company={company} />
+            <CompanyCard key={company.tenant_id} company={company} onBenchmark={onBenchmark} />
           ))}
         </div>
       )}

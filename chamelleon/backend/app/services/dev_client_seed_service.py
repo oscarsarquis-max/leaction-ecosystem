@@ -202,6 +202,7 @@ def ensure_demo_accounts(
             id=DEV_TEAM_TENANT_ID,
             name="Equipe Chamelleon (Dev)",
             document="00000000000199",
+            include_in_benchmark=False,
         )
         db.session.add(team_tenant)
 
@@ -211,6 +212,7 @@ def ensure_demo_accounts(
             id=tenant_id,
             name=profile["tenant_name"],
             document="00.000.000/0001-99",
+            include_in_benchmark=False,
         )
         db.session.add(lead_tenant)
     else:
@@ -249,6 +251,7 @@ def ensure_demo_accounts(
                 id=construcao["tenant_id"],
                 name=construcao["tenant_name"],
                 document="00.000.000/0002-88",
+                include_in_benchmark=False,
             )
             db.session.add(c_tenant)
         _upsert_user(construcao["user_id"], construcao["user_name"], construcao["email"])

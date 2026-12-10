@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import SectorReference, { referenciaDoKr } from '../components/SectorReference';
 import {
   createOkrKeyResult,
   deleteOkrKeyResult,
@@ -623,6 +624,9 @@ export default function OkrDashboard() {
                       : 'Este resultado ainda não está ligado a uma célula do diagnóstico.'}
                   </p>
                 )}
+                <div className="mt-3">
+                  <SectorReference sector={referenciaDoKr(data, driver, kr)} />
+                </div>
                 {kr.block && (
                   <p className="mt-2 text-xs text-slate-600">
                     Bloco {kr.block.name}
