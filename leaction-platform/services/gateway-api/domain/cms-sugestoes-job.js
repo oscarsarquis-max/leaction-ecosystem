@@ -48,6 +48,8 @@ const {
 const FONTES_PATH = path.join(__dirname, '../config/cms-sugestoes-fontes.json');
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const WIKIPEDIA_USER_AGENT = 'LePainBot/1.0 (https://lepain.lojadepaes.com.br)';
+const LINK_CHECK_TIMEOUT_MS = 10000;
 const PAGE_TIMEOUT_MS = 10000;
 const BEDROCK_TIMEOUT_MS = 60000;
 const BEDROCK_MAX_CONSECUTIVE_FAILS = 3;
@@ -236,18 +238,63 @@ async function groundItem(item, http = axios, deps = {}) {
   return groundFromPage(item.link, http, deps);
 }
 
-async function checkLinkOk(url, http = axios) {
+function isWikipediaUrl(url) {
   try {
-    const res = await http.get(url, {
-      timeout: 15000,
-      maxRedirects: 8,
-      responseType: 'text',
-      headers: { 'User-Agent': USER_AGENT },
-      validateStatus: () => true,
-    });
-    return res.status === 200;
+    const host = new URL(String(url || '')).hostname.toLowerCase();
+    return host === 'wikipedia.org' || host.endsWith('.wikipedia.org');
   } catch {
     return false;
+  }
+}
+
+/**
+ * true  → stub antigo dos testes (link aceito).
+ * false / null → link bloqueado.
+ * { ok } → resultado de checkLinkOk.
+ */
+function linkBlocked(result) {
+  if (result === true) return false;
+  if (result === false || result == null) return true;
+  return result.ok === false;
+}
+
+/**
+ * GET, com redirecionamento. Bloqueia só link quebrado (404, 410, 5xx, DNS, conexão).
+ * 401, 403, 405 e 429 seguem: o site existe e recusou o robô.
+ */
+async function checkLinkOk(url, http = axios) {
+  const target = String(url || '').trim();
+  const headers = {
+    'User-Agent': isWikipediaUrl(target) ? WIKIPEDIA_USER_AGENT : USER_AGENT,
+    Accept: 'text/html,application/xhtml+xml,*/*',
+  };
+  try {
+    const res = await http.get(target, {
+      timeout: LINK_CHECK_TIMEOUT_MS,
+      maxRedirects: 5,
+      responseType: 'text',
+      headers,
+      validateStatus: () => true,
+    });
+    const status = Number(res?.status) || 0;
+    const broken = status === 404 || status === 410 || status >= 500 || status < 100;
+    if (!broken && status !== 200) {
+      console.warn(`[cms-sugestoes] link HTTP ${status} aceito ${target.slice(0, 120)}`);
+    }
+    if (broken) {
+      const reason = status >= 100 ? `o link responde ${status}` : 'não foi possível conectar ao link';
+      return { ok: false, status: status || null, reason };
+    }
+    return { ok: true, status, reason: null };
+  } catch (err) {
+    const code = String(err?.code || '');
+    const dns = code === 'ENOTFOUND' || code === 'EAI_AGAIN';
+    console.warn(`[cms-sugestoes] link falhou ${dns ? 'dns' : code || 'conexao'} ${target.slice(0, 120)}`);
+    return {
+      ok: false,
+      status: null,
+      reason: dns ? 'o link não foi encontrado' : 'não foi possível conectar ao link',
+    };
   }
 }
 
@@ -689,7 +736,7 @@ async function gerarSugestoes(pool, deps = {}) {
     if (grounded.layer === 'page') stats.layers.page += 1;
     progress.set({ com_texto: progress.state.com_texto + 1 });
 
-    if (!(await checkLinkOk(finalUrl, http))) {
+    if (linkBlocked(await checkLinkOk(finalUrl, http))) {
       stats.discarded.link += 1;
       continue;
     }
@@ -881,8 +928,9 @@ async function promoverQuase(pool, item, deps = {}) {
     [url]
   );
   if (dup.rows[0]) return { ok: false, error: 'Essa matéria já está na fila ou publicada.' };
-  if (!(await checkLinkOk(url, http))) {
-    return { ok: false, error: 'O link da matéria não está no ar.' };
+  const linkCheck = await checkLinkOk(url, http);
+  if (linkBlocked(linkCheck)) {
+    return { ok: false, error: linkCheck && linkCheck.reason ? linkCheck.reason : 'O link da matéria não está no ar.' };
   }
   let grounded;
   try {
@@ -951,6 +999,8 @@ module.exports = {
   groundFromPage,
   groundItem,
   checkLinkOk,
+  linkBlocked,
+  isWikipediaUrl,
   invokeBedrock,
   invokeEditorialBedrock,
   fetchWikipediaExtract,

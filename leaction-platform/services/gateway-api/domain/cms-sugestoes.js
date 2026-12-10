@@ -267,8 +267,18 @@ function registerCmsSugestoesRoutes(app, pool, requireAdmin, opts = {}) {
       if (parsed.error) return res.status(400).json({ error: parsed.error });
 
       const link = String(req.body?.link_url || pt.link_url || '').trim();
-      if (!link || !(await sugestoesJob.checkLinkOk(link))) {
-        return res.status(400).json({ error: 'link indisponível (HTTP ≠ 200)' });
+      const ignorarLink = req.body?.ignorar_link === true;
+      if (!ignorarLink) {
+        const checked = await sugestoesJob.checkLinkOk(link);
+        if (!link || sugestoesJob.linkBlocked(checked)) {
+          const reason = (checked && checked.reason) || 'o link responde 404';
+          return res.status(400).json({
+            error: reason,
+            code: 'link',
+            link_url: link,
+            link_status: checked && checked.status ? checked.status : null,
+          });
+        }
       }
       if (pt.right_now_tipo === 'evento' && isEventDatePast(pt.data_evento)) {
         return res.status(400).json({ error: 'data do evento já passou' });

@@ -203,6 +203,35 @@ describe('publicar atualiza PT e EN', () => {
     if (server) await new Promise((resolve) => server.close(resolve));
   });
 
+  it('404 fica no card e Publicar mesmo assim grava o par', async () => {
+    sugestoesJob.checkLinkOk = async () => ({ ok: false, status: 404, reason: 'o link responde 404' });
+    const blocked = await call(base, 'POST', '/api/cms/sugestoes/101/publicar', {
+      titulo_pt: 'Novo PT',
+      resumo_pt: 'Resumo novo PT',
+      markdown_pt: 'corpo pt',
+      titulo_en: 'New EN',
+      resumo_en: 'New summary EN',
+      markdown_en: 'body en',
+    });
+    assert.equal(blocked.status, 400);
+    assert.equal(blocked.data.code, 'link');
+    assert.equal(blocked.data.error, 'o link responde 404');
+    assert.equal(blocked.data.link_url, 'https://gironews.com/a');
+
+    const forced = await call(base, 'POST', '/api/cms/sugestoes/101/publicar', {
+      titulo_pt: 'Novo PT',
+      resumo_pt: 'Resumo novo PT',
+      markdown_pt: 'corpo pt',
+      titulo_en: 'New EN',
+      resumo_en: 'New summary EN',
+      markdown_en: 'body en',
+      ignorar_link: true,
+    });
+    assert.equal(forced.status, 200);
+    assert.equal(forced.data.status, 'publicado');
+    sugestoesJob.checkLinkOk = async () => true;
+  });
+
   it('publica o par nos dois idiomas', async () => {
     updates.length = 0;
     const res = await call(base, 'POST', '/api/cms/sugestoes/101/publicar', {
@@ -245,6 +274,93 @@ describe('checkLinkOk mockável', () => {
   it('não chama Bedrock real neste arquivo', () => {
     assert.equal(typeof checkLinkOk, 'function');
     assert.equal(typeof sugestoesJob.invokeBedrock, 'function');
+  });
+});
+
+describe('BLOG-024g — checagem de link', () => {
+  function httpStatus(status, capture) {
+    return {
+      get: async (url, opts) => {
+        if (capture) capture.push({ url, opts });
+        return { status };
+      },
+      head: async () => {
+        throw new Error('HEAD não pode ser usado');
+      },
+    };
+  }
+
+  it('200, 403 e 429 publicam; 404, 410 e 500 bloqueiam', async () => {
+    for (const status of [200, 403, 429, 401, 405]) {
+      const result = await checkLinkOk('https://www.exemplo.com.br/pao', httpStatus(status));
+      assert.equal(result.ok, true, `status ${status}`);
+      assert.equal(result.status, status);
+    }
+    for (const status of [404, 410, 500, 503]) {
+      const result = await checkLinkOk('https://www.exemplo.com.br/pao', httpStatus(status));
+      assert.equal(result.ok, false, `status ${status}`);
+      assert.equal(result.reason, `o link responde ${status}`);
+    }
+  });
+
+  it('GET com User-Agent de navegador, e o da Wikimedia no verbete', async () => {
+    const calls = [];
+    await checkLinkOk('https://www.exemplo.com.br/pao', httpStatus(403, calls));
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].opts.headers['User-Agent'], /Chrome/);
+    assert.equal(calls[0].opts.timeout, 10000);
+    assert.ok(calls[0].opts.maxRedirects >= 1);
+
+    const wiki = [];
+    await checkLinkOk('https://pt.wikipedia.org/wiki/P%C3%A3o', httpStatus(403, wiki));
+    assert.equal(
+      wiki[0].opts.headers['User-Agent'],
+      'LePainBot/1.0 (https://lepain.lojadepaes.com.br)'
+    );
+  });
+
+  it('DNS e conexão bloqueiam', async () => {
+    const dns = await checkLinkOk('https://www.exemplo.com.br/pao', {
+      get: async () => {
+        const err = new Error('getaddrinfo ENOTFOUND');
+        err.code = 'ENOTFOUND';
+        throw err;
+      },
+    });
+    assert.equal(dns.ok, false);
+    assert.match(dns.reason, /não foi encontrado/);
+
+    const down = await checkLinkOk('https://www.exemplo.com.br/pao', {
+      get: async () => {
+        const err = new Error('connect ECONNREFUSED');
+        err.code = 'ECONNREFUSED';
+        throw err;
+      },
+    });
+    assert.equal(down.ok, false);
+    assert.match(down.reason, /conectar/);
+  });
+
+  it('segue o redirecionamento até o 200', async () => {
+    const server = http.createServer((req, res) => {
+      if (req.url === '/from') {
+        const port = server.address().port;
+        res.writeHead(302, { Location: `http://127.0.0.1:${port}/to` });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end('ok');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const port = server.address().port;
+      const result = await checkLinkOk(`http://127.0.0.1:${port}/from`);
+      assert.equal(result.ok, true);
+      assert.equal(result.status, 200);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
 
@@ -636,7 +752,7 @@ describe('BLOG-024c — filtro editorial', () => {
       }
     );
     assert.equal(fora.ok, false);
-    assert.match(fora.error, /não está no ar/);
+    assert.match(fora.error, /responde 404/);
   });
 
   it('timeout do Bedrock sem nenhuma resposta vira mensagem humana', async () => {
