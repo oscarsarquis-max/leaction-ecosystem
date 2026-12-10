@@ -8,7 +8,8 @@
 [CmdletBinding()]
 param(
     [string]$ServerHost,
-    [string]$KeyFile = 'C:\Projetos\Chaves\paneldx-bastion-key.pem'
+    [string]$KeyFile = 'C:\Projetos\Chaves\paneldx-bastion-key.pem',
+    [switch]$PackageOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,45 @@ $ErrorActionPreference = 'Stop'
 $cfg = $script:ChamelleonAws
 $RepoRoot = Get-ChamelleonRepoRoot
 $StateFile = Join-Path $RepoRoot 'infra/aws/state.json'
+
+function New-ChamelleonBenchmarkPackage {
+    param(
+        [Parameter(Mandatory = $true)][string]$RepoRoot,
+        [Parameter(Mandatory = $true)][string]$Destination
+    )
+    $source = Join-Path $RepoRoot 'infra/data/benchmarks'
+    $sums = Join-Path $source 'SHA256SUMS'
+    if (-not (Test-Path $sums)) {
+        throw "SHA256SUMS ausente em $source"
+    }
+    foreach ($line in Get-Content -Path $sums) {
+        if ($line -notmatch '^([0-9a-fA-F]{64})\s+(.+)$') { continue }
+        $expected = $Matches[1].ToLower()
+        $relative = $Matches[2].Trim() -replace '/', '\'
+        $file = Join-Path $source $relative
+        if (-not (Test-Path $file)) {
+            throw "Arquivo da baseline ausente: $relative"
+        }
+        $actual = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLower()
+        if ($actual -ne $expected) {
+            throw "SHA256 nao confere para $relative"
+        }
+    }
+    if (Test-Path $Destination) {
+        Remove-Item -LiteralPath $Destination -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $Destination | Out-Null
+    Copy-Item -Path (Join-Path $source '*') -Destination $Destination -Recurse -Force
+    return $Destination
+}
+
+$packageDir = Join-Path $env:TEMP 'chamelleon-benchmarks-package'
+New-ChamelleonBenchmarkPackage -RepoRoot $RepoRoot -Destination $packageDir | Out-Null
+if ($PackageOnly) {
+    Write-Host "Pacote da baseline conferido em $packageDir" -ForegroundColor Green
+    Write-Host "Nada foi enviado."
+    return
+}
 
 if (-not $ServerHost -and (Test-Path $StateFile)) {
     $state = Get-Content $StateFile | ConvertFrom-Json
@@ -61,6 +101,18 @@ scp @sshOpts -i $KeyFile -r `
 scp @sshOpts -i $KeyFile -r `
     (Join-Path $backendSrc 'scripts') `
     "${remote}:${appRoot}/backend/"
+
+ssh @sshOpts -i $KeyFile $remote "mkdir -p ${appRoot}/infra/data/benchmarks ${appRoot}/infra/aws/systemd"
+scp @sshOpts -i $KeyFile -r "$packageDir/." "${remote}:${appRoot}/infra/data/benchmarks/"
+$systemdSrc = Join-Path $RepoRoot 'infra/aws/systemd'
+if (Test-Path $systemdSrc) {
+    scp @sshOpts -i $KeyFile -r "$systemdSrc/." "${remote}:${appRoot}/infra/aws/systemd/"
+}
+Write-Host "Conferindo SHA256SUMS no servidor antes da subida..." -ForegroundColor Yellow
+ssh @sshOpts -i $KeyFile $remote "cd ${appRoot}/infra/data/benchmarks && sha256sum -c SHA256SUMS"
+if ($LASTEXITCODE -ne 0) {
+    throw "SHA256 da baseline no servidor nao confere. A subida foi cancelada."
+}
 
 $remoteScriptLocal = Join-Path $RepoRoot 'infra/aws/remote-deploy.sh'
 $remoteScriptUnix = Join-Path $env:TEMP 'chamelleon-deploy-unix.sh'
