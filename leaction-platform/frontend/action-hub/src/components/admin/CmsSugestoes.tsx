@@ -56,13 +56,19 @@ function Counter({ value, max }: { value: string; max: number }) {
   );
 }
 
-function apiErrorMessage(err: unknown, fallback: string) {
+function apiErrorData(err: unknown): { error?: string; message?: string; code?: string } | null {
   if (err && typeof err === 'object' && 'response' in err) {
-    const data = (err as { response?: { data?: { error?: string; message?: string } } }).response
-      ?.data;
-    if (data?.error) return data.error;
-    if (data?.message) return data.message;
+    const data = (err as { response?: { data?: { error?: string; message?: string; code?: string } } })
+      .response?.data;
+    return data || null;
   }
+  return null;
+}
+
+function apiErrorMessage(err: unknown, fallback: string) {
+  const data = apiErrorData(err);
+  if (data?.error) return data.error;
+  if (data?.message) return data.message;
   if (err instanceof Error && err.message) return err.message;
   return fallback;
 }
@@ -205,6 +211,7 @@ export function CmsSugestoes() {
   const [rodadaFeita, setRodadaFeita] = useState<CmsSugestaoRodada | null>(null);
   const [trazendoUrl, setTrazendoUrl] = useState<string | null>(null);
   const [trazidas, setTrazidas] = useState<Record<string, boolean>>({});
+  const [linkErro, setLinkErro] = useState<Record<number, string>>({});
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = useCallback(() => {
@@ -295,17 +302,34 @@ export function CmsSugestoes() {
     }));
   }
 
-  async function onPublish(pair: CmsSugestaoPair) {
+  async function onPublish(pair: CmsSugestaoPair, opts?: { ignorarLink?: boolean }) {
     if (!token) return;
     const draft = drafts[pair.grupo_id] || draftFrom(pair);
     setBusyId(pair.grupo_id);
     setError(null);
+    setLinkErro((current) => {
+      if (!current[pair.grupo_id]) return current;
+      const next = { ...current };
+      delete next[pair.grupo_id];
+      return next;
+    });
     try {
-      await publishCmsSugestao(token, pair.grupo_id, draft);
+      await publishCmsSugestao(token, pair.grupo_id, {
+        ...draft,
+        ...(opts?.ignorarLink ? { ignorar_link: true } : {}),
+      });
       setAviso('Sugestão publicada em PT e EN.');
       await load();
     } catch (err) {
-      setError(apiErrorMessage(err, 'Não foi possível publicar.'));
+      const data = apiErrorData(err);
+      if (data?.code === 'link') {
+        setLinkErro((current) => ({
+          ...current,
+          [pair.grupo_id]: data.error || 'o link não está no ar',
+        }));
+      } else {
+        setError(apiErrorMessage(err, 'Não foi possível publicar.'));
+      }
     } finally {
       setBusyId(null);
     }
@@ -617,6 +641,33 @@ export function CmsSugestoes() {
                           >
                             {pair.link_url} ↗
                           </a>
+                        ) : null}
+
+                        {linkErro[pair.grupo_id] ? (
+                          <div
+                            data-testid="sugestao-link-erro"
+                            className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                          >
+                            <p>{linkErro[pair.grupo_id]}</p>
+                            {pair.link_url ? (
+                              <a
+                                href={pair.link_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block break-all font-semibold text-red-900 underline"
+                              >
+                                {pair.link_url}
+                              </a>
+                            ) : null}
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void onPublish(pair, { ignorarLink: true })}
+                              className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-bold text-red-900 hover:bg-red-100 disabled:opacity-60"
+                            >
+                              Publicar mesmo assim
+                            </button>
+                          </div>
                         ) : null}
 
                         {pair.trecho_base ? (

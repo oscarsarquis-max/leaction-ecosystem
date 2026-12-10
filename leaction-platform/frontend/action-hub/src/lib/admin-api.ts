@@ -539,6 +539,7 @@ export type CmsSugestaoPublishBody = {
   resumo_en: string;
   markdown_en: string;
   link_url?: string;
+  ignorar_link?: boolean;
 };
 
 export type CmsSugestoesGrupoDia = {
