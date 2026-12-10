@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { useHubSession } from '@/context/HubSessionContext';
 import {
+  bringCmsSugestaoQuase,
   discardCmsSugestao,
   fetchCmsSugestaoRodada,
   fetchCmsSugestaoRodadaAtual,
@@ -12,6 +13,7 @@ import {
   generateCmsSugestoes,
   publishCmsSugestao,
   type CmsSugestaoPair,
+  type CmsSugestaoQuase,
   type CmsSugestaoRodada,
   type CmsSugestoesGrupoDia,
 } from '@/lib/admin-api';
@@ -168,13 +170,14 @@ function resultSummary(rodada: CmsSugestaoRodada): { line: string; title: string
   const created = Number(r.created) || 0;
   const discardedTotal = normalized.reduce((sum, d) => sum + d.total, 0);
   const parts: string[] = [];
-  parts.push(`${created} ${created === 1 ? 'sugestão nova' : 'sugestões novas'}`);
+  parts.push(`${created} ${created === 1 ? 'nova' : 'novas'}`);
   if (discardedTotal > 0) {
     const detail = normalized.map((d) => `${d.total} ${d.rotulo}`).join(', ');
     parts.push(
       `${discardedTotal} ${discardedTotal === 1 ? 'descartada' : 'descartadas'}: ${detail}`
     );
   }
+  if (r.wikipedia_falha) parts.push(r.wikipedia_falha);
   if (r.shortfall_message) parts.push(r.shortfall_message);
   if (r.skipped === 'cap_atingido') parts.push('Limite diário de 5 já atingido.');
   const line = parts.join(' · ');
@@ -198,7 +201,10 @@ export function CmsSugestoes() {
   const [generating, setGenerating] = useState(false);
   const [rodada, setRodada] = useState<CmsSugestaoRodada | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<{ line: string; title?: string } | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [rodadaFeita, setRodadaFeita] = useState<CmsSugestaoRodada | null>(null);
+  const [trazendoUrl, setTrazendoUrl] = useState<string | null>(null);
+  const [trazidas, setTrazidas] = useState<Record<string, boolean>>({});
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = useCallback(() => {
@@ -217,6 +223,9 @@ export function CmsSugestoes() {
       setRows(data.sugestoes);
       setGrupos(data.grupos);
       setPendingToday(data.pending_today_count);
+      if (data.ultima_rodada?.status === 'done' && data.ultima_rodada.result) {
+        setRodadaFeita(data.ultima_rodada);
+      }
       const next: Record<number, Draft> = {};
       for (const pair of data.sugestoes) next[pair.grupo_id] = draftFrom(pair);
       setDrafts(next);
@@ -240,12 +249,12 @@ export function CmsSugestoes() {
           stopPoll();
           setGenerating(false);
           if (current.status === 'done') {
-            setInfo(resultSummary(current) || { line: 'Rodada concluída.' });
+            setRodadaFeita(current);
+            setAviso(null);
             setError(null);
             await load();
           } else if (current.status === 'error') {
             setError(current.error?.message || 'Não foi possível gerar agora.');
-            setInfo(null);
           }
         } catch (err) {
           stopPoll();
@@ -291,10 +300,9 @@ export function CmsSugestoes() {
     const draft = drafts[pair.grupo_id] || draftFrom(pair);
     setBusyId(pair.grupo_id);
     setError(null);
-    setInfo(null);
     try {
       await publishCmsSugestao(token, pair.grupo_id, draft);
-      setInfo({ line: 'Sugestão publicada em PT e EN.' });
+      setAviso('Sugestão publicada em PT e EN.');
       await load();
     } catch (err) {
       setError(apiErrorMessage(err, 'Não foi possível publicar.'));
@@ -307,7 +315,6 @@ export function CmsSugestoes() {
     if (!token) return;
     setBusyId(pair.grupo_id);
     setError(null);
-    setInfo(null);
     try {
       await discardCmsSugestao(token, pair.grupo_id);
       await load();
@@ -321,7 +328,7 @@ export function CmsSugestoes() {
   async function onGenerate() {
     if (!token) return;
     setError(null);
-    setInfo(null);
+    setAviso(null);
     setGenerating(true);
     try {
       const started = await generateCmsSugestoes(token);
@@ -336,6 +343,28 @@ export function CmsSugestoes() {
       setError(apiErrorMessage(err, 'Não foi possível gerar agora.'));
     }
   }
+
+  async function onTrazer(item: CmsSugestaoQuase) {
+    if (!token || !rodadaFeita || !item.url) return;
+    setTrazendoUrl(item.url);
+    setError(null);
+    try {
+      await bringCmsSugestaoQuase(token, { rodada_id: rodadaFeita.id, url: item.url });
+      setTrazidas((current) => ({ ...current, [item.url]: true }));
+      setAviso('Matéria trazida para a fila.');
+      await load();
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Não foi possível trazer para a fila.'));
+    } finally {
+      setTrazendoUrl(null);
+    }
+  }
+
+  const resumo = rodadaFeita?.status === 'done' ? resultSummary(rodadaFeita) : null;
+  const quase =
+    rodadaFeita?.status === 'done' && (rodadaFeita.result?.created ?? 0) < 5
+      ? (rodadaFeita.result?.quase || []).filter((item) => item?.url)
+      : [];
 
   const byId = useMemo(() => new Map(rows.map((r) => [r.grupo_id, r])), [rows]);
   const sections = useMemo(() => {
@@ -394,13 +423,56 @@ export function CmsSugestoes() {
       {error ? (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       ) : null}
-      {info ? (
+      {resumo ? (
         <div
-          title={info.title || undefined}
+          data-testid="sugestoes-resumo"
+          title={resumo.title || undefined}
           className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
-          {info.line}
+          {resumo.line}
         </div>
+      ) : null}
+      {aviso ? (
+        <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-700">{aviso}</div>
+      ) : null}
+      {quase.length > 0 ? (
+        <section data-testid="sugestoes-quase" className="space-y-3">
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500">Quase lá</h2>
+            <p className="mt-1 text-sm text-stone-500">
+              Notas 5 ou 6. Você decide se entra na fila.
+            </p>
+          </div>
+          <div className="space-y-3">
+            {quase.map((item) => {
+              const naFila = Boolean(trazidas[item.url]);
+              const busy = trazendoUrl === item.url;
+              return (
+                <div
+                  key={item.url}
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-stone-900">{item.titulo || 'Matéria sem título'}</p>
+                    <p className="mt-1 text-sm text-stone-600">
+                      {item.fonte || 'Fonte não informada'}
+                      {typeof item.score === 'number' ? ` · nota ${item.score}` : ''}
+                    </p>
+                    {item.motivo ? <p className="mt-1 text-sm text-stone-700">{item.motivo}</p> : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void onTrazer(item)}
+                    disabled={busy || naFila || generating}
+                    className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60"
+                  >
+                    {busy ? 'Trazendo…' : naFila ? 'Na fila' : 'Trazer para a fila'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       ) : null}
 
       {loading ? (

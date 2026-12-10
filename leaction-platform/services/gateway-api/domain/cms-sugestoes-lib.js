@@ -448,6 +448,7 @@ function buildBedrockPrompt(articleText, meta = {}) {
   return [
     'Você é editor do blog LePain Right Now.',
     'Escreva APENAS a partir do texto extraído abaixo. Não invente fatos, números ou datas.',
+    'O título PT e o título EN têm no máximo 70 caracteres. O resumo só pode citar número que apareça no texto.',
     'Responda SOMENTE com JSON válido (sem markdown) no schema:',
     JSON.stringify({
       tipo: 'noticia|curiosidade|evento',
@@ -538,7 +539,7 @@ function wikipediaApiUrl(titulo) {
     action: 'query',
     prop: 'extracts',
     explaintext: '1',
-    exintro: '1',
+    exchars: '1500',
     redirects: '1',
     format: 'json',
     titles: String(titulo || ''),
@@ -603,9 +604,55 @@ function summarizeDiscarded(discarded) {
   return out.sort((a, b) => b.total - a.total);
 }
 
+function clampChars(value, max) {
+  const chars = [...String(value || '').trim()];
+  if (chars.length <= max) return chars.join('');
+  return chars.slice(0, max).join('').trim();
+}
+
+/** Encurta título/resumo/trecho que passaram do limite, sem mudar o restante do rascunho. */
+function clampDraftLengths(draft) {
+  const next = { ...(draft || {}) };
+  next.titulo_pt = clampChars(next.titulo_pt, TITLE_MAX);
+  next.titulo_en = clampChars(next.titulo_en, TITLE_MAX);
+  next.resumo_pt = clampChars(next.resumo_pt, RESUMO_MAX);
+  next.resumo_en = clampChars(next.resumo_en, RESUMO_MAX);
+  next.trecho_base = clampChars(next.trecho_base, TRECHO_MAX);
+  if (next.fonte) next.fonte = clampChars(next.fonte, FONTE_MAX);
+  return next;
+}
+
+/**
+ * Motivo legível quando a rodada não criou nenhuma curiosidade.
+ * @param {{ tentados?: Array<{resultado?: string}>, criadas?: number, sem_elegivel?: boolean, redator?: boolean }} wiki
+ */
+function wikipediaFailureNote(wiki = {}) {
+  if ((Number(wiki.criadas) || 0) > 0) return null;
+  const tentados = Array.isArray(wiki.tentados) ? wiki.tentados : [];
+  if (wiki.redator && tentados.length === 0) {
+    return 'Curiosidade: o redator automático não respondeu.';
+  }
+  if (wiki.sem_elegivel || tentados.length === 0) {
+    return 'Curiosidade: nenhum verbete novo nos últimos 30 dias.';
+  }
+  const count = (resultado) => tentados.filter((t) => t && t.resultado === resultado).length;
+  const indisponivel = count('indisponivel');
+  const validacao = count('validacao');
+  const bedrock = count('bedrock');
+  const bits = [];
+  if (indisponivel) {
+    bits.push(
+      `${indisponivel} ${indisponivel === 1 ? 'verbete curto ou inexistente' : 'verbetes curtos ou inexistentes'}`
+    );
+  }
+  if (validacao) bits.push(`${validacao} não ${validacao === 1 ? 'passou' : 'passaram'} na validação`);
+  if (bedrock) bits.push(`${bedrock} ${bedrock === 1 ? 'falha' : 'falhas'} do redator`);
+  return `Curiosidade: ${bits.join(', ') || 'não foi possível criar'}.`;
+}
+
 /**
  * Uma linha legível do resultado da rodada (sem [object Object]).
- * Ex.: "1 sugestão nova · 7 descartadas: 4 antigas, 2 fora do tema (nota < 7), 1 sem texto"
+ * Ex.: "0 novas · 31 descartadas: 18 antigas, 11 fora do tema (nota < 7), 2 sem texto"
  */
 function formatRodadaResultSummary(result) {
   const created = Number(result?.created) || 0;
@@ -621,13 +668,14 @@ function formatRodadaResultSummary(result) {
   }).filter(Boolean);
   const discardedTotal = normalized.reduce((sum, d) => sum + d.total, 0);
   const parts = [];
-  parts.push(`${created} ${created === 1 ? 'sugestão nova' : 'sugestões novas'}`);
+  parts.push(`${created} ${created === 1 ? 'nova' : 'novas'}`);
   if (discardedTotal > 0) {
     const detail = normalized.map((d) => `${d.total} ${d.rotulo}`).join(', ');
     parts.push(
       `${discardedTotal} ${discardedTotal === 1 ? 'descartada' : 'descartadas'}: ${detail}`
     );
   }
+  if (result?.wikipedia_falha) parts.push(String(result.wikipedia_falha));
   if (result?.shortfall_message) parts.push(String(result.shortfall_message));
   if (result?.skipped === 'cap_atingido') parts.push('Limite diário de 5 já atingido.');
   const line = parts.join(' · ');
@@ -708,6 +756,8 @@ module.exports = {
   pickWikipediaTitles,
   buildShortfallMessage,
   formatRodadaResultSummary,
+  clampDraftLengths,
+  wikipediaFailureNote,
   summarizeDiscarded,
   groupPairsByDay,
   countPairsCreatedToday,

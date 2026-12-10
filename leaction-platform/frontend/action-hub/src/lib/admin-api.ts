@@ -556,6 +556,15 @@ export type CmsSugestaoRodadaProgress = {
   message?: string;
 };
 
+export type CmsSugestaoQuase = {
+  titulo?: string;
+  fonte?: string;
+  url: string;
+  score?: number;
+  motivo?: string;
+  data_materia?: string | null;
+};
+
 export type CmsSugestaoRodada = {
   id: number;
   status: 'running' | 'done' | 'error';
@@ -568,6 +577,8 @@ export type CmsSugestaoRodada = {
     discarded_summary?: Array<string | { motivo?: string; rotulo?: string; total?: number }>;
     shortfall_message?: string | null;
     skipped?: string | null;
+    wikipedia_falha?: string | null;
+    quase?: CmsSugestaoQuase[];
   } | null;
   error?: { code?: string; message?: string } | null;
 };
@@ -580,6 +591,7 @@ export async function fetchCmsSugestoes(
   pending_count: number;
   pending_today_count: number;
   grupos: CmsSugestoesGrupoDia[];
+  ultima_rodada: CmsSugestaoRodada | null;
 }> {
   const client = createAdminClient(token);
   const { data } = await client.get<{
@@ -587,13 +599,24 @@ export async function fetchCmsSugestoes(
     pending_count: number;
     pending_today_count?: number;
     grupos?: CmsSugestoesGrupoDia[];
+    ultima_rodada?: CmsSugestaoRodada | null;
   }>(`/api/cms/sugestoes?destino=${encodeURIComponent(destino)}`);
   return {
     sugestoes: Array.isArray(data?.sugestoes) ? data.sugestoes : [],
     pending_count: Number(data?.pending_count) || 0,
     pending_today_count: Number(data?.pending_today_count) || 0,
     grupos: Array.isArray(data?.grupos) ? data.grupos : [],
+    ultima_rodada: data?.ultima_rodada?.status === 'done' ? data.ultima_rodada : null,
   };
+}
+
+export async function bringCmsSugestaoQuase(
+  token: string,
+  body: { rodada_id: number; url: string }
+): Promise<{ id: number }> {
+  const client = createAdminClient(token);
+  const { data } = await client.post<{ id: number }>('/api/cms/sugestoes/quase', body);
+  return data;
 }
 
 export async function publishCmsSugestao(

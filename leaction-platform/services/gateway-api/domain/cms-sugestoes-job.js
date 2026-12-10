@@ -41,6 +41,8 @@ const {
   pickWikipediaTitles,
   buildShortfallMessage,
   summarizeDiscarded,
+  clampDraftLengths,
+  wikipediaFailureNote,
 } = require('./cms-sugestoes-lib');
 
 const FONTES_PATH = path.join(__dirname, '../config/cms-sugestoes-fontes.json');
@@ -462,6 +464,9 @@ async function gerarCuriosidadesWikipedia(pool, ctx) {
     max: verbetes.length,
     random: deps.random || Math.random,
   });
+  // Se as notícias esgotaram o redator, ainda tenta um verbete com texto.
+  const redatorJaCaido = Boolean(state.bedrockDown);
+  if (redatorJaCaido) state.bedrockDown = false;
   progress.set({ phase: 'curiosidades', message: 'Buscando curiosidades na Wikipédia…' });
 
   for (const titulo of fila) {
@@ -490,8 +495,10 @@ async function gerarCuriosidadesWikipedia(pool, ctx) {
       console.warn(`[cms-sugestoes] wikipedia bedrock: ${err.message}`);
       stats.discarded.bedrock += 1;
       stats.wikipedia.tentados.push({ titulo, resultado: 'bedrock' });
+      if (redatorJaCaido) state.bedrockDown = true;
       continue;
     }
+    draft = clampDraftLengths(draft);
     draft.tipo = 'curiosidade';
     draft.link_url = link;
     draft.fonte = 'Wikipédia';
@@ -514,6 +521,14 @@ async function gerarCuriosidadesWikipedia(pool, ctx) {
     } catch (err) {
       console.warn(`[cms-sugestoes] wikipedia insert: ${err.message}`);
     }
+  }
+  if (!created.length) {
+    stats.wikipedia.falha = wikipediaFailureNote({
+      tentados: stats.wikipedia.tentados,
+      criadas: 0,
+      sem_elegivel: fila.length === 0,
+      redator: redatorJaCaido,
+    });
   }
   return created;
 }
@@ -574,6 +589,8 @@ async function gerarSugestoes(pool, deps = {}) {
       slots: 0,
       shortfall_message: null,
       discarded_summary: [],
+      quase: [],
+      wikipedia_falha: null,
       stats,
     };
   }
@@ -633,6 +650,7 @@ async function gerarSugestoes(pool, deps = {}) {
   });
 
   const created = [];
+  const quasePool = [];
   const seen = new Set(existingUrls.map(normalizeUrl));
   const wikiReserve = Math.min(WIKIPEDIA_MAX_PER_ROUND, Math.floor(slots * 0.4));
   const newsLimit = Math.max(0, slots - wikiReserve);
@@ -718,6 +736,22 @@ async function gerarSugestoes(pool, deps = {}) {
     if (!aprovado) {
       stats.discarded.editorial += 1;
       stats.editorial.rejeitadas += 1;
+      if (
+        editorial.score >= 5 &&
+        editorial.score < 7 &&
+        !editorial.descartarSempre
+      ) {
+        quasePool.push({
+          titulo: item.title,
+          fonte,
+          url: finalUrl,
+          score: editorial.score,
+          motivo: editorial.motivo || '',
+          data_materia: item.pubDate instanceof Date && !Number.isNaN(item.pubDate.getTime())
+            ? item.pubDate.toISOString()
+            : null,
+        });
+      }
       continue;
     }
     stats.editorial.aprovadas += 1;
@@ -778,8 +812,9 @@ async function gerarSugestoes(pool, deps = {}) {
     }
   }
 
-  // Curiosidades da Wikipédia: completam a rodada (até 2), mesmo se as notícias falharem.
-  const wikiLimit = Math.min(WIKIPEDIA_MAX_PER_ROUND, slots - created.length);
+  // Curiosidades da Wikipédia: toda rodada tenta pelo menos 1 verbete ainda não usado.
+  let wikiLimit = Math.min(WIKIPEDIA_MAX_PER_ROUND, Math.max(0, slots - created.length));
+  if (verbetes.length && wikiLimit < 1) wikiLimit = 1;
   const wiki = await gerarCuriosidadesWikipedia(pool, {
     http,
     now,
@@ -804,6 +839,12 @@ async function gerarSugestoes(pool, deps = {}) {
   }
 
   const shortfall = buildShortfallMessage(created.length, slots);
+  const wikipedia_falha = stats.wikipedia.criadas > 0 ? null : stats.wikipedia.falha || null;
+  const quase = created.length < 5
+    ? quasePool
+        .sort((a, b) => b.score - a.score || String(a.titulo).localeCompare(String(b.titulo)))
+        .slice(0, 5)
+    : [];
   progress.set({
     phase: 'concluido',
     message: shortfall || `${created.length} de ${slots} sugestões criadas.`,
@@ -816,8 +857,73 @@ async function gerarSugestoes(pool, deps = {}) {
     slots,
     shortfall_message: shortfall,
     discarded_summary: summarizeDiscarded(stats.discarded),
+    quase,
+    wikipedia_falha,
     stats,
   };
+}
+
+/**
+ * O gestor traz uma matéria nota 5 ou 6 para a fila. Mesmas checagens de link, texto e data.
+ * Não publica.
+ */
+async function promoverQuase(pool, item, deps = {}) {
+  const now = deps.now || new Date();
+  const http = deps.http || axios;
+  const url = String(item?.url || '').trim();
+  if (!/^https?:\/\//i.test(url)) return { ok: false, error: 'link inválido' };
+  const dup = await pool.query(
+    `SELECT id FROM cms_posts
+      WHERE sistema_destino = 'lepain'
+        AND link_url = $1
+        AND status IN ('sugestao', 'publicado', 'rascunho')
+      LIMIT 1`,
+    [url]
+  );
+  if (dup.rows[0]) return { ok: false, error: 'Essa matéria já está na fila ou publicada.' };
+  if (!(await checkLinkOk(url, http))) {
+    return { ok: false, error: 'O link da matéria não está no ar.' };
+  }
+  let grounded;
+  try {
+    grounded = await groundItem(
+      { link: url, title: item.titulo, contentEncoded: '' },
+      http,
+      {
+        readabilityExtract: deps.readabilityExtract || readabilityExtract,
+        pageTimeoutMs: deps.pageTimeoutMs || PAGE_TIMEOUT_MS,
+      }
+    );
+  } catch (err) {
+    console.warn(`[cms-sugestoes] quase ground: ${err.message}`);
+    return { ok: false, error: 'Não deu para ler o texto da matéria.' };
+  }
+  if (!grounded.ok) return { ok: false, error: 'Não deu para ler o texto da matéria.' };
+  const meta = { title: item.titulo, url, fonte: item.fonte || '' };
+  let draft;
+  try {
+    draft = deps.invokeBedrock
+      ? await deps.invokeBedrock(grounded.text, meta)
+      : await invokeBedrock(grounded.text, meta, {
+          client: deps.bedrockClient,
+          modelId: deps.modelId,
+        });
+  } catch (err) {
+    console.warn(`[cms-sugestoes] quase bedrock: ${err.message}`);
+    return { ok: false, error: 'O redator automático não respondeu.' };
+  }
+  draft.link_url = url;
+  draft.fonte = item.fonte || draft.fonte;
+  const validated = validateSuggestionDraft(draft, grounded.text, { now, skipLink: true });
+  if (!validated.ok) return { ok: false, error: validated.errors.join(', ') };
+  const dataMateria = item.data_materia ? new Date(item.data_materia) : now;
+  const id = await insertSuggestionPair(
+    pool,
+    draft,
+    { url, fonte: item.fonte || draft.fonte, dataMateria },
+    now
+  );
+  return { ok: true, id, titulo: draft.titulo_pt };
 }
 
 async function expireOverdueSugestoes(pool, now = new Date()) {
@@ -859,6 +965,7 @@ module.exports = {
   HUMAN_ERRORS,
   humanError,
   gerarSugestoes,
+  promoverQuase,
   expireOverdueSugestoes,
   readabilityExtract,
   FONTES_PATH,

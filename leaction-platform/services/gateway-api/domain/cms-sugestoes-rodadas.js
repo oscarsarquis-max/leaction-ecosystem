@@ -74,6 +74,8 @@ function shapeRodada(row) {
             discarded_summary: Array.isArray(result.discarded_summary) ? result.discarded_summary : [],
             shortfall_message: result.shortfall_message ?? null,
             skipped: result.skipped ?? null,
+            wikipedia_falha: result.wikipedia_falha ?? null,
+            quase: Array.isArray(result.quase) ? result.quase : [],
             items: Array.isArray(result.items) ? result.items : [],
             stats: result.stats ?? null,
           }
@@ -120,6 +122,11 @@ function createMemoryRodadasStore() {
     },
     async latestFinished() {
       const done = rows.filter((r) => r.finished_at);
+      done.sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
+      return normalizeRow(done[0]);
+    },
+    async latestDone() {
+      const done = rows.filter((r) => r.status === 'done' && r.finished_at);
       done.sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
       return normalizeRow(done[0]);
     },
@@ -178,6 +185,15 @@ function createPgRodadasStore(pool) {
     async latestRunning() {
       const res = await pool.query(
         `SELECT * FROM cms_sugestoes_rodadas WHERE status = 'running' ORDER BY id DESC LIMIT 1`
+      );
+      return normalizeRow(res.rows[0]);
+    },
+    async latestDone() {
+      const res = await pool.query(
+        `SELECT * FROM cms_sugestoes_rodadas
+          WHERE status = 'done'
+          ORDER BY finished_at DESC NULLS LAST
+          LIMIT 1`
       );
       return normalizeRow(res.rows[0]);
     },
@@ -264,6 +280,8 @@ function createRodadaRunner(pool, opts = {}) {
           discarded_summary: result.discarded_summary || [],
           shortfall_message: result.shortfall_message ?? null,
           skipped: result.skipped ?? null,
+          wikipedia_falha: result.wikipedia_falha ?? null,
+          quase: Array.isArray(result.quase) ? result.quase : [],
           already: result.already ?? null,
           slots: result.slots ?? null,
           items: result.items || [],
