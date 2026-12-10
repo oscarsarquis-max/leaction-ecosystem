@@ -172,6 +172,23 @@ def get_organization_portfolio_detail(tenant_id: str) -> dict[str, Any] | None:
         .all()
     )
     units.sort(key=lambda unit: (_UNIT_TYPE_ORDER.get(unit.unit_type, 9), (unit.name or "").casefold()))
+    from app.services.inove_inbound_service import last_sync_at
+
+    schools = (
+        OperationalSite.query.filter_by(tenant_id=tenant.id, is_active=True)
+        .order_by(OperationalSite.name.asc())
+        .all()
+    )
+    payload["schools"] = [
+        {
+            "id": str(site.id),
+            "name": site.name,
+            "industry_type": site.industry_type,
+            "inove_instituicao_id": site.inove_instituicao_id,
+            "inove_last_sync_at": last_sync_at(site.inove_instituicao_id),
+        }
+        for site in schools
+    ]
     payload["address"] = _address(tenant)
     payload["units"] = [
         {
@@ -186,3 +203,32 @@ def get_organization_portfolio_detail(tenant_id: str) -> dict[str, Any] | None:
         for unit in units
     ]
     return payload
+
+
+def connect_school_to_inove(site_id: str, instituicao_id: Any) -> dict[str, Any] | None:
+    """Grava o id da instituição. Vazio desliga a ponte; o histórico permanece."""
+    try:
+        parsed = uuid.UUID(str(site_id))
+    except (TypeError, ValueError):
+        return None
+    site = db.session.get(OperationalSite, parsed)
+    if site is None:
+        return None
+    text = str(instituicao_id or "").strip()
+    if len(text) > 64:
+        raise ValueError("Identificador da instituição inove4us é longo demais.")
+    site.inove_instituicao_id = text or None
+    db.session.commit()
+    if site.inove_instituicao_id:
+        from app.services.inove_inbound_service import process_institution
+
+        process_institution(site.inove_instituicao_id)
+    from app.services.inove_inbound_service import last_sync_at
+
+    return {
+        "id": str(site.id),
+        "name": site.name,
+        "industry_type": site.industry_type,
+        "inove_instituicao_id": site.inove_instituicao_id,
+        "inove_last_sync_at": last_sync_at(site.inove_instituicao_id),
+    }

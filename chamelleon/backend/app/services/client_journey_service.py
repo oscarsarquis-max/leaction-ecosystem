@@ -281,6 +281,8 @@ def get_organization_profile(tenant_id) -> dict[str, Any]:
         str(u.id): u.name
         for u in OrganizationalUnit.query.filter_by(tenant_id=tenant_id).all()
     }
+    from app.services.inove_inbound_service import last_sync_at
+
     sites_by_industry: dict[str, int] = {}
     site_managers = []
     for site in sites:
@@ -291,6 +293,8 @@ def get_organization_profile(tenant_id) -> dict[str, Any]:
                 "site_id": str(site.id),
                 "site_name": site.name,
                 "industry_type": site.industry_type,
+                "inove_instituicao_id": site.inove_instituicao_id,
+                "inove_last_sync_at": last_sync_at(site.inove_instituicao_id),
                 "manager_name": manager.name if manager else None,
                 "organizational_unit_name": (
                     unit_map.get(str(site.organizational_unit_id))

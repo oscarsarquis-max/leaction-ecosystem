@@ -20,22 +20,9 @@ with app.app_context():
 sudo systemctl restart chamelleon-api || sudo systemctl start chamelleon-api
 sudo systemctl reload nginx
 
-# Timer da leitura do inove4us: só liga quando a URL existir. Sem ela, fica desligado.
-INOVE_URL="${INOVE4US_DATABASE_URL:-}"
-if [ -z "${INOVE_URL}" ] && [ -f .env ]; then
-  INOVE_URL="$(grep -E '^INOVE4US_DATABASE_URL=.+' .env | head -n 1 | cut -d= -f2- | tr -d '"' | tr -d "'")"
-fi
-UNIT_DIR="${APP_ROOT}/infra/aws/systemd"
-if [ -n "${INOVE_URL}" ] && [ -f "${UNIT_DIR}/chamelleon-inove-sync.service" ]; then
-  sudo cp "${UNIT_DIR}/chamelleon-inove-sync.service" /etc/systemd/system/
-  sudo cp "${UNIT_DIR}/chamelleon-inove-sync.timer" /etc/systemd/system/
-  sudo systemctl daemon-reload
-  sudo systemctl enable --now chamelleon-inove-sync.timer
-  echo "Timer inove-sync ligado (30 min)."
-else
-  sudo systemctl disable --now chamelleon-inove-sync.timer >/dev/null 2>&1 || true
-  echo "Timer inove-sync desligado."
-fi
-unset INOVE_URL
+# A leitura direta do banco do inove4us foi substituída pela ponte de webhooks.
+sudo systemctl disable --now chamelleon-inove-sync.timer >/dev/null 2>&1 || true
+sudo rm -f /etc/systemd/system/chamelleon-inove-sync.service /etc/systemd/system/chamelleon-inove-sync.timer
+sudo systemctl daemon-reload >/dev/null 2>&1 || true
 
 echo "Deploy remoto concluido (dados preservados)."

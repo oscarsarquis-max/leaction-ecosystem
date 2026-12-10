@@ -12,6 +12,7 @@ import {
 } from '../services/organizationApi';
 import { formatCnpj } from '../utils/documentMask';
 import { getIndustryLabels } from '../utils/industryLabels';
+import { updateOperationalSite } from '../services/operationalApi';
 
 const EMPTY_FORM = {
   employee_count: '',
@@ -51,6 +52,7 @@ export default function OrganizationSettings() {
   const [savingUnit, setSavingUnit] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [inoveDrafts, setInoveDrafts] = useState({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -470,6 +472,52 @@ export default function OrganizationSettings() {
                       {' · '}
                       {row.manager_name || '— não definido —'}
                     </p>
+                    {String(row.industry_type || '').toLowerCase().startsWith('educ') && (
+                      <form
+                        className="mt-2 flex flex-wrap items-end gap-2"
+                        onSubmit={async (event) => {
+                          event.preventDefault();
+                          setError('');
+                          const value = inoveDrafts[row.site_id] ?? row.inove_instituicao_id ?? '';
+                          try {
+                            await updateOperationalSite(row.site_id, {
+                              inove_instituicao_id: value,
+                            });
+                            setMessage('Conexão com o inove4us salva.');
+                            await load();
+                          } catch (err) {
+                            setError(err.message || 'Não foi possível conectar ao inove4us.');
+                          }
+                        }}
+                      >
+                        <label className="block text-xs">
+                          <span className="font-medium text-slate-700">Conectar ao inove4us</span>
+                          <input
+                            className="mt-1 w-64 rounded-lg border border-slate-300 px-2 py-1"
+                            value={inoveDrafts[row.site_id] ?? row.inove_instituicao_id ?? ''}
+                            onChange={(event) =>
+                              setInoveDrafts((prev) => ({
+                                ...prev,
+                                [row.site_id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Id da instituição"
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-chameleon px-3 py-1 text-xs font-semibold text-white"
+                        >
+                          Salvar
+                        </button>
+                        {row.inove_last_sync_at && (
+                          <span className="text-xs text-slate-500">
+                            Última atualização do inove4us:{' '}
+                            {new Date(row.inove_last_sync_at).toLocaleString('pt-BR')}
+                          </span>
+                        )}
+                      </form>
+                    )}
                   </li>
                 ))}
               </ul>

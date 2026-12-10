@@ -629,6 +629,12 @@ export default function Cockpit() {
       <section className="grid gap-3 lg:grid-cols-3">
         <article className="rounded-2xl border border-slate-200 bg-white p-4">
           <h3 className="text-sm font-semibold">Aulas dadas</h3>
+          {cockpit.gemba?.inove_last_sync_at && (
+            <p className="mt-1 text-xs text-slate-500">
+              Última atualização do inove4us:{' '}
+              {new Date(cockpit.gemba.inove_last_sync_at).toLocaleString('pt-BR')}
+            </p>
+          )}
           {!(cockpit.gemba?.ppc_weekly || []).some((semana) => semana.pct != null) ? (
             <p className="mt-2 text-sm text-slate-500">Nenhuma aula registrada nas últimas semanas.</p>
           ) : (

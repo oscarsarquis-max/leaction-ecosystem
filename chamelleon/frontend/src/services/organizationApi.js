@@ -8,6 +8,14 @@ export function fetchOrganizationPortfolioDetail(tenantId) {
   return apiRequest(`/sysadmin/organization-portfolio/${encodeURIComponent(tenantId)}`);
 }
 
+export function connectSchoolToInove(siteId, inoveInstituicaoId) {
+  return apiRequest(`/sysadmin/sites/${encodeURIComponent(siteId)}/inove`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inove_instituicao_id: inoveInstituicaoId }),
+  });
+}
+
 export function listOrganizationalUnits() {
   return apiRequest('/organization/units');
 }

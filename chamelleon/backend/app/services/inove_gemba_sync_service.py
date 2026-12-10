@@ -1,21 +1,20 @@
-"""Lê aulas problemáticas do inove4us e abre o ciclo Kaizen no Chamelleon.
+"""Abre o ciclo Kaizen a partir de ocorrências já recebidas por webhook.
 
-A conexão usa INOVE4US_DATABASE_URL. Use uma credencial Postgres com permissão
-apenas de SELECT (role read-only). Não use a senha de aplicação do inove4us.
-Esta conexão nunca executa INSERT, UPDATE ou DELETE: a sessão é readonly.
+A ponte não abre o banco do inove4us. O que chega sem escola ligada fica pendente
+em inove_inbound_events e é reprocessado quando a escola é conectada.
 """
 
 from __future__ import annotations
 
 import logging
-import os
 import re
+import uuid
 from datetime import date, datetime
 from typing import Any
-from urllib.parse import unquote, urlparse
 
 from app.database.models import db
 from app.models.inove_sync_models import InoveSyncCursor, InoveSyncedLesson
+from app.models.kaizen_models import GembaPoint
 from app.models.operational_models import OperationalSite
 from app.services.gemba_ingestion_service import GembaIngestionService
 from app.services.gemba_point_service import ensure_gemba_point, normalize_point_key
@@ -34,134 +33,7 @@ _WRITE_SQL = re.compile(
     re.IGNORECASE,
 )
 
-_LESSON_SQL = """
-SELECT e.id_evento,
-       e.data_evento,
-       e.titulo,
-       e.turma,
-       e.disciplina_id,
-       e.ocorrencia_tipo,
-       e.ocorrencia_nota,
-       c.instituicao_b2b_id::text AS instituicao_b2b_id,
-       COALESCE(e.meta_json->>'instituicao_id', '') AS instituicao_local_id,
-       a.turma_nome,
-       a.disciplina_id AS aula_disciplina_id,
-       COALESCE(
-           NULLIF(btrim(a.turma_nome), ''),
-           NULLIF(btrim(e.turma), ''),
-           NULLIF(btrim(e.meta_json->>'turma'), '')
-       ) AS turma_nome_resolvida,
-       COALESCE(
-           NULLIF(btrim(d.nome), ''),
-           NULLIF(btrim(e.meta_json->>'disciplina_nome'), ''),
-           ''
-       ) AS nome_disciplina,
-       NULLIF(btrim(e.meta_json->>'professor_b2c_id'), '') AS professor_b2c_id,
-       CASE
-           WHEN NULLIF(btrim(prof_b2c.nome_clie), '') IS NOT NULL THEN btrim(prof_b2c.nome_clie)
-           WHEN e.id_clie_responsavel IS NOT NULL
-            AND e.id_clie_responsavel IS DISTINCT FROM e.id_clie
-           THEN COALESCE(btrim(prof_resp.nome_clie), '')
-           ELSE ''
-       END AS professor_nome
-  FROM public.inove_agenda_eventos e
-  JOIN public.ctdi_clie c ON c.id_clie = e.id_clie
-  LEFT JOIN public.inove_aulas_simples a ON a.id_evento_agenda = e.id_evento
-  LEFT JOIN public.inove_disciplinas d
-         ON d.id = COALESCE(e.disciplina_id, a.disciplina_id)
-  LEFT JOIN public.ctdi_clie prof_b2c
-         ON prof_b2c.id_clie::text = NULLIF(btrim(e.meta_json->>'professor_b2c_id'), '')
-  LEFT JOIN public.ctdi_clie prof_resp
-         ON prof_resp.id_clie = e.id_clie_responsavel
- WHERE e.ocorrencia_tipo IN ('interrompida', 'substituicao')
- ORDER BY e.id_evento
-"""
-
-_TURMAS_SQL = """
-SELECT t.id AS turma_id,
-       t.nome AS turma_nome,
-       t.turno,
-       t.ativo,
-       c.instituicao_b2b_id::text AS instituicao_b2b_id
-  FROM public.inove_turmas t
-  JOIN public.inove_cursos cu ON cu.id = t.curso_id
-  JOIN public.inove_periodos_letivos p ON p.id = cu.periodo_letivo_id
-  JOIN public.inove_instituicoes i ON i.id = p.instituicao_id
-  JOIN public.ctdi_clie c ON c.id_clie = i.id_clie
- WHERE c.instituicao_b2b_id::text = ANY(%s)
-"""
-
-_AULAS_SQL = """
-SELECT t.id AS turma_id,
-       a.status,
-       a.data_planejada,
-       a.data_conclusao,
-       NULLIF(btrim(a.dinamica_ativa_id), '') AS dinamica_ativa_id,
-       e.ocorrencia_tipo,
-       COALESCE(e.data_evento, a.data_planejada) AS data_evento,
-       c.instituicao_b2b_id::text AS instituicao_b2b_id
-  FROM public.inove_aulas_simples a
-  JOIN public.ctdi_clie c ON c.id_clie = a.id_clie
-  JOIN public.inove_turmas t
-    ON lower(btrim(t.nome)) = lower(btrim(a.turma_nome))
-  JOIN public.inove_cursos cu ON cu.id = t.curso_id
-  JOIN public.inove_periodos_letivos p ON p.id = cu.periodo_letivo_id
-  JOIN public.inove_instituicoes i ON i.id = p.instituicao_id AND i.id_clie = c.id_clie
-  LEFT JOIN public.inove_agenda_eventos e ON e.id_evento = a.id_evento_agenda
- WHERE c.instituicao_b2b_id::text = ANY(%s)
-   AND a.status IS DISTINCT FROM 'draft'
-"""
-
-
 class InoveGembaSyncService:
-    def fetch_problem_lessons(self) -> list[dict[str, Any]]:
-        """SELECT único. A sessão Postgres é somente leitura."""
-        conn = self._connect_readonly()
-        try:
-            from psycopg2.extras import RealDictCursor
-
-            cur = conn.cursor(cursor_factory=RealDictCursor)
-            columns = self._table_columns(cur, "inove_agenda_eventos")
-            if "ocorrencia_tipo" not in columns or "ocorrencia_nota" not in columns:
-                logger.warning(
-                    "O banco do inove4us ainda não tem ocorrencia_tipo/ocorrencia_nota. "
-                    "Nada a importar até o próprio inove4us gravar essas colunas."
-                )
-                return []
-            self._execute_select(cur, _LESSON_SQL, None)
-            return [dict(row) for row in cur.fetchall()]
-        finally:
-            conn.close()
-
-    def count_rows(self, table: str) -> int:
-        """Contagem somente leitura, usada para provar que a sync não grava na origem."""
-        if not re.fullmatch(r"[a-z_][a-z0-9_]*", table):
-            raise ValueError("Tabela inválida.")
-        conn = self._connect_readonly()
-        try:
-            cur = conn.cursor()
-            self._execute_select(cur, f"SELECT count(*) FROM public.{table}", None)
-            return int(cur.fetchone()[0])
-        finally:
-            conn.close()
-
-    def fetch_linked_ids(self) -> list[str]:
-        from app.services.inove_school_sync import linked_sites
-
-        return [site.inove_instituicao_id for site in linked_sites() if site.inove_instituicao_id]
-
-    def fetch_turmas(self, instituicao_ids: list[str] | None = None) -> list[dict[str, Any]]:
-        ids = self.fetch_linked_ids() if instituicao_ids is None else instituicao_ids
-        if not ids:
-            return []
-        return self._fetch_rows(_TURMAS_SQL, (ids,), "inove_turmas")
-
-    def fetch_aulas(self, instituicao_ids: list[str] | None = None) -> list[dict[str, Any]]:
-        ids = self.fetch_linked_ids() if instituicao_ids is None else instituicao_ids
-        if not ids:
-            return []
-        return self._fetch_rows(_AULAS_SQL, (ids,), "inove_aulas_simples")
-
     def sync(
         self,
         *,
@@ -178,7 +50,7 @@ class InoveGembaSyncService:
             refresh_school_metrics,
         )
 
-        lessons = self.fetch_problem_lessons() if rows is None else rows
+        lessons = list(rows or [])
         created = 0
         skipped = 0
         unmapped = 0
@@ -226,7 +98,13 @@ class InoveGembaSyncService:
             disciplina_nome = str(row.get("nome_disciplina") or "").strip()
             professor_nome = str(row.get("professor_nome") or "").strip()
             point = None
-            if turma_nome:
+            point_id = str(row.get("gemba_point_id") or "").strip()
+            if point_id:
+                try:
+                    point = db.session.get(GembaPoint, uuid.UUID(point_id))
+                except (TypeError, ValueError):
+                    point = None
+            elif turma_nome:
                 point, created_point = ensure_gemba_point(
                     tenant_id=site.tenant_id,
                     operational_site_id=site.id,
@@ -271,8 +149,8 @@ class InoveGembaSyncService:
             created += 1
             escalated += len(result.escalated_tickets)
 
-        turma_rows = self.fetch_turmas() if turmas is None else turmas
-        aula_rows = self.fetch_aulas() if aulas is None else aulas
+        turma_rows = list(turmas or [])
+        aula_rows = list(aulas or [])
         turma_summary = apply_turmas(turma_rows)
         weekly_summary = apply_weekly(aula_rows, turma_rows)
         tenant_ids: set = set()
@@ -305,60 +183,11 @@ class InoveGembaSyncService:
             **weekly_summary,
         }
 
-    def _fetch_rows(self, sql: str, params, table: str) -> list[dict[str, Any]]:
-        conn = self._connect_readonly()
-        try:
-            from psycopg2.extras import RealDictCursor
-
-            cur = conn.cursor(cursor_factory=RealDictCursor)
-            columns = self._table_columns(cur, table)
-            if not columns:
-                logger.warning("O banco do inove4us não tem a tabela %s. Nada a importar.", table)
-                return []
-            self._execute_select(cur, sql, params)
-            return [dict(row) for row in cur.fetchall()]
-        finally:
-            conn.close()
-
-    @classmethod
-    def _table_columns(cls, cur, table: str) -> set[str]:
-        cls._execute_select(
-            cur,
-            """
-            SELECT column_name
-              FROM information_schema.columns
-             WHERE table_schema = 'public' AND table_name = %s
-            """,
-            (table,),
-        )
-        return {row["column_name"] if isinstance(row, dict) else row[0] for row in cur.fetchall()}
-
     @staticmethod
     def _execute_select(cur, sql: str, params) -> None:
-        if _WRITE_SQL.search(sql):
-            raise RuntimeError("A conexão do inove4us aceita somente SELECT.")
-        cur.execute(sql, params)
-
-    @staticmethod
-    def _connect_readonly():
-        # Credencial recomendada: role com GRANT SELECT apenas. Não reutilize o usuário da aplicação.
-        database_url = os.getenv("INOVE4US_DATABASE_URL")
-        if not database_url:
-            raise RuntimeError("INOVE4US_DATABASE_URL não configurada.")
-        import psycopg2
-
-        parsed = urlparse(database_url)
-        dbname = (parsed.path or "").lstrip("/").split("?")[0]
-        conn = psycopg2.connect(
-            host=parsed.hostname or "127.0.0.1",
-            port=parsed.port or 5432,
-            dbname=dbname,
-            user=unquote(parsed.username or ""),
-            password=unquote(parsed.password or ""),
-            client_encoding="UTF8",
-        )
-        conn.set_session(readonly=True, autocommit=True)
-        return conn
+        """Recusa escrita. A ponte não abre mais conexão com o inove4us."""
+        if cur is not None or _WRITE_SQL.search(sql or ""):
+            raise RuntimeError("A ponte do inove4us não lê o banco de origem.")
 
     @staticmethod
     def _institution_key(row: dict[str, Any]) -> str:

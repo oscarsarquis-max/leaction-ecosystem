@@ -553,10 +553,19 @@ def _gemba(tenant_id, today: date, sites: list[OperationalSite]) -> dict[str, An
             profiles.append((site, profile))
     if not profiles:
         return None
+    from app.services.inove_inbound_service import last_sync_at
+
     labels = _gemba_labels(profiles)
+    moments = [
+        last_sync_at(site.inove_instituicao_id)
+        for site, _profile in profiles
+        if site.inove_instituicao_id
+    ]
+    moments = [moment for moment in moments if moment]
     return {
         "labels": labels,
         "ppc_weekly": _ppc_weekly(tenant_id, today),
+        "inove_last_sync_at": max(moments) if moments else None,
         "kaizen_open_by_stage": _kaizen_open(tenant_id),
         "hotspots": _hotspots(tenant_id, today, profiles),
     }

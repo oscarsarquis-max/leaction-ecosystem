@@ -9,6 +9,7 @@ from app.services.dexter_service import list_suggestions_by_company
 from app.core.rbac import ROLE_SYSADMIN, require_auth, require_role
 from app.services.sysadmin_kaizen_service import list_kaizen_portfolio
 from app.services.sysadmin_organization_service import (
+    connect_school_to_inove,
     get_organization_portfolio_detail,
     list_organization_portfolio,
 )
@@ -89,6 +90,22 @@ def organization_portfolio_detail(tenant_id):
     if payload is None:
         return jsonify({"error": "Empresa não encontrada."}), 404
     return jsonify({"status": "ok", **payload}), 200
+
+
+@sysadmin_bp.put("/sites/<site_id>/inove")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def connect_inove_site(site_id):
+    body = request.get_json(silent=True) or {}
+    try:
+        school = connect_school_to_inove(site_id, body.get("inove_instituicao_id"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        return jsonify({"error": "Erro ao conectar a escola ao inove4us."}), 500
+    if school is None:
+        return jsonify({"error": "Escola não encontrada."}), 404
+    return jsonify({"status": "ok", "school": school}), 200
 
 
 def _uuid_or_none(value) -> uuid.UUID | None:

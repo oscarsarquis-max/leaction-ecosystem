@@ -353,13 +353,11 @@ def regenerate_tenant_user_code(user_id: str):
 @require_auth
 @require_role(ROLE_SYSADMIN)
 def sync_inove_gemba():
-    """Disparo manual. Não há scheduler no backend; o cron do SO pode chamar o script."""
-    from app.services.inove_gemba_sync_service import InoveGembaSyncService
+    """Reprocessa pendências locais. Não abre o banco do inove4us."""
+    from app.services.inove_inbound_service import process_pending
 
     try:
-        summary = InoveGembaSyncService().sync()
+        summary = process_pending()
         return jsonify({"status": "ok", **summary}), 200
-    except RuntimeError as exc:
-        return jsonify({"error": str(exc)}), 503
     except Exception:
-        return jsonify({"error": "Erro ao ler o Gemba escolar."}), 500
+        return jsonify({"error": "Erro ao reprocessar eventos do inove4us."}), 500

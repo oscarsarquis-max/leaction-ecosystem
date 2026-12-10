@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
+  connectSchoolToInove,
   fetchOrganizationPortfolio,
   fetchOrganizationPortfolioDetail,
 } from '../services/organizationApi';
@@ -38,6 +39,7 @@ export default function OrganizationPortfolio() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState('');
   const [detailError, setDetailError] = useState('');
+  const [inoveDrafts, setInoveDrafts] = useState({});
 
   useEffect(() => {
     let cancelled = false;
@@ -287,6 +289,71 @@ export default function OrganizationPortfolio() {
                       <p className="mt-4 text-sm text-slate-600">{selected.address}</p>
                     )}
                   </div>
+                </article>
+
+                <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-900">Conectar ao inove4us</h3>
+                  <p className="mt-0.5 text-sm text-slate-500">
+                    Informe o id da instituição. Salvar processa as pendências. Apagar o id desliga novos eventos.
+                  </p>
+                  {(selected.schools || []).filter((school) =>
+                    String(school.industry_type || '').toLowerCase().startsWith('educ'),
+                  ).length === 0 ? (
+                    <p className="mt-3 text-sm text-slate-500">Nenhuma escola nesta empresa.</p>
+                  ) : (
+                    <ul className="mt-3 space-y-3">
+                      {selected.schools
+                        .filter((school) =>
+                          String(school.industry_type || '').toLowerCase().startsWith('educ'),
+                        )
+                        .map((school) => (
+                          <li key={school.id} className="rounded-xl border border-slate-200 p-3">
+                            <p className="text-sm font-semibold text-slate-900">{school.name}</p>
+                            <form
+                              className="mt-2 flex flex-wrap items-end gap-2"
+                              onSubmit={async (event) => {
+                                event.preventDefault();
+                                setDetailError('');
+                                try {
+                                  await connectSchoolToInove(
+                                    school.id,
+                                    inoveDrafts[school.id] ?? school.inove_instituicao_id ?? '',
+                                  );
+                                  const data = await fetchOrganizationPortfolioDetail(selectedId);
+                                  setDetail(data);
+                                } catch (err) {
+                                  setDetailError(err.message || 'Não foi possível conectar ao inove4us.');
+                                }
+                              }}
+                            >
+                              <input
+                                className="w-64 rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                                value={inoveDrafts[school.id] ?? school.inove_instituicao_id ?? ''}
+                                onChange={(event) =>
+                                  setInoveDrafts((prev) => ({
+                                    ...prev,
+                                    [school.id]: event.target.value,
+                                  }))
+                                }
+                                placeholder="Id da instituição"
+                              />
+                              <button
+                                type="submit"
+                                className="rounded-lg bg-chameleon-dark px-3 py-1 text-sm font-semibold text-white"
+                              >
+                                Salvar
+                              </button>
+                              {school.inove_last_sync_at && (
+                                <span className="text-xs text-slate-500">
+                                  Última atualização do inove4us:{' '}
+                                  {new Date(school.inove_last_sync_at).toLocaleString('pt-BR')}
+                                </span>
+                              )}
+                            </form>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
                 </article>
 
                 <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

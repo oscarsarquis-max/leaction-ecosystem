@@ -28,6 +28,7 @@ const EMPTY_SITE = {
   manager_id: '',
   organizational_unit_id: '',
   inove_instituicao_id: '',
+  inove_last_sync_at: '',
 };
 
 function blankSiteForm(industryType = EMPTY_SITE.industry_type) {
@@ -195,6 +196,7 @@ export default function OperationalSitesManager() {
         manager_id: siteForm.manager_id || null,
         organizational_unit_id: siteForm.organizational_unit_id || null,
       };
+      delete payload.inove_last_sync_at;
       const labels = getIndustryLabels(payload.industry_type);
       if (editingSiteId) {
         await updateOperationalSite(editingSiteId, payload);
@@ -404,18 +406,23 @@ export default function OperationalSitesManager() {
               </label>
               {String(siteForm.industry_type || '').toLowerCase().startsWith('educ') && (
                 <label className="block text-sm">
-                  <span className="font-medium text-slate-700">Instituição no inove4us</span>
+                  <span className="font-medium text-slate-700">Conectar ao inove4us</span>
                   <input
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                     value={siteForm.inove_instituicao_id}
                     onChange={(e) =>
                       setSiteForm({ ...siteForm, inove_instituicao_id: e.target.value })
                     }
-                    placeholder="UUID da instituição (instituicao_b2b_id)"
+                    placeholder="Id da instituição no inove4us"
                   />
                   <span className="mt-1 block text-xs text-slate-500">
-                    Vincula esta unidade escolar às aulas lidas do inove4us. A leitura não altera a escola.
+                    Ao salvar, as pendências dessa instituição entram na escola. Apagar o id desliga novos eventos; o histórico fica.
                   </span>
+                  {siteForm.inove_last_sync_at && (
+                    <span className="mt-1 block text-xs text-slate-600">
+                      Última atualização do inove4us: {new Date(siteForm.inove_last_sync_at).toLocaleString('pt-BR')}
+                    </span>
+                  )}
                 </label>
               )}
             </div>
@@ -545,6 +552,7 @@ export default function OperationalSitesManager() {
                                   manager_id: site.manager_id || '',
                                   organizational_unit_id: site.organizational_unit_id || '',
                                   inove_instituicao_id: site.inove_instituicao_id || '',
+                                  inove_last_sync_at: site.inove_last_sync_at || '',
                                 });
                               }}
                             >

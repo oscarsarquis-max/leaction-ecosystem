@@ -303,6 +303,12 @@ export default function OperationalPlanning() {
           >
             ← Semana anterior
           </button>
+          {selectedSite?.inove_last_sync_at && (
+            <p className="text-xs text-slate-500">
+              Última atualização do inove4us:{' '}
+              {new Date(selectedSite.inove_last_sync_at).toLocaleString('pt-BR')}
+            </p>
+          )}
           <button
             type="button"
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm"

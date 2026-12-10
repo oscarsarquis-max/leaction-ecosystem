@@ -74,6 +74,7 @@ class OperationalService:
             sync_warning = self._try_sync_satellite(site)
 
         db.session.commit()
+        self._process_inove_link(site.inove_instituicao_id)
         result = self._site_dict(site)
         if sync_warning:
             result["sync_warning"] = sync_warning
@@ -103,6 +104,7 @@ class OperationalService:
                 payload.get("inove_instituicao_id")
             )
         db.session.commit()
+        self._process_inove_link(site.inove_instituicao_id)
         return self._site_dict(site)
 
     def delete_site(self, site_id: str) -> None:
@@ -954,10 +956,24 @@ class OperationalService:
         return bool(industry_type) and str(industry_type).lower().startswith("constr")
 
     @staticmethod
+    def _process_inove_link(instituicao_id: str | None) -> None:
+        if not instituicao_id:
+            return
+        try:
+            from app.services.inove_inbound_service import process_institution
+
+            process_institution(instituicao_id)
+        except Exception:
+            db.session.rollback()
+
+    @staticmethod
     def _site_dict(site: OperationalSite) -> dict[str, Any]:
         from app.services.field_operations_profile_service import resolve_gemba_profile
 
         data = site.to_dict()
+        from app.services.inove_inbound_service import last_sync_at
+
+        data["inove_last_sync_at"] = last_sync_at(site.inove_instituicao_id)
         data["satellite_sync_pending"] = bool(
             OperationalService._is_construction(site.industry_type)
             and not site.satellite_site_id

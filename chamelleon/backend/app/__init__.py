@@ -31,7 +31,8 @@ import app.models.compliance_models  # noqa: F401 — treinamento / ASO / NC
 import app.models.kaizen_models  # noqa: F401 — registra tabelas Gemba-Kaizen
 import app.models.organization_models  # noqa: F401 — filiais/escritórios/depósitos
 import app.models.operational_models  # noqa: F401 — unidades operacionais e relatórios
-import app.models.inove_sync_models  # noqa: F401 — cursor da leitura do inove4us
+import app.models.inove_sync_models  # noqa: F401 — cursor e semana do inove4us
+import app.models.inove_inbound_models  # noqa: F401 — webhooks recebidos do inove4us
 import app.models.okr_models  # noqa: F401 — Planejamento Estratégico (OKR)
 import app.models.td_models  # noqa: F401 — Transformação Digital (Plano + Sprints)
 
@@ -93,12 +94,12 @@ def create_app() -> Flask:
 
     @app.cli.command("inove-sync")
     def inove_sync_command():
-        """Lê turmas, aulas e ocorrências do inove4us. Não grava na origem."""
+        """Reprocessa eventos pendentes já recebidos. Não lê o banco do inove4us."""
         import click
 
-        from app.services.inove_gemba_sync_service import InoveGembaSyncService
+        from app.services.inove_inbound_service import process_pending
 
-        summary = InoveGembaSyncService().sync()
+        summary = process_pending()
         click.echo(" ".join(f"{key}={value}" for key, value in summary.items()))
 
     return app
