@@ -150,10 +150,20 @@ function registerCmsSugestoesRoutes(app, pool, requireAdmin, opts = {}) {
       // Abrir a tela também expira o que venceu (o tick de 1 min cobre o resto).
       await sugestoesJob.expireOverdueSugestoes(pool);
       const { pairs, pending_count } = await loadPendingPairs(pool, destino);
+      let ultima_rodada = null;
+      try {
+        const finished = typeof runner.store.latestDone === 'function'
+          ? await runner.store.latestDone()
+          : await runner.store.latestFinished();
+        if (finished && finished.status === 'done') ultima_rodada = shapeRodada(finished);
+      } catch (err) {
+        console.warn(`[cms] última rodada: ${err.message}`);
+      }
       return res.status(200).json({
         sugestoes: pairs,
         pending_count,
         ...summarizePending(pairs, clock()),
+        ultima_rodada,
       });
     } catch (err) {
       console.error('[cms] GET /api/cms/sugestoes', err.message);
@@ -175,6 +185,27 @@ function registerCmsSugestoesRoutes(app, pool, requireAdmin, opts = {}) {
     } catch (err) {
       console.error('[cms] POST /api/cms/sugestoes/gerar', err.message);
       return res.status(500).json({ error: 'Falha ao gerar sugestões' });
+    }
+  });
+
+  // Trazer uma matéria nota 5 ou 6 para a fila. Não publica.
+  app.post('/api/cms/sugestoes/quase', requireAdmin, async (req, res) => {
+    try {
+      const url = String(req.body?.url || '').trim();
+      const rodadaId = parseInt(String(req.body?.rodada_id || ''), 10);
+      if (!url || !Number.isFinite(rodadaId)) {
+        return res.status(400).json({ error: 'Informe a rodada e a matéria.' });
+      }
+      const row = await runner.get(rodadaId);
+      const quase = Array.isArray(row?.result?.quase) ? row.result.quase : [];
+      const item = quase.find((q) => q && q.url === url);
+      if (!item) return res.status(404).json({ error: 'Essa matéria não está na rodada.' });
+      const out = await sugestoesJob.promoverQuase(pool, item, { now: clock() });
+      if (!out.ok) return res.status(400).json({ error: out.error || 'Não foi possível trazer para a fila.' });
+      return res.status(201).json({ id: out.id, titulo: out.titulo || null });
+    } catch (err) {
+      console.error('[cms] POST /api/cms/sugestoes/quase', err.message);
+      return res.status(500).json({ error: 'Não foi possível trazer para a fila.' });
     }
   });
 

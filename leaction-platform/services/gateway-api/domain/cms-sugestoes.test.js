@@ -433,7 +433,24 @@ describe('BLOG-024e — acabamentos (fonte + resumo)', () => {
     });
     assert.equal(
       summary.line,
-      '1 sugestão nova · 7 descartadas: 4 antigas, 2 fora do tema (nota < 7), 1 sem texto'
+      '1 nova · 7 descartadas: 4 antigas, 2 fora do tema (nota < 7), 1 sem texto'
+    );
+    const zero = lib.formatRodadaResultSummary({
+      created: 0,
+      discarded_summary: [
+        { motivo: 'idade', rotulo: 'antigas', total: 18 },
+        { motivo: 'editorial', rotulo: 'fora do tema (nota < 7)', total: 11 },
+        { motivo: 'sem_texto', rotulo: 'sem texto', total: 2 },
+      ],
+      wikipedia_falha: 'Curiosidade: 2 verbetes curtos ou inexistentes.',
+    });
+    assert.equal(
+      zero.line,
+      '0 novas · 31 descartadas: 18 antigas, 11 fora do tema (nota < 7), 2 sem texto · Curiosidade: 2 verbetes curtos ou inexistentes.'
+    );
+    assert.equal(
+      lib.wikipediaFailureNote({ tentados: [], criadas: 0, sem_elegivel: true }),
+      'Curiosidade: nenhum verbete novo nos últimos 30 dias.'
     );
     assert.match(summary.title, /idade/);
     assert.equal(lib.DISCARD_LABELS.editorial, 'fora do tema (nota < 7)');
@@ -545,11 +562,81 @@ describe('BLOG-024c — filtro editorial', () => {
     const ptInsert = pool.inserted.find((i) => i.idioma === 'pt');
     assert.ok(ptInsert.params.includes('Exemplo Notícias'));
     assert.equal(result.shortfall_message, '1 de 5: as outras matérias não passaram no filtro');
+    assert.equal(result.quase.length, 1);
+    assert.equal(result.quase[0].score, 6);
+    assert.equal(result.quase[0].motivo, 'assunto B2B');
+    assert.equal(result.quase[0].titulo, 'Fabricante de padaria lança forno industrial');
     assert.ok(result.discarded_summary.some((d) => d.motivo === 'editorial' && d.total === 1));
     const phases = progress.map((p) => p.phase);
     assert.ok(phases.includes('avaliando') && phases.includes('escrevendo'));
     assert.equal(progress.at(-1).phase, 'concluido');
     assert.equal(progress.at(-1).aprovadas, 1);
+  });
+
+  it('zero novas ainda devolve o resumo e o quase lá das notas 5 e 6', async () => {
+    const pool = generationPool();
+    const result = await sugestoesJob.gerarSugestoes(pool, {
+      ...baseDeps(),
+      invokeEditorial: async (_text, meta) =>
+        /forno-b2b/.test(meta.url)
+          ? { score: 5, motivo: 'assunto frio' }
+          : { score: 6, motivo: 'quase no tema' },
+      invokeBedrock: async () => {
+        throw new Error('não deveria escrever o rascunho');
+      },
+    });
+    assert.equal(result.created, 0);
+    assert.deepEqual(
+      result.quase.map((q) => q.score),
+      [6, 5]
+    );
+    assert.equal(result.quase[0].motivo, 'quase no tema');
+    assert.match(lib.formatRodadaResultSummary(result).line, /^0 novas · /);
+    assert.match(lib.formatRodadaResultSummary(result).line, /fora do tema/);
+  });
+
+  it('Trazer para a fila grava o par PT/EN e recusa link fora do ar', async () => {
+    const pool = generationPool();
+    const article = `${'Pão fresco todos os dias. '.repeat(40)}`;
+    const out = await sugestoesJob.promoverQuase(
+      pool,
+      {
+        titulo: 'Pãozinho mais caro',
+        url: 'https://www.exemplo.com.br/pao-preco',
+        fonte: 'Exemplo',
+        score: 6,
+        motivo: 'quase',
+        data_materia: '2026-11-24T10:00:00.000Z',
+      },
+      {
+        now: NOW,
+        http: {
+          get: async () => ({
+            status: 200,
+            data: `<html><body><article>${article}</article></body></html>`,
+          }),
+        },
+        readabilityExtract: () => article,
+        invokeBedrock: async () => draft('Pãozinho quase lá'),
+      }
+    );
+    assert.equal(out.ok, true);
+    assert.ok(pool.inserted.some((row) => row.idioma === 'pt'));
+    assert.ok(pool.inserted.some((row) => row.idioma === 'en'));
+
+    const fora = await sugestoesJob.promoverQuase(
+      generationPool(),
+      { titulo: 'X', url: 'https://www.exemplo.com.br/fora', fonte: 'Exemplo', score: 6 },
+      {
+        now: NOW,
+        http: { get: async () => ({ status: 404, data: '' }) },
+        invokeBedrock: async () => {
+          throw new Error('não deveria escrever');
+        },
+      }
+    );
+    assert.equal(fora.ok, false);
+    assert.match(fora.error, /não está no ar/);
   });
 
   it('timeout do Bedrock sem nenhuma resposta vira mensagem humana', async () => {
@@ -655,6 +742,80 @@ describe('BLOG-024c — curiosidades da Wikipédia', () => {
     assert.ok(created.every((c) => /^https:\/\/pt\.wikipedia\.org\/wiki\//.test(c.link)));
     assert.ok(!asked.includes('Pão') && !asked.includes('Panetone'));
     assert.equal(stats.wikipedia.criadas, 2);
+  });
+
+  it('título longo demais é encurtado e a falha de validação entra no motivo', async () => {
+    let id = 700;
+    const pool = poolOf((sql) => {
+      if (/INSERT INTO cms_posts/.test(sql)) {
+        id += 1;
+        return { rows: [{ id }] };
+      }
+      return { rows: [] };
+    });
+    const stats = sugestoesJob.blankStats();
+    const created = await sugestoesJob.gerarCuriosidadesWikipedia(pool, {
+      http: {},
+      now: new Date('2026-11-26T15:00:00Z'),
+      stats,
+      progress: sugestoesJob.createProgress(null),
+      limit: 1,
+      verbetes: ['Broa de milho'],
+      state: {},
+      deps: {
+        random: () => 0,
+        fetchWikipediaExtract: async (titulo) => ({
+          titulo,
+          extract: `${titulo} é um pão de milho. `.repeat(30),
+        }),
+        invokeBedrock: async () => ({
+          tipo: 'curiosidade',
+          titulo_pt: `Você sabia que a broa ${'muito '.repeat(20)}`.trim(),
+          resumo_pt: 'Uma curiosidade do verbete.',
+          markdown_pt: 'a\n\nb',
+          titulo_en: `Did you know ${'long '.repeat(20)}`.trim(),
+          resumo_en: 'A curiosity from the entry.',
+          markdown_en: 'a\n\nb',
+          fonte: 'Wikipédia',
+          sentidos: ['memoria'],
+          trecho_base: 'pão de milho',
+        }),
+      },
+    });
+    assert.equal(created.length, 1);
+    assert.ok([...created[0].titulo].length <= 70);
+
+    const failed = sugestoesJob.blankStats();
+    const none = await sugestoesJob.gerarCuriosidadesWikipedia(pool, {
+      http: {},
+      now: new Date('2026-11-26T15:00:00Z'),
+      stats: failed,
+      progress: sugestoesJob.createProgress(null),
+      limit: 1,
+      verbetes: ['Pão'],
+      state: {},
+      deps: {
+        random: () => 0,
+        fetchWikipediaExtract: async (titulo) => ({
+          titulo,
+          extract: 'Pão é um alimento básico. '.repeat(30),
+        }),
+        invokeBedrock: async () => ({
+          tipo: 'curiosidade',
+          titulo_pt: 'Pão',
+          resumo_pt: 'Custa 99 reais o quilo.',
+          markdown_pt: 'a\n\nb',
+          titulo_en: 'Bread',
+          resumo_en: 'It costs 99.',
+          markdown_en: 'a\n\nb',
+          fonte: 'Wikipédia',
+          sentidos: ['memoria'],
+          trecho_base: 'alimento',
+        }),
+      },
+    });
+    assert.equal(none.length, 0);
+    assert.match(failed.wikipedia.falha, /não passou na validação/);
   });
 });
 
@@ -816,6 +977,11 @@ describe('BLOG-024c/d — rodada assíncrona (202 + polling)', () => {
     assert.equal(res.status, 200);
     assert.equal(res.data.pending_count, 2);
     assert.equal(res.data.pending_today_count, 1);
+    const quase = await call(base, 'POST', '/api/cms/sugestoes/quase', {
+      rodada_id: 1,
+      url: 'https://www.exemplo.com.br/nao-esta',
+    });
+    assert.equal(quase.status, 404);
     assert.deepEqual(
       res.data.grupos.map((g) => [g.data, g.hoje, g.total]),
       [
