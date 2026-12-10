@@ -597,6 +597,10 @@ def materialize_allocation(*, id_clie: int, payload: dict) -> dict:
         from institutional_ia_credits import grant_institutional_ia_pool
 
         ia_pool = grant_institutional_ia_pool(int(id_clie), school_inst)
+    try:
+        from chamelleon_outbound import notify_class_upsert; notify_class_upsert(payload, turma_id)
+    except Exception:
+        pass
 
     return {
         "ok": True,

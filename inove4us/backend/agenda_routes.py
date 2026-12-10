@@ -1750,6 +1750,10 @@ def atualizar_estado(id_evento: int):
                 )
         except Exception as sync_exc:
             print(f"⚠️ agenda estado LESSON_RECORD_SYNC: {sync_exc}", file=sys.stderr)
+        try:
+            from chamelleon_outbound import notify_agenda; notify_agenda(user, _serialize(dict(row)) if row else None)
+        except Exception:
+            pass
 
         return jsonify({"success": True, "evento": _serialize(dict(row))}), 200
     except Exception as exc:
@@ -1951,6 +1955,10 @@ def concluir_aula(id_evento: int):
         except Exception as sync_exc:
             print(f"⚠️ agenda LESSON_RECORD_SYNC: {sync_exc}", file=sys.stderr)
             school_sync = {"ok": False, "error": str(sync_exc)}
+        try:
+            from chamelleon_outbound import notify_agenda; notify_agenda(user, concluido)
+        except Exception:
+            pass
 
         return jsonify(
             {
@@ -2155,6 +2163,10 @@ def juntar_aula_pendente(id_evento: int):
         except Exception as sync_exc:
             print(f"⚠️ agenda juncao LESSON_RECORD_SYNC: {sync_exc}", file=sys.stderr)
             school_sync = {"ok": False, "error": str(sync_exc)}
+        try:
+            from chamelleon_outbound import notify_agenda; notify_agenda(user, origem_row, dest_row)
+        except Exception:
+            pass
 
         return jsonify(
             {
@@ -2273,6 +2285,10 @@ def agendar_continuacao_aula(id_evento: int):
         except Exception as sync_exc:
             print(f"⚠️ agenda agendar LESSON_RECORD_SYNC: {sync_exc}", file=sys.stderr)
             school_sync = {"ok": False, "error": str(sync_exc)}
+        try:
+            from chamelleon_outbound import notify_agenda; notify_agenda(user, origem_row, filho)
+        except Exception:
+            pass
 
         return jsonify(
             {

@@ -989,6 +989,10 @@ def soft_delete_turma(turma_id: int):
                     (turma_id,),
                 )
                 conn.commit()
+        try:
+            from chamelleon_outbound import notify_class_deactivated; notify_class_deactivated(_id_clie(), turma_id)
+        except Exception:
+            pass
         return jsonify({"ok": True, "id": turma_id})
     except pg_errors.UndefinedTable:
         return jsonify({"error": "Schema pendente.", "code": "schema_pending"}), 503

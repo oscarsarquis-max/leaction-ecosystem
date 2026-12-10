@@ -1102,6 +1102,10 @@ def planejar_aula():
         return jsonify({"success": False, "error": "Falha ao criar aula"}), 500
 
     _push_daily_to_school(user, row)
+    try:
+        from chamelleon_outbound import notify_daily; notify_daily(user, row, created=True)
+    except Exception:
+        pass
     return (
         jsonify(
             {
@@ -1459,6 +1463,10 @@ def atualizar_aula(aula_id: int):
     if not row:
         return jsonify({"success": False, "error": "Aula não encontrada"}), 404
     _push_daily_to_school(user, dict(row))
+    try:
+        from chamelleon_outbound import notify_daily; notify_daily(user, dict(row), created=False)
+    except Exception:
+        pass
     return jsonify({"success": True, "aula": _serialize(dict(row))})
 
 
@@ -1681,6 +1689,10 @@ def encerrar_aula(aula_id: int):
 
     if not row:
         return jsonify({"success": False, "error": "Aula não encontrada"}), 404
+    try:
+        from chamelleon_outbound import notify_daily; notify_daily(user, row, created=False)
+    except Exception:
+        pass
     return jsonify({"success": True, "aula": _serialize(row)})
 
 
