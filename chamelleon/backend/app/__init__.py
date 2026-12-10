@@ -91,6 +91,16 @@ def create_app() -> Flask:
     def health_check():
         return jsonify({"status": "ok"}), 200
 
+    @app.cli.command("inove-sync")
+    def inove_sync_command():
+        """Lê turmas, aulas e ocorrências do inove4us. Não grava na origem."""
+        import click
+
+        from app.services.inove_gemba_sync_service import InoveGembaSyncService
+
+        summary = InoveGembaSyncService().sync()
+        click.echo(" ".join(f"{key}={value}" for key, value in summary.items()))
+
     return app
 
 
@@ -408,6 +418,10 @@ def _apply_schema_patches() -> None:
         db.session.commit()
 
     if "gemba_points" in tables:
+        point_cols = {c["name"] for c in inspector.get_columns("gemba_points")}
+        if "turno" not in point_cols:
+            db.session.execute(text("ALTER TABLE gemba_points ADD COLUMN turno VARCHAR(40)"))
+            db.session.commit()
         if "restrictions" in tables:
             cols = {c["name"] for c in inspector.get_columns("restrictions")}
             if "gemba_point_id" not in cols:
@@ -580,6 +594,7 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
     _add("okr_objectives", "customized", "customized BOOLEAN NOT NULL DEFAULT false")
     _add("okr_key_results", "kr_type", "kr_type VARCHAR(16) NOT NULL DEFAULT 'manual'")
     _add("okr_key_results", "measurement_source", "measurement_source VARCHAR(32)")
+    added_metric = _add("okr_key_results", "metric_key", "metric_key VARCHAR(64)")
     _add("okr_key_results", "domain_key", "domain_key VARCHAR(32)")
     _add("okr_key_results", "framework_block_id", "framework_block_id UUID")
     _add("okr_key_results", "start_value", "start_value DOUBLE PRECISION")
@@ -634,7 +649,7 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
                 """
             )
         )
-    if added_settings or added_target or added_baseline:
+    if added_settings or added_target or added_baseline or added_metric:
         db.session.commit()
 
     if "okr_checkins" not in tables:

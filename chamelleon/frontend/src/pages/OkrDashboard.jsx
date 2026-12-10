@@ -232,6 +232,8 @@ export default function OkrDashboard() {
       current_value: item.current_value ?? '',
       target_value: item.target_value ?? '',
       metric_unit: item.metric_unit || '',
+      metric_key: item.metric_key || '',
+      metric_key_original: item.metric_key || '',
       owner_name: item.owner_name || '',
     });
     setKrId(item.id);
@@ -294,6 +296,9 @@ export default function OkrDashboard() {
       metric_unit: form.metric_unit || '%',
       owner_name: form.owner_name,
     };
+    if (form.metric_key_original) {
+      payload.metric_key = form.metric_key || null;
+    }
     try {
       if (modal === 'novo') {
         const criado = await createOkrKeyResult({ ...payload, objective_id: objetivoAlvo.id });
@@ -895,6 +900,18 @@ export default function OkrDashboard() {
             <h3 className="text-sm font-semibold">
               {modal === 'novo' ? 'Novo resultado-chave' : 'Editar resultado-chave'}
             </h3>
+            {form.metric_key ? (
+              <label className="mt-3 flex items-center gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={false}
+                  onChange={() =>
+                    setForm({ ...form, metric_key: '', measurement_source: 'manual' })
+                  }
+                />
+                Medir na mão e desligar a leitura automática
+              </label>
+            ) : null}
             <label className="mt-3 block text-xs">
               Descrição
               <textarea

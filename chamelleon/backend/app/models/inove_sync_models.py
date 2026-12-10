@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -49,5 +49,40 @@ class InoveSyncedLesson(db.Model):
     )
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class GembaWeeklyLesson(db.Model):
+    """Contagem semanal de aulas de uma turma. Sem conteúdo de aula nem dado de aluno."""
+
+    __tablename__ = "gemba_weekly_lessons"
+    __table_args__ = (
+        UniqueConstraint(
+            "gemba_point_id",
+            "week_start",
+            name="uq_gemba_weekly_lessons_point_week",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    gemba_point_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("gemba_points.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    week_start: Mapped[date] = mapped_column(Date, nullable=False)
+    planned: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    given: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    with_active_method: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    interrupted: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    substitutions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

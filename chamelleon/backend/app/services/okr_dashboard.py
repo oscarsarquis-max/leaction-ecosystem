@@ -343,7 +343,7 @@ def build_okr_dashboard(
                     "checkins": checkins.get(str(kr.id), []),
                     "activities": activity,
                     "challenges": challenges.get(str(kr.id), []),
-                    "automatic_soon": kr.measurement_source in SOON_SOURCES,
+                    "automatic_soon": kr.measurement_source in SOON_SOURCES and not kr.metric_key,
                 }
                 kr_rows.append(payload)
                 kr_lookup[str(kr.id)] = payload

@@ -1,0 +1,11 @@
+[Unit]
+Description=Leitura do inove4us a cada 30 minutos
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

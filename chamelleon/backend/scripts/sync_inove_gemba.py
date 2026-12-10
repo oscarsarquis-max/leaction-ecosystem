@@ -1,9 +1,9 @@
 """Lê o Gemba escolar do inove4us e abre tickets no Chamelleon.
 
-Não existe APScheduler neste backend. Agende este comando no cron do sistema
-operacional se a leitura precisar ser periódica. Exemplo (a cada 15 minutos):
-
-    */15 * * * * cd /caminho/chamelleon/backend && python scripts/sync_inove_gemba.py
+Não existe APScheduler neste backend. Em produção o timer
+infra/aws/systemd/chamelleon-inove-sync.timer dispara este comando a cada
+30 minutos, e só é ligado quando INOVE4US_DATABASE_URL existe.
+O mesmo trabalho está em `flask --app run:app inove-sync`.
 
 A variável INOVE4US_DATABASE_URL deve apontar para uma role Postgres só de SELECT.
 O comando não grava nada no banco do inove4us.
@@ -29,8 +29,9 @@ def main() -> int:
     with app.app_context():
         summary = InoveGembaSyncService().sync()
     print(
-        "inove gemba: lidas={read} registros={created} turmas={points_created} "
-        "sem_turma={without_turma} tickets={tickets_opened} ignoradas={skipped} "
+        "inove gemba: lidas={read} registros={created} turmas={turmas_lidas} "
+        "pontos={points_created} semanas={weeks} aulas={aulas_lidas} "
+        "checkins={checkins} tickets={tickets_opened} ignoradas={skipped} "
         "sem_unidade={unmapped}".format(**summary)
     )
     return 0

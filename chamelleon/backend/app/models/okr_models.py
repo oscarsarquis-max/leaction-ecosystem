@@ -156,6 +156,7 @@ class OkrKeyResult(db.Model):
     target_value: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     current_value: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     metric_unit: Mapped[str] = mapped_column(String(64), nullable=False, default="%")
+    metric_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     owner_name: Mapped[str | None] = mapped_column(String(255))
     origin: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
     customized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -192,6 +193,7 @@ class OkrKeyResult(db.Model):
             "target_value": self.target_value,
             "current_value": self.current_value,
             "metric_unit": self.metric_unit,
+            "metric_key": self.metric_key,
             "owner_name": self.owner_name,
             "origin": self.origin,
             "customized": bool(self.customized),

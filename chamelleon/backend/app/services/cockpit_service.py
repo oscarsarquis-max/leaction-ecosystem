@@ -590,6 +590,10 @@ def _pluralize(label: str) -> str:
 
 
 def _ppc_weekly(tenant_id, today: date) -> list[dict[str, Any]]:
+    from app.services.inove_school_sync import school_is_linked
+
+    if school_is_linked(tenant_id):
+        return _ppc_from_inove(tenant_id, today)
     start = _week_start(today) - timedelta(weeks=7)
     end = _week_start(today) + timedelta(days=6)
     rows = WeeklyCommitment.query.filter(
@@ -613,6 +617,39 @@ def _ppc_weekly(tenant_id, today: date) -> list[dict[str, Any]]:
                 "fulfilled": fulfilled if evaluated else None,
                 "evaluated": len(evaluated) if evaluated else None,
                 "pct": round(100.0 * fulfilled / len(evaluated), 1) if evaluated else None,
+            }
+        )
+    return series
+
+
+def _ppc_from_inove(tenant_id, today: date) -> list[dict[str, Any]]:
+    from app.models.inove_sync_models import GembaWeeklyLesson
+
+    start = _week_start(today) - timedelta(weeks=7)
+    end = _week_start(today)
+    rows = GembaWeeklyLesson.query.filter(
+        GembaWeeklyLesson.tenant_id == tenant_id,
+        GembaWeeklyLesson.week_start >= start,
+        GembaWeeklyLesson.week_start <= end,
+    ).all()
+    by_week: dict[date, dict[str, int]] = defaultdict(lambda: {"planned": 0, "given": 0})
+    for row in rows:
+        bucket = by_week[row.week_start]
+        bucket["planned"] += int(row.planned or 0)
+        bucket["given"] += int(row.given or 0)
+    series = []
+    for offset in range(8):
+        week = start + timedelta(weeks=offset)
+        bucket = by_week.get(week, {"planned": 0, "given": 0})
+        planned = bucket["planned"]
+        given = bucket["given"]
+        series.append(
+            {
+                "week_start": week.isoformat(),
+                "iso_week": week.isocalendar()[1],
+                "fulfilled": given if planned else None,
+                "evaluated": planned if planned else None,
+                "pct": round(100.0 * given / planned, 1) if planned else None,
             }
         )
     return series

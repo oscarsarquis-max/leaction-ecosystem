@@ -174,6 +174,7 @@ class GembaPoint(db.Model):
     kind: Mapped[str] = mapped_column(String(32), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     external_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    turno: Mapped[str | None] = mapped_column(String(40), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -193,6 +194,7 @@ class GembaPoint(db.Model):
             "kind": self.kind,
             "name": self.name,
             "external_key": self.external_key,
+            "turno": self.turno,
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,

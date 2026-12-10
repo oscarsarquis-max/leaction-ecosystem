@@ -257,6 +257,12 @@ class OkrService:
             owner = str(payload.get("owner_name") or "").strip()
             kr.owner_name = owner[:255] or None
             touched = True
+        if "metric_key" in payload:
+            raw = payload.get("metric_key")
+            kr.metric_key = str(raw).strip()[:64] if raw else None
+            if kr.metric_key is None and kr.measurement_source in {"inove4us", "kaizen"}:
+                kr.measurement_source = "manual"
+            touched = True
         if "current_value" in payload and payload["current_value"] is not None:
             new_value = float(payload["current_value"])
             if abs(float(kr.current_value or 0) - new_value) >= 0.001:

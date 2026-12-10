@@ -77,6 +77,41 @@ SELECT e.id_evento,
  ORDER BY e.id_evento
 """
 
+_TURMAS_SQL = """
+SELECT t.id AS turma_id,
+       t.nome AS turma_nome,
+       t.turno,
+       t.ativo,
+       c.instituicao_b2b_id::text AS instituicao_b2b_id
+  FROM public.inove_turmas t
+  JOIN public.inove_cursos cu ON cu.id = t.curso_id
+  JOIN public.inove_periodos_letivos p ON p.id = cu.periodo_letivo_id
+  JOIN public.inove_instituicoes i ON i.id = p.instituicao_id
+  JOIN public.ctdi_clie c ON c.id_clie = i.id_clie
+ WHERE c.instituicao_b2b_id::text = ANY(%s)
+"""
+
+_AULAS_SQL = """
+SELECT t.id AS turma_id,
+       a.status,
+       a.data_planejada,
+       a.data_conclusao,
+       NULLIF(btrim(a.dinamica_ativa_id), '') AS dinamica_ativa_id,
+       e.ocorrencia_tipo,
+       COALESCE(e.data_evento, a.data_planejada) AS data_evento,
+       c.instituicao_b2b_id::text AS instituicao_b2b_id
+  FROM public.inove_aulas_simples a
+  JOIN public.ctdi_clie c ON c.id_clie = a.id_clie
+  JOIN public.inove_turmas t
+    ON lower(btrim(t.nome)) = lower(btrim(a.turma_nome))
+  JOIN public.inove_cursos cu ON cu.id = t.curso_id
+  JOIN public.inove_periodos_letivos p ON p.id = cu.periodo_letivo_id
+  JOIN public.inove_instituicoes i ON i.id = p.instituicao_id AND i.id_clie = c.id_clie
+  LEFT JOIN public.inove_agenda_eventos e ON e.id_evento = a.id_evento_agenda
+ WHERE c.instituicao_b2b_id::text = ANY(%s)
+   AND a.status IS DISTINCT FROM 'draft'
+"""
+
 
 class InoveGembaSyncService:
     def fetch_problem_lessons(self) -> list[dict[str, Any]]:
@@ -110,8 +145,39 @@ class InoveGembaSyncService:
         finally:
             conn.close()
 
-    def sync(self, *, rows: list[dict[str, Any]] | None = None, commit: bool = True) -> dict[str, Any]:
-        """Processa aulas novas. Sem scheduler interno: chame pela rota ou pelo cron do SO."""
+    def fetch_linked_ids(self) -> list[str]:
+        from app.services.inove_school_sync import linked_sites
+
+        return [site.inove_instituicao_id for site in linked_sites() if site.inove_instituicao_id]
+
+    def fetch_turmas(self, instituicao_ids: list[str] | None = None) -> list[dict[str, Any]]:
+        ids = self.fetch_linked_ids() if instituicao_ids is None else instituicao_ids
+        if not ids:
+            return []
+        return self._fetch_rows(_TURMAS_SQL, (ids,), "inove_turmas")
+
+    def fetch_aulas(self, instituicao_ids: list[str] | None = None) -> list[dict[str, Any]]:
+        ids = self.fetch_linked_ids() if instituicao_ids is None else instituicao_ids
+        if not ids:
+            return []
+        return self._fetch_rows(_AULAS_SQL, (ids,), "inove_aulas_simples")
+
+    def sync(
+        self,
+        *,
+        rows: list[dict[str, Any]] | None = None,
+        turmas: list[dict[str, Any]] | None = None,
+        aulas: list[dict[str, Any]] | None = None,
+        commit: bool = True,
+    ) -> dict[str, Any]:
+        """Processa ocorrências, turmas e a semana. Sem scheduler interno."""
+        from app.services.inove_school_sync import (
+            _site_for,
+            apply_turmas,
+            apply_weekly,
+            refresh_school_metrics,
+        )
+
         lessons = self.fetch_problem_lessons() if rows is None else rows
         created = 0
         skipped = 0
@@ -205,6 +271,19 @@ class InoveGembaSyncService:
             created += 1
             escalated += len(result.escalated_tickets)
 
+        turma_rows = self.fetch_turmas() if turmas is None else turmas
+        aula_rows = self.fetch_aulas() if aulas is None else aulas
+        turma_summary = apply_turmas(turma_rows)
+        weekly_summary = apply_weekly(aula_rows, turma_rows)
+        tenant_ids: set = set()
+        for row in list(turma_rows) + list(aula_rows) + list(lessons):
+            site = _site_for(
+                str(row.get("instituicao_b2b_id") or row.get("instituicao_local_id") or "")
+            )
+            if site is not None:
+                tenant_ids.add(site.tenant_id)
+        checkins = refresh_school_metrics(tenant_ids)
+
         if commit:
             db.session.commit()
         else:
@@ -219,7 +298,27 @@ class InoveGembaSyncService:
             "points_created": points_created,
             "without_turma": without_turma,
             "tickets_opened": escalated,
+            "turmas_lidas": len(turma_rows),
+            "aulas_lidas": len(aula_rows),
+            "checkins": checkins,
+            **turma_summary,
+            **weekly_summary,
         }
+
+    def _fetch_rows(self, sql: str, params, table: str) -> list[dict[str, Any]]:
+        conn = self._connect_readonly()
+        try:
+            from psycopg2.extras import RealDictCursor
+
+            cur = conn.cursor(cursor_factory=RealDictCursor)
+            columns = self._table_columns(cur, table)
+            if not columns:
+                logger.warning("O banco do inove4us não tem a tabela %s. Nada a importar.", table)
+                return []
+            self._execute_select(cur, sql, params)
+            return [dict(row) for row in cur.fetchall()]
+        finally:
+            conn.close()
 
     @classmethod
     def _table_columns(cls, cur, table: str) -> set[str]:

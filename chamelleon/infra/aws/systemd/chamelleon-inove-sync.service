@@ -1,0 +1,9 @@
+[Unit]
+Description=Leitura somente leitura do inove4us para o Chamelleon
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/chamelleon/backend
+EnvironmentFile=-/opt/chamelleon/backend/.env
+ExecStart=/opt/chamelleon/backend/.venv/bin/python scripts/sync_inove_gemba.py
