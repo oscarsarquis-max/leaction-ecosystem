@@ -8,6 +8,7 @@ import {
   ROLE_SYSADMIN,
   SYSADMIN_NAV_GROUPS,
 } from '../config/rbac';
+import DexterLauncher from './DexterLauncher';
 import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
 import { useOperationalSites } from '../hooks/useOperationalSites';
@@ -347,6 +348,13 @@ export default function Layout() {
         </div>
 
         <SidebarNav items={isSysadmin ? navItems : leadItems || navItems} groups={navGroups} accordion={!isSysadmin} />
+        {systemRole === ROLE_LED && (
+          <div className="mx-3 mb-4 mt-auto rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3">
+            <p className="text-xs leading-relaxed text-slate-600">
+              Estratégico e Tático atuando na sua escola. DeXter disponível no canto da tela.
+            </p>
+          </div>
+        )}
       </aside>
 
       <div className="flex min-h-screen w-full flex-1 flex-col lg:ml-64">
@@ -438,6 +446,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <DexterLauncher />
     </div>
   );
 }

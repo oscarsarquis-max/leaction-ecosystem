@@ -14,6 +14,7 @@ from app.services.client_journey_service import (
     update_organization_profile,
 )
 from app.services.cockpit_service import build_cockpit
+from app.services.dexter_service import create_suggestion, list_my_suggestions, today_for_tenant
 
 client_journey_bp = Blueprint("client_journey", __name__)
 
@@ -114,3 +115,60 @@ def get_cockpit_cell(dimension_key: str, domain_key: str):
     return jsonify(
         {"status": "ok", "cell": cell_detail(g.tenant_id, dimension_key, domain_key)}
     ), 200
+
+
+def _deny_if_not_member():
+    if g.system_role == ROLE_SYSADMIN:
+        return None
+    member = TenantUser.query.filter_by(tenant_id=g.tenant_id, user_id=g.user_id).first()
+    if member is None:
+        return jsonify({"error": "Acesso negado para o seu perfil.", "code": "forbidden"}), 403
+    return None
+
+
+@client_journey_bp.get("/dexter/today")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_CONSULTOR, ROLE_SYSADMIN)
+def get_dexter_today():
+    denied = _deny_if_not_member()
+    if denied is not None:
+        return denied
+    payload = today_for_tenant(g.tenant_id)
+    return jsonify({"status": "ok", **payload}), 200
+
+
+@client_journey_bp.get("/dexter/suggestions")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_CONSULTOR, ROLE_SYSADMIN)
+def get_dexter_suggestions():
+    denied = _deny_if_not_member()
+    if denied is not None:
+        return denied
+    return jsonify(
+        {"status": "ok", "suggestions": list_my_suggestions(g.tenant_id, g.user_id), "plan": None}
+    ), 200
+
+
+@client_journey_bp.post("/dexter/suggestions")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_CONSULTOR, ROLE_SYSADMIN)
+def post_dexter_suggestion():
+    denied = _deny_if_not_member()
+    if denied is not None:
+        return denied
+    payload = request.get_json(silent=True) or {}
+    try:
+        row = create_suggestion(g.tenant_id, g.user_id, payload.get("text"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(
+        {
+            "status": "ok",
+            "message": "Recebido. O DeXter vai analisar sua sugestão.",
+            "suggestion": row.to_dict(),
+            "suggestions": list_my_suggestions(g.tenant_id, g.user_id),
+        }
+    ), 201

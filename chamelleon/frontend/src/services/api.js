@@ -277,6 +277,21 @@ export function getCockpit() {
   return apiRequest('/client/cockpit');
 }
 
+export function getDexterToday() {
+  return apiRequest('/client/dexter/today');
+}
+
+export function getDexterSuggestions() {
+  return apiRequest('/client/dexter/suggestions');
+}
+
+export function createDexterSuggestion(text) {
+  return apiRequest('/client/dexter/suggestions', {
+    method: 'POST',
+    body: JSON.stringify({ text }),
+  });
+}
+
 export function getCockpitCell(dimensionKey, domainKey) {
   return apiRequest(
     `/client/cockpit/cell/${encodeURIComponent(dimensionKey)}/${encodeURIComponent(domainKey)}`,

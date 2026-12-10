@@ -259,7 +259,7 @@ def build_school_blocks(
         "levels": _levels(tenant_id, latest),
         "dimensions": dimensions,
         "matrix": matrix,
-        "briefing": _briefing(tenant_id, dimensions, board, clock),
+        "dexter_today": dexter_today(tenant_id, dimensions, board, clock),
         "kpis": _kpis(tenant_id, history or [], day, board),
         "team": _team(tenant_id, education),
         "next_round_target": next_round_target(tenant_id),
@@ -511,7 +511,9 @@ def _challenge_counts(board: dict[str, Any]) -> dict[str, int]:
     return counts
 
 
-def _briefing(tenant_id, dimensions, board, moment) -> list[dict[str, Any]]:
+def _attention(tenant_id, dimensions, board, moment):
+    """Sinais do dia, na mesma ordem do briefing antigo, sem nome de agente."""
+    del dimensions
     coverage = board.get("coverage") or {}
     dim_names = {item["key"]: item["name"] for item in coverage.get("dimensions") or []}
     dom_names = {
@@ -543,11 +545,95 @@ def _briefing(tenant_id, dimensions, board, moment) -> list[dict[str, Any]]:
                     }
                 )
     hotspot, ticket = _gemba_signals(tenant_id, moment)
-    return [
-        strategic_briefing(gaps, dimensions),
-        tactical_briefing(unstaffed, stalled, at_risk),
-        dexter_briefing(hotspot, ticket),
-    ]
+    return hotspot, ticket, unstaffed, stalled, at_risk, gaps
+
+
+def collect_dexter_today(hotspot, ticket, unstaffed, stalled, at_risk, gaps) -> list[dict[str, Any]]:
+    """Até 3 itens, por regra fixa: Gemba, Kaizen, sprint, KR em risco, lacuna."""
+    items: list[dict[str, Any]] = []
+    if hotspot and int(hotspot.get("count") or 0) > 0:
+        items.append(
+            {
+                "kind": "gemba",
+                "text": (
+                    f"{hotspot.get('name') or 'Uma turma'} é a turma com mais ocorrências "
+                    f"nesta semana ({int(hotspot.get('count') or 0)})."
+                ),
+                "action_label": "Transformar em desafio",
+                "href": "/td/kanban",
+            }
+        )
+    if ticket:
+        items.append(
+            {
+                "kind": "kaizen",
+                "text": f"«{ticket.get('title') or 'Um ticket'}» espera a sua decisão no Kaizen.",
+                "action_label": "Decidir agora",
+                "href": f"/kaizen?ticket={ticket.get('id')}",
+            }
+        )
+    sprint = None
+    sprint_text = None
+    if stalled:
+        sprint = max(stalled, key=lambda item: int(item.get("days") or 0))
+        sprint_text = f"O desafio «{sprint.get('title') or 'Sem título'}» está parado."
+    elif unstaffed:
+        sprint = unstaffed[0]
+        sprint_text = (
+            f"O desafio «{sprint.get('title') or 'Sem título'}» está planejado e ainda não tem equipe."
+        )
+    if sprint is not None:
+        items.append(
+            {
+                "kind": "sprint",
+                "text": sprint_text,
+                "action_label": "Formar squad",
+                "href": f"/td/kanban?sprint={sprint.get('id')}",
+            }
+        )
+    if at_risk:
+        kr = min(
+            at_risk,
+            key=lambda item: float(item.get("progress") if item.get("progress") is not None else 0),
+        )
+        code = kr.get("code") or "sem código"
+        items.append(
+            {
+                "kind": "kr",
+                "text": f"O resultado-chave {code} está em risco.",
+                "action_label": "Ver KR",
+                "href": "/strategic-planning",
+            }
+        )
+    ranked = [gap for gap in gaps if gap.get("priority") is not None]
+    if ranked:
+        gap = max(ranked, key=lambda item: float(item["priority"]))
+        items.append(
+            {
+                "kind": "lacuna",
+                "text": (
+                    f"{gap.get('name') or 'Esta célula'} é a lacuna de maior prioridade "
+                    "e ainda não tem resultado-chave."
+                ),
+                "action_label": "Criar KR",
+                "href": gap.get("href") or "/strategic-planning",
+            }
+        )
+    return items[:3]
+
+
+def dexter_today(tenant_id, dimensions, board, moment) -> list[dict[str, Any]]:
+    return collect_dexter_today(*_attention(tenant_id, dimensions, board, moment))
+
+
+def dexter_today_for_tenant(tenant_id: uuid.UUID, moment=None) -> list[dict[str, Any]]:
+    clock = moment or datetime.now(timezone.utc)
+    if isinstance(clock, datetime) and clock.tzinfo is None:
+        clock = clock.replace(tzinfo=timezone.utc)
+    latest = _latest_submission(tenant_id)
+    dimensions = _dimensions(tenant_id, latest)
+    board = _dashboard(tenant_id)
+    return dexter_today(tenant_id, dimensions, board, clock)
 
 
 def _sprint_signals(tenant_id, moment):

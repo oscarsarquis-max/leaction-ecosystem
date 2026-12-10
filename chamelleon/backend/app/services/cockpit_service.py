@@ -115,7 +115,7 @@ def build_cockpit(tenant_id) -> dict[str, Any]:
         "levels": school["levels"],
         "dimensions": school["dimensions"],
         "matrix": school["matrix"],
-        "briefing": school["briefing"],
+        "dexter_today": school["dexter_today"],
         "kpis": school["kpis"],
         "team": school["team"],
         "education": school["education"],

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchAgentsUsage } from '../services/agentsApi';
+import { fetchAgentsUsage, fetchDexterSuggestions } from '../services/agentsApi';
 import { companyInitials, sectorStyle } from '../utils/sectorColors';
 
 const PERIODS = [7, 30, 90];
@@ -29,6 +29,13 @@ function daysSince(iso) {
   if (Number.isNaN(then)) return null;
   return Math.floor((Date.now() - then) / 86400000);
 }
+
+const SUGGESTION_STATUS = {
+  nova: 'Nova',
+  analisada: 'Analisada',
+  virou_desafio: 'Virou desafio',
+  descartada: 'Descartada',
+};
 
 function recencyLabel(iso) {
   const days = daysSince(iso);
@@ -175,6 +182,7 @@ export default function SysadminAgents() {
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [sugestoes, setSugestoes] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,6 +202,20 @@ export default function SysadminAgents() {
       cancelled = true;
     };
   }, [days]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchDexterSuggestions()
+      .then((data) => {
+        if (!cancelled) setSugestoes(data.companies || []);
+      })
+      .catch(() => {
+        if (!cancelled) setSugestoes([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const agents = payload?.agents || [];
   const companies = payload?.companies || [];
@@ -306,6 +328,31 @@ export default function SysadminAgents() {
             </div>
           </>
         ) : null}
+
+        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-800">Sugestões ao DeXter</h2>
+          {sugestoes.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">Nenhuma sugestão ainda.</p>
+          ) : (
+            <div className="mt-3 space-y-4">
+              {sugestoes.map((empresa) => (
+                <div key={empresa.tenant_id}>
+                  <p className="text-sm font-semibold text-slate-800">{empresa.name}</p>
+                  <ul className="mt-1 space-y-1">
+                    {(empresa.suggestions || []).map((item) => (
+                      <li key={item.id} className="text-sm text-slate-600">
+                        <span className="font-medium text-slate-700">{SUGGESTION_STATUS[item.status] || item.status}</span>
+                        {' · '}
+                        {item.author ? `${item.author} · ` : ''}
+                        {item.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

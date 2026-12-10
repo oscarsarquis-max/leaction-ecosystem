@@ -3,6 +3,7 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.agents.usage import agents_usage
+from app.services.dexter_service import list_suggestions_by_company
 from app.core.rbac import ROLE_SYSADMIN, require_auth, require_role
 from app.services.sysadmin_kaizen_service import list_kaizen_portfolio
 from app.services.sysadmin_organization_service import (
@@ -39,6 +40,18 @@ def agents_usage_view():
     except Exception as exc:
         current_app.logger.exception("agents-usage: %s", exc)
         return jsonify({"error": "Não foi possível montar o uso dos agentes."}), 500
+
+
+@sysadmin_bp.get("/dexter-suggestions")
+@require_auth
+@require_role(ROLE_SYSADMIN)
+def dexter_suggestions():
+    try:
+        companies = list_suggestions_by_company()
+        return jsonify({"status": "ok", "companies": companies}), 200
+    except Exception:
+        current_app.logger.exception("dexter-suggestions")
+        return jsonify({"error": "Não foi possível listar as sugestões ao DeXter."}), 500
 
 
 @sysadmin_bp.get("/kaizen-portfolio")

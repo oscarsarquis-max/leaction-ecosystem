@@ -1,14 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getCockpit, getCockpitCell } from '../services/api';
 import { createTdSprint } from '../services/tdApi';
-
-const AGENTE = {
-  estrategico: { fundo: '#dbeafe', tinta: '#1d4ed8' },
-  tatico: { fundo: '#ccfbf1', tinta: '#0f766e' },
-  dexter: { fundo: '#ede9fe', tinta: '#6d28d9' },
-};
 
 const LEITURAS = [
   { id: 'presente', label: 'Presente' },
@@ -230,7 +224,7 @@ export default function Cockpit() {
 
   const escola = cockpit?.education !== false;
   const lugar = escola ? 'escola' : 'empresa';
-  const sinais = (cockpit?.briefing || []).filter((item) => item.signal).length;
+  const sinais = (cockpit?.dexter_today || []).length;
   const delta = cockpit?.maturity?.delta_prev;
   const fraseDelta = delta == null
     ? `Ainda não há rodada anterior para comparar. ${sinais} ${sinais === 1 ? 'decisão espera' : 'decisões esperam'} por você.`
@@ -309,31 +303,6 @@ export default function Cockpit() {
         </h2>
         <p className="mt-1 max-w-3xl text-sm text-slate-600">{fraseDelta}</p>
       </header>
-
-      <section className="grid gap-3 lg:grid-cols-3" aria-label="Briefing dos agentes">
-        {(cockpit.briefing || []).map((cartao) => {
-          const cor = AGENTE[cartao.layer] || AGENTE.estrategico;
-          return (
-            <article key={cartao.layer} className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center gap-2">
-                <span className="font-display rounded-lg px-2 py-1 text-xs font-semibold tracking-tight" style={{ background: cor.fundo, color: cor.tinta }}>
-                  {cartao.sigil}
-                </span>
-                <h3 className="text-sm font-semibold text-slate-800">{cartao.name}</h3>
-              </div>
-              <p className="mt-3 text-sm text-slate-700">{cartao.text}</p>
-              {cartao.signal && cartao.tag && (
-                <p className="mt-3 text-xs font-semibold uppercase tracking-wide" style={{ color: cor.tinta }}>{cartao.tag}</p>
-              )}
-              {cartao.href && cartao.action_label && (
-                <Link to={cartao.href} className="mt-3 inline-block text-sm font-semibold text-teal-800">
-                  {cartao.action_label}
-                </Link>
-              )}
-            </article>
-          );
-        })}
-      </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores">
         {(cockpit.kpis || []).map((item) => (

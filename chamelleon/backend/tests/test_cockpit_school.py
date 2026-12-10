@@ -35,6 +35,7 @@ from app.services.cockpit_school import (
     build_school_blocks,
     cell_detail,
     cell_priority,
+    collect_dexter_today,
     dexter_briefing,
     display_role,
     strategic_briefing,
@@ -84,6 +85,35 @@ class CockpitSchoolRulesTests(unittest.TestCase):
         self.assertIn("Turma 7A", hot["text"])
         ticket = dexter_briefing(None, {"id": "abc", "title": "Causa sem decisão"})
         self.assertIn("/kaizen?ticket=abc", ticket["href"])
+
+    def test_dexter_today_with_and_without_signals(self):
+        quiet = collect_dexter_today(None, None, [], [], [], [])
+        self.assertEqual(quiet, [])
+        cheio = collect_dexter_today(
+            {"name": "Turma 7A", "count": 4},
+            {"id": "abc", "title": "Chamada sem registro"},
+            [{"id": "s2", "title": "Sem equipe"}],
+            [{"id": "s1", "title": "Rotina parada", "days": 20}],
+            [{"code": "HC-2", "progress": 10}],
+            [{"name": "Visão · Estratégia", "priority": 7.5, "href": "/strategic-planning?dimension=SV&domain=ds"}],
+        )
+        self.assertEqual([item["kind"] for item in cheio], ["gemba", "kaizen", "sprint"])
+        self.assertEqual(
+            [item["action_label"] for item in cheio],
+            ["Transformar em desafio", "Decidir agora", "Formar squad"],
+        )
+        self.assertTrue(all("Agente" not in item["text"] for item in cheio))
+        self.assertNotIn("layer", cheio[0])
+        so_lacuna = collect_dexter_today(
+            None,
+            None,
+            [],
+            [],
+            [],
+            [{"name": "Visão · Estratégia", "priority": 7.5, "href": "/strategic-planning?dimension=SV&domain=ds"}],
+        )
+        self.assertEqual(so_lacuna[0]["action_label"], "Criar KR")
+        self.assertIn("lacuna de maior prioridade", so_lacuna[0]["text"])
 
     def test_allocation_and_role_labels(self):
         self.assertEqual(allocation_status(0), "Livre")
@@ -315,6 +345,9 @@ class CockpitSchoolDataTests(unittest.TestCase):
         self.assertEqual(detail["blocks"][0]["first_deliverable"], "Texto da missão em uma página")
         self.assertEqual(detail["dimension_target"], 3.0)
         self.assertNotIn("reference", detail)
+        self.assertNotIn("briefing", cockpit)
+        self.assertIsInstance(cockpit["dexter_today"], list)
+        self.assertTrue(all("layer" not in item and "sigil" not in item for item in cockpit["dexter_today"]))
 
     def test_team_allocation(self):
         with self.app.app_context():
