@@ -337,7 +337,7 @@ export default function Layout() {
             <img
               src="/images/camelleonlogo.png"
               alt="Chamelleon"
-              className="h-48 w-48 rounded-xl object-cover shadow-sm"
+              className="block h-auto w-[150px]"
             />
             {sectorSeal && (
               <span className="mt-[6px] rounded-full bg-emerald-100 px-2.5 py-0.5 font-display text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-800">

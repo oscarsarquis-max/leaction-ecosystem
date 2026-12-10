@@ -1,4 +1,4 @@
-"""Sugestões ao DeXter: criação, isolamento por tenant e o dia da escola."""
+"""Sugestões à DeXter: criação, isolamento por tenant e o dia da escola."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ class DexterSuggestionTests(unittest.TestCase):
         )
         self.assertEqual(created.status_code, 201)
         body = created.get_json()
-        self.assertEqual(body["message"], "Recebido. O DeXter vai analisar sua sugestão.")
+        self.assertEqual(body["message"], "Recebido. A DeXter vai analisar sua sugestão.")
         self.assertEqual(body["suggestion"]["status"], "nova")
         self.assertEqual(body["suggestion"]["text"], "As famílias não leem os comunicados")
 

@@ -1,4 +1,4 @@
-"""Os três agentes do Chamelleon. O DeXter entra no registro e ainda não atende."""
+"""Os três agentes do Chamelleon. A DeXter entra no registro e ainda não atende."""
 
 from __future__ import annotations
 

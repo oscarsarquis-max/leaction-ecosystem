@@ -110,7 +110,7 @@ export default function DexterLauncher() {
       const resposta = await createDexterSuggestion(texto);
       setSuggestions(resposta.suggestions || []);
       setText('');
-      setAviso(resposta.message || 'Recebido. O DeXter vai analisar sua sugestão.');
+      setAviso(resposta.message || 'Recebido. A DeXter vai analisar sua sugestão.');
     } catch (err) {
       setErro(err.message || 'Não foi possível enviar a sugestão.');
     } finally {
@@ -137,18 +137,18 @@ export default function DexterLauncher() {
         >
           <header className="flex items-center gap-3 border-b border-[#e2efe5] bg-[#f0f7f2] px-4 py-3.5">
             <img
-              src="/images/dexter-avatar.svg"
+              src="/images/dexter-avatar.webp"
               alt=""
               className="h-[42px] w-[42px] rounded-full border-2 border-[#86efac] object-cover"
             />
             <div className="min-w-0 flex-1">
               <p className="font-display text-base font-bold tracking-tight text-[#0c3b22]">DeXter</p>
-              <p className="text-xs text-[#166534]">Seu consultor de transformação digital</p>
+              <p className="text-xs text-[#166534]">Sua consultora de transformação digital</p>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Fechar o DeXter"
+              aria-label="Fechar a DeXter"
               className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#cfe3d5] bg-white text-[#166534]"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -186,7 +186,7 @@ export default function DexterLauncher() {
                 )}
                 <form onSubmit={enviar} className="flex flex-col gap-2">
                   <label htmlFor="dexter-sugestao" className="text-xs font-bold text-[#33433a]">
-                    Sugira um desafio ao DeXter
+                    Sugira um desafio à DeXter
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -199,7 +199,7 @@ export default function DexterLauncher() {
                     />
                     <button
                       type="submit"
-                      aria-label="Enviar ao DeXter"
+                      aria-label="Enviar à DeXter"
                       disabled={enviando}
                       className="flex w-10 items-center justify-center rounded-[10px] bg-[#15803d] text-white disabled:opacity-60"
                     >
@@ -230,10 +230,10 @@ export default function DexterLauncher() {
       <button
         type="button"
         onClick={() => setOpen((atual) => !atual)}
-        aria-label="Abrir o DeXter"
+        aria-label="Abrir a DeXter"
         className="relative h-16 w-16 rounded-full border-[3px] border-white bg-[#15803d] p-0 shadow-[0_10px_28px_rgba(12,59,34,0.35),0_0_0_3px_#86efac] max-sm:h-14 max-sm:w-14"
       >
-        <img src="/images/dexter-avatar.svg" alt="" className="h-full w-full rounded-full object-cover" />
+        <img src="/images/dexter-avatar.webp" alt="" className="h-full w-full rounded-full object-cover" />
         {count > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[11px] font-bold text-white">
             {count}

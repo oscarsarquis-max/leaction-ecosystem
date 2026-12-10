@@ -167,7 +167,7 @@ def post_dexter_suggestion():
     return jsonify(
         {
             "status": "ok",
-            "message": "Recebido. O DeXter vai analisar sua sugestão.",
+            "message": "Recebido. A DeXter vai analisar sua sugestão.",
             "suggestion": row.to_dict(),
             "suggestions": list_my_suggestions(g.tenant_id, g.user_id),
         }

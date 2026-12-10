@@ -1,4 +1,4 @@
-"""Hoje na escola e sugestões ao DeXter. Sem conversa livre e sem análise automática."""
+"""Hoje na escola e sugestões à DeXter. Sem conversa livre e sem análise automática."""
 
 from __future__ import annotations
 

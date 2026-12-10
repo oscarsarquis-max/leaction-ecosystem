@@ -53,7 +53,7 @@ def dexter_suggestions():
         return jsonify({"status": "ok", "companies": companies}), 200
     except Exception:
         current_app.logger.exception("dexter-suggestions")
-        return jsonify({"error": "Não foi possível listar as sugestões ao DeXter."}), 500
+        return jsonify({"error": "Não foi possível listar as sugestões à DeXter."}), 500
 
 
 @sysadmin_bp.get("/kaizen-portfolio")

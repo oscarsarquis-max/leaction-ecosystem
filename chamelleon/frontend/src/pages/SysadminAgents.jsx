@@ -330,7 +330,7 @@ export default function SysadminAgents() {
         ) : null}
 
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-800">Sugestões ao DeXter</h2>
+          <h2 className="text-sm font-semibold text-slate-800">Sugestões à DeXter</h2>
           {sugestoes.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">Nenhuma sugestão ainda.</p>
           ) : (

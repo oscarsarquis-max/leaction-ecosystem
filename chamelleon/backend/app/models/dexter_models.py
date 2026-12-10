@@ -1,4 +1,4 @@
-"""Sugestões que a escola manda ao DeXter. A análise automática fica para a fase dos agentes."""
+"""Sugestões que a escola manda à DeXter. A análise automática fica para a fase dos agentes."""
 
 from __future__ import annotations
 

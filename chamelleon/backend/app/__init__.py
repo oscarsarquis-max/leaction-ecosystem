@@ -24,7 +24,7 @@ from app.core.gemba_webhook_auth import resolve_gemba_webhook_secret
 from app.core.middlewares import load_tenant_context
 from app.database.models import db
 import app.models.agent_models  # noqa: F401 — registro de uso dos agentes de IA
-import app.models.dexter_models  # noqa: F401 — sugestões ao DeXter
+import app.models.dexter_models  # noqa: F401 — sugestões à DeXter
 import app.models.sector_benchmark_models  # noqa: F401 — referência do setor
 import app.models.capacity_models  # noqa: F401 — Pool de Talentos / SprintSquad
 import app.models.compliance_models  # noqa: F401 — treinamento / ASO / NC
