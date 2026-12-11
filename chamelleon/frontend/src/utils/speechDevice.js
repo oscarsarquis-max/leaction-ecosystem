@@ -41,6 +41,35 @@ export function getSpeechEnvironment() {
   };
 }
 
+export function microphoneDeniedText(env) {
+  if (env?.isIOS) {
+    return 'Permita Microfone e Reconhecimento de Fala em Ajustes → Safari → este site.';
+  }
+  return 'Permita o microfone no navegador e toque em Ditado novamente.';
+}
+
+export function watchMicrophonePermission(onChange) {
+  if (typeof navigator === 'undefined' || !navigator.permissions?.query) {
+    return () => {};
+  }
+  let permission;
+  let cancelled = false;
+  navigator.permissions
+    .query({ name: 'microphone' })
+    .then((status) => {
+      if (cancelled) return;
+      permission = status;
+      const apply = () => onChange(status.state === 'denied');
+      apply();
+      status.onchange = apply;
+    })
+    .catch(() => {});
+  return () => {
+    cancelled = true;
+    if (permission) permission.onchange = null;
+  };
+}
+
 export function dictationHelpText(env) {
   if (!env.speechSupported) {
     if (env.isIOS && !env.isSafari) {

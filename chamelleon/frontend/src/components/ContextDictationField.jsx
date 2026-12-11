@@ -1,4 +1,4 @@
-import MicIcon from './icons/MicIcon';
+import DictationMicButton from './DictationMicButton';
 
 export default function ContextDictationField({
   id,
@@ -30,23 +30,13 @@ export default function ContextDictationField({
           {hint && <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">{hint}</p>}
         </div>
 
-        <button
-          type="button"
+        <DictationMicButton
+          listening={listening}
           disabled={disabled || !speechSupported}
           onClick={() => onToggleDictation(id, value)}
-          aria-pressed={listening}
-          aria-label={`Ditado por voz — ${label}`}
-          className={[
-            'flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition-colors touch-manipulation sm:w-auto sm:min-h-0 sm:rounded-full sm:px-4 sm:py-2 sm:text-xs',
-            listening
-              ? 'border-red-400 bg-red-50 text-red-700 shadow-[0_0_0_3px_rgba(239,68,68,0.2)]'
-              : 'border-violet-300 bg-violet-50 text-violet-900 active:bg-violet-100',
-            disabled || !speechSupported ? 'cursor-not-allowed opacity-45' : '',
-          ].join(' ')}
-        >
-          <MicIcon className={listening ? 'h-5 w-5 animate-pulse' : 'h-5 w-5 sm:h-4 sm:w-4'} />
-          <span>{listening ? 'Parar ditado' : 'Ditado por voz'}</span>
-        </button>
+          ariaLabel={`Ditado por voz — ${label}`}
+          className="w-full sm:w-auto"
+        />
       </div>
 
       <textarea

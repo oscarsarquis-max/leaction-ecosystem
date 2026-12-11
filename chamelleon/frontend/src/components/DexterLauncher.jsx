@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_LED, ROLE_SYSADMIN } from '../config/rbac';
 import { useAuth } from '../context/AuthContext';
+import DictationMicButton from './DictationMicButton';
+import { useVoiceDictation } from '../hooks/useVoiceDictation';
 import { createDexterSuggestion, getDexterSuggestions, getDexterToday } from '../services/api';
+import { microphoneDeniedText, watchMicrophonePermission } from '../utils/speechDevice';
+
+const SUGGESTION_FIELD = 'dexter-sugestao';
 
 const STATUS_LABEL = {
   nova: 'Nova',
@@ -41,6 +46,32 @@ export default function DexterLauncher() {
   const [aviso, setAviso] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [micDenied, setMicDenied] = useState(false);
+  const {
+    status: dictationStatus,
+    isListening,
+    activeFieldId,
+    fieldHighlight,
+    speechSupported,
+    speechEnv,
+    helpText,
+    toggleDictation,
+    stopDictation,
+  } = useVoiceDictation({
+    onValueChange: (_fieldId, value) => setText(value.slice(0, 1000)),
+    disabled: enviando,
+  });
+  const listening = isListening && activeFieldId === SUGGESTION_FIELD;
+
+  useEffect(() => watchMicrophonePermission(setMicDenied), []);
+
+  useEffect(() => {
+    if (/permita o microfone|permita microfone/i.test(dictationStatus)) setMicDenied(true);
+  }, [dictationStatus]);
+
+  useEffect(() => {
+    if (!open && listening) stopDictation();
+  }, [open, listening, stopDictation]);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -101,6 +132,7 @@ export default function DexterLauncher() {
 
   async function enviar(event) {
     event.preventDefault();
+    if (listening) stopDictation();
     const texto = text.trim();
     if (!texto || enviando) return;
     setEnviando(true);
@@ -188,25 +220,61 @@ export default function DexterLauncher() {
                   <label htmlFor="dexter-sugestao" className="text-xs font-bold text-[#33433a]">
                     Sugira um desafio à DeXter
                   </label>
-                  <div className="flex gap-2">
+                  {speechSupported && !micDenied ? (
+                    <p className="text-xs leading-relaxed text-slate-500">{helpText}</p>
+                  ) : (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                      {micDenied ? microphoneDeniedText(speechEnv) : helpText}
+                    </p>
+                  )}
+                  {listening && (
+                    <p
+                      className="rounded-xl border border-red-200 bg-gradient-to-r from-red-50 to-violet-50 px-3 py-2 text-sm font-semibold text-[#4A2E80]"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      Ouvindo. {dictationStatus || 'Fale e corrija o texto antes de enviar.'}
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-2">
                     <input
                       id="dexter-sugestao"
                       value={text}
                       maxLength={1000}
                       onChange={(event) => setText(event.target.value)}
                       placeholder="Ex.: as famílias não leem os comunicados"
-                      className="min-w-0 flex-1 rounded-[10px] border border-[#b9dcc3] px-3 py-2 text-[13px] outline-none"
+                      autoComplete="off"
+                      autoCorrect="on"
+                      spellCheck
+                      enterKeyHint="send"
+                      className={[
+                        'w-full rounded-[10px] border px-3 py-2 text-base outline-none sm:text-[13px]',
+                        listening
+                          ? 'border-violet-500 shadow-[0_0_0_3px_rgba(124,58,237,0.15)]'
+                          : fieldHighlight?.id === SUGGESTION_FIELD && fieldHighlight?.flash
+                            ? 'border-emerald-500 shadow-[0_0_0_3px_rgba(5,150,105,0.18)]'
+                            : 'border-[#b9dcc3]',
+                      ].join(' ')}
                     />
-                    <button
-                      type="submit"
-                      aria-label="Enviar à DeXter"
-                      disabled={enviando}
-                      className="flex w-10 items-center justify-center rounded-[10px] bg-[#15803d] text-white disabled:opacity-60"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 12l16-8-6 16-2-7z" />
-                      </svg>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {speechSupported && (
+                        <DictationMicButton
+                          listening={listening}
+                          disabled={enviando || micDenied}
+                          onClick={() => toggleDictation(SUGGESTION_FIELD, text)}
+                        />
+                      )}
+                      <button
+                        type="submit"
+                        aria-label="Enviar à DeXter"
+                        disabled={enviando}
+                        className="flex min-h-[44px] w-10 items-center justify-center rounded-[10px] bg-[#15803d] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#15803d] disabled:opacity-60 sm:min-h-0"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 12l16-8-6 16-2-7z" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </form>
                 {aviso ? <p className="text-sm text-[#166534]">{aviso}</p> : null}
