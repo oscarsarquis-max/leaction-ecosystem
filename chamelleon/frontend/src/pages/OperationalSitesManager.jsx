@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { EmptyState, LoadingState } from '../components/operational/AsyncState';
 import { StatusBadge } from '../components/operational/StatusBadge';
 import { useOperationalSites } from '../hooks/useOperationalSites';
@@ -65,6 +66,7 @@ function complianceTone(compliance) {
 }
 
 export default function OperationalSitesManager() {
+  const { gemba } = useAuth();
   const {
     sites,
     loading,
@@ -404,7 +406,8 @@ export default function OperationalSitesManager() {
                   Opcional. Cadastre filiais em Cadastro Organizacional.
                 </span>
               </label>
-              {String(siteForm.industry_type || '').toLowerCase().startsWith('educ') && (
+              {(gemba?.planning_view === 'semana_escola' ||
+                sites.some((site) => site.gemba?.planning_view === 'semana_escola')) && (
                 <label className="block text-sm">
                   <span className="font-medium text-slate-700">Conectar ao inove4us</span>
                   <input

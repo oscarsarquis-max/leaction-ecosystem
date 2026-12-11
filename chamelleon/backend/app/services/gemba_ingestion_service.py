@@ -22,7 +22,6 @@ from app.models.kaizen_models import (
 )
 from app.models.operational_models import OperationalSite
 from app.services.andon_triage_service import AndonTriageService
-from app.services.field_operations_profile_service import resolve_gemba_profile
 from app.services.gemba_point_escalation_service import GembaPointEscalationService
 from app.services.operational_service import OperationalService
 from app.services.restriction_escalation_service import RestrictionEscalationService
@@ -160,7 +159,9 @@ class GembaIngestionService:
             db.session.flush()
             tickets.append(ticket)
         elif point_id is not None and site is not None:
-            profile = resolve_gemba_profile(site.industry_type)
+            from app.services.field_operations_profile_service import gemba_for_site
+
+            profile = gemba_for_site(site)
             recurrence = (profile or {}).get("recurrence") or {}
             if profile and recurrence.get("scope") == "point_any":
                 outcome = GembaPointEscalationService().check_and_escalate(

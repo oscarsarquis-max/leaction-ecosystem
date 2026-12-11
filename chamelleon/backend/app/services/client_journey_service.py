@@ -281,8 +281,10 @@ def get_organization_profile(tenant_id) -> dict[str, Any]:
         str(u.id): u.name
         for u in OrganizationalUnit.query.filter_by(tenant_id=tenant_id).all()
     }
+    from app.services.field_operations_profile_service import gemba_for_tenant
     from app.services.inove_inbound_service import last_sync_at
 
+    company_gemba = gemba_for_tenant(tenant_id)
     sites_by_industry: dict[str, int] = {}
     site_managers = []
     for site in sites:
@@ -293,6 +295,7 @@ def get_organization_profile(tenant_id) -> dict[str, Any]:
                 "site_id": str(site.id),
                 "site_name": site.name,
                 "industry_type": site.industry_type,
+                "gemba": company_gemba,
                 "inove_instituicao_id": site.inove_instituicao_id,
                 "inove_last_sync_at": last_sync_at(site.inove_instituicao_id),
                 "manager_name": manager.name if manager else None,

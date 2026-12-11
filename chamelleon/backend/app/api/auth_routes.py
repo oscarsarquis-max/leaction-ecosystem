@@ -154,6 +154,9 @@ def get_current_user():
     if framework:
         metadata = framework.rules_metadata or {}
         sector = metadata.get("sector") or framework.industry
+    from app.services.field_operations_profile_service import gemba_for_tenant
+
+    gemba = gemba_for_tenant(tenant_id) if tenant_id and not is_sysadmin else None
 
     journey = build_journey_payload(tenant) if tenant and not is_sysadmin else None
     active_tenant = (
@@ -171,6 +174,7 @@ def get_current_user():
         "tenant_name": None if is_sysadmin else (tenant.name if tenant else None),
         "framework_id": None if is_sysadmin else getattr(g, "framework_id", None),
         "sector": None if is_sysadmin else sector,
+        "gemba": gemba,
         "membership_role": membership.role if membership else None,
         "journey": None if is_sysadmin else journey,
     }

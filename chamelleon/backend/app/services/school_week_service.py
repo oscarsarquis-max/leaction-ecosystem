@@ -14,7 +14,7 @@ from app.models.inove_sync_models import GembaLesson
 from app.models.kaizen_models import GembaPoint
 from app.models.okr_models import OkrKeyResult
 from app.models.operational_models import NON_COMPLETION_CAUSES, OperationalSite, WeeklyCommitment
-from app.services.field_operations_profile_service import resolve_gemba_profile
+from app.services.field_operations_profile_service import gemba_for_site, gemba_for_tenant
 from app.services.inove_inbound_service import last_sync_at
 from app.services.inove_school_sync import METRIC_METODOLOGIA, week_start
 
@@ -77,7 +77,9 @@ def build_school_week(
     friday = monday + timedelta(days=4)
     days = [monday + timedelta(days=offset) for offset in range(5)]
     site = _site(tenant_id, site_id)
-    profile = resolve_gemba_profile(site.industry_type) if site is not None else None
+    profile = gemba_for_tenant(tenant_id)
+    if profile is None and site is not None:
+        profile = gemba_for_site(site)
     if profile is None or profile.get("planning_view") != "semana_escola":
         return {
             "planning_view": (profile or {}).get("planning_view"),
@@ -164,8 +166,7 @@ def _site(tenant_id: uuid.UUID, site_id: str | None) -> OperationalSite | None:
         return query.filter_by(id=wanted).first()
     sites = query.order_by(OperationalSite.created_at.asc()).all()
     for site in sites:
-        profile = resolve_gemba_profile(site.industry_type)
-        if profile and profile.get("planning_view") == "semana_escola":
+        if str(site.inove_instituicao_id or "").strip():
             return site
     return sites[0] if sites else None
 

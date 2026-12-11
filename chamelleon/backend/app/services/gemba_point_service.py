@@ -13,8 +13,6 @@ from flask import g
 from app.database.models import db
 from app.models.kaizen_models import STAGE_CONCLUIDO, GembaPoint, KaizenTicket, Restriction
 from app.models.operational_models import OperationalSite
-from app.services.field_operations_profile_service import resolve_gemba_profile
-
 
 def normalize_point_key(name: str) -> str:
     text = unicodedata.normalize("NFD", name or "")
@@ -64,7 +62,9 @@ def ensure_gemba_point(
 class GembaPointQueryService:
     def list_for_site(self, site_id: str) -> dict[str, Any]:
         site = self._site(site_id)
-        profile = resolve_gemba_profile(site.industry_type)
+        from app.services.field_operations_profile_service import gemba_for_site
+
+        profile = gemba_for_site(site)
         if not profile or profile.get("level") != "point":
             return {"gemba": profile, "points": []}
 

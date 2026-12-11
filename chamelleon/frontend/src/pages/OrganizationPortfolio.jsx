@@ -291,21 +291,16 @@ export default function OrganizationPortfolio() {
                   </div>
                 </article>
 
-                <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                {selected.gemba?.planning_view === 'semana_escola' && <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <h3 className="text-base font-bold text-slate-900">Conectar ao inove4us</h3>
                   <p className="mt-0.5 text-sm text-slate-500">
                     Informe o id da instituição. Salvar processa as pendências. Apagar o id desliga novos eventos.
                   </p>
-                  {(selected.schools || []).filter((school) =>
-                    String(school.industry_type || '').toLowerCase().startsWith('educ'),
-                  ).length === 0 ? (
+                  {(selected.schools || []).length === 0 ? (
                     <p className="mt-3 text-sm text-slate-500">Nenhuma escola nesta empresa.</p>
                   ) : (
                     <ul className="mt-3 space-y-3">
                       {selected.schools
-                        .filter((school) =>
-                          String(school.industry_type || '').toLowerCase().startsWith('educ'),
-                        )
                         .map((school) => (
                           <li key={school.id} className="rounded-xl border border-slate-200 p-3">
                             <p className="text-sm font-semibold text-slate-900">{school.name}</p>
@@ -354,7 +349,7 @@ export default function OrganizationPortfolio() {
                         ))}
                     </ul>
                   )}
-                </article>
+                </article>}
 
                 <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

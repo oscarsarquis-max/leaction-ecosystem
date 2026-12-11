@@ -219,6 +219,111 @@ class SchoolWeekTests(unittest.TestCase):
             self.assertEqual(site["planning_menu_label"], "Planejamento semanal")
             self.assertIsNone(resolve_gemba_profile("Telecom"))
 
+    def test_construcao_nao_herda_tela_nem_inove_de_uma_unidade_escola(self):
+        suffix = uuid.uuid4().hex[:8]
+        tenant_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+        site_id = uuid.uuid4()
+        construcao_id = f"p59b-obra-{suffix}"
+        educacao_id = f"p59b-escola-{suffix}"
+        instituicao = f"obra-{suffix}"
+        with self.app.app_context():
+            db.session.add_all(
+                [
+                    Tenant(id=tenant_id, name=f"Obra {suffix}"),
+                    User(id=user_id, name="Engenheiro", email=f"p59b-{suffix}@example.com"),
+                    Framework(
+                        id=construcao_id,
+                        name="Obra",
+                        industry="Construção Civil",
+                        is_active=True,
+                    ),
+                    Framework(
+                        id=educacao_id,
+                        name="Escola antiga",
+                        industry="educação",
+                        is_active=True,
+                    ),
+                ]
+            )
+            db.session.flush()
+            db.session.add_all(
+                [
+                    TenantUser(tenant_id=tenant_id, user_id=user_id, role=ROLE_LED),
+                    TenantFramework(
+                        tenant_id=tenant_id, framework_id=educacao_id, status="inactive"
+                    ),
+                    TenantFramework(
+                        tenant_id=tenant_id, framework_id=construcao_id, status="active"
+                    ),
+                    OperationalSite(
+                        id=site_id,
+                        tenant_id=tenant_id,
+                        name="Unidade escolar dentro da obra",
+                        industry_type="Educacao",
+                        inove_instituicao_id=instituicao,
+                    ),
+                ]
+            )
+            db.session.commit()
+        try:
+            headers = {"X-User-ID": str(user_id), "X-Tenant-ID": str(tenant_id)}
+            week = self.client.get("/api/client/school-week", headers=headers)
+            self.assertEqual(week.status_code, 200)
+            self.assertEqual(week.get_json()["week"]["planning_view"], "canteiro_semanal")
+            self.assertEqual(week.get_json()["week"]["menu_label"], "Planejamento semanal")
+            self.assertNotIn("grid", week.get_json()["week"])
+
+            created = self.client.post(
+                "/api/operational/sites",
+                json={"name": f"Escola indevida {suffix}", "industry_type": "Educacao"},
+                headers=headers,
+            )
+            self.assertEqual(created.status_code, 400)
+
+            linked = self.client.put(
+                f"/api/operational/sites/{site_id}",
+                json={"inove_instituicao_id": instituicao},
+                headers=headers,
+            )
+            self.assertEqual(linked.status_code, 400)
+
+            posted = self._post(
+                "LESSON_PLANNED",
+                {
+                    "instituicao_id": instituicao,
+                    "id_aula": 59101,
+                    "turma_id": 77,
+                    "turma_nome": "9º C",
+                    "data": "2026-12-07",
+                    "status": "planejado",
+                },
+            )
+            self.assertEqual(posted.status_code, 200)
+            with self.app.app_context():
+                event = InoveInboundEvent.query.filter_by(instituicao_id=instituicao).one()
+                self.assertEqual(event.status, "ignorado")
+                self.assertIn("não é de educação", event.error or "")
+                self.assertEqual(
+                    GembaLesson.query.filter_by(tenant_id=tenant_id).count(),
+                    0,
+                )
+        finally:
+            with self.app.app_context():
+                InoveInboundEvent.query.filter_by(instituicao_id=instituicao).delete(
+                    synchronize_session=False
+                )
+                GembaLesson.query.filter_by(tenant_id=tenant_id).delete(synchronize_session=False)
+                OperationalSite.query.filter_by(tenant_id=tenant_id).delete(synchronize_session=False)
+                TenantFramework.query.filter_by(tenant_id=tenant_id).delete(synchronize_session=False)
+                Framework.query.filter(Framework.id.in_([construcao_id, educacao_id])).delete(
+                    synchronize_session=False
+                )
+                TenantUser.query.filter_by(tenant_id=tenant_id).delete(synchronize_session=False)
+                User.query.filter_by(id=user_id).delete(synchronize_session=False)
+                Tenant.query.filter_by(id=tenant_id).delete(synchronize_session=False)
+                db.session.commit()
+
     def test_aula_preserva_o_que_o_evento_nao_trouxe(self):
         planned = self._lesson(turma=11, aula=110, day="2026-12-07", status="planejado")
         planned.update(

@@ -253,6 +253,7 @@ export default function Layout() {
     tenantName,
     sector,
     frameworkId,
+    gemba,
     systemRole,
     journey,
     logout,
@@ -273,8 +274,8 @@ export default function Layout() {
     frameworkId,
     isSysadmin ? activeTenant?.industry : sector,
   );
-  const gembaProfile = sites.find((site) => site.gemba?.planning_view === 'semana_escola')?.gemba
-    || sites.find((site) => site.gemba?.planning_view)?.gemba
+  const gembaProfile = gemba
+    || (sitesLoading ? null : sites.find((site) => site.gemba)?.gemba)
     || null;
   const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
   const leadItems = isClientUser || !systemRole

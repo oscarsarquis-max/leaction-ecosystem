@@ -472,7 +472,7 @@ export default function OrganizationSettings() {
                       {' · '}
                       {row.manager_name || '— não definido —'}
                     </p>
-                    {String(row.industry_type || '').toLowerCase().startsWith('educ') && (
+                    {row.gemba?.planning_view === 'semana_escola' && (
                       <form
                         className="mt-2 flex flex-wrap items-end gap-2"
                         onSubmit={async (event) => {

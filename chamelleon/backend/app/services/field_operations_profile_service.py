@@ -95,6 +95,80 @@ def resolve_gemba_profile(industry_type: Any) -> dict[str, Any] | None:
     return default_gemba_profile(industry)
 
 
+def framework_industry(framework: Any) -> str | None:
+    """Setor canônico de um framework. Não olha vínculo inativo."""
+    if framework is None:
+        return None
+    industry = canonical_industry(getattr(framework, "industry", None))
+    if industry:
+        return industry
+    metadata = getattr(framework, "rules_metadata", None) or {}
+    industry = canonical_industry(metadata.get("sector"))
+    if industry:
+        return industry
+    profile = metadata.get(FIELD_PROFILE_KEY) or {}
+    if isinstance(profile, dict):
+        return canonical_industry(profile.get("industry_type"))
+    return None
+
+
+def _sector_was_declared(framework: Any) -> bool:
+    if framework is None:
+        return False
+    if str(getattr(framework, "industry", None) or "").strip():
+        return True
+    metadata = getattr(framework, "rules_metadata", None) or {}
+    if str(metadata.get("sector") or "").strip():
+        return True
+    profile = metadata.get(FIELD_PROFILE_KEY) or {}
+    return isinstance(profile, dict) and bool(str(profile.get("industry_type") or "").strip())
+
+
+def gemba_for_tenant(tenant_id: Any) -> dict[str, Any] | None:
+    """Gemba do setor ativo da empresa. Sem vínculo ativo, devolve None."""
+    from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+
+    framework = resolve_framework_for_tenant(tenant_id)
+    if framework is None or not _sector_was_declared(framework):
+        return None
+    return resolve_gemba_profile(framework_industry(framework))
+
+
+def gemba_for_site(site: Any) -> dict[str, Any] | None:
+    """A unidade herda o gemba da empresa quando o setor ativo está declarado."""
+    if site is None:
+        return None
+    from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+
+    framework = resolve_framework_for_tenant(site.tenant_id)
+    if framework is not None and _sector_was_declared(framework):
+        return resolve_gemba_profile(framework_industry(framework))
+    return resolve_gemba_profile(getattr(site, "industry_type", None))
+
+
+def accepts_inove(site: Any) -> bool:
+    profile = gemba_for_site(site)
+    return (profile or {}).get("planning_view") == "semana_escola"
+
+
+def assert_unit_matches_company(tenant_id: Any, industry_type: Any) -> None:
+    """Recusa unidade cujo gemba não é o do setor ativo."""
+    from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+
+    framework = resolve_framework_for_tenant(tenant_id)
+    if framework is None or not _sector_was_declared(framework):
+        return
+    company = gemba_for_tenant(tenant_id)
+    requested = resolve_gemba_profile(industry_type)
+    if (company or {}).get("planning_view") != (requested or {}).get("planning_view"):
+        raise ValueError("O tipo da unidade precisa acompanhar o setor da empresa.")
+
+
+def assert_inove_allowed(site: Any) -> None:
+    if not accepts_inove(site):
+        raise ValueError("Conectar ao inove4us só existe para empresa cujo gemba é a turma.")
+
+
 def _normalize_gemba(raw: Any, industry_type: str | None) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ValueError("O bloco gemba precisa ser um objeto.")

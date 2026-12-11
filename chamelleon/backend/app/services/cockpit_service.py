@@ -32,7 +32,6 @@ from app.models.td_models import (
     TdOriginType,
     TdSprint,
 )
-from app.services.field_operations_profile_service import resolve_gemba_profile
 from app.services.sysadmin_overview_service import _history_point
 
 _STAGE_LABEL = {
@@ -548,7 +547,9 @@ def _week_start(day: date) -> date:
 def _gemba(tenant_id, today: date, sites: list[OperationalSite]) -> dict[str, Any] | None:
     profiles = []
     for site in sites:
-        profile = resolve_gemba_profile(site.industry_type)
+        from app.services.field_operations_profile_service import gemba_for_site
+
+        profile = gemba_for_site(site)
         if profile:
             profiles.append((site, profile))
     if not profiles:

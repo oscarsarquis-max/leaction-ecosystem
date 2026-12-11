@@ -16,8 +16,6 @@ from app.models.kaizen_models import (
     Restriction,
 )
 from app.models.operational_models import OperationalSite
-from app.services.field_operations_profile_service import resolve_gemba_profile
-
 
 class RestrictionEscalationService:
     def check_and_escalate(
@@ -88,7 +86,9 @@ class RestrictionEscalationService:
     def _site_category_rule(operational_site_id: uuid.UUID) -> tuple[int, int]:
         """Limiar do canteiro. O padrão da construção continua 3 ocorrências em 14 dias."""
         site = db.session.get(OperationalSite, operational_site_id)
-        profile = resolve_gemba_profile(site.industry_type) if site else None
+        from app.services.field_operations_profile_service import gemba_for_site
+
+        profile = gemba_for_site(site) if site else None
         recurrence = (profile or {}).get("recurrence") or {}
         if profile and recurrence.get("scope") == "site_category":
             return int(recurrence["threshold"]), int(recurrence["window_days"])

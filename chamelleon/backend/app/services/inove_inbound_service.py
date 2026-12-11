@@ -143,9 +143,28 @@ def process_institution(instituicao_id: str) -> dict[str, Any]:
     from app.services.inove_school_sync import _site_for
 
     key = str(instituicao_id or "").strip()
-    if not key or _site_for(key) is None:
+    site = _site_for(key)
+    if not key or site is None:
         waiting = InoveInboundEvent.query.filter_by(instituicao_id=key, status="pendente").count()
         return {"pending": waiting, "processed": 0}
+    from app.services.field_operations_profile_service import accepts_inove
+
+    if not accepts_inove(site):
+        now = datetime.now(timezone.utc)
+        reason = "Empresa ligada não é de educação; evento não aplicado."
+        ignored = 0
+        pending_rows = (
+            InoveInboundEvent.query.filter_by(instituicao_id=key)
+            .filter(InoveInboundEvent.status.in_(("pendente", "processado")))
+            .all()
+        )
+        for row in pending_rows:
+            row.status = "ignorado"
+            row.error = reason
+            row.processed_at = now
+            ignored += 1
+        db.session.commit()
+        return {"pending": 0, "processed": 0, "ignored": ignored}
     rows = (
         InoveInboundEvent.query.filter_by(instituicao_id=key)
         .filter(InoveInboundEvent.status.in_(("pendente", "processado")))

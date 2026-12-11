@@ -284,7 +284,6 @@ class KaizenService:
         from app.models.operational_models import OperationalSite
 
         from app.models.kaizen_models import GembaPoint
-        from app.services.field_operations_profile_service import resolve_gemba_profile
 
         site_ids = {t["operational_site_id"] for t in tickets_dicts if t.get("operational_site_id")}
         point_ids = {t["gemba_point_id"] for t in tickets_dicts if t.get("gemba_point_id")}
@@ -323,7 +322,9 @@ class KaizenService:
                 str(point.operational_site_id) if point else None
             )
             site = sites.get(site_id)
-            profile = resolve_gemba_profile(site.industry_type) if site else None
+            from app.services.field_operations_profile_service import gemba_for_site
+
+            profile = gemba_for_site(site) if site else None
             t["gemba_point_name"] = point.name if point else None
             t["gemba"] = profile
             t["operational_site_name"] = site.name if site else None

@@ -179,6 +179,9 @@ def get_organization_portfolio_detail(tenant_id: str) -> dict[str, Any] | None:
         .order_by(OperationalSite.name.asc())
         .all()
     )
+    from app.services.field_operations_profile_service import gemba_for_tenant
+
+    payload["gemba"] = gemba_for_tenant(tenant.id)
     payload["schools"] = [
         {
             "id": str(site.id),
@@ -214,7 +217,11 @@ def connect_school_to_inove(site_id: str, instituicao_id: Any) -> dict[str, Any]
     site = db.session.get(OperationalSite, parsed)
     if site is None:
         return None
+    from app.services.field_operations_profile_service import assert_inove_allowed
+
     text = str(instituicao_id or "").strip()
+    if text:
+        assert_inove_allowed(site)
     if len(text) > 64:
         raise ValueError("Identificador da instituição inove4us é longo demais.")
     site.inove_instituicao_id = text or None

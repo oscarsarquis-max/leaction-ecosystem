@@ -207,6 +207,7 @@ export function AuthProvider({ children }) {
       activeTenant,
       frameworkId: isSysadmin ? null : (profile?.framework_id || session?.frameworkId),
       sector: isSysadmin ? null : (profile?.sector || session?.sector),
+      gemba: isSysadmin ? null : (profile?.gemba || null),
       journey: isSysadmin ? null : (profile?.journey || null),
       loading,
       loginWithResponse,

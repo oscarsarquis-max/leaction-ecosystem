@@ -50,12 +50,21 @@ class OperationalService:
             raise ValueError("Já existe uma unidade operacional com este nome.")
 
         industry_type = self._parse_industry_type(payload.get("industry_type"))
+        from app.services.field_operations_profile_service import (
+            assert_inove_allowed,
+            assert_unit_matches_company,
+        )
+
+        assert_unit_matches_company(tenant_id, industry_type)
         manager_id = self._resolve_manager_id(payload.get("manager_id"))
         organizational_unit_id = self._resolve_organizational_unit_id(
             payload.get("organizational_unit_id")
         )
         location = (payload.get("location") or "").strip() or None
         inove_instituicao_id = self._clean_inove_instituicao_id(payload.get("inove_instituicao_id"))
+        if inove_instituicao_id:
+            probe = OperationalSite(tenant_id=tenant_id, industry_type=industry_type.value if isinstance(industry_type, IndustryType) else str(industry_type))
+            assert_inove_allowed(probe)
 
         site = OperationalSite(
             tenant_id=tenant_id,
@@ -89,6 +98,9 @@ class OperationalService:
             site.location = (payload.get("location") or "").strip() or None
         if "industry_type" in payload and payload["industry_type"]:
             parsed = self._parse_industry_type(payload.get("industry_type"))
+            from app.services.field_operations_profile_service import assert_unit_matches_company
+
+            assert_unit_matches_company(site.tenant_id, parsed)
             site.industry_type = parsed.value if isinstance(parsed, IndustryType) else str(parsed)
         if "manager_id" in payload:
             site.manager_id = self._resolve_manager_id(payload.get("manager_id"))
@@ -100,9 +112,12 @@ class OperationalService:
         if "is_active" in payload:
             site.is_active = bool(payload["is_active"])
         if "inove_instituicao_id" in payload:
-            site.inove_instituicao_id = self._clean_inove_instituicao_id(
-                payload.get("inove_instituicao_id")
-            )
+            cleaned = self._clean_inove_instituicao_id(payload.get("inove_instituicao_id"))
+            if cleaned:
+                from app.services.field_operations_profile_service import assert_inove_allowed
+
+                assert_inove_allowed(site)
+            site.inove_instituicao_id = cleaned
         db.session.commit()
         self._process_inove_link(site.inove_instituicao_id)
         return self._site_dict(site)
@@ -952,10 +967,14 @@ class OperationalService:
         from app.models.capacity_models import Professional
 
         site = self._get_site(site_id)
+        from app.services.field_operations_profile_service import framework_industry
+        from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+
+        industry = framework_industry(resolve_framework_for_tenant(site.tenant_id)) or site.industry_type
         field_roles = {
             item["value"]
-            for item in get_role_catalog({site.industry_type})
-            if item.get("group") == site.industry_type
+            for item in get_role_catalog({industry})
+            if item.get("group") == industry
         }
         if not field_roles:
             return []
@@ -1071,17 +1090,16 @@ class OperationalService:
 
     @staticmethod
     def _site_dict(site: OperationalSite) -> dict[str, Any]:
-        from app.services.field_operations_profile_service import resolve_gemba_profile
-
-        data = site.to_dict()
+        from app.services.field_operations_profile_service import gemba_for_site
         from app.services.inove_inbound_service import last_sync_at
 
+        data = site.to_dict()
         data["inove_last_sync_at"] = last_sync_at(site.inove_instituicao_id)
         data["satellite_sync_pending"] = bool(
             OperationalService._is_construction(site.industry_type)
             and not site.satellite_site_id
         )
-        data["gemba"] = resolve_gemba_profile(site.industry_type)
+        data["gemba"] = gemba_for_site(site)
         return data
 
     def _get_site(self, site_id: Any) -> OperationalSite:

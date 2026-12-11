@@ -45,11 +45,11 @@ def _num(value: Any) -> float | None:
 
 
 def _choose_link(links: list[TenantFramework]) -> TenantFramework | None:
-    if not links:
-        return None
+    """Só o vínculo ativo. Vínculo inativo não define o setor da empresa."""
     active = [link for link in links if link.status == "active"]
-    pool = active or links
-    return max(pool, key=lambda link: link.started_at or datetime.min)
+    if not active:
+        return None
+    return max(active, key=lambda link: link.started_at or datetime.min)
 
 
 def load_tenant_framework_index() -> tuple[
