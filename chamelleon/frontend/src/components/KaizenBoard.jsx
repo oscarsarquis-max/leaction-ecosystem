@@ -39,7 +39,7 @@ export default function KaizenBoard() {
   const [toastMessage, setToastMessage] = useState('');
   const [sites, setSites] = useState([]);
   const [siteFilter, setSiteFilter] = useState('');
-  const [pointFilter, setPointFilter] = useState('');
+  const [pointFilter, setPointFilter] = useState(() => searchParams.get('point') || '');
   const [viewTab, setViewTab] = useState('board');
   const [nonConformities, setNonConformities] = useState([]);
   const [savingNcId, setSavingNcId] = useState(null);

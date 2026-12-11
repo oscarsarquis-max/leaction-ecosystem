@@ -58,9 +58,19 @@ function child(to, label, roles, extra = {}) {
  * Menu do líder: um item-pai por tema, com subitens. Educação troca os rótulos;
  * os outros setores ficam com os rótulos de hoje. Nada se repete.
  */
+function planningItem(gemba) {
+  if (!gemba?.planning_view || !gemba?.planning_menu_label) return null;
+  return child(
+    '/operational/planning',
+    gemba.planning_menu_label,
+    ROUTE_PERMISSIONS['/operational/planning'],
+  );
+}
+
 export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {}) {
   const role = systemRole || ROLE_LED;
   const education = Boolean(options.education);
+  const planning = planningItem(options.gemba);
   const submissionId = journey?.latest_submission_id || null;
   const parents = [
     {
@@ -110,17 +120,18 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
     {
       label: 'Gemba',
       icon: 'gemba',
-      children: education
-        ? [
-            child('/operational/planning', 'Semana da escola', ROUTE_PERMISSIONS['/operational/planning']),
-            child('/operational/reports', 'Turmas e ocorrências', ROUTE_PERMISSIONS['/operational/reports']),
-            child('/kaizen', 'Kaizen', ROUTE_PERMISSIONS['/kaizen']),
-          ]
-        : [
-            child('/operational/planning', 'Planejamento semanal', ROUTE_PERMISSIONS['/operational/planning']),
-            child('/kaizen', 'Kaizen', ROUTE_PERMISSIONS['/kaizen']),
-            child('/operational/reports', 'Ocorrências', ROUTE_PERMISSIONS['/operational/reports']),
-          ],
+      children: [
+        ...(planning ? [planning] : []),
+        ...(education
+          ? [
+              child('/operational/reports', 'Turmas e ocorrências', ROUTE_PERMISSIONS['/operational/reports']),
+              child('/kaizen', 'Kaizen', ROUTE_PERMISSIONS['/kaizen']),
+            ]
+          : [
+              child('/kaizen', 'Kaizen', ROUTE_PERMISSIONS['/kaizen']),
+              child('/operational/reports', 'Ocorrências', ROUTE_PERMISSIONS['/operational/reports']),
+            ]),
+      ],
     },
     {
       label: 'Organização',

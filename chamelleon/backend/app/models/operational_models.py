@@ -88,6 +88,16 @@ class OperationalSite(db.Model):
         }
 
 
+NON_COMPLETION_CAUSES = (
+    "Falta de substituto",
+    "Equipamento",
+    "Internet",
+    "Reunião extra",
+    "Evento da escola",
+    "Outro",
+)
+
+
 class WeeklyCommitment(db.Model):
     """Compromisso diário estruturado do planejamento semanal (Last Planner System).
 
@@ -125,6 +135,14 @@ class WeeklyCommitment(db.Model):
     sequence: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Null = ainda não avaliado. Preenchido pelo Sprint 3 (cálculo de PPC).
     is_completed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    responsible_professional_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("professionals.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    responsible_name: Mapped[str | None] = mapped_column(String(160))
+    non_completion_cause: Mapped[str | None] = mapped_column(String(40))
+    non_completion_note: Mapped[str | None] = mapped_column(String(240))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -141,6 +159,12 @@ class WeeklyCommitment(db.Model):
             "description": self.description,
             "sequence": self.sequence,
             "is_completed": self.is_completed,
+            "responsible_professional_id": (
+                str(self.responsible_professional_id) if self.responsible_professional_id else None
+            ),
+            "responsible_name": self.responsible_name,
+            "non_completion_cause": self.non_completion_cause,
+            "non_completion_note": self.non_completion_note,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

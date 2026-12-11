@@ -73,6 +73,22 @@ export function pushWeeklyGoals(payload) {
   });
 }
 
+export function createCommitment(payload) {
+  return apiRequest('/operational/planning/commitments', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCommitment(commitmentId, payload) {
+  return apiRequest(`/operational/planning/commitments/${commitmentId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getWeeklyGoals({ siteId, startDate, endDate } = {}) {
   const params = new URLSearchParams();
   if (siteId) params.set('site_id', siteId);

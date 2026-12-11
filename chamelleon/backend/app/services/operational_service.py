@@ -357,15 +357,118 @@ class OperationalService:
         grouped: dict[str, list[dict[str, Any]]] = {}
         for row in rows:
             day_key = row.commitment_date.isoformat()
-            grouped.setdefault(day_key, []).append(
-                {
-                    "id": str(row.id),
-                    "description": row.description,
-                    "sequence": row.sequence,
-                    "is_completed": row.is_completed,
-                }
-            )
+            item = {
+                "id": str(row.id),
+                "description": row.description,
+                "sequence": row.sequence,
+                "is_completed": row.is_completed,
+            }
+            if row.responsible_name:
+                item["responsible_name"] = row.responsible_name
+            if row.responsible_professional_id:
+                item["responsible_professional_id"] = str(row.responsible_professional_id)
+            if row.non_completion_cause:
+                item["non_completion_cause"] = row.non_completion_cause
+            if row.non_completion_note:
+                item["non_completion_note"] = row.non_completion_note
+            grouped.setdefault(day_key, []).append(item)
         return grouped
+
+    def create_commitment(self, payload: dict[str, Any]) -> dict[str, Any]:
+        site = self._get_site(payload.get("site_id") or payload.get("operational_site_id"))
+        day = self._parse_date(payload.get("date"))
+        description = str(payload.get("description") or "").strip()
+        if day is None:
+            raise ValueError("Informe a data do compromisso.")
+        if not description:
+            raise ValueError("Informe o compromisso.")
+        last = (
+            WeeklyCommitment.query.filter_by(
+                tenant_id=g.tenant_id,
+                operational_site_id=site.id,
+                commitment_date=day,
+            )
+            .order_by(WeeklyCommitment.sequence.desc())
+            .first()
+        )
+        row = WeeklyCommitment(
+            tenant_id=g.tenant_id,
+            operational_site_id=site.id,
+            commitment_date=day,
+            description=description[:2000],
+            sequence=(last.sequence + 1) if last else 0,
+            is_completed=None,
+            responsible_name=self._optional_short(payload.get("responsible_name"), 160),
+            responsible_professional_id=self._optional_uuid(
+                payload.get("responsible_professional_id"),
+                "responsible_professional_id",
+            )
+            if payload.get("responsible_professional_id")
+            else None,
+        )
+        db.session.add(row)
+        db.session.commit()
+        db.session.refresh(row)
+        return {"status": "ok", "commitment": row.to_dict()}
+
+    def update_commitment(self, commitment_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        from app.models.operational_models import NON_COMPLETION_CAUSES
+
+        row = WeeklyCommitment.query.filter_by(
+            id=self._as_uuid(commitment_id),
+            tenant_id=g.tenant_id,
+        ).first()
+        if row is None:
+            raise ValueError("Compromisso não encontrado.")
+        if "description" in payload:
+            description = str(payload.get("description") or "").strip()
+            if not description:
+                raise ValueError("Informe o compromisso.")
+            row.description = description[:2000]
+        if "date" in payload:
+            day = self._parse_date(payload.get("date"))
+            if day is None:
+                raise ValueError("Informe a data do compromisso.")
+            row.commitment_date = day
+        if "responsible_name" in payload:
+            row.responsible_name = self._optional_short(payload.get("responsible_name"), 160)
+        if "responsible_professional_id" in payload:
+            raw_id = payload.get("responsible_professional_id")
+            row.responsible_professional_id = (
+                self._optional_uuid(raw_id, "responsible_professional_id") if raw_id else None
+            )
+        if "is_completed" in payload:
+            completed = payload.get("is_completed")
+            if completed is True:
+                row.is_completed = True
+                row.non_completion_cause = None
+                row.non_completion_note = None
+            elif completed is False:
+                cause = str(payload.get("non_completion_cause") or row.non_completion_cause or "").strip()
+                if cause not in NON_COMPLETION_CAUSES:
+                    raise ValueError("Informe a causa de não ter cumprido.")
+                row.is_completed = False
+                row.non_completion_cause = cause
+                if "non_completion_note" in payload:
+                    row.non_completion_note = self._optional_short(
+                        payload.get("non_completion_note"), 240
+                    )
+            else:
+                row.is_completed = None
+                row.non_completion_cause = None
+                row.non_completion_note = None
+        elif "non_completion_note" in payload and row.is_completed is False:
+            row.non_completion_note = self._optional_short(payload.get("non_completion_note"), 240)
+        db.session.commit()
+        db.session.refresh(row)
+        return {"status": "ok", "commitment": row.to_dict()}
+
+    @staticmethod
+    def _optional_short(value: Any, limit: int) -> str | None:
+        text = str(value or "").strip()
+        if not text:
+            return None
+        return text[:limit]
 
     def list_execution_reports(
         self, *, report_date: date | None = None, site_id: str | None = None

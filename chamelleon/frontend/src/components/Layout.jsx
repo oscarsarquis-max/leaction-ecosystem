@@ -273,9 +273,15 @@ export default function Layout() {
     frameworkId,
     isSysadmin ? activeTenant?.industry : sector,
   );
+  const gembaProfile = sites.find((site) => site.gemba?.planning_view === 'semana_escola')?.gemba
+    || sites.find((site) => site.gemba?.planning_view)?.gemba
+    || null;
   const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
   const leadItems = isClientUser || !systemRole
-    ? buildLeadNavGroups(journey, systemRole || ROLE_LED, { education: educationNav })
+    ? buildLeadNavGroups(journey, systemRole || ROLE_LED, {
+        education: educationNav,
+        gemba: sitesLoading ? null : gembaProfile,
+      })
     : null;
   const visibleNav = isSysadmin
     ? navGroups.flatMap((group) => group.items)

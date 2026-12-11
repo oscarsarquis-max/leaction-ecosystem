@@ -201,6 +201,30 @@ def get_week_dates():
     return jsonify({"status": "ok", "dates": dates}), 200
 
 
+@operational_bp.post("/planning/commitments")
+@require_tenant_context
+@require_auth
+@require_role(*_MANAGER_ROLES)
+def create_commitment():
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(OperationalService().create_commitment(payload)), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@operational_bp.patch("/planning/commitments/<commitment_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_MANAGER_ROLES)
+def update_commitment(commitment_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(OperationalService().update_commitment(commitment_id, payload)), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @operational_bp.get("/restrictions")
 @require_tenant_context
 @require_auth

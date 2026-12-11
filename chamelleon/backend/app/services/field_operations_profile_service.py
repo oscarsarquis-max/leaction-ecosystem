@@ -20,6 +20,11 @@ FIELD_PROFILE_KEY = "field_operations_profile"
 VALID_INDUSTRY_TYPES = tuple(t.value for t in IndustryType)
 GEMBA_LEVELS = ("site", "point")
 GEMBA_SCOPES = ("point_any", "site_category")
+PLANNING_VIEWS = ("canteiro_semanal", "semana_escola")
+PLANNING_MENU_LABELS = {
+    "canteiro_semanal": "Planejamento semanal",
+    "semana_escola": "Semana da escola",
+}
 
 # Padrão quando o perfil do setor ainda não gravou o bloco gemba.
 _DEFAULT_GEMBA: dict[str, dict[str, Any]] = {
@@ -31,6 +36,8 @@ _DEFAULT_GEMBA: dict[str, dict[str, Any]] = {
         "point_label_plural": "Turmas",
         "control_unit_label": "escola",
         "recurrence": {"threshold": 2, "window_days": 7, "scope": "point_any"},
+        "planning_view": "semana_escola",
+        "planning_menu_label": "Semana da escola",
     },
     "Construcao": {
         "level": "site",
@@ -40,6 +47,8 @@ _DEFAULT_GEMBA: dict[str, dict[str, Any]] = {
         "point_label_plural": None,
         "control_unit_label": "canteiro",
         "recurrence": {"threshold": 3, "window_days": 14, "scope": "site_category"},
+        "planning_view": "canteiro_semanal",
+        "planning_menu_label": "Planejamento semanal",
     },
 }
 
@@ -97,6 +106,8 @@ def _normalize_gemba(raw: Any, industry_type: str | None) -> dict[str, Any]:
         "point_label_plural": None,
         "control_unit_label": "unidade",
         "recurrence": {"threshold": 3, "window_days": 14, "scope": "site_category"},
+        "planning_view": "canteiro_semanal",
+        "planning_menu_label": "Planejamento semanal",
     }
     level = str(raw.get("level") or base["level"]).strip()
     if level not in GEMBA_LEVELS:
@@ -128,6 +139,13 @@ def _normalize_gemba(raw: Any, industry_type: str | None) -> dict[str, Any]:
         fallback_text = str(fallback or "").strip()
         return fallback_text or None
 
+    planning_view = str(raw.get("planning_view") or base.get("planning_view") or "").strip()
+    if planning_view not in PLANNING_VIEWS:
+        planning_view = str(base.get("planning_view") or "canteiro_semanal")
+    menu_label = str(raw.get("planning_menu_label") or "").strip()
+    if not menu_label:
+        menu_label = PLANNING_MENU_LABELS[planning_view]
+
     return {
         "level": level,
         "point_kind": point_kind,
@@ -141,6 +159,8 @@ def _normalize_gemba(raw: Any, industry_type: str | None) -> dict[str, Any]:
             "window_days": window_days,
             "scope": scope,
         },
+        "planning_view": planning_view,
+        "planning_menu_label": menu_label,
     }
 
 

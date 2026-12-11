@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from app.database.models import db
-from app.models.inove_sync_models import GembaWeeklyLesson, InoveSyncedLesson
+from app.models.inove_sync_models import GembaLesson, GembaWeeklyLesson, InoveSyncedLesson
 from app.models.kaizen_models import STAGE_CONCLUIDO, GembaPoint, KaizenTicket
 from app.models.okr_models import OkrCheckin, OkrKeyResult
 from app.models.operational_models import OperationalSite
@@ -161,6 +161,96 @@ def apply_weekly(rows: list[dict[str, Any]], turma_rows: list[dict[str, Any]]) -
         )
         written += 1
     return {"weeks": written}
+
+
+_LESSON_STATUSES = frozenset({"planejado", "em_execucao", "realizado"})
+
+
+def rebuild_gemba_lessons_if_empty() -> int:
+    """Primeira subida com a tabela nova: relê os eventos que já estavam guardados."""
+    from app.models.inove_inbound_models import InoveInboundEvent
+    from app.services.inove_inbound_service import process_institution
+
+    if GembaLesson.query.first() is not None:
+        return 0
+    ids = [
+        row[0]
+        for row in db.session.query(InoveInboundEvent.instituicao_id)
+        .filter(InoveInboundEvent.status.in_(("pendente", "processado")))
+        .distinct()
+        .all()
+        if row[0] and row[0] != "-"
+    ]
+    rebuilt = 0
+    for instituicao_id in ids:
+        try:
+            process_institution(instituicao_id)
+            rebuilt += 1
+        except Exception:
+            db.session.rollback()
+    return rebuilt
+
+
+def apply_lessons(rows: list[dict[str, Any]], turma_rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Grava uma linha por aula. Evento sem um campo não apaga o que já estava."""
+    points = _points_for_turmas(turma_rows)
+    now = datetime.now(timezone.utc)
+    seen: set[tuple[uuid.UUID, str]] = set()
+    written = 0
+    for row in rows:
+        turma_id = row.get("turma_id")
+        external = str(row.get("external_lesson_id") or "").strip()[:64]
+        day = as_date(row.get("data_planejada") or row.get("data_evento"))
+        if turma_id is None or not external or day is None:
+            continue
+        point = points.get(int(turma_id))
+        if point is None:
+            continue
+        status = str(row.get("status") or "").strip().lower()
+        if status not in _LESSON_STATUSES:
+            status = "planejado"
+        method_name = str(row.get("metodologia_nome") or row.get("dinamica_ativa_id") or "").strip()
+        active = bool(str(row.get("dinamica_ativa_id") or "").strip())
+        occurrence = str(row.get("ocorrencia_tipo") or "").strip()
+        discipline = str(row.get("disciplina_nome") or "").strip()
+        teacher = str(row.get("professor_nome") or "").strip()
+        existing = GembaLesson.query.filter_by(
+            tenant_id=point.tenant_id,
+            external_lesson_id=external,
+        ).first()
+        if existing is None:
+            existing = GembaLesson(
+                tenant_id=point.tenant_id,
+                gemba_point_id=point.id,
+                external_lesson_id=external,
+                lesson_date=day,
+                status=status,
+                active_method=active,
+            )
+            db.session.add(existing)
+        existing.gemba_point_id = point.id
+        existing.lesson_date = day
+        if status:
+            existing.status = status
+        if discipline:
+            existing.discipline_name = discipline[:160]
+        if teacher:
+            existing.teacher_name = teacher[:160]
+        if method_name:
+            existing.method_name = method_name[:160]
+        if active:
+            existing.active_method = True
+        if occurrence:
+            existing.occurrence_type = occurrence[:40]
+        existing.updated_at = now
+        seen.add((point.tenant_id, external))
+        written += 1
+    point_ids = {point.id for point in points.values()}
+    if point_ids:
+        for lesson in GembaLesson.query.filter(GembaLesson.gemba_point_id.in_(point_ids)).all():
+            if (lesson.tenant_id, lesson.external_lesson_id) not in seen:
+                db.session.delete(lesson)
+    return {"lessons": written}
 
 
 def bind_metric_keys(tenant_id: uuid.UUID) -> int:

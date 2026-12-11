@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import SchoolWeek from './SchoolWeek';
 import { EmptyState, LoadingState } from '../components/operational/AsyncState';
 import SiteSelect from '../components/operational/SiteSelect';
 import { useOperationalSites } from '../hooks/useOperationalSites';
@@ -52,7 +53,7 @@ function descriptionsFromApi(dayItems) {
   return texts.length ? texts : [''];
 }
 
-export default function OperationalPlanning() {
+function CanteiroPlanning() {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     sites,
@@ -423,4 +424,22 @@ export default function OperationalPlanning() {
       )}
     </div>
   );
+}
+
+export default function OperationalPlanning() {
+  const { sites, loading } = useOperationalSites();
+  const [searchParams] = useSearchParams();
+  if (loading && sites.length === 0) {
+    return (
+      <div className="p-6">
+        <LoadingState />
+      </div>
+    );
+  }
+  const fromUrl = searchParams.get('siteId') || '';
+  const site = sites.find((item) => item.id === fromUrl) || sites[0];
+  if (site?.gemba?.planning_view === 'semana_escola') {
+    return <SchoolWeek />;
+  }
+  return <CanteiroPlanning />;
 }

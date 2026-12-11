@@ -172,3 +172,42 @@ def post_dexter_suggestion():
             "suggestions": list_my_suggestions(g.tenant_id, g.user_id),
         }
     ), 201
+
+
+@client_journey_bp.get("/school-week")
+@require_tenant_context
+@require_auth
+@require_role(ROLE_LED, ROLE_CONSULTOR, ROLE_SYSADMIN)
+def get_school_week():
+    denied = _deny_if_not_member()
+    if denied is not None:
+        return denied
+    from app.services.school_week_service import build_school_week
+
+    try:
+        payload = build_school_week(
+            g.tenant_id,
+            week=request.args.get("week"),
+            site_id=request.args.get("site_id"),
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"status": "ok", "week": payload}), 200
+
+
+@client_journey_bp.post("/school-week/challenge")
+@require_tenant_context
+@require_auth
+@require_role(ROLE_LED, ROLE_CONSULTOR, ROLE_SYSADMIN)
+def post_school_week_challenge():
+    denied = _deny_if_not_member()
+    if denied is not None:
+        return denied
+    from app.services.school_week_service import challenge_from_cause
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        created = challenge_from_cause(g.tenant_id, payload.get("cause"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(created), 201

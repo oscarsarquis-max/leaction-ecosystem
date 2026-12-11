@@ -87,6 +87,9 @@ def create_app() -> Flask:
         from app.services.okr_service import ensure_canonical_okrs_for_all_tenants
 
         ensure_canonical_okrs_for_all_tenants()
+        from app.services.inove_school_sync import rebuild_gemba_lessons_if_empty
+
+        rebuild_gemba_lessons_if_empty()
 
     @app.get("/api/health")
     def health_check():
@@ -676,3 +679,33 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
             text("CREATE INDEX IF NOT EXISTS ix_okr_checkins_ref_id ON okr_checkins (ref_id)")
         )
         db.session.commit()
+
+    if "weekly_commitments" in tables:
+        cols = {c["name"] for c in inspector.get_columns("weekly_commitments")}
+        commitment_patches = {
+            "responsible_professional_id": "UUID",
+            "responsible_name": "VARCHAR(160)",
+            "non_completion_cause": "VARCHAR(40)",
+            "non_completion_note": "VARCHAR(240)",
+        }
+        for col_name, col_type in commitment_patches.items():
+            if col_name not in cols:
+                db.session.execute(
+                    text(f"ALTER TABLE weekly_commitments ADD COLUMN {col_name} {col_type}")
+                )
+        db.session.commit()
+        fresh = inspect(db.engine)
+        already_linked = any(
+            "responsible_professional_id" in (fk.get("constrained_columns") or [])
+            for fk in fresh.get_foreign_keys("weekly_commitments")
+        )
+        if not already_linked and "professionals" in tables:
+            db.session.execute(
+                text(
+                    "ALTER TABLE weekly_commitments "
+                    "ADD CONSTRAINT fk_weekly_commitments_professional "
+                    "FOREIGN KEY (responsible_professional_id) "
+                    "REFERENCES professionals(id) ON DELETE SET NULL"
+                )
+            )
+            db.session.commit()

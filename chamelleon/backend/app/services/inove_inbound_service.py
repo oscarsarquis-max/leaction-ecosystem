@@ -22,7 +22,12 @@ from app.database.models import db
 from app.models.inove_inbound_models import InoveInboundEvent
 from app.models.kaizen_models import GembaPoint
 from app.services.inove_gemba_sync_service import InoveGembaSyncService
-from app.services.inove_school_sync import apply_turmas, apply_weekly, refresh_school_metrics
+from app.services.inove_school_sync import (
+    apply_lessons,
+    apply_turmas,
+    apply_weekly,
+    refresh_school_metrics,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +164,9 @@ def process_institution(instituicao_id: str) -> dict[str, Any]:
             turmas[turma_id] = _turma_row(key, payload, active=row.event_type != "CLASS_DEACTIVATED")
         elif row.event_type in LESSON_EVENTS:
             lesson_key = str(payload.get("id_aula") or payload.get("id_evento") or row.jti)
-            aulas[lesson_key] = _merge_aula(aulas.get(lesson_key), _aula_row(key, payload))
+            current = _aula_row(key, payload)
+            current["external_lesson_id"] = lesson_key
+            aulas[lesson_key] = _merge_aula(aulas.get(lesson_key), current)
             turma_id = _int_id(payload.get("turma_id"))
             if turma_id is not None and turma_id not in turmas:
                 turmas[turma_id] = _turma_row(key, payload, active=True)
@@ -169,6 +176,7 @@ def process_institution(instituicao_id: str) -> dict[str, Any]:
     aula_rows = list(aulas.values())
     apply_turmas(turma_rows)
     apply_weekly(aula_rows, turma_rows)
+    apply_lessons(aula_rows, turma_rows)
     for item in occurrences:
         point = _point_for(item)
         if point is not None:
@@ -290,26 +298,39 @@ def _merge_aula(previous: dict[str, Any] | None, current: dict[str, Any]) -> dic
         return current
     merged = dict(previous)
     merged.update(current)
-    if not current.get("dinamica_ativa_id") and previous.get("dinamica_ativa_id"):
-        merged["dinamica_ativa_id"] = previous["dinamica_ativa_id"]
-    if not current.get("ocorrencia_tipo") and previous.get("ocorrencia_tipo"):
-        merged["ocorrencia_tipo"] = previous["ocorrencia_tipo"]
+    for field in (
+        "dinamica_ativa_id",
+        "ocorrencia_tipo",
+        "disciplina_nome",
+        "professor_nome",
+        "metodologia_nome",
+        "external_lesson_id",
+        "status",
+        "data_planejada",
+        "data_evento",
+        "data_conclusao",
+    ):
+        if not current.get(field) and previous.get(field):
+            merged[field] = previous[field]
     return merged
 
 
 def _aula_row(instituicao_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-    status = str(payload.get("status") or "planejado").strip().lower()
+    status = str(payload.get("status") or "").strip().lower()
     day = payload.get("data")
     method = str(payload.get("metodologia_ativa") or "").strip().lower() == "sim"
     return {
         "instituicao_b2b_id": instituicao_id,
         "turma_id": _int_id(payload.get("turma_id")),
-        "status": status,
+        "status": status or "",
         "data_planejada": day,
         "data_conclusao": day if status == "realizado" else None,
         "dinamica_ativa_id": payload.get("metodologia_nome") if method else "",
         "ocorrencia_tipo": payload.get("ocorrencia_tipo") or "",
         "data_evento": day,
+        "disciplina_nome": payload.get("disciplina_nome") or "",
+        "professor_nome": payload.get("professor_nome") or "",
+        "metodologia_nome": payload.get("metodologia_nome") or "",
     }
 
 
