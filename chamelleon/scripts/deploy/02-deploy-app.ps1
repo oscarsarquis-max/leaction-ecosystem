@@ -47,6 +47,10 @@ function New-ChamelleonBenchmarkPackage {
     }
     New-Item -ItemType Directory -Path $Destination | Out-Null
     Copy-Item -Path (Join-Path $source '*') -Destination $Destination -Recurse -Force
+    $sumsDest = Join-Path $Destination 'SHA256SUMS'
+    $sumsText = [System.IO.File]::ReadAllText($sumsDest) -replace "`r`n", "`n" -replace "`r", "`n"
+    if (-not $sumsText.EndsWith("`n")) { $sumsText += "`n" }
+    [System.IO.File]::WriteAllText($sumsDest, $sumsText, [System.Text.UTF8Encoding]::new($false))
     return $Destination
 }
 
