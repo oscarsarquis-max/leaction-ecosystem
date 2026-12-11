@@ -1,12 +1,13 @@
 """Saída inove4us B2C → Chamelleon. Desligada salvo CHAMELLEON_BRIDGE_ENABLED=true e segredo.
 
-O envio corre numa thread daemon, depois da ação do professor, e nunca propaga erro.
+O envio corre num único trabalhador em segundo plano, depois da ação do professor, e nunca propaga erro.
 Sem instituição no professor, não envia. O payload não leva aluno, PEI, relato nem texto de aula.
 """
 
 from __future__ import annotations
 
 import os
+import queue
 import sys
 import threading
 import time
@@ -21,6 +22,10 @@ ISSUER = "inove4us"
 AUDIENCE = "chamelleon"
 _TIMEOUT_SEC = 3.0
 _TOKEN_TTL_SEC = 600
+_QUEUE_MAX = 500
+_queue: queue.Queue = queue.Queue(maxsize=_QUEUE_MAX)
+_worker_lock = threading.Lock()
+_worker: threading.Thread | None = None
 _FORBIDDEN = frozenset(
     {
         "aluno",
@@ -138,8 +143,33 @@ def _enqueue(snapshot: dict[str, Any]) -> dict[str, Any]:
     payload = snapshot.get("payload")
     if isinstance(payload, dict) and not str(payload.get("instituicao_id") or "").strip():
         return {"ok": False, "skipped": True}
-    threading.Thread(target=_send_safe, args=(snapshot,), daemon=True).start()
+    _ensure_worker()
+    try:
+        _queue.put_nowait(snapshot)
+    except queue.Full:
+        _log("fila cheia; evento descartado")
+        return {"ok": False, "skipped": True, "dropped": True}
     return {"ok": True, "queued": True}
+
+
+def _ensure_worker() -> None:
+    global _worker
+    with _worker_lock:
+        if _worker is not None and _worker.is_alive():
+            return
+        _worker = threading.Thread(target=_worker_loop, name="chamelleon-outbound", daemon=True)
+        _worker.start()
+
+
+def _worker_loop() -> None:
+    while True:
+        snapshot = _queue.get()
+        try:
+            _send_safe(snapshot)
+        except Exception as exc:
+            _log(f"trabalhador: {exc}")
+        finally:
+            _queue.task_done()
 
 
 def _send_safe(snapshot: dict[str, Any]) -> None:
