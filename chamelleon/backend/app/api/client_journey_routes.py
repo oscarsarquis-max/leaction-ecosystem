@@ -13,6 +13,12 @@ from app.services.client_journey_service import (
     save_client_context,
     update_organization_profile,
 )
+from app.services.school_profile_service import (
+    disconnect_school,
+    get_school_profile,
+    update_school_profile,
+)
+from app.services.transformation_team_service import get_transformation_team
 from app.services.cockpit_service import build_cockpit
 from app.services.dexter_service import create_suggestion, list_my_suggestions, today_for_tenant
 
@@ -79,6 +85,51 @@ def update_organization_profile_route():
         ), 200
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+
+@client_journey_bp.get("/school-profile")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_SYSADMIN)
+def get_school_profile_route():
+    try:
+        return jsonify({"status": "ok", **get_school_profile(g.tenant_id)}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 404
+
+
+@client_journey_bp.put("/school-profile")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_SYSADMIN)
+def update_school_profile_route():
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **update_school_profile(g.tenant_id, payload)}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@client_journey_bp.post("/school-profile/disconnect")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_SYSADMIN)
+def disconnect_school_route():
+    try:
+        return jsonify({"status": "ok", **disconnect_school(g.tenant_id)}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@client_journey_bp.get("/transformation-team")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_SYSADMIN)
+def get_transformation_team_route():
+    try:
+        return jsonify({"status": "ok", **get_transformation_team(g.tenant_id)}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 404
 
 
 @client_journey_bp.get("/cockpit")

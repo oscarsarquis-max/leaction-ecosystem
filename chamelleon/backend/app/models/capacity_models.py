@@ -72,6 +72,8 @@ class Professional(db.Model):
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     observations: Mapped[str | None] = mapped_column(Text, nullable=True)
     role: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    # Função na escola (Professor, Coordenação…). Não substitui o papel no projeto.
+    school_function: Mapped[str | None] = mapped_column(String(64), nullable=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -97,6 +99,7 @@ class Professional(db.Model):
             "email": self.email,
             "observations": self.observations,
             "role": self.role,
+            "school_function": self.school_function,
             "user_id": str(self.user_id) if self.user_id else None,
             "is_active": bool(self.is_active),
             "created_at": self.created_at.isoformat() if self.created_at else None,

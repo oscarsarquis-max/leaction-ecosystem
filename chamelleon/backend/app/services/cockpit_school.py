@@ -14,7 +14,7 @@ from typing import Any
 
 from app.core.professional_role_catalog import (
     BASE_ROLE_LABELS,
-    EDUCATION_ROLE_LABELS,
+    EDUCATION_PROJECT_LABELS,
     IT_ROLE_VALUES,
 )
 from app.core.sector_constants import LEGACY_DIME_ID_TO_KEY
@@ -73,6 +73,15 @@ def cell_priority(present: float | None, urgency: float | None) -> float | None:
     return round(max(0.0, 4.0 - float(present)) * float(urgency) / 2.0, 2)
 
 
+def _challenge_origin(origin_type: str | None) -> str:
+    value = str(origin_type or "").strip().lower()
+    if value == "kaizen_emergent":
+        return "Gemba"
+    if value == "dexter":
+        return "DeXter"
+    return "Roadmap"
+
+
 def allocation_status(active_squads: int, limit: int = SQUAD_MAX_EXECUTION_ALLOCATIONS) -> str:
     if active_squads >= limit:
         return "Sobrecarregada"
@@ -84,7 +93,7 @@ def allocation_status(active_squads: int, limit: int = SQUAD_MAX_EXECUTION_ALLOC
 def display_role(role: str | None, *, education: bool) -> str:
     value = (role or "").strip()
     if education:
-        return EDUCATION_ROLE_LABELS.get(value, "Outro")
+        return EDUCATION_PROJECT_LABELS.get(value, value or "Outro")
     return BASE_ROLE_LABELS.get(value, value or "Outro")
 
 
@@ -755,9 +764,9 @@ def _team(tenant_id: uuid.UUID, education: bool) -> dict[str, Any]:
     allocated = overloaded = 0
     for person in people:
         role_value = person.role or ""
-        if education and is_legacy_it_role(role_value):
-            legacy += 1
         label = display_role(role_value, education=education)
+        if education and role_value not in EDUCATION_PROJECT_LABELS:
+            legacy += 1
         squad_count = len(membership.get(str(person.id), set()))
         status = allocation_status(squad_count)
         if status == "Sobrecarregada":
@@ -781,16 +790,35 @@ def _team(tenant_id: uuid.UUID, education: bool) -> dict[str, Any]:
                 "challenges": challenges.get(str(person.id), []),
             }
         )
-    order = list(EDUCATION_ROLE_LABELS.values()) if education else list(BASE_ROLE_LABELS.values())
+    order = list(EDUCATION_PROJECT_LABELS.values()) if education else list(BASE_ROLE_LABELS.values())
     roles = sorted(
         by_role.values(),
         key=lambda item: order.index(item["role"]) if item["role"] in order else 99,
     )
+    from app.models.capacity_models import PROFESSIONAL_LICENSE_LIMIT
+    from app.models.td_models import TdKanbanStage
+
+    planned = TdSprint.query.filter(
+        TdSprint.tenant_id == tenant_id,
+        TdSprint.kanban_stage == TdKanbanStage.PLANEJADA.value,
+    ).all()
+    staffed = {
+        squad.sprint_id
+        for squad in SprintSquad.query.filter(SprintSquad.tenant_id == tenant_id).all()
+    }
+    without_squad = [sprint for sprint in planned if sprint.id not in staffed]
     return {
+        "title": "Time da transformação" if education else "Equipe e alocação",
         "total": len(people),
         "allocated": allocated,
         "overloaded": overloaded,
         "free": len(people) - allocated,
+        "licenses": {
+            "used": len(people),
+            "limit": PROFESSIONAL_LICENSE_LIMIT,
+        },
+        "unstaffed": len(without_squad),
+        "unstaffed_titles": [sprint.title for sprint in without_squad[:3]],
         "roles": roles,
         "legacy_it_shown_as_other": legacy,
     }
@@ -827,7 +855,12 @@ def _challenges_by_person(squads) -> dict[str, list[dict[str, Any]]]:
         sprint = sprints.get(squad.sprint_id)
         if sprint is None:
             continue
-        item = {"id": str(sprint.id), "title": sprint.title, "stage": sprint.kanban_stage}
+        item = {
+            "id": str(sprint.id),
+            "title": sprint.title,
+            "stage": sprint.kanban_stage,
+            "origin": _challenge_origin(sprint.origin_type),
+        }
         for person_id in squad.all_professional_ids():
             if person_id:
                 grouped[str(person_id)].append(item)

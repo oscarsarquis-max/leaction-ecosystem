@@ -35,7 +35,19 @@ BASE_ROLE_LABELS: dict[str, str] = {
     "Outro": "Outro",
 }
 
-# Valores sem acento no banco. O rótulo com acento fica na tela.
+# Papel no projeto, em linguagem de escola. O valor gravado continua o de ProfessionalRole.
+EDUCATION_PROJECT_LABELS: dict[str, str] = {
+    "PO": "Dono do desafio",
+    "Scrum_Master": "Facilitador",
+    "Dev": "Executor",
+    "QA": "Revisor de qualidade",
+    "Analista_TI": "Especialista de TI",
+    "Analista_Negocio": "Especialista pedagógico",
+    "Gerente_Projeto": "Coordenação do projeto",
+    "Outro": "Outro",
+}
+
+# Função na escola. Não substitui o papel no projeto.
 EDUCATION_ROLES: tuple[tuple[str, str], ...] = (
     ("Professor", "Professor"),
     ("Coordenacao", "Coordenação"),
@@ -46,6 +58,10 @@ EDUCATION_ROLES: tuple[tuple[str, str], ...] = (
 )
 
 EDUCATION_ROLE_LABELS: dict[str, str] = dict(EDUCATION_ROLES)
+# O que o prompt 51 gravou em `role` e que não é um papel de projeto.
+SCHOOL_FUNCTION_VALUES = tuple(
+    value for value, _label in EDUCATION_ROLES if value not in PROFESSIONAL_ROLES
+)
 
 # Papéis de TI que uma escola pode ter herdado. Continuam válidos na gravação
 # e aparecem como "Outro" no Cockpit — não são convertidos.
@@ -53,15 +69,53 @@ IT_ROLE_VALUES = tuple(value for value in PROFESSIONAL_ROLES if value != "Outro"
 
 
 def education_role_catalog() -> list[dict[str, str]]:
+    """Papel no projeto, com o rótulo simples da educação."""
     return [
-        {"value": value, "label": label, "group": "educacao"}
-        for value, label in EDUCATION_ROLES
+        {
+            "value": value,
+            "label": EDUCATION_PROJECT_LABELS.get(value, value),
+            "group": "squad",
+        }
+        for value in PROFESSIONAL_ROLES
     ]
 
 
 def education_valid_roles() -> tuple[str, ...]:
-    """O que a tela oferece, mais os papéis de TI já gravados."""
-    return tuple(value for value, _label in EDUCATION_ROLES) + IT_ROLE_VALUES
+    """Papel no projeto. A função na escola fica em outro campo."""
+    return PROFESSIONAL_ROLES
+
+
+def school_function_catalog() -> list[dict[str, str]]:
+    return [{"value": value, "label": label} for value, label in EDUCATION_ROLES]
+
+
+def migrate_education_school_functions() -> int:
+    """Tira a função da escola de `role` e devolve o papel de projeto Executor.
+
+    Só mexe em empresa cujo gemba é turma. Construção não entra.
+    `Outro` vale nos dois catálogos e não é convertido.
+    """
+    from app.database.models import db
+    from app.models.capacity_models import Professional
+    from app.services.field_operations_profile_service import gemba_for_tenant
+
+    rows = Professional.query.filter(Professional.role.in_(list(SCHOOL_FUNCTION_VALUES))).all()
+    school_tenants: dict[str, bool] = {}
+    moved = 0
+    for row in rows:
+        key = str(row.tenant_id)
+        if key not in school_tenants:
+            profile = gemba_for_tenant(row.tenant_id)
+            school_tenants[key] = (profile or {}).get("planning_view") == "semana_escola"
+        if not school_tenants[key]:
+            continue
+        if not row.school_function:
+            row.school_function = row.role
+        row.role = "Dev"
+        moved += 1
+    if moved:
+        db.session.commit()
+    return moved
 
 
 def _framework_role_catalog(industry_type: str) -> list[dict[str, str]] | None:

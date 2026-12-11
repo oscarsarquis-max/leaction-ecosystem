@@ -24,6 +24,7 @@ const card = 'rounded-[18px] border border-[#e2e7e1] bg-white';
 export default function SchoolWeek() {
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get('siteId') || '';
+  const pointId = searchParams.get('point') || '';
   const [anchor, setAnchor] = useState(() => new Date());
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState('');
@@ -44,7 +45,10 @@ export default function SchoolWeek() {
       const response = await getSchoolWeek({ week, siteId: siteId || undefined });
       const body = response.week || response;
       setPayload(body);
-      setSelectedId((current) => current || body.grid?.[0]?.point_id || '');
+      setSelectedId((current) => {
+        if (pointId && (body.grid || []).some((row) => row.point_id === pointId)) return pointId;
+        return current || body.grid?.[0]?.point_id || '';
+      });
       setDraft((current) => ({ ...current, date: body.days?.[0]?.date || '' }));
     } catch (err) {
       setError(err.message || 'Não foi possível abrir a semana da escola.');
@@ -56,7 +60,7 @@ export default function SchoolWeek() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [week, siteId]);
+  }, [week, siteId, pointId]);
 
   const selected = useMemo(
     () => (payload?.grid || []).find((row) => row.point_id === selectedId) || payload?.grid?.[0] || null,

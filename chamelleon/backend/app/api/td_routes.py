@@ -283,7 +283,13 @@ def list_professional_roles():
 
     try:
         service = CapacityService()
-        return jsonify({"status": "ok", "roles": service.list_role_catalog()}), 200
+        return jsonify(
+            {
+                "status": "ok",
+                "roles": service.list_role_catalog(),
+                "school_functions": service.list_school_functions(),
+            }
+        ), 200
     except PermissionError as exc:
         return jsonify({"error": str(exc)}), 403
     except Exception:

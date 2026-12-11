@@ -119,17 +119,19 @@ class CockpitSchoolRulesTests(unittest.TestCase):
         self.assertEqual(allocation_status(0), "Livre")
         self.assertEqual(allocation_status(1), "Alocada")
         self.assertEqual(allocation_status(3), "Sobrecarregada")
-        self.assertEqual(display_role("Dev", education=True), "Outro")
-        self.assertEqual(display_role("Coordenacao", education=True), "Coordenação")
+        self.assertEqual(display_role("Dev", education=True), "Executor")
+        self.assertEqual(display_role("PO", education=True), "Dono do desafio")
+        self.assertEqual(display_role("Gerente_Projeto", education=True), "Coordenação do projeto")
+        self.assertEqual(display_role("Analista_Negocio", education=True), "Especialista pedagógico")
         self.assertEqual(display_role("Dev", education=False), "Dev")
         education = education_role_catalog()
         self.assertEqual(
-            [item["value"] for item in education],
-            ["Professor", "Coordenacao", "Direcao", "Secretaria", "TI_Escola", "Outro"],
+            next(item["label"] for item in education if item["value"] == "Dev"),
+            "Executor",
         )
-        self.assertEqual(education[1]["label"], "Coordenação")
-        self.assertNotIn("Dev", [item["value"] for item in education])
+        self.assertNotIn("Professor", [item["value"] for item in education])
         self.assertIn("Dev", education_valid_roles())
+        self.assertNotIn("Professor", education_valid_roles())
         others = get_role_catalog(set())
         self.assertIn("Dev", [item["value"] for item in others])
         self.assertNotIn("Professor", [item["value"] for item in others])
@@ -291,6 +293,9 @@ class CockpitSchoolDataTests(unittest.TestCase):
                 )
                 sprints.append(sprint)
             db.session.commit()
+            from app.core.professional_role_catalog import migrate_education_school_functions
+
+            migrate_education_school_functions()
 
     @classmethod
     def tearDownClass(cls):
@@ -353,13 +358,16 @@ class CockpitSchoolDataTests(unittest.TestCase):
         with self.app.app_context():
             blocks = build_school_blocks(self.tenant)
         team = blocks["team"]
+        self.assertEqual(team["title"], "Time da transformação")
         by_role = {item["role"]: item for item in team["roles"]}
-        ana = next(person for person in by_role["Professor"]["people"] if person["name"] == "Ana")
-        bruno = next(person for person in by_role["Outro"]["people"] if person["name"] == "Bruno")
-        carla = next(person for person in by_role["Secretaria"]["people"] if person["name"] == "Carla")
+        self.assertNotIn("Professor", by_role)
+        self.assertNotIn("Secretaria", by_role)
+        ana = next(person for person in by_role["Executor"]["people"] if person["name"] == "Ana")
+        bruno = next(person for person in by_role["Executor"]["people"] if person["name"] == "Bruno")
+        carla = next(person for person in by_role["Executor"]["people"] if person["name"] == "Carla")
         self.assertEqual(ana["status"], "Alocada")
         self.assertEqual(bruno["status"], "Sobrecarregada")
         self.assertEqual(carla["status"], "Livre")
-        self.assertEqual(team["legacy_it_shown_as_other"], 1)
+        self.assertEqual(team["legacy_it_shown_as_other"], 0)
         self.assertGreaterEqual(team["overloaded"], 1)
         self.assertGreaterEqual(team["free"], 1)

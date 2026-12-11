@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -20,6 +21,9 @@ import FrameworkBuilder from './pages/FrameworkBuilder';
 import Questoes from './pages/Questoes';
 import Usuarios from './pages/Usuarios';
 import OrganizationSettings from './pages/OrganizationSettings';
+import SchoolAndClasses from './pages/SchoolAndClasses';
+import TransformationTeam from './pages/TransformationTeam';
+import { getSchoolProfile, getTransformationTeam } from './services/api';
 import OrganizationPortfolio from './pages/OrganizationPortfolio';
 import OperationalSitesManager from './pages/OperationalSitesManager';
 import OperationalPlanning from './pages/OperationalPlanning';
@@ -64,6 +68,28 @@ function KaizenQuadroRoute() {
   );
 }
 
+function GembaPage({ load, schoolScreen, school, other }) {
+  const [screen, setScreen] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    load()
+      .then((body) => {
+        if (active) setScreen(body.screen || '');
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Não foi possível abrir a tela.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [load]);
+  if (error) return <p className="p-6 text-sm text-red-700">{error}</p>;
+  if (!screen) return <p className="p-6 text-sm text-slate-500">Carregando…</p>;
+  if (screen === schoolScreen) return school;
+  return other;
+}
+
 function OrganizationRoute() {
   const { systemRole, loading } = useAuth();
   if (loading) {
@@ -74,7 +100,14 @@ function OrganizationRoute() {
     );
   }
   if (systemRole === ROLE_SYSADMIN) return <OrganizationPortfolio />;
-  return <OrganizationSettings />;
+  return (
+    <GembaPage
+      load={getSchoolProfile}
+      schoolScreen="school"
+      school={<SchoolAndClasses />}
+      other={<OrganizationSettings />}
+    />
+  );
 }
 
 function OrganizationEmpresaRoute() {
@@ -249,7 +282,12 @@ export default function App() {
           element={
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/professionals-manager']}>
               <RequireActiveCompany>
-                <ProfessionalsManager />
+                <GembaPage
+                  load={getTransformationTeam}
+                  schoolScreen="team"
+                  school={<TransformationTeam />}
+                  other={<ProfessionalsManager />}
+                />
               </RequireActiveCompany>
             </ProtectedRoute>
           }

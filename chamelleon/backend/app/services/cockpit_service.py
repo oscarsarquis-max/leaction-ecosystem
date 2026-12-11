@@ -346,6 +346,8 @@ def _decisions(now, sprints, squad_ids, key_results, gap_coverage, tickets) -> l
 def _origin_label(origin_type: str | None) -> str:
     if origin_type == TdOriginType.KAIZEN_EMERGENT.value:
         return "Gemba"
+    if str(origin_type or "").strip().lower() == "dexter":
+        return "DeXter"
     return "Roadmap"
 
 

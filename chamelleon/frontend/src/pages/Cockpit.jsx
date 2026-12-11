@@ -237,7 +237,7 @@ export default function Cockpit() {
     };
   }, [celula]);
 
-  const escola = cockpit?.education !== false;
+  const escola = cockpit?.education === true;
   const lugar = escola ? 'escola' : 'empresa';
   const sinais = (cockpit?.dexter_today || []).length;
   const delta = cockpit?.maturity?.delta_prev;
@@ -579,7 +579,7 @@ export default function Cockpit() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h3 className="font-display text-lg font-semibold tracking-tight">Equipe e alocação</h3>
+        <h3 className="font-display text-lg font-semibold tracking-tight">{escola ? 'Time da transformação' : 'Equipe e alocação'}</h3>
         {!equipe || equipe.total === 0 ? (
           <p className="mt-3 text-sm text-slate-500">Nenhuma pessoa ativa na equipe.</p>
         ) : (

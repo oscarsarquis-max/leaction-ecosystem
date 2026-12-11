@@ -89,8 +89,15 @@ class CapacityService:
         return {r[0] for r in rows if r[0]}
 
     def _uses_education_roles(self) -> bool:
+        from app.services.field_operations_profile_service import gemba_for_tenant
         from app.services.okr_framework_matrix import tenant_uses_education_matrix
 
+        profile = gemba_for_tenant(self._tenant_id())
+        view = (profile or {}).get("planning_view")
+        if view == "semana_escola":
+            return True
+        if view == "canteiro_semanal":
+            return False
         return tenant_uses_education_matrix(self._tenant_id())
 
     def list_role_catalog(self) -> list[dict[str, str]]:
@@ -99,6 +106,13 @@ class CapacityService:
 
             return education_role_catalog()
         return get_role_catalog(self._tenant_industry_types() or None)
+
+    def list_school_functions(self) -> list[dict[str, str]]:
+        if not self._uses_education_roles():
+            return []
+        from app.core.professional_role_catalog import school_function_catalog
+
+        return school_function_catalog()
 
     def _validate_role(self, role: str) -> str:
         role = str(role or "").strip()
@@ -111,6 +125,19 @@ class CapacityService:
         if role not in valid:
             raise ValueError(f"role inválido. Use um de: {', '.join(valid)}")
         return role
+
+    def _validate_school_function(self, value: Any) -> str | None:
+        if value in (None, ""):
+            return None
+        if not self._uses_education_roles():
+            return None
+        from app.core.professional_role_catalog import SCHOOL_FUNCTION_VALUES, EDUCATION_ROLES
+
+        text = str(value).strip()
+        allowed = set(SCHOOL_FUNCTION_VALUES) | {value for value, _label in EDUCATION_ROLES}
+        if text not in allowed:
+            raise ValueError("Função na escola inválida.")
+        return text
 
     def _validate_system_role(self, value: Any) -> str:
         role = str(value or ROLE_SQUAD_MEMBER).strip().lower()
@@ -236,6 +263,7 @@ class CapacityService:
             raise ValueError("Campo obrigatório: email corporativo válido.")
 
         role = self._validate_role(payload.get("role"))
+        school_function = self._validate_school_function(payload.get("school_function"))
         system_role = self._validate_system_role(payload.get("system_role"))
         site_id = self._optional_operational_site_id(
             payload.get("operational_site_id") or payload.get("site_id")
@@ -335,6 +363,7 @@ class CapacityService:
             email=email,
             observations=observations,
             role=role,
+            school_function=school_function,
             user_id=user.id,
             is_active=bool(payload.get("is_active", True)),
         )
@@ -377,6 +406,10 @@ class CapacityService:
             )
         if "role" in payload:
             professional.role = self._validate_role(payload.get("role"))
+        if "school_function" in payload:
+            professional.school_function = self._validate_school_function(
+                payload.get("school_function")
+            )
         if "is_active" in payload:
             becoming_active = bool(payload.get("is_active"))
             if becoming_active and not professional.is_active:

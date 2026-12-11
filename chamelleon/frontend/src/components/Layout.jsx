@@ -270,13 +270,13 @@ export default function Layout() {
 
   const isSysadmin = systemRole === ROLE_SYSADMIN;
   const isClientUser = systemRole === ROLE_LED || systemRole === ROLE_CONSULTOR;
-  const educationNav = usesEducationNav(
-    frameworkId,
-    isSysadmin ? activeTenant?.industry : sector,
-  );
   const gembaProfile = gemba
     || (sitesLoading ? null : sites.find((site) => site.gemba)?.gemba)
     || null;
+  const gembaView = gembaProfile?.planning_view;
+  const educationNav = gembaView
+    ? gembaView === 'semana_escola'
+    : usesEducationNav(frameworkId, isSysadmin ? activeTenant?.industry : sector);
   const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
   const leadItems = isClientUser || !systemRole
     ? buildLeadNavGroups(journey, systemRole || ROLE_LED, {

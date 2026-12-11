@@ -132,6 +132,25 @@ export function getOrganizationProfile() {
   return apiRequest('/client/organization-profile');
 }
 
+export function getSchoolProfile() {
+  return apiRequest('/client/school-profile');
+}
+
+export function updateSchoolProfile(payload) {
+  return apiRequest('/client/school-profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function disconnectSchool() {
+  return apiRequest('/client/school-profile/disconnect', { method: 'POST' });
+}
+
+export function getTransformationTeam() {
+  return apiRequest('/client/transformation-team');
+}
+
 export function updateOrganizationProfile(payload) {
   return apiRequest('/client/organization-profile', {
     method: 'PUT',

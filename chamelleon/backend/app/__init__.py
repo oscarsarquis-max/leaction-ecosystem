@@ -498,6 +498,7 @@ def _apply_schema_patches() -> None:
             "email": "VARCHAR(255)",
             "observations": "TEXT",
             "user_id": "UUID REFERENCES users(id) ON DELETE SET NULL",
+            "school_function": "VARCHAR(64)",
         }
         for col_name, col_def in prof_patches.items():
             if col_name not in cols:
@@ -527,6 +528,9 @@ def _apply_schema_patches() -> None:
             )
         )
         db.session.commit()
+        from app.core.professional_role_catalog import migrate_education_school_functions
+
+        migrate_education_school_functions()
 
     # Filial/escritório/depósito → vínculo opcional em unidades operacionais
     if "operational_sites" in tables and "organizational_units" in tables:

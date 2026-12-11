@@ -115,6 +115,9 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
           education ? 'Execução das sprints' : 'Execução',
           ROUTE_PERMISSIONS['/td/kanban'],
         ),
+        ...(education
+          ? [child('/professionals-manager', 'Time da transformação', ROUTE_PERMISSIONS['/professionals-manager'])]
+          : []),
       ],
     },
     {
@@ -139,7 +142,7 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
       children: [
         child(
           '/settings/organization',
-          education ? 'A escola' : 'Empresa e unidades',
+          education ? 'A escola e suas turmas' : 'Empresa e unidades',
           ROUTE_PERMISSIONS['/settings/organization'],
         ),
         child(
@@ -152,7 +155,9 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
           education ? 'Turmas' : 'Unidades operacionais',
           ROUTE_PERMISSIONS['/operational/sites'],
         ),
-        child('/professionals-manager', 'Equipe', ROUTE_PERMISSIONS['/professionals-manager']),
+        ...(education
+          ? []
+          : [child('/professionals-manager', 'Equipe', ROUTE_PERMISSIONS['/professionals-manager'])]),
       ],
     },
   ];
