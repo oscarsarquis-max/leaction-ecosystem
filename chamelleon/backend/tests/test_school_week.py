@@ -26,7 +26,7 @@ from app.models.inove_inbound_models import InoveInboundEvent
 from app.models.inove_sync_models import GembaLesson, GembaWeeklyLesson, InoveSyncedLesson
 from app.models.kaizen_models import GembaEvent, GembaPoint, KaizenTicket, Restriction
 from app.models.okr_models import OkrDriver, OkrKeyResult, OkrObjective
-from app.models.operational_models import OperationalSite, WeeklyCommitment
+from app.models.operational_models import IndustryType, OperationalSite, WeeklyCommitment
 from app.models.td_models import TdPlan, TdSprint
 from app.services.field_operations_profile_service import resolve_gemba_profile
 from app.services.school_week_service import build_school_week
@@ -218,6 +218,14 @@ class SchoolWeekTests(unittest.TestCase):
             self.assertEqual(site["planning_view"], "canteiro_semanal")
             self.assertEqual(site["planning_menu_label"], "Planejamento semanal")
             self.assertIsNone(resolve_gemba_profile("Telecom"))
+            self.assertEqual(
+                resolve_gemba_profile(IndustryType.EDUCACAO)["planning_view"],
+                "semana_escola",
+            )
+            self.assertEqual(
+                resolve_gemba_profile(IndustryType.CONSTRUCAO)["planning_view"],
+                "canteiro_semanal",
+            )
 
     def test_construcao_nao_herda_tela_nem_inove_de_uma_unidade_escola(self):
         suffix = uuid.uuid4().hex[:8]

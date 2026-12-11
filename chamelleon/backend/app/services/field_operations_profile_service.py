@@ -11,6 +11,7 @@ os demais setores devolvem None até o perfil gravar o bloco.
 from __future__ import annotations
 
 import copy
+import enum
 from typing import Any
 
 from app.database.models import Framework, db
@@ -54,6 +55,8 @@ _DEFAULT_GEMBA: dict[str, dict[str, Any]] = {
 
 
 def canonical_industry(value: Any) -> str | None:
+    if isinstance(value, enum.Enum):
+        value = value.value
     text = str(value or "").strip()
     if not text:
         return None
