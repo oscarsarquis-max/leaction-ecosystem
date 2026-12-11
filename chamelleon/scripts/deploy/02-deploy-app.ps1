@@ -4,6 +4,11 @@
 
 .EXAMPLE
   .\scripts\deploy\02-deploy-app.ps1
+
+.NOTES
+  Nao substitui /opt/chamelleon/backend/.env.
+  O e-mail de producao depende de AWS_SES_REGION e CHAMELLEON_EMAIL_FROM nesse arquivo.
+  Veja a secao Deploy do README.
 #>
 [CmdletBinding()]
 param(

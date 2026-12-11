@@ -37,6 +37,8 @@ PORT=5010
 DATABASE_URL=postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:5432/${DB_NAME}
 CHAMELLEON_PUBLIC_URL=https://${DOMAIN}
 AWS_REGION=us-east-2
+AWS_SES_REGION=us-east-2
+CHAMELLEON_EMAIL_FROM=consultant@paneldx.com.br
 BEDROCK_REGION=us-east-1
 EOF
 chmod 600 "${APP_ROOT}/backend/.env.production"

@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 SES_BOTO_CONFIG = Config(connect_timeout=8, read_timeout=12, retries={"max_attempts": 2})
 SES_PLACEHOLDER_DOMAINS = ("seudominio.com.br", "example.com", "seudominio.com")
-DEFAULT_EMAIL_SENDER = "consultant@paneldx.com.br"
+DEFAULT_EMAIL_SENDER = "noreply@chamelleon.com.br"
 DEFAULT_SES_REGION = "us-east-2"
 TEMPLATE_PATH = Path(__file__).resolve().parent.parent / "templates" / "email_access_code.html"
 
@@ -22,6 +22,14 @@ TEMPLATE_PATH = Path(__file__).resolve().parent.parent / "templates" / "email_ac
 def dispatch_access_code_email(recipient: str, access_code: str) -> None:
     """Dispara e-mail em background para não bloquear cadastro/login."""
     resolved_base = _resolve_public_url()
+    _ensure_ses_log()
+    logger.info(
+        "[SES] Agendando e-mail região=%s remetente=%s destinatário=%s base=%s",
+        _resolve_ses_region(),
+        _resolve_email_sender(),
+        recipient,
+        resolved_base,
+    )
 
     def _worker() -> None:
         ok = send_access_code_email_ses(
@@ -29,24 +37,13 @@ def dispatch_access_code_email(recipient: str, access_code: str) -> None:
             access_code=access_code,
             access_url_base=resolved_base,
         )
-        if not ok:
-            logger.warning(
-                "[SES] Falha ao enviar código para %s. Verifique EMAIL_SENDER (%s) e identidades no SES.",
-                recipient,
-                _resolve_email_sender(),
-            )
+        if not ok and os.getenv("FLASK_DEBUG", "0") == "1":
             print(
                 f"\n📧 [DEV] Código de acesso para {recipient}: {access_code}\n"
                 f"    Acesse: {resolved_base}/acesso\n",
                 flush=True,
             )
 
-    logger.info(
-        "[SES] Agendando e-mail para %s (código %s, base %s)...",
-        recipient,
-        access_code,
-        resolved_base,
-    )
     threading.Thread(target=_worker, daemon=True, name=f"ses-{recipient}").start()
 
 
@@ -58,17 +55,6 @@ def send_access_code_email_ses(
     access_url_base: str | None = None,
 ) -> bool:
     """Envia o e-mail de código de acesso via AWS SES (Boto3), com corpo HTML."""
-    aws_region = aws_region or _resolve_ses_region()
-    sender_email = _resolve_email_sender()
-
-    try:
-        import boto3
-
-        ses_client = boto3.client("ses", region_name=aws_region, config=SES_BOTO_CONFIG)
-    except Exception as exc:
-        logger.error("Falha ao inicializar cliente Boto3/SES: %s", exc)
-        return False
-
     base = (access_url_base or _resolve_public_url()).rstrip("/")
     access_url = f"{base}/acesso/{access_code}"
 
@@ -94,6 +80,48 @@ def send_access_code_email_ses(
         """
     ).strip().replace("\n", "\r\n")
 
+    return deliver_email(
+        recipient,
+        subject,
+        body_text,
+        body_html,
+        aws_region=aws_region,
+    )
+
+
+def deliver_email(
+    recipient: str,
+    subject: str,
+    body_text: str,
+    body_html: str | None = None,
+    *,
+    aws_region: str | None = None,
+) -> bool:
+    """Envia pelo mesmo cliente SES do código de acesso. O log não inclui o corpo."""
+    aws_region = aws_region or _resolve_ses_region()
+    sender_email = _resolve_email_sender()
+    _ensure_ses_log()
+    logger.info(
+        "[SES] Enviando região=%s remetente=%s destinatário=%s",
+        aws_region,
+        sender_email,
+        recipient,
+    )
+
+    try:
+        import boto3
+
+        ses_client = boto3.client("ses", region_name=aws_region, config=SES_BOTO_CONFIG)
+    except Exception as exc:
+        logger.error(
+            "[SES] Resultado=recusado região=%s remetente=%s destinatário=%s erro=%s",
+            aws_region,
+            sender_email,
+            recipient,
+            exc,
+        )
+        return False
+
     message_body: dict[str, dict[str, str]] = {
         "Text": {"Data": body_text, "Charset": "UTF-8"},
     }
@@ -109,16 +137,40 @@ def send_access_code_email_ses(
                 "Body": message_body,
             },
         )
-        logger.info("[SES] E-mail enviado para %s (MessageId: %s)", recipient, response["MessageId"])
+        logger.info(
+            "[SES] Resultado=aceito região=%s remetente=%s destinatário=%s MessageId=%s",
+            aws_region,
+            sender_email,
+            recipient,
+            response.get("MessageId"),
+        )
         return True
     except Exception as exc:
-        logger.error("[SES] Falha ao enviar para %s: %s", recipient, exc)
+        logger.error(
+            "[SES] Resultado=recusado região=%s remetente=%s destinatário=%s erro=%s",
+            aws_region,
+            sender_email,
+            recipient,
+            exc,
+        )
         return False
 
 
+def _ensure_ses_log() -> None:
+    """Garante que o resultado do envio apareça no journal, sem herdar outro handler."""
+    if logger.handlers:
+        return
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
 def _resolve_email_sender() -> str:
-    """Remetente SES verificado — mesmo padrão do PanelDX."""
+    """Remetente: CHAMELLEON_EMAIL_FROM, depois as variáveis antigas, depois o padrão."""
     candidates = [
+        os.getenv("CHAMELLEON_EMAIL_FROM"),
         os.getenv("EMAIL_SENDER"),
         os.getenv("MAIL_USERNAME"),
         DEFAULT_EMAIL_SENDER,

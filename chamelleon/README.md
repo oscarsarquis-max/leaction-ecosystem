@@ -40,3 +40,16 @@ npm run dev
 ```
 
 Copie `.env.example` para `.env` e `backend/.env`, e ajuste `DATABASE_URL`.
+
+## Deploy
+
+A publicação da aplicação é `scripts/deploy/02-deploy-app.ps1`. Ela envia o código e não substitui o `/opt/chamelleon/backend/.env` que já existe no servidor.
+
+O e-mail de produção sai pelo SES. Duas variáveis nesse `.env` definem o envio:
+
+| Variável | Papel |
+|---|---|
+| `AWS_SES_REGION` | Região do SES. Em produção é `us-east-2`: a conta está fora do sandbox e o domínio `paneldx.com.br` está verificado. Sem esta variável o código usa `AWS_REGION` da máquina, que nesta EC2 é `us-east-1` (sandbox, sem identidades). |
+| `CHAMELLEON_EMAIL_FROM` | Remetente. O padrão do código é `noreply@chamelleon.com.br`. Enquanto o domínio não estiver verificado, o valor é `consultant@paneldx.com.br`. |
+
+O log do envio registra a região, o remetente e o resultado (MessageId ou o erro). O código de acesso não entra nesse log.
