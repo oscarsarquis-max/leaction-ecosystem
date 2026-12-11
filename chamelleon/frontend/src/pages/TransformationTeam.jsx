@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import TdSprintSquadSection from '../components/td/TdSprintSquadSection';
-import { getTransformationTeam } from '../services/api';
+import { getTransformationTeam, resendTeamInvite } from '../services/api';
 import { createProfessional, updateProfessional } from '../services/tdApi';
 
 const card = 'rounded-[18px] border border-[#e2e7e1] bg-white';
@@ -28,6 +28,7 @@ export default function TransformationTeam() {
   const [selectedId, setSelectedId] = useState('');
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [inviteNote, setInviteNote] = useState('');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -213,6 +214,31 @@ export default function TransformationTeam() {
               ))}
             </ul>
             <p className="mt-4 text-sm text-slate-700"><span className="font-semibold">No Chamelleon. </span>{selected.access}: {selected.access_text}</p>
+            {selected.can_resend_invite ? (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={async () => {
+                    setError('');
+                    setInviteNote('');
+                    setSaving(true);
+                    try {
+                      const result = await resendTeamInvite(selected.id);
+                      setInviteNote(result.message || 'Convite reenviado. O link anterior deixou de valer.');
+                    } catch (err) {
+                      setError(err.message || 'Não foi possível reenviar o convite.');
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold"
+                >
+                  Reenviar convite
+                </button>
+                {inviteNote ? <p className="mt-2 text-sm text-green-800">{inviteNote}</p> : null}
+              </div>
+            ) : null}
             <div className="mt-4 space-y-2">
               <p className="text-sm font-semibold">Alocar em desafio</p>
               <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={sprintId} onChange={(event) => setSprintId(event.target.value)}>

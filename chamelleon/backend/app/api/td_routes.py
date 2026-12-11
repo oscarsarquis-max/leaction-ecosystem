@@ -341,8 +341,7 @@ def create_professional():
                     "professional": professional.to_dict(),
                     "licenses": service.get_license_usage(),
                     "message": (
-                        "Profissional registado! As credenciais de acesso foram "
-                        "enviadas para o e-mail informado."
+                        "Profissional registrado. O acesso foi enviado para o e-mail informado."
                     ),
                 }
             ),

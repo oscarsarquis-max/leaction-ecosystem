@@ -10,7 +10,7 @@ from unittest.mock import patch
 from app import create_app
 from app.core.professional_role_catalog import migrate_education_school_functions
 from app.core.rbac.constants import ROLE_EXECUTOR, ROLE_LED, ROLE_SYSADMIN
-from app.database.models import Framework, Tenant, TenantFramework, TenantUser, User, db
+from app.database.models import Framework, PasswordInvite, Tenant, TenantFramework, TenantUser, User, db
 from app.models.capacity_models import PROFESSIONAL_LICENSE_LIMIT, Professional, SprintSquad
 from app.models.inove_inbound_models import InoveInboundEvent
 from app.models.inove_sync_models import GembaLesson
@@ -20,7 +20,7 @@ from app.models.organization_models import OrganizationalUnit
 from app.models.td_models import TdKanbanStage, TdPlan, TdSprint
 from app.services.capacity_service import CapacityService, LicenseLimitError
 from app.services.cockpit_school import build_school_blocks
-from app.services.school_profile_service import get_school_profile
+from app.services.school_profile_service import get_school_profile, update_school_profile
 from app.services.transformation_team_service import get_transformation_team
 
 
@@ -173,6 +173,11 @@ class SchoolAndTeamTests(unittest.TestCase):
                 synchronize_session=False
             )
             extra_users = User.query.filter(User.email.ilike(f"%p62-lic-{cls.suffix}%")).all()
+            extra_ids = [user.id for user in extra_users]
+            if extra_ids:
+                PasswordInvite.query.filter(PasswordInvite.user_id.in_(extra_ids)).delete(
+                    synchronize_session=False
+                )
             for user in extra_users:
                 TenantUser.query.filter_by(user_id=user.id).delete(synchronize_session=False)
                 db.session.delete(user)
@@ -240,6 +245,10 @@ class SchoolAndTeamTests(unittest.TestCase):
         self.assertNotIn("Ana Ribeiro", str(event))
         self.assertEqual(profile["connection"]["institution_name"], "Colégio Horizonte")
         self.assertEqual(profile["connection"]["lessons_received_30d"], 8)
+        with self.app.app_context():
+            update_school_profile(self.edu, {"inove_institution_name": "Nome digitado pela gestora"})
+            named = get_school_profile(self.edu)
+        self.assertEqual(named["connection"]["institution_name"], "Nome digitado pela gestora")
 
     def test_migration_splits_role_and_school_function(self):
         with self.app.app_context():
@@ -313,7 +322,7 @@ class SchoolAndTeamTests(unittest.TestCase):
 
             load_tenant_context()
             service = CapacityService()
-            with patch("app.services.capacity_service.send_welcome_email"):
+            with patch("app.services.password_invite_service.send_password_invite", return_value=True):
                 created = []
                 room = PROFESSIONAL_LICENSE_LIMIT - service.count_active_professionals()
                 for index in range(room):

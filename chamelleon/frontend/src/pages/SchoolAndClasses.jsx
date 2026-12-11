@@ -25,6 +25,8 @@ export default function SchoolAndClasses() {
   const [eventsOpen, setEventsOpen] = useState(false);
   const [filter, setFilter] = useState('Todas');
   const [institutionId, setInstitutionId] = useState('');
+  const [institutionName, setInstitutionName] = useState('');
+  const [editingName, setEditingName] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -84,11 +86,28 @@ export default function SchoolAndClasses() {
     }
     setError('');
     try {
+      const typed = institutionName.trim();
+      if (typed) {
+        await updateSchoolProfile({ inove_institution_name: typed });
+      }
       await updateOperationalSite(site.id, { inove_instituicao_id: institutionId.trim() });
       setInstitutionId('');
+      setInstitutionName('');
       await load();
     } catch (err) {
       setError(err.message || 'Não foi possível conectar ao inove4us.');
+    }
+  }
+
+  async function saveInstitutionName(event) {
+    event.preventDefault();
+    setError('');
+    try {
+      await updateSchoolProfile({ inove_institution_name: institutionName.trim() });
+      setEditingName(false);
+      await load();
+    } catch (err) {
+      setError(err.message || 'Não foi possível salvar o nome da instituição.');
     }
   }
 
@@ -165,6 +184,9 @@ export default function SchoolAndClasses() {
               <div>
                 <dt className="text-slate-500">Instituição no inove4us</dt>
                 <dd className="font-semibold">{connection.institution_name}</dd>
+                {connection.institution_id && connection.institution_name !== connection.institution_id ? (
+                  <dd className="text-xs text-slate-500">{connection.institution_id}</dd>
+                ) : null}
               </div>
               <div>
                 <dt className="text-slate-500">Última atualização</dt>
@@ -185,10 +207,37 @@ export default function SchoolAndClasses() {
               <button type="button" onClick={() => setEventsOpen((open) => !open)} className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold">
                 Ver o que chegou
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInstitutionName(connection.institution_name === connection.institution_id ? '' : (connection.institution_name || ''));
+                  setEditingName(true);
+                }}
+                className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold"
+              >
+                Editar nome
+              </button>
               <button type="button" onClick={disconnect} className="min-h-11 rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700">
                 Desconectar
               </button>
             </div>
+            {editingName ? (
+              <form onSubmit={saveInstitutionName} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+                <label className="block flex-1 text-sm">
+                  <span className="font-medium text-slate-700">Nome da instituição</span>
+                  <input
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"
+                    value={institutionName}
+                    onChange={(event) => setInstitutionName(event.target.value)}
+                    placeholder="Como a escola aparece aqui"
+                    required
+                  />
+                </label>
+                <button type="submit" className="min-h-11 rounded-xl bg-[#15803d] px-4 text-sm font-semibold text-white">
+                  Salvar nome
+                </button>
+              </form>
+            ) : null}
             {eventsOpen ? (
               <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-100 text-sm">
                 {(data.events || []).length === 0 ? <li className="px-3 py-2 text-slate-500">Nenhum evento processado ou ignorado.</li> : null}
@@ -204,7 +253,16 @@ export default function SchoolAndClasses() {
         ) : (
           <form onSubmit={connect} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
             <label className="block text-sm">
-              <span className="font-medium text-slate-700">Conectar ao inove4us</span>
+              <span className="font-medium text-slate-700">Nome da instituição</span>
+              <input
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 sm:w-64"
+                value={institutionName}
+                onChange={(event) => setInstitutionName(event.target.value)}
+                placeholder="Como a escola aparece aqui"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium text-slate-700">Id no inove4us</span>
               <input
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 sm:w-72"
                 value={institutionId}
@@ -223,9 +281,14 @@ export default function SchoolAndClasses() {
       <section className={`${card} p-4 sm:p-5`}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Unidades da escola</h2>
-          <Link to="/operational/sites" className="min-h-11 inline-flex items-center text-sm font-semibold text-[#15803d]">
-            Nova unidade
-          </Link>
+          <span className="flex flex-wrap gap-3">
+            <Link to="/operational/sites" className="min-h-11 inline-flex items-center text-sm font-semibold text-[#15803d]">
+              Gerenciar unidades
+            </Link>
+            <Link to="/operational/sites" className="min-h-11 inline-flex items-center text-sm font-semibold text-[#15803d]">
+              Nova unidade
+            </Link>
+          </span>
         </div>
         {data.organizational_units_hidden > 0 ? (
           <p className="mt-2 text-xs text-slate-500">

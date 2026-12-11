@@ -77,7 +77,7 @@ def main() -> int:
         print(f"    tenant:   {tenant.name} ({tenant.id})")
         print(f"    canteiro: {site.name} ({site.id})")
         print(f"    email:    {email}")
-        print(f"    senha:    {TEST_PASSWORD}")
+        print("    senha:    definida (não exibida)")
         print(f"    papel:    {ROLE_EXECUTOR}")
         print("\nFluxo: login -> Portal -> Diário de Obra (redirecionamento automático)")
     return 0

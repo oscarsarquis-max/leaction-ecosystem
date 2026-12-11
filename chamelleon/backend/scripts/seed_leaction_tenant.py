@@ -179,8 +179,7 @@ def main() -> int:
         print(f"    framework: {FRAMEWORK_ID}")
         print(f"    canteiro:  {site.name} ({site.id})")
         print(f"    satellite: {site.satellite_site_id or sync_result}")
-        print("\nCredenciais (senha igual para ambos):")
-        print(f"    Senha: {TEST_PASSWORD}")
+        print("\nCredenciais definidas (a senha não é exibida).")
         for spec in USERS:
             print(f"    {spec['role']:10} {spec['email']}")
         print("\nFluxo:")

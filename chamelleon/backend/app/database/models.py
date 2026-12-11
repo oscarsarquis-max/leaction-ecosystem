@@ -139,6 +139,31 @@ class LeadAccess(db.Model):
     user: Mapped[User] = relationship()
 
 
+class PasswordInvite(db.Model):
+    """Convite de uso único para o colaborador definir a própria senha.
+
+    Só o hash do token fica aqui. O valor em claro existe no e-mail.
+    """
+
+    __tablename__ = "password_invites"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    invalidated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    user: Mapped[User] = relationship()
+
+
 # ---------------------------------------------------------------------------
 # DOMÍNIO FRAMEWORK — Catálogo agnóstico
 # ---------------------------------------------------------------------------

@@ -396,6 +396,7 @@ class SchoolWeekTests(unittest.TestCase):
             labels = [item["label"] for item in body["causes"]]
             self.assertIn("Falta de substituto", labels)
             self.assertIn("Equipamento", labels)
+            self.assertIn("Aula interrompida", labels)
             self.assertEqual(len(body["series"]["bars"]), 8)
             self.assertEqual(body["series"]["current_pct"], 33)
 

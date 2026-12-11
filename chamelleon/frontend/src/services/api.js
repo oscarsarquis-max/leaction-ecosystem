@@ -151,6 +151,17 @@ export function getTransformationTeam() {
   return apiRequest('/client/transformation-team');
 }
 
+export function resendTeamInvite(professionalId) {
+  return apiRequest(`/client/transformation-team/${professionalId}/invite`, { method: 'POST' });
+}
+
+export function redeemPasswordInvite(token, password) {
+  return publicApiRequest('/auth/definir-senha', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  });
+}
+
 export function updateOrganizationProfile(payload) {
   return apiRequest('/client/organization-profile', {
     method: 'PUT',

@@ -32,17 +32,11 @@ def dispatch_access_code_email(recipient: str, access_code: str) -> None:
     )
 
     def _worker() -> None:
-        ok = send_access_code_email_ses(
+        send_access_code_email_ses(
             recipient=recipient,
             access_code=access_code,
             access_url_base=resolved_base,
         )
-        if not ok and os.getenv("FLASK_DEBUG", "0") == "1":
-            print(
-                f"\n📧 [DEV] Código de acesso para {recipient}: {access_code}\n"
-                f"    Acesse: {resolved_base}/acesso\n",
-                flush=True,
-            )
 
     threading.Thread(target=_worker, daemon=True, name=f"ses-{recipient}").start()
 
@@ -192,6 +186,10 @@ def _resolve_ses_region() -> str:
         or os.getenv("AWS_REGION")
         or DEFAULT_SES_REGION
     )
+
+
+def public_url() -> str:
+    return _resolve_public_url()
 
 
 def _resolve_public_url() -> str:

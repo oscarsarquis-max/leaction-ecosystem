@@ -1,6 +1,10 @@
 """Rotas da jornada do cliente — contexto, contrato, estado (PanelDX)."""
 
+import logging
+
 from flask import Blueprint, g, jsonify, request
+
+logger = logging.getLogger(__name__)
 
 from app.core.middlewares import require_tenant_context, require_tenant_membership
 from app.database.models import TenantUser
@@ -130,6 +134,29 @@ def get_transformation_team_route():
         return jsonify({"status": "ok", **get_transformation_team(g.tenant_id)}), 200
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 404
+
+
+@client_journey_bp.post("/transformation-team/<professional_id>/invite")
+@require_tenant_membership
+@require_auth
+@require_role(ROLE_LED, ROLE_SYSADMIN)
+def resend_transformation_invite(professional_id):
+    from app.services.password_invite_service import resend_team_invite
+
+    try:
+        sent = resend_team_invite(g.tenant_id, professional_id)
+        return jsonify(
+            {
+                "status": "ok",
+                "sent": bool(sent),
+                "message": "Convite reenviado. O link anterior deixou de valer.",
+            }
+        ), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        logger.exception("Falha ao reenviar convite do time")
+        return jsonify({"error": "Não foi possível reenviar o convite."}), 500
 
 
 @client_journey_bp.get("/cockpit")

@@ -50,7 +50,7 @@ _CAUSE_BY_OCCURRENCE = {
     "reuniao extra": "Reunião extra",
     "evento da escola": "Evento da escola",
     "outro": "Outro",
-    "interrompida": "Outro",
+    "interrompida": "Aula interrompida",
 }
 
 

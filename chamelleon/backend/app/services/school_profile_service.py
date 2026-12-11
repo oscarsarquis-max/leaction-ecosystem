@@ -82,6 +82,7 @@ def get_school_profile(tenant_id) -> dict[str, Any]:
         if points
         else []
     )
+    _remember_event_institution_name(tenant, settings, school, sites)
     connected = _connection(sites, school, points, lessons)
     return {
         "screen": "school",
@@ -131,6 +132,9 @@ def update_school_profile(tenant_id, payload: dict[str, Any]) -> dict[str, Any]:
             if count < 0:
                 raise ValueError("Número de alunos inválido.")
             school["student_count"] = count
+    if "inove_institution_name" in payload:
+        typed = str(payload.get("inove_institution_name") or "").strip()
+        school["inove_institution_name"] = typed or None
     settings[SCHOOL_PROFILE_KEY] = school
     tenant.settings = settings
     flag_modified(tenant, "settings")
@@ -213,15 +217,34 @@ def _connection(sites: list[OperationalSite], school: dict[str, Any], points, le
             "classes_received": 0,
             "lessons_received_30d": 0,
         }
+    typed = str(school.get("inove_institution_name") or "").strip()
+    discovered = _institution_name(institution_id)
     return {
         "connected": True,
         "institution_id": institution_id,
-        "institution_name": _institution_name(institution_id) or institution_id,
+        "institution_name": typed or discovered or institution_id,
         "last_sync_at": last_sync_at(institution_id),
         "classes_received": len(points),
         "lessons_received_30d": len(lessons),
         "history_id": school.get("last_inove_instituicao_id"),
     }
+
+
+def _remember_event_institution_name(tenant, settings, school, sites) -> None:
+    """Se o evento trouxer o nome e o campo estiver vazio, guarda o que chegou."""
+    if str(school.get("inove_institution_name") or "").strip():
+        return
+    linked = [site for site in sites if (site.inove_instituicao_id or "").strip()]
+    if not linked:
+        return
+    discovered = _institution_name(linked[0].inove_instituicao_id)
+    if not discovered:
+        return
+    school["inove_institution_name"] = discovered
+    settings[SCHOOL_PROFILE_KEY] = school
+    tenant.settings = settings
+    flag_modified(tenant, "settings")
+    db.session.commit()
 
 
 def _institution_name(institution_id: str) -> str | None:

@@ -88,6 +88,7 @@ def get_transformation_team(tenant_id) -> dict[str, Any]:
                 "challenges": current.get("challenges") or [],
                 "access": access,
                 "access_text": ACCESS_TEXT[access],
+                "can_resend_invite": access == "Colaborador",
             }
         )
     open_sprints = (

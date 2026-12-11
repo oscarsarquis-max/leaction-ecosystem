@@ -150,11 +150,15 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
           education ? 'Contexto da escola' : 'Contexto do negócio',
           ROUTE_PERMISSIONS['/meus-dados'],
         ),
-        child(
-          '/operational/sites',
-          education ? 'Turmas' : 'Unidades operacionais',
-          ROUTE_PERMISSIONS['/operational/sites'],
-        ),
+        ...(education
+          ? []
+          : [
+              child(
+                '/operational/sites',
+                'Unidades operacionais',
+                ROUTE_PERMISSIONS['/operational/sites'],
+              ),
+            ]),
         ...(education
           ? []
           : [child('/professionals-manager', 'Equipe', ROUTE_PERMISSIONS['/professionals-manager'])]),

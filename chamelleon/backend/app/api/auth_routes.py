@@ -117,6 +117,24 @@ def check_email():
         return jsonify({"error": "Erro ao verificar e-mail."}), 500
 
 
+@auth_bp.post("/definir-senha")
+def definir_senha():
+    """O colaborador define a própria senha com o token do convite."""
+    from app.services.password_invite_service import redeem_password_invite
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        redeem_password_invite(payload.get("token"), payload.get("password"))
+        return jsonify(
+            {"status": "ok", "message": "Senha definida. Entre com seu e-mail e a senha."}
+        ), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        logger.exception("Falha ao definir senha pelo convite")
+        return jsonify({"error": "Não foi possível definir a senha."}), 500
+
+
 @auth_bp.post("/login")
 def login():
     """Login unificado: código LA-* (lead) ou senha (equipe)."""

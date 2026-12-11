@@ -12,6 +12,7 @@ import Assessment from './pages/Assessment';
 import AvaliacaoDetail from './pages/AvaliacaoDetail';
 import Avaliacoes from './pages/Avaliacoes';
 import Cadastro from './pages/Cadastro';
+import DefinirSenha from './pages/DefinirSenha';
 import Cockpit from './pages/Cockpit';
 import Dashboard from './pages/Dashboard';
 import DiagnosticReport from './pages/DiagnosticReport';
@@ -155,6 +156,7 @@ export default function App() {
       <Route path="/acesso" element={<Acesso />} />
       <Route path="/acesso/:accessCode" element={<Acesso />} />
       <Route path="/cadastro" element={<Cadastro />} />
+      <Route path="/definir-senha" element={<DefinirSenha />} />
 
       <Route path="/portal" element={<Navigate to="/" replace />} />
       <Route path="/plano-geral" element={<Navigate to="/" replace />} />

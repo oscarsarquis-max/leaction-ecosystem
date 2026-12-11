@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import logging
-import secrets
-import string
 import uuid
 from typing import Any
 
 from flask import g
 from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
-from werkzeug.security import generate_password_hash
 
 from app.core.professional_role_catalog import get_role_catalog, get_valid_roles
 from app.core.rbac.constants import (
@@ -52,17 +49,6 @@ class LicenseLimitError(Exception):
         self.used = used
         self.limit = limit
         self.code = "LICENSE_LIMIT"
-
-
-def send_welcome_email(email: str, password: str) -> None:
-    """Mock de envio de credenciais — loga no terminal do backend."""
-    print(
-        f"\n[MOCK EMAIL] Welcome -> {email}\n"
-        f"   Senha temporaria: {password}\n"
-        f"   (Simulacao — SES/SMTP ainda nao ligado)\n",
-        flush=True,
-    )
-    logger.info("Welcome email mock enviado para %s", email)
 
 
 class CapacityService:
@@ -157,11 +143,6 @@ class CapacityService:
         if not site:
             raise ValueError("Unidade operacional inválida.")
         return site_uuid
-
-    @staticmethod
-    def _generate_temp_password(length: int = 8) -> str:
-        alphabet = string.ascii_letters + string.digits
-        return "".join(secrets.choice(alphabet) for _ in range(length))
 
     def count_active_professionals(self) -> int:
         return Professional.query.filter_by(
@@ -287,7 +268,6 @@ class CapacityService:
             raise ValueError("Já existe um profissional com este e-mail neste tenant.")
 
         existing_user = User.query.filter(func.lower(User.email) == email).first()
-        temp_password: str | None = None
         access_code: str | None = None
 
         if existing_user:
@@ -339,13 +319,7 @@ class CapacityService:
                     )
                 )
             else:
-                temp_password = self._generate_temp_password(8)
-                user = User(
-                    name=name,
-                    email=email,
-                    password_hash=generate_password_hash(temp_password),
-                    is_active=True,
-                )
+                user = User(name=name, email=email, password_hash=None, is_active=True)
                 db.session.add(user)
                 db.session.flush()
                 db.session.add(
@@ -373,8 +347,14 @@ class CapacityService:
 
         if access_code:
             dispatch_access_code_email(email, access_code)
-        elif temp_password:
-            send_welcome_email(email, temp_password)
+        elif system_role != ROLE_LED and not user.password_hash:
+            from app.services.password_invite_service import (
+                issue_password_invite,
+                send_password_invite,
+            )
+
+            token = issue_password_invite(user)
+            send_password_invite(user, token)
 
         return professional
 

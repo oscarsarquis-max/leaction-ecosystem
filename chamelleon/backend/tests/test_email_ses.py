@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import os
 import threading
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from app.infrastructure import email_service as ses
@@ -82,6 +84,19 @@ class SesConfigTests(unittest.TestCase):
         self.assertNotIn("LA-SECRET", text)
         self.assertIn("região=us-east-2", text)
         self.assertIn("remetente=consultant@paneldx.com.br", text)
+
+    def test_debug_failure_does_not_print_the_access_code(self):
+        os.environ["FLASK_DEBUG"] = "1"
+        os.environ["AWS_SES_REGION"] = "us-east-2"
+        buffer = io.StringIO()
+        with patch.object(ses, "send_access_code_email_ses", return_value=False):
+            with redirect_stdout(buffer):
+                with self.assertLogs("app.infrastructure.email_service", level="INFO"):
+                    ses.dispatch_access_code_email("pessoa@example.com", "LA-SECRET")
+                for thread in threading.enumerate():
+                    if thread.name.startswith("ses-"):
+                        thread.join(timeout=2)
+        self.assertNotIn("LA-SECRET", buffer.getvalue())
 
     def test_default_sender_is_the_chamelleon_address(self):
         self.assertEqual(ses._resolve_email_sender(), "noreply@chamelleon.com.br")

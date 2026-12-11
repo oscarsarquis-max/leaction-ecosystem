@@ -276,7 +276,12 @@ class LeadAuthService:
             )
 
         membership = TenantUser.query.filter_by(user_id=user.id).first()
-        if user.password_hash and membership and membership.role in SYSTEM_ROLES:
+        if membership and membership.role in SYSTEM_ROLES:
+            if not user.password_hash:
+                return {
+                    "type": "TEAM",
+                    "message": "Abra o convite enviado por e-mail para definir sua senha.",
+                }
             if membership.role == ROLE_SYSADMIN:
                 return {"type": "TEAM", "message": "Digite sua senha de administrador."}
             return {"type": "TEAM", "message": "Digite sua senha de acesso da equipe."}

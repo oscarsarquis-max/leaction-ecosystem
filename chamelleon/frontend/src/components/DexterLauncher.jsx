@@ -259,6 +259,7 @@ export default function DexterLauncher() {
                     <div className="flex items-center gap-2">
                       {speechSupported && (
                         <DictationMicButton
+                          tone="green"
                           listening={listening}
                           disabled={enviando || micDenied}
                           onClick={() => toggleDictation(SUGGESTION_FIELD, text)}

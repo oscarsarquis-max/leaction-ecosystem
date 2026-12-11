@@ -94,6 +94,7 @@ NON_COMPLETION_CAUSES = (
     "Internet",
     "Reunião extra",
     "Evento da escola",
+    "Aula interrompida",
     "Outro",
 )
 
