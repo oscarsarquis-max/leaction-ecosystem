@@ -85,3 +85,16 @@ COMMENT ON COLUMN crm_sessoes.campaign_id IS
   'Campanha da primeira atribuição. Não é sobrescrita.';
 COMMENT ON COLUMN crm_sessoes.tracking_link_slug IS
   'Slug do link rastreado da primeira atribuição. Não é sobrescrito.';
+
+-- Só o clique do redirecionador existe antes da sessão.
+-- Qualquer outro evento sem id_sessao é erro e não pode sumir dos funis em silêncio.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'chk_crm_eventos_sessao_nula'
+  ) THEN
+    ALTER TABLE crm_eventos
+      ADD CONSTRAINT chk_crm_eventos_sessao_nula
+      CHECK (id_sessao IS NOT NULL OR tipo_evento = 'link_clicado');
+  END IF;
+END $$;
