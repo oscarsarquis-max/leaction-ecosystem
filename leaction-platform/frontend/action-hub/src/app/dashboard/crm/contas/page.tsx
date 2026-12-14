@@ -190,6 +190,12 @@ export default function CrmContasListPage() {
                 >
                   Funil
                 </Link>
+                <Link
+                  href="/dashboard/crm/qualidade"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Qualidade do dado
+                </Link>
               </nav>
             </div>
           </header>

@@ -89,6 +89,8 @@ type DashboardViewModel = {
   isInove?: boolean;
   isLoja?: boolean;
   funilNota?: string | null;
+  funilFallbackDe?: string | null;
+  funilRotulos?: string[];
   funilRamos?: Array<{
     rotulo: string;
     sessoes: number;
@@ -432,11 +434,19 @@ function mapApiToDashboard(api: any): DashboardViewModel {
                 fill: COLOR_NEUTRAL,
               },
             ]
-          : [
-              { etapa: 'Home', valor: visitas, fill: COLOR_PRIMARY },
-              { etapa: 'Interesse (Clique)', valor: cliques, fill: COLOR_SECONDARY },
-              { etapa: 'Uso Real', valor: uso, fill: COLOR_ACCENT },
-            ],
+          : (Array.isArray(api?.funil_etapas) && api.funil_etapas.length
+              ? api.funil_etapas.map(
+                  (etapa: { rotulo?: string; sessoes?: number }, index: number) => ({
+                    etapa: String(etapa.rotulo || ''),
+                    valor: Number(etapa.sessoes || 0),
+                    fill: [COLOR_PRIMARY, COLOR_SECONDARY, COLOR_ACCENT, COLOR_NEUTRAL][index % 4],
+                  })
+                )
+              : [
+                  { etapa: 'Visita', valor: visitas, fill: COLOR_PRIMARY },
+                  { etapa: 'Acesso', valor: cliques, fill: COLOR_SECONDARY },
+                  { etapa: 'Uso', valor: uso, fill: COLOR_ACCENT },
+                ]),
     liveFeed,
     funilModelo: modelo,
     isSchool,
@@ -449,6 +459,12 @@ function mapApiToDashboard(api: any): DashboardViewModel {
         )
       : null,
     funilRamos: isLoja && Array.isArray(api?.funil_ramos) ? api.funil_ramos : [],
+    funilFallbackDe: api?.fallbackDe ? String(api.fallbackDe) : null,
+    funilRotulos: Array.isArray(api?.funil_etapas)
+      ? api.funil_etapas
+          .map((e: { rotulo?: string }) => String(e.rotulo || ''))
+          .filter(Boolean)
+      : [],
   };
 }
 
@@ -752,6 +768,12 @@ export default function CrmTrackingConversionPage() {
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
             >
               Uso
+            </Link>
+            <Link
+              href="/dashboard/crm/qualidade"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              Qualidade do dado
             </Link>
             <Link
               href="/dashboard/crm/contas"
@@ -1153,11 +1175,22 @@ export default function CrmTrackingConversionPage() {
                       ? 'Acesso → Login → Checkout → Pagou'
                       : data?.isInove
                         ? 'Acesso → Criou desafio → Elaborou plano → Pagou'
-                        : 'Home → Interesse → Uso Real'}
+                        : data?.funilRotulos && data.funilRotulos.length
+                          ? data.funilRotulos.join(' → ')
+                          : 'Visita → Acesso → Uso'}
                 </p>
                 {data?.isLoja && data.funilNota ? (
                   <p className="mt-1 max-w-md text-xs font-medium text-slate-700">
                     {data.funilNota}
+                  </p>
+                ) : null}
+                {data?.funilFallbackDe ? (
+                  <p className="mt-1.5 inline-flex max-w-md items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-200">
+                    <span aria-hidden>⚠</span>
+                    <span>
+                      Funil genérico. Este sistema ainda não tem etapas próprias, então estas
+                      contam visita, acesso e uso — não o caminho real dele.
+                    </span>
                   </p>
                 ) : null}
               </div>

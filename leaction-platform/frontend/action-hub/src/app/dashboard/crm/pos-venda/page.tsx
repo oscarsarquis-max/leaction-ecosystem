@@ -195,6 +195,12 @@ function PosVendaInner() {
             >
               Feedbacks Nina
             </Link>
+            <Link
+              href="/dashboard/crm/qualidade"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              Qualidade do dado
+            </Link>
             <label className="text-sm">
             <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
               Alerta

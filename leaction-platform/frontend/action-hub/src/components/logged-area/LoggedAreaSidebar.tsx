@@ -21,6 +21,7 @@ import {
   Settings,
   Settings2,
   Store,
+  ClipboardCheck,
   MessageSquare,
   Zap,
 } from 'lucide-react';
@@ -204,6 +205,15 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
               >
                 <BarChart3 className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
                 Uso
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/dashboard/crm/qualidade"
+                className={userServiceClass(pathActive('/dashboard/crm/qualidade'))}
+              >
+                <ClipboardCheck className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
+                Qualidade do dado
               </Link>
             </li>
             <li>

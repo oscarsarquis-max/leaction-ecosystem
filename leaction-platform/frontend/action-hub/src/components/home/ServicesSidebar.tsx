@@ -13,6 +13,7 @@ import {
   ExternalLink,
   HeartHandshake,
   Lock,
+  ClipboardCheck,
   MessageSquare,
   Package,
   Radio,
@@ -94,6 +95,13 @@ const SERVICES_NAV: NavItem[] = [
     label: 'Uso',
     href: '/dashboard/crm/uso',
     icon: BarChart3,
+    requiresAuth: true,
+  },
+  {
+    id: 'analytics-qualidade',
+    label: 'Qualidade do dado',
+    href: '/dashboard/crm/qualidade',
+    icon: ClipboardCheck,
     requiresAuth: true,
   },
   {
