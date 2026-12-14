@@ -4,6 +4,8 @@
  * Origem no Hub: inove4us-school
  */
 
+import { blocoOrigem } from './origem-sessao.js'
+
 const STORAGE_KEY = 'school_crm_session'
 const TTL_MS = 30 * 24 * 60 * 60 * 1000
 const ENDPOINT = '/api/tracking/enviar'
@@ -81,6 +83,11 @@ export function trackEvent(tipoEvento, options = {}) {
   ) {
     body.dados = options.dados
   }
+  const origem = blocoOrigem('school_origem')
+  body.utm = origem.utm
+  body.referrer_url = origem.referrer_url
+  body.landing_page = origem.landing_page
+  if (origem.qa) body.qa = true
 
   try {
     if (
