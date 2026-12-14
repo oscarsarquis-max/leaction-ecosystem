@@ -64,6 +64,16 @@
       }
     }
     var corpo = { id_sessao: sessao(), tipo_evento: tipo, url_pagina: location.pathname || "/" };
+    if (window.SpongeOrigem) {
+      var origem = window.SpongeOrigem.capturarOrigemSessao(
+        window.SpongeOrigem.memoriaDoNavegador("sponge_origem"),
+        { href: location.href, referrer: document.referrer || "" }
+      );
+      corpo.utm = origem.utm;
+      corpo.referrer_url = origem.referrer_url;
+      corpo.landing_page = origem.landing_page;
+      if (origem.qa) { corpo.qa = true; }
+    }
     if (Object.keys(limpos).length) { corpo.dados = limpos; }
     try {
       fetch(endpoint, {

@@ -418,6 +418,8 @@ async def api_tracking_enviar(request: Request) -> Response:
             ip=ip,
             user_agent=request.headers.get("User-Agent") or "",
             dados=tracking.dados_limpos(payload.get("dados")),
+            origem=tracking.campos_origem(payload),
+            qa=tracking.ler_qa(payload.get("qa")),
         )
     return Response(status_code=204)
 
