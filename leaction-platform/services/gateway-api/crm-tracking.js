@@ -1,6 +1,8 @@
 'use strict';
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { registerCrmContasRoutes } = require('./crm-contas');
 const { registerCrmUsoRoutes } = require('./crm-uso');
 const { registerCrmPosVendaRoutes } = require('./crm-pos-venda');
@@ -136,11 +138,241 @@ function scrubValorPessoal(value, depth) {
  * instituicao_id, nomes e e-mail/CPF em id_usuario ou em dados sao descartados.
  * As outras origens seguem o contrato do prompt 137.
  */
+const PARAMETROS_SENSIVEIS_URL = new Set([
+  'token', 'key', 'secret', 'password', 'senha', 'email', 'cpf', 'access_key',
+]);
+const AMBIENTES = new Set(['producao', 'homologacao', 'desenvolvimento', 'teste']);
+// Domínios do ecossistema. Lista mantida no gateway (crm-tracking.js) desde 2026-12-14.
+const DOMINIOS_PROPRIOS = [
+  'actionhub.com.br',
+  'lojadepaes.com.br',
+  'inove4us.com.br',
+  'centraldopadeiro.com.br',
+];
+// Crawlers conhecidos pelo token no user agent.
+// Lista mantida no gateway (crm-tracking.js) desde 2026-12-14.
+const CRAWLERS = [
+  'googlebot', 'bingbot', 'duckduckbot', 'baiduspider', 'yandexbot', 'slurp',
+  'facebookexternalhit', 'twitterbot', 'linkedinbot', 'telegrambot', 'applebot',
+  'petalbot', 'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot', 'bytespider',
+  'gptbot', 'claudebot', 'amazonbot',
+];
+const BUSCADORES = [
+  /(^|\.)google\.[a-z.]+$/,
+  /(^|\.)bing\.com$/,
+  /(^|\.)duckduckgo\.com$/,
+  /(^|\.)ecosia\.org$/,
+];
+
+function semAcento(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function normalizarUtmValor(value) {
+  if (value == null) return null;
+  const texto = semAcento(String(value).trim().toLowerCase()).replace(/\s+/g, ' ').trim().slice(0, 255);
+  return texto || null;
+}
+
+function normalizarUtm(utm) {
+  const fonte = utm && typeof utm === 'object' && !Array.isArray(utm) ? utm : {};
+  return {
+    source: normalizarUtmValor(fonte.source),
+    medium: normalizarUtmValor(fonte.medium),
+    campaign: normalizarUtmValor(fonte.campaign),
+    content: normalizarUtmValor(fonte.content),
+    term: normalizarUtmValor(fonte.term),
+  };
+}
+
+function utmPresente(utm) {
+  return Boolean(utm && (utm.source || utm.medium || utm.campaign || utm.content || utm.term));
+}
+
+function sanitizarUrlRastreio(value) {
+  if (value == null) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  const hashAt = text.indexOf('#');
+  const beforeHash = hashAt >= 0 ? text.slice(0, hashAt) : text;
+  const hash = hashAt >= 0 ? text.slice(hashAt) : '';
+  const queryAt = beforeHash.indexOf('?');
+  if (queryAt < 0) return text.slice(0, 2048);
+  const base = beforeHash.slice(0, queryAt);
+  const kept = [];
+  for (const part of beforeHash.slice(queryAt + 1).split('&')) {
+    if (!part) continue;
+    const eq = part.indexOf('=');
+    const rawKey = eq >= 0 ? part.slice(0, eq) : part;
+    const rawVal = eq >= 0 ? part.slice(eq + 1) : '';
+    let key = rawKey;
+    let val = rawVal;
+    try { key = decodeURIComponent(rawKey); } catch { /* keep */ }
+    try { val = decodeURIComponent(rawVal.replace(/\+/g, ' ')); } catch { /* keep */ }
+    if (PARAMETROS_SENSIVEIS_URL.has(key.toLowerCase())) continue;
+    if (val.includes('@')) continue;
+    kept.push(part);
+  }
+  return (base + (kept.length ? `?${kept.join('&')}` : '') + hash).slice(0, 2048);
+}
+
+function derivarReferrerDominio(referrerUrl) {
+  const text = String(referrerUrl || '').trim();
+  if (!text) return null;
+  try {
+    const withScheme = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+    const host = new URL(withScheme).hostname.toLowerCase().replace(/^www\./, '');
+    return host ? host.slice(0, 255) : null;
+  } catch {
+    return null;
+  }
+}
+
+function rotuloCanal(source, sufixo) {
+  return `${source || 'desconhecido'}_${sufixo}`.slice(0, 64);
+}
+
+function resolverChannelGroup({ utm, referrerDominio, declarouOrigem } = {}) {
+  // Ausência da chave não é resposta. `direto` só quando o satélite declarou origem vazia.
+  if (declarouOrigem !== true) return 'desconhecido';
+  const u = utm && typeof utm === 'object' ? utm : {};
+  const tokens = String(u.medium || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.some((token) => token === 'cpc' || token === 'paid' || token === 'ads')) {
+    return rotuloCanal(u.source, 'pago');
+  }
+  if (tokens.includes('social')) return rotuloCanal(u.source, 'organico');
+  if (utmPresente(u)) return 'campanha_outros';
+  if (referrerDominio != null && typeof referrerDominio !== 'string') return 'desconhecido';
+  const host = typeof referrerDominio === 'string' ? referrerDominio.trim().toLowerCase().replace(/^www\./, '') : '';
+  if (!host) return 'direto';
+  if (BUSCADORES.some((regra) => regra.test(host))) return 'busca_organica';
+  if (DOMINIOS_PROPRIOS.some((dominio) => host === dominio || host.endsWith(`.${dominio}`))) return 'proprio';
+  if (!host.includes('.')) return 'desconhecido';
+  return 'referencia';
+}
+
+function classificarDispositivo(userAgent) {
+  const l = String(userAgent || '').toLowerCase();
+  if (!l.trim()) {
+    return { device_type: 'desconhecido', browser: 'desconhecido', operating_system: 'desconhecido' };
+  }
+  let device = 'desconhecido';
+  if (/ipad|tablet|playbook|silk/.test(l) || (/android/.test(l) && !/mobile/.test(l))) device = 'tablet';
+  else if (/mobile|iphone|ipod|android|iemobile/.test(l)) device = 'mobile';
+  else if (/windows|macintosh|linux|cros/.test(l)) device = 'desktop';
+  let browser = 'desconhecido';
+  if (/edg\//.test(l)) browser = 'edge';
+  else if (/chrome\/|crios\//.test(l)) browser = 'chrome';
+  else if (/firefox\/|fxios\//.test(l)) browser = 'firefox';
+  else if (/safari\//.test(l)) browser = 'safari';
+  let operating = 'desconhecido';
+  if (/android/.test(l)) operating = 'android';
+  else if (/iphone|ipad|ipod/.test(l)) operating = 'ios';
+  else if (/windows/.test(l)) operating = 'windows';
+  else if (/mac os x|macintosh/.test(l)) operating = 'macos';
+  else if (/cros/.test(l)) operating = 'chromeos';
+  else if (/linux/.test(l)) operating = 'linux';
+  return {
+    device_type: device.slice(0, 32),
+    browser: browser.slice(0, 64),
+    operating_system: operating.slice(0, 64),
+  };
+}
+
+function listaCsvEnv(nome) {
+  return new Set(String(process.env[nome] || '').split(',').map((item) => item.trim()).filter(Boolean));
+}
+
+function classificarTrafego({ userAgent, qa, environment, usuarioRef, ipHash, declarouOrigem } = {}) {
+  if (qa === true) return { traffic_quality: 'teste', internal_reason: 'parametro_qa' };
+  const env = environment == null || environment === '' ? 'producao' : String(environment);
+  if (env !== 'producao') return { traffic_quality: 'teste', internal_reason: 'parametro_qa' };
+  const ua = String(userAgent || '').toLowerCase();
+  if (ua && CRAWLERS.some((token) => ua.includes(token))) {
+    return { traffic_quality: 'robo_provavel', internal_reason: 'user_agent' };
+  }
+  const ref = String(usuarioRef || '').trim();
+  if (ref && listaCsvEnv('CRM_REFS_INTERNAS').has(ref)) {
+    return { traffic_quality: 'interno', internal_reason: 'usuario_interno' };
+  }
+  const hash = String(ipHash || '').trim();
+  if (hash && listaCsvEnv('CRM_IP_HASHES_INTERNOS').has(hash)) {
+    return { traffic_quality: 'interno', internal_reason: 'ip_marcado' };
+  }
+  // `real` exige origem declarada. Sem o bloco, ninguém verificou o tráfego.
+  if (declarouOrigem !== true) return { traffic_quality: 'desconhecido', internal_reason: null };
+  return { traffic_quality: 'real', internal_reason: null };
+}
+
+function ambienteInformado(value) {
+  if (value == null || value === '') return null;
+  return semAcento(String(value).trim().toLowerCase()).slice(0, 16) || null;
+}
+
+function normalizarAmbiente(value) {
+  const texto = ambienteInformado(value);
+  return texto && AMBIENTES.has(texto) ? texto : null;
+}
+
+function lerQa(value) {
+  return value === true || value === 1 || value === '1' || value === 'true';
+}
+
+function normalizarIdioma(value) {
+  const texto = String(value || '').trim().toLowerCase().split(',')[0].split(';')[0].trim().slice(0, 16);
+  return texto || null;
+}
+
+function montarOrigemSessao({
+  body,
+  userAgent,
+  ipHash,
+  usuarioRef,
+  acceptLanguage,
+  declarouOrigem = false,
+} = {}) {
+  const utm = normalizarUtm(body && body.utm);
+  const referrerUrl = sanitizarUrlRastreio(body && body.referrer_url);
+  const landingPage = sanitizarUrlRastreio(body && body.landing_page);
+  const referrerDominio = derivarReferrerDominio(referrerUrl);
+  const ambienteBruto = ambienteInformado(body && body.environment);
+  const ambiente = normalizarAmbiente(body && body.environment) || (ambienteBruto ? null : 'producao');
+  const trafego = classificarTrafego({
+    userAgent,
+    qa: lerQa(body && body.qa),
+    environment: ambienteBruto,
+    usuarioRef,
+    ipHash,
+    declarouOrigem,
+  });
+  const dispositivo = classificarDispositivo(userAgent);
+  return {
+    utm,
+    referrer_url: referrerUrl,
+    referrer_dominio: referrerDominio,
+    landing_page: landingPage,
+    channel_group: resolverChannelGroup({ utm, referrerDominio, declarouOrigem }),
+    traffic_quality: trafego.traffic_quality,
+    internal_reason: trafego.internal_reason,
+    environment: ambiente,
+    device_type: dispositivo.device_type,
+    browser: dispositivo.browser,
+    operating_system: dispositivo.operating_system,
+    language: normalizarIdioma((body && body.language) || acceptLanguage),
+  };
+}
+
 /** Origens públicas, sem conta B2B: nunca gravam instituição nem dado pessoal. */
 const ORIGENS_PUBLICAS = new Set(['lojadepaes', 'lepain', 'centraldopadeiro']);
 
 function sanitizarIngestaoLoja(sistemaOrigem, parts) {
-  if (!ORIGENS_PUBLICAS.has(String(sistemaOrigem || ''))) return parts;
+  const base = {
+    ...parts,
+    referrer_url: sanitizarUrlRastreio(parts.referrer_url),
+    landing_page: sanitizarUrlRastreio(parts.landing_page),
+    utm: parts.utm && typeof parts.utm === 'object' ? { ...parts.utm } : parts.utm || null,
+  };
+  if (!ORIGENS_PUBLICAS.has(String(sistemaOrigem || ''))) return base;
   const usuario = parts.usuario || { ref: null, intId: null };
   let next = usuario;
   if (usuario.ref && pareceEmailOuCpf(usuario.ref)) {
@@ -148,8 +380,15 @@ function sanitizarIngestaoLoja(sistemaOrigem, parts) {
     next = { ref: null, intId: null };
   }
   const dados = parts.dados;
+  const utm = base.utm && typeof base.utm === 'object' ? { ...base.utm } : null;
+  if (utm) {
+    for (const campo of ['source', 'medium', 'campaign', 'content', 'term']) {
+      if (pareceEmailOuCpf(utm[campo])) utm[campo] = null;
+    }
+  }
   return {
-    ...parts,
+    ...base,
+    utm,
     usuario: next,
     instituicaoId: null,
     usuarioNome: null,
@@ -236,6 +475,20 @@ async function ensureCrmSessoesContaColumns(pool) {
   );
 }
 
+async function ensureCrmOrigemSessaoColumns(pool) {
+  const arquivo = path.join(__dirname, '..', '..', 'shared', 'database', 'patch_crm_origem_sessao.sql');
+  const sql = fs.readFileSync(arquivo, 'utf8');
+  await pool.query(sql);
+}
+
+function parseIsoParam(raw, label) {
+  const s = String(raw || '').trim();
+  if (!s) return { value: null };
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return { error: `${label} deve ser ISO válido` };
+  return { value: d };
+}
+
 async function ensureCrmIdentidadesTable(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS crm_identidades (
@@ -268,8 +521,9 @@ async function ensureCrmOrigensTable(pool) {
        ('inove4us', 'inove4us', 'Mesa do Inovador (freemium)'),
        ('inove4us-school', 'inove4us School', 'B2B escolar — Editor Pedagógico, AEE/PEI e operação'),
        ('lojadepaes', 'Loja de Pães', 'Encomenda de pães por fornada — o aceite da padaria ocupa a data'),
-       ('lepain', 'LePain', 'Blog LePain · Bread & Sense (lepain.lojadepaes.com.br)'),
-       ('centraldopadeiro', 'Central do Padeiro', 'Portal do ecossistema do pão (centraldopadeiro.com.br)')
+       ('lepain', 'LePain', 'Blog LePain · Bread & Sense — insights e right now (lepain.lojadepaes.com.br)'),
+       ('centraldopadeiro', 'Central do Padeiro', 'Portal do ecossistema do pão e Gigio comercial (centraldopadeiro.com.br)'),
+       ('recipes', 'Recipes', 'Recipes — plano, entradas e produção (gestao.lojadepaes.com.br)')
      ON CONFLICT (slug) DO UPDATE SET
        nome = EXCLUDED.nome,
        descricao = COALESCE(EXCLUDED.descricao, crm_origens.descricao),
@@ -294,6 +548,9 @@ function registerCrmTrackingRoutes(app, pool) {
   ensureCrmIdentidadesTable(pool).catch((err) => {
     console.warn('⚠️ [crm] ensureCrmIdentidadesTable:', err.message);
   });
+  ensureCrmOrigemSessaoColumns(pool).catch((err) => {
+    console.warn('⚠️ [crm] ensureCrmOrigemSessaoColumns:', err.message);
+  });
   ensureCrmMarcacoesTable(pool)
     .then(() => seedCrmMarcacoes(pool))
     .catch((err) => {
@@ -309,7 +566,17 @@ function registerCrmTrackingRoutes(app, pool) {
     }
     try {
       await ensureCrmOrigensTable(pool);
-      const [catalog, seen] = await Promise.all([
+      const desdeParsed = parseIsoParam(req.query.desde, 'desde');
+      if (desdeParsed.error) return res.status(400).json({ ok: false, error: desdeParsed.error });
+      const ateParsed = parseIsoParam(req.query.ate, 'ate');
+      if (ateParsed.error) return res.status(400).json({ ok: false, error: ateParsed.error });
+      const ate = ateParsed.value || new Date();
+      const desde = desdeParsed.value || new Date(ate.getTime() - 30 * 24 * 60 * 60 * 1000);
+      if (desde.getTime() >= ate.getTime()) {
+        return res.status(400).json({ ok: false, error: 'desde deve ser anterior a ate' });
+      }
+      const periodo = [desde.toISOString(), ate.toISOString()];
+      const [catalog, seen, porCanal, porQualidade] = await Promise.all([
         pool.query(
           `SELECT slug, nome, descricao, ativo, criado_em, atualizado_em
            FROM crm_origens
@@ -320,6 +587,24 @@ function registerCrmTrackingRoutes(app, pool) {
            FROM crm_sessoes
            GROUP BY sistema_origem
            ORDER BY sessoes DESC`
+        ),
+        pool.query(
+          `SELECT COALESCE(NULLIF(channel_group, ''), 'desconhecido') AS channel_group,
+                  COUNT(*)::int AS sessoes
+             FROM crm_sessoes
+            WHERE criado_em >= $1::timestamptz AND criado_em < $2::timestamptz
+            GROUP BY 1
+            ORDER BY sessoes DESC, channel_group ASC`,
+          periodo
+        ),
+        pool.query(
+          `SELECT COALESCE(NULLIF(traffic_quality, ''), 'desconhecido') AS traffic_quality,
+                  COUNT(*)::int AS sessoes
+             FROM crm_sessoes
+            WHERE criado_em >= $1::timestamptz AND criado_em < $2::timestamptz
+            GROUP BY 1
+            ORDER BY sessoes DESC, traffic_quality ASC`,
+          periodo
         ),
       ]);
       const seenMap = new Map(seen.rows.map((r) => [r.slug, r.sessoes]));
@@ -348,7 +633,13 @@ function registerCrmTrackingRoutes(app, pool) {
         }
       }
       items.sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
-      return res.json({ ok: true, origens: items });
+      return res.json({
+        ok: true,
+        periodo: { desde: desde.toISOString(), ate: ate.toISOString() },
+        origens: items,
+        por_channel_group: porCanal.rows,
+        por_traffic_quality: porQualidade.rows,
+      });
     } catch (err) {
       console.error('❌ [crm/origens GET]', err.message);
       return res.status(500).json({ ok: false, error: 'Falha ao listar origens' });
@@ -434,12 +725,35 @@ function registerCrmTrackingRoutes(app, pool) {
       usuarioNome,
       instituicaoNome,
       dados,
+      utm: body.utm,
+      referrer_url: body.referrer_url,
+      landing_page: body.landing_page,
     });
     usuarioLimpo = loja.usuario;
     instituicaoLimpa = loja.instituicaoId;
     usuarioNome = loja.usuarioNome;
     instituicaoNome = loja.instituicaoNome;
     dadosLimpos = loja.dados;
+    // Chave ausente no corpo cru. O objeto remontado abaixo sempre tem as chaves.
+    const declarouOrigem =
+      Object.prototype.hasOwnProperty.call(body, 'utm') ||
+      Object.prototype.hasOwnProperty.call(body, 'referrer_url') ||
+      Object.prototype.hasOwnProperty.call(body, 'landing_page');
+    const origem = montarOrigemSessao({
+      body: {
+        utm: loja.utm,
+        referrer_url: loja.referrer_url,
+        landing_page: loja.landing_page,
+        environment: body.environment,
+        qa: body.qa,
+        language: body.language,
+      },
+      userAgent,
+      ipHash,
+      usuarioRef: usuarioLimpo.ref,
+      acceptLanguage: req.headers['accept-language'],
+      declarouOrigem,
+    });
 
     if (!sistemaOrigem) {
       return res.status(400).json({ ok: false, error: 'sistema_origem obrigatório' });
@@ -456,9 +770,17 @@ function registerCrmTrackingRoutes(app, pool) {
         `INSERT INTO crm_sessoes (
            id_sessao, sistema_origem, id_usuario_origem,
            usuario_origem_ref, instituicao_id, ip_hash, user_agent,
-           usuario_nome, instituicao_nome
+           usuario_nome, instituicao_nome,
+           utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+           referrer_url, referrer_dominio, landing_page, channel_group,
+           traffic_quality, internal_reason, environment,
+           device_type, browser, operating_system, language
          )
-         VALUES ($1::uuid, $2, $3, $4, $5::uuid, $6, $7, $8, $9)
+         VALUES (
+           $1::uuid, $2, $3, $4, $5::uuid, $6, $7, $8, $9,
+           $10, $11, $12, $13, $14, $15, $16, $17, $18,
+           $19, $20, $21, $22, $23, $24, $25
+         )
          ON CONFLICT (id_sessao) DO NOTHING`,
         [
           idSessao,
@@ -470,19 +792,74 @@ function registerCrmTrackingRoutes(app, pool) {
           userAgent,
           usuarioNome,
           instituicaoNome,
+          origem.utm.source,
+          origem.utm.medium,
+          origem.utm.campaign,
+          origem.utm.content,
+          origem.utm.term,
+          origem.referrer_url,
+          origem.referrer_dominio,
+          origem.landing_page,
+          origem.channel_group,
+          origem.traffic_quality,
+          origem.internal_reason,
+          origem.environment,
+          origem.device_type,
+          origem.browser,
+          origem.operating_system,
+          origem.language,
         ]
       );
 
-      // Sessão anônima que depois autentica: preenche só campos ainda vazios.
+      // Primeira origem fica. Evento posterior só preenche o que ainda está nulo.
       await client.query(
         `UPDATE crm_sessoes
          SET id_usuario_origem = COALESCE(id_usuario_origem, $2),
              usuario_origem_ref = COALESCE(usuario_origem_ref, $3),
              instituicao_id = COALESCE(instituicao_id, $4::uuid),
              usuario_nome = COALESCE(usuario_nome, $5),
-             instituicao_nome = COALESCE(instituicao_nome, $6)
+             instituicao_nome = COALESCE(instituicao_nome, $6),
+             utm_source = COALESCE(utm_source, $7),
+             utm_medium = COALESCE(utm_medium, $8),
+             utm_campaign = COALESCE(utm_campaign, $9),
+             utm_content = COALESCE(utm_content, $10),
+             utm_term = COALESCE(utm_term, $11),
+             referrer_url = COALESCE(referrer_url, $12),
+             referrer_dominio = COALESCE(referrer_dominio, $13),
+             landing_page = COALESCE(landing_page, $14),
+             channel_group = COALESCE(channel_group, $15),
+             traffic_quality = COALESCE(traffic_quality, $16),
+             internal_reason = COALESCE(internal_reason, $17),
+             environment = COALESCE(environment, $18),
+             device_type = COALESCE(device_type, $19),
+             browser = COALESCE(browser, $20),
+             operating_system = COALESCE(operating_system, $21),
+             language = COALESCE(language, $22)
          WHERE id_sessao = $1::uuid`,
-        [idSessao, usuarioLimpo.intId, usuarioLimpo.ref, instituicaoLimpa, usuarioNome, instituicaoNome]
+        [
+          idSessao,
+          usuarioLimpo.intId,
+          usuarioLimpo.ref,
+          instituicaoLimpa,
+          usuarioNome,
+          instituicaoNome,
+          origem.utm.source,
+          origem.utm.medium,
+          origem.utm.campaign,
+          origem.utm.content,
+          origem.utm.term,
+          origem.referrer_url,
+          origem.referrer_dominio,
+          origem.landing_page,
+          origem.channel_group,
+          origem.traffic_quality,
+          origem.internal_reason,
+          origem.environment,
+          origem.device_type,
+          origem.browser,
+          origem.operating_system,
+          origem.language,
+        ]
       );
 
       if (usuarioNome && usuarioLimpo.ref) {
@@ -523,6 +900,14 @@ function registerCrmTrackingRoutes(app, pool) {
           tempoSegundos,
           dadosLimpos == null ? null : JSON.stringify(dadosLimpos),
         ]
+      );
+
+      await client.query(
+        `UPDATE crm_sessoes
+         SET sessao_iniciada_em = COALESCE(sessao_iniciada_em, $2::timestamptz),
+             sessao_encerrada_em = $2::timestamptz
+         WHERE id_sessao = $1::uuid`,
+        [idSessao, inserted.rows[0].criado_em]
       );
 
       await client.query('COMMIT');
@@ -940,4 +1325,10 @@ module.exports = {
   parseDisplayNome,
   parseUsuarioOrigem,
   sanitizarIngestaoLoja,
+  resolverChannelGroup,
+  classificarTrafego,
+  normalizarUtm,
+  classificarDispositivo,
+  montarOrigemSessao,
+  sanitizarUrlRastreio,
 };
