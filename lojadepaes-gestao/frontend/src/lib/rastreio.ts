@@ -3,6 +3,8 @@
  * Vai para o próprio servidor do Gestão (`/api/v1/tracking/enviar`), que repassa ao Hub.
  * Nunca quebra a tela: qualquer falha é silenciosa.
  */
+import { capturarOrigemSessao, memoriaDoNavegador } from "./origem-sessao.ts";
+
 const CHAVE = "recipes_crm_sessao";
 const VALIDADE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -82,11 +84,19 @@ export function idDaSessaoDeRastreio(): string {
 
 export function registrarEvento(tipo: EventoFunil, dados?: Record<string, unknown>): void {
   try {
+    const origem = capturarOrigemSessao(memoriaDoNavegador("recipes_origem"), {
+      href: window.location.href,
+      referrer: document.referrer || "",
+    });
     const corpo: Record<string, unknown> = {
       id_sessao: idDaSessaoDeRastreio(),
       tipo_evento: tipo,
       url_pagina: `${window.location.pathname}${window.location.search}`,
+      utm: origem.utm,
+      referrer_url: origem.referrer_url,
+      landing_page: origem.landing_page,
     };
+    if (origem.qa) corpo.qa = true;
     if (dados) corpo.dados = dados;
     void fetch("/api/v1/tracking/enviar", {
       method: "POST",

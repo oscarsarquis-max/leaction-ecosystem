@@ -8,7 +8,7 @@ evento inválido, limite por IP e Hub fora do ar são silenciosos.
 import logging
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import AppSettings
@@ -24,10 +24,28 @@ router = APIRouter(tags=["tracking"])
 
 
 class EventoIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id_sessao: str = Field(min_length=1, max_length=64)
     tipo_evento: str = Field(min_length=1, max_length=64)
     url_pagina: str = Field(default="", max_length=2048)
     dados: dict | None = None
+    utm: dict | None = None
+    referrer_url: str | None = Field(default=None, max_length=2048)
+    landing_page: str | None = Field(default=None, max_length=2048)
+    qa: bool | None = None
+
+
+def _origem_declarada(dados: EventoIn) -> dict:
+    """Campo omitido no JSON não entra. Campo presente, mesmo vazio, entra."""
+    presentes = dados.model_fields_set
+    payload: dict = {}
+    if "utm" in presentes:
+        payload["utm"] = dados.utm
+    if "referrer_url" in presentes:
+        payload["referrer_url"] = dados.referrer_url
+    if "landing_page" in presentes:
+        payload["landing_page"] = dados.landing_page
+    return payload
 
 
 def _ip_do_pedido(request: Request) -> str:
@@ -86,6 +104,8 @@ def post_tracking_enviar(
             instituicao_id=padaria["instituicao_id"] if padaria else None,
             instituicao_nome=padaria["instituicao_nome"] if padaria else None,
             id_usuario=padaria["id_usuario"] if padaria else None,
+            origem=tracking.campos_origem(_origem_declarada(dados)),
+            qa=tracking.ler_qa(dados.qa),
         )
     return Response(status_code=204)
 
@@ -119,5 +139,7 @@ async def post_tracking_central(request: Request, settings: AppSettings) -> Resp
             user_agent=request.headers.get("User-Agent") or "",
             dados=tracking.dados_central(payload.get("dados")),
             sistema=tracking.SISTEMA_CENTRAL,
+            origem=tracking.campos_origem(payload),
+            qa=tracking.ler_qa(payload.get("qa")),
         )
     return Response(status_code=204)
