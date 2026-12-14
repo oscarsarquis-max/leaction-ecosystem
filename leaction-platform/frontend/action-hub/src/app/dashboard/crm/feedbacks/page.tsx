@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 
 type Feedback = {
@@ -213,15 +212,8 @@ export default function CrmFeedbacksPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="bg-slate-50 text-slate-800">
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-10">
-        <Link
-          href="/dashboard/crm/pos-venda"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-emerald-800"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Pós-venda
-        </Link>
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Feedbacks da Nina</h1>

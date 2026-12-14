@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Building2, Loader2, Lock } from 'lucide-react';
+import { Building2, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 import {
   NOMES_PLANO_RECIPES,
@@ -160,16 +159,9 @@ export default function CrmContasListPage() {
 
   return (
     <CrmContasGate>
-      <div className="min-h-screen bg-slate-50 text-slate-800">
+      <div className="bg-slate-50 text-slate-800">
         <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-10">
           <header className="mb-6">
-            <Link
-              href="/"
-              className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-emerald-800"
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-              Voltar ao Action Hub
-            </Link>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-stone-900 md:text-3xl">
@@ -180,23 +172,6 @@ export default function CrmContasListPage() {
                   CRM · acesso real cruzado com contrato
                 </p>
               </div>
-              <nav className="flex gap-2 text-sm">
-                <span className="rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white">
-                  Contas
-                </span>
-                <Link
-                  href="/dashboard/crm/tracking"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Funil
-                </Link>
-                <Link
-                  href="/dashboard/crm/qualidade"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Qualidade do dado
-                </Link>
-              </nav>
             </div>
           </header>
 

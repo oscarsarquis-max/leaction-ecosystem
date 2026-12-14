@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 
 type Alerta = {
@@ -172,15 +171,8 @@ function PosVendaInner() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="bg-slate-50 text-slate-800">
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-10">
-        <Link
-          href="/dashboard/crm/uso"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-emerald-800"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Uso
-        </Link>
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Pós-venda</h1>
@@ -189,18 +181,6 @@ function PosVendaInner() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/dashboard/crm/feedbacks"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Feedbacks Nina
-            </Link>
-            <Link
-              href="/dashboard/crm/qualidade"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Qualidade do dado
-            </Link>
             <label className="text-sm">
             <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
               Alerta

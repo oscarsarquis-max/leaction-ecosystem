@@ -82,6 +82,27 @@ const FUNCIONALIDADES = [
     tipos: ['login_sucesso', 'convite_escola_aceitar'],
     paginas: ['/acesso', '/mesa-do-inovador', '/'],
   },
+  {
+    chave: 'treinamento',
+    rotulo: 'Treinamento',
+    sistema: 'inove4us',
+    tipos: [],
+    paginas: ['/treinamento'],
+  },
+  {
+    chave: 'escola',
+    rotulo: 'Escola',
+    sistema: 'inove4us',
+    tipos: [],
+    paginas: ['/escola'],
+  },
+  {
+    chave: 'site',
+    rotulo: 'Site',
+    sistema: 'inove4us',
+    tipos: [],
+    paginas: ['/site'],
+  },
   // —— School ————————————————————————————————————————————————
   {
     chave: 'secretaria',
@@ -202,6 +223,41 @@ const FUNCIONALIDADES = [
     sistema: 'lojadepaes',
     tipos: ['b2b_*'],
     paginas: ['/b2b'],
+  },
+  {
+    chave: 'categoria',
+    rotulo: 'Categoria',
+    sistema: 'lojadepaes',
+    tipos: [],
+    paginas: ['*/c'],
+  },
+  {
+    chave: 'produto',
+    rotulo: 'Produto',
+    sistema: 'lojadepaes',
+    tipos: [],
+    paginas: ['*/p'],
+  },
+  {
+    chave: 'senha_cliente',
+    rotulo: 'Esqueci a senha',
+    sistema: 'lojadepaes',
+    tipos: [],
+    paginas: ['/customer/forgot'],
+  },
+  {
+    chave: 'chave_acesso',
+    rotulo: 'Chave de acesso',
+    sistema: 'lojadepaes',
+    tipos: [],
+    paginas: ['/customer/accesskey'],
+  },
+  {
+    chave: 'contato',
+    rotulo: 'Fale conosco',
+    sistema: 'lojadepaes',
+    tipos: [],
+    paginas: ['/fale-conosco'],
   },
   // —— Recipes (Gestão, gestao.lojadepaes.com.br) — SPG1-C: telas (tela_*) e ações dentro do sistema.
   {
@@ -396,6 +452,11 @@ function paginaCasa(path, padrao) {
   const p = String(path || '');
   let pat = String(padrao || '').toLowerCase();
   if (!p || !pat) return false;
+  // Sufixo: `*/c` categoria e `*/p` produto da Loja.
+  if (pat.startsWith('*/')) {
+    const sufixo = pat.slice(1);
+    return sufixo.length > 1 && p.endsWith(sufixo);
+  }
   if (pat.length > 1 && pat.endsWith('/')) pat = pat.slice(0, -1);
   if (pat === '/') return p === '/';
   return p === pat || p.startsWith(`${pat}/`);
@@ -761,6 +822,38 @@ function computeUso(events, opts) {
   return result;
 }
 
+/**
+ * Páginas cujas ações caem em `outros` no uso. Rota sem query string.
+ * @param {Array<{sistema_origem?:string, tipo_evento?:string, url_pagina?:string, criado_em?: Date|string}>} eventos
+ * @param {number} [limite]
+ */
+function paginasSemClassificacao(eventos, limite) {
+  const topo = Number.isInteger(limite) && limite > 0 ? limite : 30;
+  const mapa = new Map();
+  for (const row of eventos || []) {
+    const cls = classificarEvento(row);
+    if (cls.excluido || cls.mapeado || cls.chave !== OUTROS.chave) continue;
+    const sistema = String(row.sistema_origem || '');
+    const pagina = normalizarPath(row.url_pagina) || '(sem página)';
+    const key = `${sistema}\u0000${pagina}`;
+    const stamp = row.criado_em instanceof Date ? row.criado_em : new Date(row.criado_em);
+    const ms = Number.isNaN(stamp.getTime()) ? 0 : stamp.getTime();
+    const atual = mapa.get(key) || { sistema, pagina, eventos: 0, ultima_ms: 0 };
+    atual.eventos += 1;
+    if (ms >= atual.ultima_ms) atual.ultima_ms = ms;
+    mapa.set(key, atual);
+  }
+  return [...mapa.values()]
+    .sort((a, b) => b.eventos - a.eventos || b.ultima_ms - a.ultima_ms || a.pagina.localeCompare(b.pagina))
+    .slice(0, topo)
+    .map((item) => ({
+      sistema: item.sistema,
+      pagina: item.pagina,
+      eventos: item.eventos,
+      ultima_em: item.ultima_ms ? new Date(item.ultima_ms).toISOString() : null,
+    }));
+}
+
 module.exports = {
   TETO_INATIVIDADE_MS,
   FUNCIONALIDADES,
@@ -770,4 +863,5 @@ module.exports = {
   validarDadosEvento,
   computeUso,
   normalizarPath,
+  paginasSemClassificacao,
 };

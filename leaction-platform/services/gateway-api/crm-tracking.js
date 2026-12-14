@@ -16,7 +16,8 @@ const {
   loadMarcacoesIndex,
   annotateCategoria,
 } = require('./crm-marcacoes');
-const { definicaoDoEvento, validarDadosEvento, normalizarPath } = require('./crm-funcionalidades');
+const { definicaoDoEvento, validarDadosEvento, normalizarPath, paginasSemClassificacao } = require('./crm-funcionalidades');
+const { registerCrmSessoesGruposRoutes } = require('./crm-sessoes-grupos');
 const { isSesMailConfigured, sendStatusAlertEmail } = require('./lib/ses-mailer');
 const { lerColeta } = require('./lib/crm-coleta-watcher');
 
@@ -1585,7 +1586,7 @@ function registerCrmTrackingRoutes(app, pool) {
     }
     const periodo = [desde.toISOString(), ate.toISOString()];
     try {
-      const [fila, duplicados, invalidos, qualidades, coleta] = await Promise.all([
+      const [fila, duplicados, invalidos, qualidades, coleta, paginas] = await Promise.all([
         pool.query(
           `SELECT sistema_origem, tipo_evento, rota, qtd, primeira_em, ultima_em, responsavel, resolvido
              FROM crm_eventos_nao_mapeados
@@ -1621,6 +1622,15 @@ function registerCrmTrackingRoutes(app, pool) {
           periodo
         ),
         lerColeta(pool),
+        pool.query(
+          `SELECT s.sistema_origem, e.tipo_evento, e.url_pagina, e.criado_em
+             FROM crm_eventos e
+             JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+            WHERE e.criado_em >= $1
+              AND e.criado_em < $2
+              AND e.tipo_evento <> 'conta_snapshot'`,
+          periodo
+        ),
       ]);
       return res.json({
         ok: true,
@@ -1630,6 +1640,7 @@ function registerCrmTrackingRoutes(app, pool) {
         schema_invalidos: invalidos.rows,
         traffic_quality: qualidades.rows,
         coleta: coleta,
+        paginas_sem_classificacao: paginasSemClassificacao(paginas.rows),
       });
     } catch (err) {
       console.error('❌ [crm/qualidade]', err.message);
@@ -1637,6 +1648,7 @@ function registerCrmTrackingRoutes(app, pool) {
     }
   });
 
+  registerCrmSessoesGruposRoutes(app, pool, { crmSecretAuthorized });
   registerCrmContasRoutes(app, pool, { crmSecretAuthorized });
   registerCrmUsoRoutes(app, pool, { crmSecretAuthorized });
   registerCrmPosVendaRoutes(app, pool, { crmSecretAuthorized });

@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 
 /*
@@ -43,6 +42,13 @@ type Coleta = {
   dispararia: boolean;
 };
 
+type PaginaSemClasse = {
+  sistema: string;
+  pagina: string;
+  eventos: number | string;
+  ultima_em: string | null;
+};
+
 type Resposta = {
   ok: boolean;
   error?: string;
@@ -52,6 +58,7 @@ type Resposta = {
   schema_invalidos?: SchemaInvalido[];
   traffic_quality?: Qualidade[];
   coleta?: Coleta[];
+  paginas_sem_classificacao?: PaginaSemClasse[];
 };
 
 const LOGIN_NEXT = '/dashboard/crm/qualidade';
@@ -221,15 +228,8 @@ export default function QualidadePage() {
   const temProblema = resumo.paradas.length > 0 || resumo.tiposNaoMapeados > 0 || resumo.qtdInvalidos > 0;
 
   return (
-    <div className="min-h-screen bg-stone-50 px-4 py-8 md:px-8">
+    <div className="bg-stone-50 px-4 py-8 md:px-8">
       <div className="mx-auto max-w-6xl">
-        <Link
-          href="/dashboard/crm/tracking"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-emerald-800"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          CRM
-        </Link>
 
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -509,6 +509,32 @@ export default function QualidadePage() {
                 </div>
               )}
             </div>
+
+            {/* Páginas sem classificação (antes no rodapé do Uso) */}
+            {(dados.paginas_sem_classificacao || []).length > 0 && (
+              <div className="mb-5 overflow-hidden rounded-xl border border-stone-200 bg-white">
+                <div className="px-5 pb-3 pt-4">
+                  <h2 className="text-base font-bold text-stone-900">Páginas sem classificação</h2>
+                  <p className="mt-0.5 text-xs text-stone-500">
+                    ações gravadas em páginas que ainda não pertencem a nenhuma funcionalidade — entram no Uso como &quot;outros&quot;
+                  </p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] border-collapse text-sm">
+                    <tbody>
+                      {(dados.paginas_sem_classificacao || []).map((pg) => (
+                        <tr key={`${pg.sistema}:${pg.pagina}`} className="border-t border-stone-100">
+                          <td className="px-5 py-2.5 text-stone-700">{pg.sistema}</td>
+                          <td className="max-w-[320px] truncate px-3 py-2.5 font-mono text-xs text-stone-900">{pg.pagina}</td>
+                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{num(pg.eventos)}</td>
+                          <td className="px-5 py-2.5 tabular-nums text-stone-500">{dataFortaleza(pg.ultima_em)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Schema inválido */}
             {resumo.invalidos.length > 0 && (

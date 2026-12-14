@@ -5,16 +5,12 @@ import { usePathname } from 'next/navigation';
 import {
   Activity,
   AppWindow,
-  BarChart3,
-  Building2,
   CreditCard,
   ExternalLink,
   HelpCircle,
-  HeartHandshake,
   Home,
   IdCard,
   KeyRound,
-  Link2,
   Newspaper,
   Package,
   Radio,
@@ -22,8 +18,6 @@ import {
   Settings,
   Settings2,
   Store,
-  ClipboardCheck,
-  MessageSquare,
   Zap,
 } from 'lucide-react';
 import { useAdminGate } from '@/lib/require-admin';
@@ -61,17 +55,6 @@ function resolvePanelDxUrl() {
   if (fromEnv) return fromEnv;
   return 'https://paneldx.com.br';
 }
-
-/** Action-Sponge: todas as telas do CRM num só bloco, em ordem de uso. */
-const CRM_ITENS = [
-  { href: '/dashboard/crm/tracking', label: 'Analytics', icon: Activity },
-  { href: '/dashboard/crm/conteudo', label: 'Peças e links', icon: Link2 },
-  { href: '/dashboard/crm/contas', label: 'Contas', icon: Building2 },
-  { href: '/dashboard/crm/uso', label: 'Uso', icon: BarChart3 },
-  { href: '/dashboard/crm/pos-venda', label: 'Pós-venda', icon: HeartHandshake },
-  { href: '/dashboard/crm/feedbacks', label: 'Feedbacks Nina', icon: MessageSquare },
-  { href: '/dashboard/crm/qualidade', label: 'Qualidade do dado', icon: ClipboardCheck },
-] as const;
 
 export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps) {
   const pathname = usePathname();
@@ -178,6 +161,19 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
           Marketplace
         </button>
 
+        <Link
+          href="/dashboard/crm"
+          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+            pathname.startsWith('/dashboard/crm')
+              ? 'bg-emerald-50 text-emerald-900'
+              : 'text-stone-500 hover:bg-stone-50 hover:text-stone-900'
+          }`}
+        >
+          <Activity className="size-4 shrink-0 text-emerald-600" aria-hidden />
+          <span className="flex-1">Action-Sponge</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">CRM</span>
+        </Link>
+
         {/* Hub — serviços do usuário logado */}
         {!isAdmin ? (
           <div className="mt-3 border-t border-stone-100 pt-3">
@@ -194,26 +190,6 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
             </ul>
           </div>
         ) : null}
-
-        {/* Action-Sponge — as iniciativas de CRM num só lugar */}
-        <div className="mt-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-2" aria-label="Action-Sponge · CRM">
-          <p className="px-2 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700">
-            Action-Sponge · CRM
-          </p>
-          <ul className="space-y-0.5">
-            {CRM_ITENS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link href={item.href} className={userServiceClass(pathActive(item.href))}>
-                    <Icon className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
 
         {/* Só Administração no container preto */}
         {isAdmin ? (

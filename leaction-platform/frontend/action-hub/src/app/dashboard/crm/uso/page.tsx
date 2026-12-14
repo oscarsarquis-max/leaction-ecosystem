@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 
 type FuncionalidadeUso = {
@@ -151,7 +151,8 @@ export default function CrmUsoPage() {
   const { hydrated, isAuthenticated, requireLogin } = useAuthGate();
   const [desde, setDesde] = useState(() => daysAgoSp(30));
   const [ate, setAte] = useState(() => todaySp());
-  const [sistema, setSistema] = useState('');
+  // Um sistema por vez: somar sistemas diferentes mistura taxonomias e não diz nada.
+  const [sistema, setSistema] = useState('inove4us');
   const [instituicaoId, setInstituicaoId] = useState('');
   const [contas, setContas] = useState<ContaOpt[]>([]);
   const [origens, setOrigens] = useState<OrigemOpt[]>([
@@ -327,15 +328,8 @@ export default function CrmUsoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 px-4 py-8 md:px-8">
+    <div className="bg-stone-50 px-4 py-8 md:px-8">
       <div className="mx-auto max-w-6xl">
-        <Link
-          href="/"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-emerald-800"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Voltar ao Action Hub
-        </Link>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-3xl">
@@ -347,24 +341,6 @@ export default function CrmUsoPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link
-              href="/dashboard/crm/pos-venda"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Pós-venda
-            </Link>
-            <Link
-              href="/dashboard/crm/contas"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Contas
-            </Link>
-            <Link
-              href="/dashboard/crm/qualidade"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Qualidade do dado
-            </Link>
           </div>
         </div>
 
@@ -402,7 +378,6 @@ export default function CrmUsoPage() {
               onChange={(e) => setSistema(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm font-medium text-stone-800"
             >
-              <option value="">Todos</option>
               {origens.map((o) => (
                 <option key={o.slug} value={o.slug}>
                   {o.nome}
@@ -603,44 +578,14 @@ export default function CrmUsoPage() {
               </p>
             )}
 
-            {outros && (outros.eventos > 0 || (outros.tipos_frequentes || []).length) ? (
-              <section className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-sm">
-                <h2 className="mb-1 text-sm font-bold uppercase tracking-wide text-amber-800">
-                  Não mapeado
-                </h2>
-                <p className="mb-3 text-sm text-amber-900/80">
-                  {outros.eventos} eventos ({outros.pct_eventos}%) sem funcionalidade na taxonomia —
-                  o que falta mapear em <code>crm-funcionalidades.js</code>.
-                </p>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">
-                      Tipos mais frequentes
-                    </h3>
-                    <ul className="text-sm">
-                      {(outros.tipos_frequentes || []).map((t) => (
-                        <li key={t.tipo_evento} className="flex justify-between gap-2">
-                          <span className="font-mono text-xs">{t.tipo_evento}</span>
-                          <span className="tabular-nums">{t.count}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">
-                      Páginas mais frequentes
-                    </h3>
-                    <ul className="text-sm">
-                      {(outros.paginas_frequentes || []).map((p) => (
-                        <li key={p.url} className="flex justify-between gap-2">
-                          <span className="truncate font-mono text-xs">{p.url}</span>
-                          <span className="tabular-nums">{p.count}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </section>
+            {outros && outros.eventos > 0 ? (
+              <p className="text-sm text-stone-500">
+                <span className="font-semibold tabular-nums text-amber-800">{outros.pct_eventos}%</span> das
+                ações deste sistema estão em páginas ainda sem classificação ·{' '}
+                <Link href="/dashboard/crm/qualidade" className="font-semibold text-emerald-700 hover:text-emerald-900">
+                  ver em Qualidade →
+                </Link>
+              </p>
             ) : null}
           </>
         )}

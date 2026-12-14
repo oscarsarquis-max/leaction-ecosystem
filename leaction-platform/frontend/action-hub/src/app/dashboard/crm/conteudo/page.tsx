@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Lock, Plus, Link2, AlertTriangle } from 'lucide-react';
+import { Loader2, Lock, Plus, Link2, AlertTriangle } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 
 type Peca = {
@@ -155,15 +155,8 @@ export default function ConteudoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 px-4 py-8 md:px-8">
+    <div className="bg-stone-50 px-4 py-8 md:px-8">
       <div className="mx-auto max-w-6xl">
-        <Link
-          href="/dashboard/crm/tracking"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-emerald-800"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          CRM
-        </Link>
 
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>

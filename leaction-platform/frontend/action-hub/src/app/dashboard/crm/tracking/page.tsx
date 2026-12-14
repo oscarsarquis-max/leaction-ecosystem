@@ -1,10 +1,8 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
   ArrowUpRight,
   CalendarDays,
   Clock3,
@@ -735,17 +733,10 @@ export default function CrmTrackingConversionPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="bg-slate-50 text-slate-800">
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-10">
         <header className="mb-8 flex flex-col gap-4">
           <div className="min-w-0">
-            <Link
-              href="/"
-              className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-emerald-800"
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-              Voltar ao Action Hub
-            </Link>
             <div className="min-w-0">
               <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-3xl">
                 Action-Sponge Analytics
@@ -757,30 +748,6 @@ export default function CrmTrackingConversionPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/dashboard/crm/pos-venda"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Pós-venda
-            </Link>
-            <Link
-              href="/dashboard/crm/uso"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Uso
-            </Link>
-            <Link
-              href="/dashboard/crm/qualidade"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Qualidade do dado
-            </Link>
-            <Link
-              href="/dashboard/crm/contas"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            >
-              Contas
-            </Link>
             <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm">
               <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                 Origem

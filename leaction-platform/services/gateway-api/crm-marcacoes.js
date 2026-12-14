@@ -47,6 +47,31 @@ const SEED_HOMOLOGACAO = [
   },
 ];
 
+/** Contas Recipes que não entram na visão produtiva (162). */
+const SEED_CONTAS_RECIPES = [
+  {
+    sistema_origem: 'recipes',
+    tipo: 'instituicao',
+    ref: '1144820b-90aa-4790-a108-9874206739c9',
+    categoria: 'teste',
+    motivo: 'Teste de Pagamento',
+  },
+  {
+    sistema_origem: 'recipes',
+    tipo: 'instituicao',
+    ref: 'c7ed9901-9817-4448-bc98-2fd56e0e9f36',
+    categoria: 'teste',
+    motivo: 'Padaria Modelo (demonstração)',
+  },
+  {
+    sistema_origem: 'recipes',
+    tipo: 'instituicao',
+    ref: '849dfd4a-1613-4474-8b3a-586f95e794ab',
+    categoria: 'interno',
+    motivo: 'Loja de Pães – Boulangerie — conta interna',
+  },
+];
+
 /** Conta do Oscar — uso interno, fora do produtivo real (157). */
 const SEED_INTERNO = [
   {
@@ -190,6 +215,16 @@ async function seedCrmMarcacoes(pool, { usuarioTesteRefs } = {}) {
         [row.sistema_origem, row.tipo, row.ref, row.motivo]
       );
     }
+    for (const row of SEED_CONTAS_RECIPES) {
+      await client.query(
+        `INSERT INTO crm_marcacoes (sistema_origem, tipo, ref, categoria, motivo)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (sistema_origem, tipo, ref) DO UPDATE
+           SET categoria = EXCLUDED.categoria,
+               motivo = COALESCE(EXCLUDED.motivo, crm_marcacoes.motivo)`,
+        [row.sistema_origem, row.tipo, row.ref, row.categoria, row.motivo]
+      );
+    }
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -319,6 +354,7 @@ module.exports = {
   SEED_USUARIOS_TESTE,
   SEED_HOMOLOGACAO,
   SEED_INTERNO,
+  SEED_CONTAS_RECIPES,
   CATEGORIA_SESSAO_SQL,
   parseIncluirTeste,
   ensureCrmMarcacoesTable,
