@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+import urllib.parse
 
 import requests
 from flask import Blueprint, jsonify, request, session
@@ -43,6 +44,80 @@ def _hub_receber_url() -> str:
         or "http://127.0.0.1:4001"
     ).strip()
     return f"{base.rstrip('/')}/api/crm/tracking/receber"
+
+
+_SENSIVEIS_URL = {"token", "key", "secret", "password", "senha", "email", "cpf", "access_key"}
+_AMBIENTES = {
+    "production": "producao",
+    "prod": "producao",
+    "producao": "producao",
+    "staging": "homologacao",
+    "homologacao": "homologacao",
+    "development": "desenvolvimento",
+    "dev": "desenvolvimento",
+    "desenvolvimento": "desenvolvimento",
+}
+
+
+def _ambiente_crm() -> str:
+    bruto = (os.getenv("INOVE4US_ENV") or os.getenv("FLASK_ENV") or "").strip().lower()
+    return _AMBIENTES.get(bruto, "producao")
+
+
+def _sanitizar_url_rastreio(valor) -> str:
+    texto = str(valor or "")
+    if not texto:
+        return ""
+    base, _, fragmento = texto.partition("#")
+    if "@" in fragmento:
+        fragmento = ""
+    if "?" not in base:
+        return (base + (f"#{fragmento}" if fragmento else ""))[:2048]
+    caminho, _, query = base.partition("?")
+    mantidos = []
+    for parte in query.split("&"):
+        if not parte:
+            continue
+        bruto_chave, sep, bruto_valor = parte.partition("=")
+        chave = bruto_chave
+        try:
+            chave = urllib.parse.unquote(bruto_chave)
+        except Exception:
+            pass
+        try:
+            valor_q = urllib.parse.unquote_plus(bruto_valor if sep else "")
+        except Exception:
+            valor_q = bruto_valor if sep else ""
+        if chave.lower() in _SENSIVEIS_URL or "@" in valor_q:
+            continue
+        mantidos.append(parte)
+    consulta = f"?{'&'.join(mantidos)}" if mantidos else ""
+    sufixo = f"#{fragmento}" if fragmento else ""
+    return f"{caminho}{consulta}{sufixo}"[:2048]
+
+
+def _utm_limpo(valor) -> dict:
+    origem = valor if isinstance(valor, dict) else {}
+    limpo = {}
+    for campo in ("source", "medium", "campaign", "content", "term"):
+        texto = str(origem.get(campo) or "")
+        limpo[campo] = "" if "@" in texto else texto
+    return limpo
+
+
+def _ler_qa(valor) -> bool:
+    return valor is True or valor == 1 or valor == "1" or valor == "true"
+
+
+def _campos_origem(payload: dict) -> dict:
+    bloco = {}
+    if "utm" in payload:
+        bloco["utm"] = _utm_limpo(payload.get("utm"))
+    if "referrer_url" in payload:
+        bloco["referrer_url"] = _sanitizar_url_rastreio(payload.get("referrer_url"))
+    if "landing_page" in payload:
+        bloco["landing_page"] = _sanitizar_url_rastreio(payload.get("landing_page"))
+    return bloco
 
 
 def _id_clie_para_hub(payload: dict):
@@ -204,6 +279,10 @@ def tracking_enviar():
         hub_body["instituicao_nome"] = instituicao_nome
     if dados is not None:
         hub_body["dados"] = dados
+    hub_body["environment"] = _ambiente_crm()
+    hub_body.update(_campos_origem(payload))
+    if _ler_qa(payload.get("qa")):
+        hub_body["qa"] = True
 
     secret = (os.environ.get("CRM_TRACKING_SECRET") or "").strip()
     headers = {"Content-Type": "application/json"}
