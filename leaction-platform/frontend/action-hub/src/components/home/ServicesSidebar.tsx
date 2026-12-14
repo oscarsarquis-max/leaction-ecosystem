@@ -12,6 +12,7 @@ import {
   CreditCard,
   ExternalLink,
   HeartHandshake,
+  Link2,
   Lock,
   ClipboardCheck,
   MessageSquare,
@@ -81,6 +82,13 @@ const SERVICES_NAV: NavItem[] = [
     label: 'Action-Sponge Analytics',
     href: '/dashboard/crm/tracking',
     icon: Activity,
+    requiresAuth: true,
+  },
+  {
+    id: 'analytics-pecas',
+    label: 'Peças e links',
+    href: '/dashboard/crm/conteudo',
+    icon: Link2,
     requiresAuth: true,
   },
   {

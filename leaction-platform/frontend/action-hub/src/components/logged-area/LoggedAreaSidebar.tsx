@@ -14,6 +14,7 @@ import {
   Home,
   IdCard,
   KeyRound,
+  Link2,
   Newspaper,
   Package,
   Radio,
@@ -180,6 +181,12 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
                 </Link>
               </li>
             ) : null}
+            <li
+              role="presentation"
+              className="px-3 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700"
+            >
+              Action-Sponge · CRM
+            </li>
             <li>
               <Link
                 href="/dashboard/crm/tracking"
@@ -187,6 +194,15 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
               >
                 <Activity className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
                 Analytics
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/dashboard/crm/conteudo"
+                className={userServiceClass(pathActive('/dashboard/crm/conteudo'))}
+              >
+                <Link2 className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
+                Peças e links
               </Link>
             </li>
             <li>
