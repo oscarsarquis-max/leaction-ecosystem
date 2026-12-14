@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exigirAdminCrm } from '@/lib/crm-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,8 @@ function crmHeaders(extra?: Record<string, string>): Record<string, string> {
 
 /** Proxy GET /api/crm/conteudo — lista de peças, com x-crm-secret injetado. */
 export async function GET(request: Request) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   const { searchParams } = new URL(request.url);
   const qs = new URLSearchParams();
   for (const key of ['sistema', 'canal', 'formato', 'estado', 'desde', 'ate']) {
@@ -43,6 +46,8 @@ export async function GET(request: Request) {
 
 /** Proxy POST /api/crm/conteudo — cria peça (e o link, quando o corpo pedir). */
 export async function POST(request: Request) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   let payload: string;
   try {
     payload = await request.text();

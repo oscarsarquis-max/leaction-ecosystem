@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 type FuncionalidadeUso = {
   chave: string;
@@ -181,7 +182,7 @@ export default function CrmUsoPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/crm/origens', { cache: 'no-store' });
+        const res = await crmFetch('/api/crm/origens', { cache: 'no-store' });
         const json = (await res.json()) as {
           origens?: Array<{ slug: string; nome: string; ativo?: boolean; fonte?: string }>;
         };
@@ -208,7 +209,7 @@ export default function CrmUsoPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/crm/contas', { cache: 'no-store' });
+        const res = await crmFetch('/api/crm/contas', { cache: 'no-store' });
         const json = (await res.json()) as { contas?: Array<{ instituicao_id: string; nome: string }> };
         if (cancelled) return;
         const list = (json.contas || []).map((c) => ({
@@ -234,7 +235,7 @@ export default function CrmUsoPage() {
     if (sistema) qs.set('sistema', sistema);
     if (instituicaoId) qs.set('instituicao_id', instituicaoId);
     try {
-      const res = await fetch(`/api/crm/uso?${qs.toString()}`, { cache: 'no-store' });
+      const res = await crmFetch(`/api/crm/uso?${qs.toString()}`, { cache: 'no-store' });
       const json = (await res.json()) as UsoResponse;
       if (!res.ok || json.ok === false) {
         setError(json.error || `Erro ${res.status}`);
@@ -266,7 +267,7 @@ export default function CrmUsoPage() {
       if (instituicaoId) qs.set('instituicao_id', instituicaoId);
       if (feat.sistema) qs.set('sistema', feat.sistema);
       try {
-        const res = await fetch(`/api/crm/uso?${qs.toString()}`, { cache: 'no-store' });
+        const res = await crmFetch(`/api/crm/uso?${qs.toString()}`, { cache: 'no-store' });
         const json = (await res.json()) as UsoResponse;
         const points = (json.serie || []).filter(
           (p) => p.chave === feat.chave && (p.sistema || '') === (feat.sistema || '')

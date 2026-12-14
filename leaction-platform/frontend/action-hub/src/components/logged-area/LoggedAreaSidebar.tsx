@@ -161,18 +161,20 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
           Marketplace
         </button>
 
-        <Link
-          href="/dashboard/crm"
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
-            pathname.startsWith('/dashboard/crm')
-              ? 'bg-emerald-50 text-emerald-900'
-              : 'text-stone-500 hover:bg-stone-50 hover:text-stone-900'
-          }`}
-        >
-          <Activity className="size-4 shrink-0 text-emerald-600" aria-hidden />
-          <span className="flex-1">Action-Sponge</span>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">CRM</span>
-        </Link>
+        {isAdmin ? (
+          <Link
+            href="/dashboard/crm"
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+              pathname.startsWith('/dashboard/crm')
+                ? 'bg-emerald-50 text-emerald-900'
+                : 'text-stone-500 hover:bg-stone-50 hover:text-stone-900'
+            }`}
+          >
+            <Activity className="size-4 shrink-0 text-emerald-600" aria-hidden />
+            <span className="flex-1">Action-Sponge</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">CRM</span>
+          </Link>
+        ) : null}
 
         {/* Hub — serviços do usuário logado */}
         {!isAdmin ? (

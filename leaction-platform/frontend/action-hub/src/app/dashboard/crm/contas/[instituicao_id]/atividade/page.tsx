@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 function formatSp(iso: string | null | undefined) {
   if (!iso) return '—';
@@ -170,7 +171,7 @@ function AtividadeInner() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    fetch(`/api/crm/contas/${encodeURIComponent(id)}/atividade?${queryString}`, {
+    crmFetch(`/api/crm/contas/${encodeURIComponent(id)}/atividade?${queryString}`, {
       cache: 'no-store',
     })
       .then(async (res) => {

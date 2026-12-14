@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 type Feedback = {
   id: number;
@@ -90,7 +91,7 @@ export default function CrmFeedbacksPage() {
   const load = useCallback(async () => {
     const qs = new URLSearchParams();
     if (statusFiltro) qs.set('status', statusFiltro);
-    const res = await fetch(`/api/crm/feedbacks${qs.toString() ? `?${qs}` : ''}`, {
+    const res = await crmFetch(`/api/crm/feedbacks${qs.toString() ? `?${qs}` : ''}`, {
       cache: 'no-store',
     });
     const json = (await res.json()) as ListaResponse;
@@ -162,7 +163,7 @@ export default function CrmFeedbacksPage() {
     setSavingId(f.id);
     setError('');
     try {
-      const res = await fetch(`/api/crm/feedbacks/${f.id}`, {
+      const res = await crmFetch(`/api/crm/feedbacks/${f.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

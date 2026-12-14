@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exigirAdminCrm } from '@/lib/crm-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ instituicao_id: string }> | { instituicao_id: string } }
 ) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   const params = await Promise.resolve(context.params);
   const id = String(params?.instituicao_id || '').trim();
   const incoming = new URL(request.url).searchParams;

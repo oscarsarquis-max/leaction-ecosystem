@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 type Etapa = {
   feito: boolean;
@@ -89,7 +90,7 @@ export default function CrmContaPosVendaPage() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    fetch(`/api/crm/contas/${encodeURIComponent(id)}/pos-venda`, { cache: 'no-store' })
+    crmFetch(`/api/crm/contas/${encodeURIComponent(id)}/pos-venda`, { cache: 'no-store' })
       .then(async (res) => {
         const json = (await res.json()) as Detalhe;
         if (!res.ok || json.ok === false) {

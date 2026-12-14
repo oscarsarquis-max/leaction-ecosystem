@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
@@ -58,7 +59,7 @@ export default function NovaPecaPage() {
     setSalvando(true);
     setErro(null);
     try {
-      const resp = await fetch('/api/crm/conteudo', {
+      const resp = await crmFetch('/api/crm/conteudo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

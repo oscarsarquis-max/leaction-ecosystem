@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exigirAdminCrm } from '@/lib/crm-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,8 @@ function crmSecret(): string {
 
 /** Proxy server-side do funil freemium — injeta x-crm-secret sem expor no browser. */
 export async function GET(request: Request) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   const { searchParams } = new URL(request.url);
   const sistema = (searchParams.get('sistema') || 'paneldx').trim();
   const secret = crmSecret();

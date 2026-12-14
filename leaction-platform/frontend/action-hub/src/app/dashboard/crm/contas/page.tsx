@@ -11,6 +11,7 @@ import {
   usoReceitas,
   type RecipesRetrato,
 } from './recipesRetrato';
+import { crmFetch } from '@/lib/crm-fetch';
 
 export type ContaListItem = {
   instituicao_id: string;
@@ -129,7 +130,7 @@ export default function CrmContasListPage() {
     if (semAcesso) qs.set('sem_acesso_desde', semAcesso);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     try {
-      const res = await fetch(`/api/crm/contas${suffix}`, { cache: 'no-store' });
+      const res = await crmFetch(`/api/crm/contas${suffix}`, { cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || 'Falha ao listar contas');

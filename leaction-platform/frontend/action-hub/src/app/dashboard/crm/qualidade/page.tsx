@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 /*
  * Formato de GET /api/crm/qualidade, conferido no main (crm-tracking.js e
@@ -137,7 +138,7 @@ export default function QualidadePage() {
       const ate = new Date();
       const desde = new Date(ate.getTime() - dias * 24 * 60 * 60 * 1000);
       const qs = new URLSearchParams({ desde: desde.toISOString(), ate: ate.toISOString() });
-      const resp = await fetch(`/api/crm/qualidade?${qs.toString()}`, { cache: 'no-store' });
+      const resp = await crmFetch(`/api/crm/qualidade?${qs.toString()}`, { cache: 'no-store' });
       const data: Resposta = await resp.json();
       if (!resp.ok || !data.ok) {
         setErro(data.error || `falha ao carregar (${resp.status})`);

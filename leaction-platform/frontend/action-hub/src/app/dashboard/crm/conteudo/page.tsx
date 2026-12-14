@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Lock, Plus, Link2, AlertTriangle } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 type Peca = {
   content_id: string;
@@ -94,7 +95,7 @@ export default function ConteudoPage() {
       if (filtroCanal) qs.set('canal', filtroCanal);
       if (filtroEstado) qs.set('estado', filtroEstado);
       const sufixo = qs.toString() ? `?${qs.toString()}` : '';
-      const resp = await fetch(`/api/crm/conteudo${sufixo}`, { cache: 'no-store' });
+      const resp = await crmFetch(`/api/crm/conteudo${sufixo}`, { cache: 'no-store' });
       const data: Resposta = await resp.json();
       if (!resp.ok || !data.ok) {
         setErro(data.error || `falha ao carregar (${resp.status})`);

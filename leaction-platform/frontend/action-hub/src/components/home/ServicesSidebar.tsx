@@ -241,7 +241,7 @@ function ServicesSidebarInner() {
           <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400">
             Serviços
           </p>
-          {SERVICES_NAV.map((item) => {
+          {SERVICES_NAV.filter((item) => item.id !== 'sponge' || isAdmin).map((item) => {
             const Icon = item.icon;
             const hasChildren = Boolean(item.children?.length);
             const locked = Boolean(item.requiresAuth) && hydrated && !isAuthenticated;

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 type Alerta = {
   chave: string;
@@ -108,7 +109,7 @@ function PosVendaInner() {
     const qs = new URLSearchParams();
     if (alerta) qs.set('alerta', alerta);
     if (incluirTeste) qs.set('incluir_teste', '1');
-    const res = await fetch(`/api/crm/pos-venda${qs.toString() ? `?${qs}` : ''}`, {
+    const res = await crmFetch(`/api/crm/pos-venda${qs.toString() ? `?${qs}` : ''}`, {
       cache: 'no-store',
     });
     const json = (await res.json()) as ListaResponse;

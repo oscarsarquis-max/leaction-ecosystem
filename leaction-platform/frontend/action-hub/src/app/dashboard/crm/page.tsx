@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Loader2, Lock, Search, X } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 /*
  * Contrato de GET /api/crm/sessoes/grupos (prompt 161 do Cursor):
@@ -181,7 +182,7 @@ export default function SpongeVisaoPage() {
       const desde = busca ? busca.desde : new Date(ate.getTime() - 7 * DIA);
       const qs = new URLSearchParams({ dim, desde: desde.toISOString(), ate: ate.toISOString() });
       for (const f of filtros) qs.set(f.dim, f.chave);
-      const resp = await fetch(`/api/crm/sessoes/grupos?${qs.toString()}`, { cache: 'no-store' });
+      const resp = await crmFetch(`/api/crm/sessoes/grupos?${qs.toString()}`, { cache: 'no-store' });
       const data: Resposta = await resp.json();
       if (!resp.ok || !data.ok) {
         setErro(data.error || `falha ao carregar (${resp.status})`);
@@ -209,7 +210,7 @@ export default function SpongeVisaoPage() {
 
   useEffect(() => {
     if (!hydrated || !isAuthenticated) return;
-    fetch('/api/crm/qualidade', { cache: 'no-store' })
+    crmFetch('/api/crm/qualidade', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => setColeta(Array.isArray(d?.coleta) ? d.coleta : null))
       .catch(() => setColeta(null));

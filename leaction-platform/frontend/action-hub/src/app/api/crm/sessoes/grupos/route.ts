@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exigirAdminCrm } from '@/lib/crm-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,8 @@ const PARAMS = ['dim', 'desde', 'ate', 'sistema', 'canal', 'ferramenta', 'instit
 
 /** Proxy GET /api/crm/sessoes/grupos — injeta x-crm-secret como as demais rotas de CRM. */
 export async function GET(request: Request) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   const { searchParams } = new URL(request.url);
   const qs = new URLSearchParams();
   for (const key of PARAMS) {

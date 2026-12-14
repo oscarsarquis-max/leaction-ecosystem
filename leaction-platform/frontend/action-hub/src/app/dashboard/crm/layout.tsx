@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useAdminGate } from '@/lib/require-admin';
 
 /**
  * Casca do produto Action-Sponge: um cabeçalho e uma navegação para todas as
@@ -26,6 +27,32 @@ function ativa(pathname: string, href: string, exato?: boolean): boolean {
 
 export default function SpongeLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '';
+  const { hydrated, isAuthenticated, canAccessAdmin, requireLogin } = useAdminGate();
+
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) {
+      requireLogin(pathname || '/dashboard/crm', 'Faça login para abrir o Action-Sponge.');
+    }
+  }, [hydrated, isAuthenticated, pathname, requireLogin]);
+
+  // O Sponge é administrativo: dados de clientes e instituições só para admin do Hub.
+  if (!hydrated || !canAccessAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-center">
+        {hydrated && isAuthenticated ? (
+          <div>
+            <p className="text-base font-bold text-stone-900">Acesso restrito</p>
+            <p className="mt-1 text-sm text-stone-500">O Action-Sponge é exclusivo da administração do Hub.</p>
+            <Link href="/" className="mt-4 inline-block text-sm font-semibold text-emerald-700 hover:text-emerald-900">
+              ← Voltar ao Hub
+            </Link>
+          </div>
+        ) : (
+          <p className="text-sm text-stone-400">Carregando…</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-stone-50">

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exigirAdminCrm } from '@/lib/crm-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,9 @@ function crmHeaders(): Record<string, string> {
 }
 
 /** Lista origens cadastradas (+ detectadas em sessões). */
-export async function GET() {
+export async function GET(request: Request) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   try {
     const upstream = await fetch(`${gatewayBase()}/api/crm/origens`, {
       headers: crmHeaders(),
@@ -43,6 +46,8 @@ export async function GET() {
 
 /** Cadastra / atualiza origem analisável. */
 export async function POST(request: Request) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   try {
     const payload = await request.json().catch(() => ({}));
     const upstream = await fetch(`${gatewayBase()}/api/crm/origens`, {

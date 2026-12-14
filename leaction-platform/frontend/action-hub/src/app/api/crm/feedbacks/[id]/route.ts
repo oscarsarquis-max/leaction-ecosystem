@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { exigirAdminCrm } from '@/lib/crm-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,8 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const negado = await exigirAdminCrm(request);
+  if (negado) return negado;
   const { id } = await context.params;
   const fid = String(id || '').trim();
   let payload: unknown = {};

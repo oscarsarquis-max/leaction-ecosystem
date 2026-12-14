@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 function formatSp(iso: string | null | undefined) {
   if (!iso) return '—';
   try {
@@ -340,7 +341,7 @@ export default function CrmContaFichaPage() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    fetch(`/api/crm/contas/${encodeURIComponent(id)}`, { cache: 'no-store' })
+    crmFetch(`/api/crm/contas/${encodeURIComponent(id)}`, { cache: 'no-store' })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json?.ok) {
@@ -357,7 +358,7 @@ export default function CrmContaFichaPage() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    fetch(`/api/crm/contas/${encodeURIComponent(id)}/pos-venda`, { cache: 'no-store' })
+    crmFetch(`/api/crm/contas/${encodeURIComponent(id)}/pos-venda`, { cache: 'no-store' })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!cancelled && res.ok && json?.ok) {

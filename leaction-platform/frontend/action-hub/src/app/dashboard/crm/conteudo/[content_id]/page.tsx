@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { use, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Lock, Copy, Check, AlertTriangle } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
+import { crmFetch } from '@/lib/crm-fetch';
 
 type Etapa = {
   chave: string;
@@ -73,7 +74,7 @@ export default function FichaPecaPage({
     setCarregando(true);
     setErro(null);
     try {
-      const resp = await fetch(
+      const resp = await crmFetch(
         `/api/crm/conteudo/${encodeURIComponent(content_id)}/funil`,
         { cache: 'no-store' }
       );

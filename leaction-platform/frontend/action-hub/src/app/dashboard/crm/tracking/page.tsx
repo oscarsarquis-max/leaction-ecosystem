@@ -32,6 +32,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { crmFetch } from '@/lib/crm-fetch';
 
 const COLOR_PRIMARY = '#123f2a';
 const COLOR_SECONDARY = '#1f6f4a';
@@ -541,7 +542,7 @@ export default function CrmTrackingConversionPage() {
   );
 
   const loadOrigens = useCallback(async () => {
-    const res = await fetch('/api/crm/origens', { cache: 'no-store' });
+    const res = await crmFetch('/api/crm/origens', { cache: 'no-store' });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.ok) {
       throw new Error(json?.error || 'Falha ao listar origens');
@@ -559,7 +560,7 @@ export default function CrmTrackingConversionPage() {
       const inst = new URLSearchParams(window.location.search).get('instituicao_id');
       if (inst && inst.trim()) qs.set('instituicao_id', inst.trim());
     }
-    const res = await fetch(
+    const res = await crmFetch(
       `/api/crm/dashboard/funil-freemium?${qs.toString()}`,
       { cache: 'no-store' }
     );
@@ -572,7 +573,7 @@ export default function CrmTrackingConversionPage() {
     setInterno(mapHomologacao(json, 'interno'));
 
     const usoQs = new URLSearchParams(qs);
-    const usoRes = await fetch(`/api/crm/uso?${usoQs.toString()}`, { cache: 'no-store' });
+    const usoRes = await crmFetch(`/api/crm/uso?${usoQs.toString()}`, { cache: 'no-store' });
     const usoJson = await usoRes.json().catch(() => ({}));
     if (usoRes.ok && usoJson?.ok !== false) {
       const funcs = Array.isArray(usoJson.funcionalidades) ? usoJson.funcionalidades : [];
@@ -649,7 +650,7 @@ export default function CrmTrackingConversionPage() {
     setSavingOrigem(true);
     setOrigemMsg('');
     try {
-      const res = await fetch('/api/crm/origens', {
+      const res = await crmFetch('/api/crm/origens', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
