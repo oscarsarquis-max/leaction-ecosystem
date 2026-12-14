@@ -132,6 +132,13 @@ const FUNCIONALIDADES = [
     tipos: ['login_sucesso', 'senha_alterar'],
     paginas: ['/acesso', '/'],
   },
+  {
+    chave: 'escola_gratuita',
+    rotulo: 'Escola gratuita criada',
+    sistema: 'inove4us-school',
+    tipos: ['escola_gratuita_criada'],
+    paginas: [],
+  },
   // —— Loja de Pães (SPG1) — a página decide a funcionalidade; a ordem importa (1ª que casar).
   {
     chave: 'vitrine',
