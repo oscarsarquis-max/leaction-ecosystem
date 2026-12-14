@@ -682,11 +682,11 @@ async function ensureCrmOrigensTable(pool) {
        ('lojadepaes', 'Loja de Pães', 'Encomenda de pães por fornada — o aceite da padaria ocupa a data'),
        ('lepain', 'LePain', 'Blog LePain · Bread & Sense — insights e right now (lepain.lojadepaes.com.br)'),
        ('centraldopadeiro', 'Central do Padeiro', 'Portal do ecossistema do pão e Gigio comercial (centraldopadeiro.com.br)'),
-       ('recipes', 'Recipes', 'Recipes — plano, entradas e produção (gestao.lojadepaes.com.br)')
+       ('recipes', 'Recipes', 'Recipes — plano, entradas e produção (gestao.lojadepaes.com.br)'),
+       ('chamelleon', 'Chamelleon', 'Diagnóstico e gestão operacional.')
      ON CONFLICT (slug) DO UPDATE SET
        nome = EXCLUDED.nome,
        descricao = COALESCE(EXCLUDED.descricao, crm_origens.descricao),
-       ativo = TRUE,
        atualizado_em = CURRENT_TIMESTAMP`
   );
 }
@@ -1518,6 +1518,27 @@ function registerCrmTrackingRoutes(app, pool) {
               funil_nota: lojaFunil.nota,
             }
           : {}),
+        ...(funilDef.sistema === 'generico'
+          ? {
+              funil_etapas: [
+                {
+                  chave: 'visita',
+                  rotulo: 'Visita',
+                  sessoes: Number(row.etapa_visita || 0),
+                },
+                {
+                  chave: 'acesso',
+                  rotulo: 'Acesso',
+                  sessoes: Number(row.etapa_acesso || 0),
+                },
+                {
+                  chave: 'uso',
+                  rotulo: 'Uso',
+                  sessoes: Number(row.etapa_uso || 0),
+                },
+              ],
+            }
+          : {}),
       };
     };
 
@@ -1537,6 +1558,7 @@ function registerCrmTrackingRoutes(app, pool) {
         sistema_origem: sistema,
         instituicao_id: instituicaoId,
         funil_modelo: funilDef.modelo,
+        fallbackDe: funilDef.fallbackDe,
         incluir_teste: incluirTeste,
         ...main,
         homologacao: homo,

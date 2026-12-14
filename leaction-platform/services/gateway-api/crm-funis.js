@@ -1,7 +1,7 @@
 /**
  * Mapa de funil do Action-Sponge, uma entrada por sistema.
- * O PanelDX e o fallback nomeado: origem desconhecida usa o modelo dele,
- * filtrando os eventos pelo sistema pedido ($1), como a ingestao ja fazia.
+ * Origem sem funil próprio cai em `generico`. O SQL filtra pelo sistema
+ * pedido ($1). O PanelDX mantém o funil dele e não é mais o fallback.
  *
  * inove4us, inove4us-school e paneldx estao transcritos do SQL anterior.
  * Nenhuma etapa, rotulo, evento ou ordem desses tres foi alterada.
@@ -493,9 +493,82 @@ const FUNIS = {
       },
     ],
   },
+  generico: {
+    sistema: 'generico',
+    modelo: 'generico',
+    funilSql: `WITH base AS (
+               SELECT
+                 e.tipo_evento,
+                 e.id_sessao
+               FROM crm_eventos e
+               INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+               WHERE s.sistema_origem = $1
+                 AND ($2::uuid IS NULL OR s.instituicao_id = $2::uuid)
+                 AND e.tipo_evento <> 'conta_snapshot'
+             )
+             SELECT
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pageview'
+               ) AS visitas_home,
+               0::int AS cliques_mesa_inovador,
+               0::int AS cliques_solucionador,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'login_sucesso'
+               ) AS cliques_ferramentas,
+               0::int AS acesso_mesa_inovador,
+               0::int AS acesso_solucionador,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento <> 'pageview'
+               ) AS acesso_ferramentas,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'pageview'
+               ) AS etapa_visita,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento = 'login_sucesso'
+               ) AS etapa_acesso,
+               COUNT(DISTINCT id_sessao) FILTER (
+                 WHERE tipo_evento <> 'pageview'
+               ) AS etapa_uso,
+               0::int AS desafios_estruturados,
+               0::int AS planos_gerados,
+               0::int AS desafios_erro,
+               0::int AS desafios_fallback,
+               0::int AS checkouts_iniciados,
+               0::int AS pagamentos_aprovados,
+               0::int AS pagamentos_pendentes,
+               0::int AS pagamentos_erro,
+               COUNT(*) AS total_eventos,
+               COUNT(DISTINCT id_sessao) AS total_sessoes
+             FROM base`,
+    engagementSql: `WITH ev AS (
+               SELECT e.tempo_gasto_segundos
+               FROM crm_eventos e
+               INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+               WHERE s.sistema_origem = $1
+                 AND ($2::uuid IS NULL OR s.instituicao_id = $2::uuid)
+                 AND e.tipo_evento <> 'conta_snapshot'
+                 AND e.tempo_gasto_segundos > 0
+             )
+             SELECT
+               COALESCE(AVG(tempo_gasto_segundos), 0) AS avg_mesa_segundos,
+               0::float AS avg_solucionador_segundos,
+               COUNT(*) AS amostras_mesa,
+               0::int AS amostras_solucionador
+             FROM ev`,
+    etapas: [
+      { chave: 'visita', rotulo: 'Visita', regra: 'pageview em qualquer rota' },
+      { chave: 'acesso', rotulo: 'Acesso', tipo_evento: 'login_sucesso' },
+      {
+        chave: 'uso',
+        rotulo: 'Uso',
+        regra: 'qualquer evento que não seja pageview nem conta_snapshot',
+      },
+    ],
+    ramos: [],
+  },
 };
 
-const FALLBACK_SISTEMA = 'paneldx';
+const FALLBACK_SISTEMA = 'generico';
 
 function resolveFunil(sistema) {
   if (sistema && FUNIS[sistema]) {

@@ -57,13 +57,15 @@ test('funis de inove, school e paneldx permanecem o SQL transcrito', () => {
   );
 });
 
-test('origem desconhecida cai no fallback nomeado paneldx', () => {
+test('origem desconhecida cai no funil generico', () => {
   const funil = resolveFunil('origem-que-nao-existe');
-  assert.equal(funil.fallbackDe, 'paneldx');
-  assert.equal(funil.modelo, 'paneldx_freemium');
-  assert.equal(funil.funilSql, FUNIS.paneldx.funilSql);
+  assert.equal(funil.fallbackDe, 'generico');
+  assert.equal(funil.modelo, 'generico');
+  assert.equal(funil.funilSql, FUNIS.generico.funilSql);
   assert.equal(funil.solicitado, 'origem-que-nao-existe');
   assert.match(funil.funilSql, /s\.sistema_origem = \$1/);
+  assert.equal(FUNIS.paneldx.modelo, 'paneldx_freemium');
+  assert.notEqual(funil.funilSql, FUNIS.paneldx.funilSql);
 });
 
 test('funil da loja conta sessao e o ramo nao entra na cadeia', () => {
