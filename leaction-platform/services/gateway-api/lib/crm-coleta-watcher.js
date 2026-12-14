@@ -86,8 +86,11 @@ function classificarColeta(ativo, ultimo, agora, limite) {
   if (ativo !== true) {
     return { estado: 'inativo', dispararia: false, horas: horasDesde(ultimo, agora) };
   }
+  if (ultimo == null) {
+    return { estado: 'aguardando_primeira_coleta', dispararia: false, horas: null };
+  }
   const horas = horasDesde(ultimo, agora);
-  const parada = ultimo == null || horas > limite;
+  const parada = horas > limite;
   return { estado: parada ? 'parada' : 'ok', dispararia: parada, horas };
 }
 

@@ -144,8 +144,10 @@ function buildEmail(service, prevStatus, nextStatus, allServices) {
 }
 
 function shouldNotify(prev, next, lastAlertAt, now, cooldown) {
-  if (!prev) {
-    // Primeiro ciclo: só alerta se já estiver DOWN (não spammar UP inicial)
+  if (next === 'SEM_CREDENCIAL') return false;
+  if (!prev || prev === 'SEM_CREDENCIAL') {
+    // Primeiro ciclo, ou a primeira medição de verdade depois da credencial:
+    // só alerta se já estiver DOWN. UP inicial e falta de JWT não são queda.
     return next === 'DOWN' || next === 'TIMEOUT';
   }
   if (prev === next) return false;
@@ -268,4 +270,5 @@ function startStatusWatcher(pool) {
 module.exports = {
   startStatusWatcher,
   isWatcherEnabled,
+  shouldNotify,
 };

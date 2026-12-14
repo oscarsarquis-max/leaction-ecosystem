@@ -159,7 +159,7 @@ async function probePlanManagement() {
   if (!jwt) {
     return {
       name: 'Gestão de Planos',
-      status: 'DOWN',
+      status: 'SEM_CREDENCIAL',
       latency: null,
       lastChecked: new Date().toISOString(),
       detail: 'STATUS_ALERT_PROBE_JWT ausente — não é possível autenticar /admin/plans',
@@ -340,6 +340,7 @@ async function runAllStatusProbes(pool) {
 
 module.exports = {
   runAllStatusProbes,
+  probePlanManagement,
   gatewayBase,
   marketplaceBase,
   frontendHealthUrl,
