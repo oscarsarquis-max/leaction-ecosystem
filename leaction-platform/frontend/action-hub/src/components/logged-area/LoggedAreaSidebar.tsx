@@ -62,6 +62,17 @@ function resolvePanelDxUrl() {
   return 'https://paneldx.com.br';
 }
 
+/** Action-Sponge: todas as telas do CRM num só bloco, em ordem de uso. */
+const CRM_ITENS = [
+  { href: '/dashboard/crm/tracking', label: 'Analytics', icon: Activity },
+  { href: '/dashboard/crm/conteudo', label: 'Peças e links', icon: Link2 },
+  { href: '/dashboard/crm/contas', label: 'Contas', icon: Building2 },
+  { href: '/dashboard/crm/uso', label: 'Uso', icon: BarChart3 },
+  { href: '/dashboard/crm/pos-venda', label: 'Pós-venda', icon: HeartHandshake },
+  { href: '/dashboard/crm/feedbacks', label: 'Feedbacks Nina', icon: MessageSquare },
+  { href: '/dashboard/crm/qualidade', label: 'Qualidade do dado', icon: ClipboardCheck },
+] as const;
+
 export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps) {
   const pathname = usePathname();
   const { isAdmin } = useAdminGate();
@@ -168,88 +179,39 @@ export function LoggedAreaSidebar({ active, onNavigate }: LoggedAreaSidebarProps
         </button>
 
         {/* Hub — serviços do usuário logado */}
-        <div className="mt-3 border-t border-stone-100 pt-3">
-          <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400">
-            Mais serviços
-          </p>
-          <ul className="space-y-0.5">
-            {!isAdmin ? (
+        {!isAdmin ? (
+          <div className="mt-3 border-t border-stone-100 pt-3">
+            <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400">
+              Mais serviços
+            </p>
+            <ul className="space-y-0.5">
               <li>
                 <Link href="/dashboard" className={userServiceClass(actionPayActive)}>
                   <CreditCard className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
                   Action-Pay
                 </Link>
               </li>
-            ) : null}
-            <li
-              role="presentation"
-              className="px-3 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700"
-            >
-              Action-Sponge · CRM
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/tracking"
-                className={userServiceClass(pathActive('/dashboard/crm/tracking'))}
-              >
-                <Activity className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Analytics
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/conteudo"
-                className={userServiceClass(pathActive('/dashboard/crm/conteudo'))}
-              >
-                <Link2 className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Peças e links
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/contas"
-                className={userServiceClass(pathActive('/dashboard/crm/contas'))}
-              >
-                <Building2 className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Contas
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/uso"
-                className={userServiceClass(pathActive('/dashboard/crm/uso'))}
-              >
-                <BarChart3 className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Uso
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/qualidade"
-                className={userServiceClass(pathActive('/dashboard/crm/qualidade'))}
-              >
-                <ClipboardCheck className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Qualidade do dado
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/pos-venda"
-                className={userServiceClass(pathActive('/dashboard/crm/pos-venda'))}
-              >
-                <HeartHandshake className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Pós-venda
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/dashboard/crm/feedbacks"
-                className={userServiceClass(pathActive('/dashboard/crm/feedbacks'))}
-              >
-                <MessageSquare className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-                Feedbacks Nina
-              </Link>
-            </li>
+            </ul>
+          </div>
+        ) : null}
+
+        {/* Action-Sponge — as iniciativas de CRM num só lugar */}
+        <div className="mt-3 rounded-2xl border border-stone-200 bg-stone-50/60 p-2" aria-label="Action-Sponge · CRM">
+          <p className="px-2 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700">
+            Action-Sponge · CRM
+          </p>
+          <ul className="space-y-0.5">
+            {CRM_ITENS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <Link href={item.href} className={userServiceClass(pathActive(item.href))}>
+                    <Icon className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
 

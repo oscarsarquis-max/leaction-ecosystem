@@ -77,55 +77,17 @@ const SERVICES_NAV: NavItem[] = [
       },
     ],
   },
-  {
-    id: 'analytics',
-    label: 'Action-Sponge Analytics',
-    href: '/dashboard/crm/tracking',
-    icon: Activity,
-    requiresAuth: true,
-  },
-  {
-    id: 'analytics-pecas',
-    label: 'Peças e links',
-    href: '/dashboard/crm/conteudo',
-    icon: Link2,
-    requiresAuth: true,
-  },
-  {
-    id: 'analytics-contas',
-    label: 'Contas',
-    href: '/dashboard/crm/contas',
-    icon: Building2,
-    requiresAuth: true,
-  },
-  {
-    id: 'analytics-uso',
-    label: 'Uso',
-    href: '/dashboard/crm/uso',
-    icon: BarChart3,
-    requiresAuth: true,
-  },
-  {
-    id: 'analytics-qualidade',
-    label: 'Qualidade do dado',
-    href: '/dashboard/crm/qualidade',
-    icon: ClipboardCheck,
-    requiresAuth: true,
-  },
-  {
-    id: 'analytics-pos-venda',
-    label: 'Pós-venda',
-    href: '/dashboard/crm/pos-venda',
-    icon: HeartHandshake,
-    requiresAuth: true,
-  },
-  {
-    id: 'analytics-feedbacks',
-    label: 'Feedbacks Nina',
-    href: '/dashboard/crm/feedbacks',
-    icon: MessageSquare,
-    requiresAuth: true,
-  },
+];
+
+/** Action-Sponge: todas as telas do CRM num só bloco, em ordem de uso. */
+const CRM_NAV: NavItem[] = [
+  { id: 'crm-analytics', label: 'Analytics', href: '/dashboard/crm/tracking', icon: Activity, requiresAuth: true },
+  { id: 'crm-pecas', label: 'Peças e links', href: '/dashboard/crm/conteudo', icon: Link2, requiresAuth: true },
+  { id: 'crm-contas', label: 'Contas', href: '/dashboard/crm/contas', icon: Building2, requiresAuth: true },
+  { id: 'crm-uso', label: 'Uso', href: '/dashboard/crm/uso', icon: BarChart3, requiresAuth: true },
+  { id: 'crm-pos-venda', label: 'Pós-venda', href: '/dashboard/crm/pos-venda', icon: HeartHandshake, requiresAuth: true },
+  { id: 'crm-feedbacks', label: 'Feedbacks Nina', href: '/dashboard/crm/feedbacks', icon: MessageSquare, requiresAuth: true },
+  { id: 'crm-qualidade', label: 'Qualidade do dado', href: '/dashboard/crm/qualidade', icon: ClipboardCheck, requiresAuth: true },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -365,6 +327,25 @@ function ServicesSidebarInner() {
               />
             );
           })}
+        </div>
+
+        <div
+          className="space-y-1 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-2"
+          aria-label="Action-Sponge · CRM"
+        >
+          <p className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700">
+            Action-Sponge · CRM
+          </p>
+          {CRM_NAV.map((item) => (
+            <NavLink
+              key={item.id}
+              item={item}
+              pathname={pathname}
+              view={view}
+              locked={Boolean(item.requiresAuth) && hydrated && !isAuthenticated}
+              onAuthNav={handleAuthNav}
+            />
+          ))}
         </div>
 
         {isAdmin ? (
