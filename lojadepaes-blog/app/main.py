@@ -383,9 +383,21 @@ def story_links(post: dict, lang: str, fallback: bool, secao: str) -> tuple[str,
     return pt_path, en_path
 
 
+def _git_sha() -> str:
+    for key in ("GIT_SHA", "SOURCE_COMMIT", "GITHUB_SHA", "COMMIT_SHA"):
+        val = (os.getenv(key) or "").strip()
+        if val:
+            return val
+    caminho = Path(__file__).resolve().parents[1] / "GIT_SHA"
+    try:
+        return caminho.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 @app.get("/api/v1/health")
 def health() -> dict:
-    return {"ok": True, "service": "lepain"}
+    return {"ok": True, "service": "lepain", "git_sha": _git_sha()}
 
 
 def _ip_do_pedido(request: Request) -> str:

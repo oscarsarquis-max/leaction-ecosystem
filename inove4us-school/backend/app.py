@@ -27,10 +27,10 @@ def _git_sha() -> str:
     for key in ("GIT_SHA", "SOURCE_COMMIT", "GITHUB_SHA", "COMMIT_SHA"):
         val = (os.getenv(key) or "").strip()
         if val:
-            return val[:12]
+            return val
     root = Path(__file__).resolve().parents[1]
     try:
-        return (root / "GIT_SHA").read_text(encoding="utf-8").strip()[:12] or "unknown"
+        return (root / "GIT_SHA").read_text(encoding="utf-8").strip() or "unknown"
     except OSError:
         return "unknown"
 

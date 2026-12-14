@@ -1,4 +1,6 @@
 import logging
+import os
+from pathlib import Path
 
 from fastapi import APIRouter, Response
 from sqlalchemy import text
@@ -27,10 +29,22 @@ api_router = APIRouter()
 log = logging.getLogger("gestao.ready")
 
 
+def _git_sha() -> str:
+    for key in ("GIT_SHA", "SOURCE_COMMIT", "GITHUB_SHA", "COMMIT_SHA"):
+        val = (os.getenv(key) or "").strip()
+        if val:
+            return val
+    caminho = Path(__file__).resolve().parents[4] / "GIT_SHA"
+    try:
+        return caminho.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 @api_router.get("/health", tags=["saude"])
 def health() -> dict[str, str]:
     """Vivo: o processo responde. Usado pelo healthcheck do contêiner."""
-    return {"status": "ok"}
+    return {"status": "ok", "git_sha": _git_sha()}
 
 
 @api_router.get("/ready", tags=["saude"])
