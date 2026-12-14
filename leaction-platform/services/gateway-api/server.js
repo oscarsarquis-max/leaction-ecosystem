@@ -46,6 +46,7 @@ const {
 const { fulfillOrderPayment, parsePanelDxIdMatu } = require('./payment-fulfillment');
 const { loginOrRegister, ensurePasswordColumn } = require('./hub-auth');
 const { registerCrmTrackingRoutes } = require('./crm-tracking');
+const { registerCrmLinksRoutes } = require('./crm-links');
 const { registerEntitlementsRoutes } = require('./domain/entitlements-api');
 const { registerCreditsRoutes } = require('./domain/credits-api');
 const { registerCheckoutSessionsRoutes } = require('./domain/checkout-sessions');
@@ -1569,6 +1570,7 @@ app.post('/sync-cart', async (req, res) => {
 });
 
 registerCrmTrackingRoutes(app, pool);
+registerCrmLinksRoutes(app, pool);
 registerEntitlementsRoutes(app, pool);
 registerCreditsRoutes(app, pool);
 registerCheckoutSessionsRoutes(app, pool);

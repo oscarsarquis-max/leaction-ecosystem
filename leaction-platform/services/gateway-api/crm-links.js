@@ -1,0 +1,597 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { crmSecretAuthorized } = require('./crm-tracking');
+
+const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
+const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
+const ORGANICO_OU_PAGO = ['organico', 'pago'];
+const HOME_PADRAO = 'https://centraldopadeiro.com.br/';
+
+const CONVERSOES = [
+  'pagamento_aprovado',
+  'escola_gratuita_criada',
+  'professor_cadastrar',
+  'pedido_aceitar',
+];
+
+function normalizarChave(value, max) {
+  const text = String(value == null ? '' : value).trim().toLowerCase();
+  if (!text || text.length > max) return null;
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(text)) return null;
+  return text;
+}
+
+function texto(value, max) {
+  if (value == null) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  return max ? text.slice(0, max) : text;
+}
+
+function enumerado(value, permitidos) {
+  if (value == null || value === '') return { value: null };
+  const text = String(value).trim().toLowerCase();
+  if (!permitidos.includes(text)) {
+    return { error: `valor fora da lista: ${permitidos.join(', ')}` };
+  }
+  return { value: text };
+}
+
+function inteiroOpcional(value, nome) {
+  if (value == null || value === '') return { value: null };
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0) return { error: `${nome} deve ser inteiro >= 0` };
+  return { value: n };
+}
+
+function dataOpcional(value, nome) {
+  if (value == null || value === '') return { value: null };
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return { error: `${nome} deve ser data válida` };
+  return { value: d.toISOString() };
+}
+
+function booleano(value, padrao) {
+  if (value == null || value === '') return padrao;
+  if (value === true || value === 'true' || value === 1 || value === '1') return true;
+  if (value === false || value === 'false' || value === 0 || value === '0') return false;
+  return padrao;
+}
+
+function homePadrao() {
+  const raw = String(process.env.CRM_LINK_HOME || HOME_PADRAO).trim() || HOME_PADRAO;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return HOME_PADRAO;
+    return `${url.origin}/`;
+  } catch {
+    return HOME_PADRAO;
+  }
+}
+
+function homeDoDestino(destino) {
+  try {
+    const url = new URL(String(destino || ''));
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return homePadrao();
+    return `${url.origin}/`;
+  } catch {
+    return homePadrao();
+  }
+}
+
+function anexarUtms(destino, link) {
+  let url;
+  try {
+    url = new URL(String(destino || ''));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  for (const campo of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    const valor = texto(link[campo], 255);
+    if (valor) url.searchParams.set(campo, valor);
+  }
+  return url.toString();
+}
+
+async function ensureCrmConteudo(pool) {
+  const arquivo = path.join(__dirname, '..', '..', 'shared', 'database', 'patch_crm_conteudo.sql');
+  const sql = fs.readFileSync(arquivo, 'utf8');
+  await pool.query(sql);
+}
+
+function exigirSecret(req, res) {
+  if (crmSecretAuthorized(req)) return true;
+  res.status(401).json({ ok: false, error: 'x-crm-secret inválido ou ausente' });
+  return false;
+}
+
+function lerPeca(body, { exigido }) {
+  const contentId = normalizarChave(body.content_id, 32);
+  if (exigido && !contentId) return { error: 'content_id inválido' };
+  const canal = enumerado(body.canal, CANAIS);
+  if (canal.error) return { error: `canal: ${canal.error}` };
+  const formato = enumerado(body.formato, FORMATOS);
+  if (formato.error) return { error: `formato: ${formato.error}` };
+  const pago = enumerado(body.organico_ou_pago, ORGANICO_OU_PAGO);
+  if (pago.error) return { error: `organico_ou_pago: ${pago.error}` };
+  const publicado = dataOpcional(body.publicado_em, 'publicado_em');
+  if (publicado.error) return publicado;
+  return {
+    value: {
+      content_id: contentId,
+      sistema: texto(body.sistema, 64),
+      conta: texto(body.conta, 64),
+      canal: canal.value,
+      formato: formato.value,
+      titulo: texto(body.titulo),
+      gancho: texto(body.gancho),
+      tema: texto(body.tema, 64),
+      publico: texto(body.publico, 64),
+      hipotese: texto(body.hipotese),
+      cta: texto(body.cta),
+      destino_url: texto(body.destino_url),
+      organico_ou_pago: pago.value,
+      parceiro: texto(body.parceiro, 160),
+      publicado_em: publicado.value,
+      url_publica: texto(body.url_publica),
+      id_plataforma: texto(body.id_plataforma, 128),
+      estado: texto(body.estado, 24) || 'rascunho',
+    },
+  };
+}
+
+function lerCampanha(body, { exigido }) {
+  const campaignId = normalizarChave(body.campaign_id, 64);
+  if (exigido && !campaignId) return { error: 'campaign_id inválido' };
+  const nome = texto(body.nome);
+  if (exigido && !nome) return { error: 'nome obrigatório' };
+  const inicio = dataOpcional(body.inicio_em, 'inicio_em');
+  if (inicio.error) return inicio;
+  const fim = dataOpcional(body.fim_em, 'fim_em');
+  if (fim.error) return fim;
+  const verba = inteiroOpcional(body.verba_centavos, 'verba_centavos');
+  if (verba.error) return verba;
+  const gasto = inteiroOpcional(body.gasto_centavos, 'gasto_centavos');
+  if (gasto.error) return gasto;
+  const moeda = texto(body.moeda, 3);
+  if (moeda && !/^[A-Za-z]{3}$/.test(moeda)) return { error: 'moeda deve ter 3 letras' };
+  return {
+    value: {
+      campaign_id: campaignId,
+      nome,
+      objetivo: texto(body.objetivo),
+      canal: texto(body.canal, 32),
+      inicio_em: inicio.value,
+      fim_em: fim.value,
+      verba_centavos: verba.value,
+      gasto_centavos: gasto.value,
+      moeda: moeda ? moeda.toUpperCase() : 'BRL',
+      estado: texto(body.estado, 24) || 'rascunho',
+    },
+  };
+}
+
+function lerLink(body, { exigido }) {
+  const slug = normalizarChave(body.slug, 32);
+  if (exigido && !slug) return { error: 'slug inválido' };
+  const destino = texto(body.destino_url);
+  if (exigido && !destino) return { error: 'destino_url obrigatório' };
+  if (destino && !anexarUtms(destino, {})) return { error: 'destino_url deve ser http(s)' };
+  return {
+    value: {
+      slug,
+      destino_url: destino,
+      content_id: normalizarChave(body.content_id, 32),
+      campaign_id: normalizarChave(body.campaign_id, 64),
+      utm_source: texto(body.utm_source, 255),
+      utm_medium: texto(body.utm_medium, 255),
+      utm_campaign: texto(body.utm_campaign, 255),
+      utm_content: texto(body.utm_content, 255),
+      utm_term: texto(body.utm_term, 255),
+      ativo: booleano(body.ativo, true),
+    },
+  };
+}
+
+async function registrarClique(pool, link) {
+  await pool.query(
+    `UPDATE crm_tracking_links
+        SET cliques = cliques + 1,
+            primeiro_clique_em = COALESCE(primeiro_clique_em, NOW()),
+            ultimo_clique_em = NOW(),
+            atualizado_em = NOW()
+      WHERE slug = $1`,
+    [link.slug]
+  );
+  const dados = {
+    slug: link.slug,
+    content_id: link.content_id || null,
+    campaign_id: link.campaign_id || null,
+  };
+  await pool.query(
+    `INSERT INTO crm_eventos (id_sessao, tipo_evento, url_pagina, tempo_gasto_segundos, dados)
+     VALUES (NULL, 'link_clicado', NULL, 0, $1::jsonb)`,
+    [JSON.stringify(dados)]
+  );
+}
+
+function agendarClique(pool, link) {
+  registrarClique(pool, link).catch((err) => {
+    console.error('❌ [crm/r] clique não gravado:', err.message);
+  });
+}
+
+function parsePeriodo(query) {
+  const ate = query.ate ? new Date(query.ate) : new Date();
+  const desde = query.desde ? new Date(query.desde) : new Date(ate.getTime() - 30 * 24 * 60 * 60 * 1000);
+  if (Number.isNaN(desde.getTime()) || Number.isNaN(ate.getTime())) {
+    return { error: 'desde e ate devem ser datas válidas' };
+  }
+  if (desde.getTime() >= ate.getTime()) return { error: 'desde deve ser anterior a ate' };
+  return { desde, ate };
+}
+
+async function contar(pool, sql, params) {
+  const result = await pool.query(sql, params);
+  return Number(result.rows[0] && result.rows[0].n) || 0;
+}
+
+/**
+ * Peças, campanhas, links rastreados e o redirecionador público /r/:slug.
+ * @param {import('express').Express} app
+ * @param {import('pg').Pool} pool
+ */
+function registerCrmLinksRoutes(app, pool) {
+  ensureCrmConteudo(pool).catch((err) => {
+    console.warn('⚠️ [crm] ensureCrmConteudo:', err.message);
+  });
+
+  app.get('/r/:slug', async (req, res) => {
+    const slug = normalizarChave(req.params.slug, 32);
+    if (!slug) return res.redirect(302, homePadrao());
+    let link = null;
+    try {
+      const found = await pool.query(
+        `SELECT slug, destino_url, content_id, campaign_id,
+                utm_source, utm_medium, utm_campaign, utm_content, utm_term, ativo
+           FROM crm_tracking_links
+          WHERE slug = $1`,
+        [slug]
+      );
+      link = found.rows[0] || null;
+    } catch (err) {
+      console.error('❌ [crm/r] resolve:', err.message);
+      return res.redirect(302, homePadrao());
+    }
+    if (!link || link.ativo === false) {
+      return res.redirect(302, link ? homeDoDestino(link.destino_url) : homePadrao());
+    }
+    const destino = anexarUtms(link.destino_url, link) || homeDoDestino(link.destino_url);
+    agendarClique(pool, link);
+    return res.redirect(302, destino);
+  });
+
+  app.get('/api/crm/conteudo', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    try {
+      const rows = await pool.query(
+        `SELECT content_id, sistema, conta, canal, formato, titulo, gancho, tema, publico,
+                hipotese, cta, destino_url, organico_ou_pago, parceiro, publicado_em,
+                url_publica, id_plataforma, estado, criado_em, atualizado_em
+           FROM crm_content_pieces
+          ORDER BY criado_em DESC`
+      );
+      return res.json({ ok: true, pecas: rows.rows });
+    } catch (err) {
+      console.error('❌ [crm/conteudo GET]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao listar peças' });
+    }
+  });
+
+  app.post('/api/crm/conteudo', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const lido = lerPeca(req.body || {}, { exigido: true });
+    if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+    const p = lido.value;
+    try {
+      const inserted = await pool.query(
+        `INSERT INTO crm_content_pieces (
+           content_id, sistema, conta, canal, formato, titulo, gancho, tema, publico,
+           hipotese, cta, destino_url, organico_ou_pago, parceiro, publicado_em,
+           url_publica, id_plataforma, estado
+         ) VALUES (
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
+         )
+         RETURNING content_id, sistema, canal, formato, titulo, estado, criado_em`,
+        [
+          p.content_id, p.sistema, p.conta, p.canal, p.formato, p.titulo, p.gancho, p.tema,
+          p.publico, p.hipotese, p.cta, p.destino_url, p.organico_ou_pago, p.parceiro,
+          p.publicado_em, p.url_publica, p.id_plataforma, p.estado,
+        ]
+      );
+      return res.status(201).json({ ok: true, peca: inserted.rows[0] });
+    } catch (err) {
+      if (err.code === '23505') return res.status(409).json({ ok: false, error: 'content_id já existe' });
+      console.error('❌ [crm/conteudo POST]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao criar peça' });
+    }
+  });
+
+  app.put('/api/crm/conteudo', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const lido = lerPeca(req.body || {}, { exigido: true });
+    if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+    const p = lido.value;
+    try {
+      const updated = await pool.query(
+        `UPDATE crm_content_pieces
+            SET sistema = $2, conta = $3, canal = $4, formato = $5, titulo = $6, gancho = $7,
+                tema = $8, publico = $9, hipotese = $10, cta = $11, destino_url = $12,
+                organico_ou_pago = $13, parceiro = $14, publicado_em = $15, url_publica = $16,
+                id_plataforma = $17, estado = $18, atualizado_em = NOW()
+          WHERE content_id = $1
+          RETURNING content_id, estado, atualizado_em`,
+        [
+          p.content_id, p.sistema, p.conta, p.canal, p.formato, p.titulo, p.gancho, p.tema,
+          p.publico, p.hipotese, p.cta, p.destino_url, p.organico_ou_pago, p.parceiro,
+          p.publicado_em, p.url_publica, p.id_plataforma, p.estado,
+        ]
+      );
+      if (!updated.rows[0]) return res.status(404).json({ ok: false, error: 'peça não encontrada' });
+      return res.json({ ok: true, peca: updated.rows[0] });
+    } catch (err) {
+      console.error('❌ [crm/conteudo PUT]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao atualizar peça' });
+    }
+  });
+
+  app.get('/api/crm/conteudo/:content_id/funil', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const contentId = normalizarChave(req.params.content_id, 32);
+    if (!contentId) return res.status(400).json({ ok: false, error: 'content_id inválido' });
+    const periodo = parsePeriodo(req.query || {});
+    if (periodo.error) return res.status(400).json({ ok: false, error: periodo.error });
+    try {
+      const peca = await pool.query(
+        `SELECT content_id FROM crm_content_pieces WHERE content_id = $1`,
+        [contentId]
+      );
+      if (!peca.rows[0]) return res.status(404).json({ ok: false, error: 'peça não encontrada' });
+      const links = await pool.query(
+        `SELECT slug FROM crm_tracking_links WHERE content_id = $1 AND ativo IS TRUE`,
+        [contentId]
+      );
+      const janela = {
+        desde: periodo.desde.toISOString(),
+        ate: periodo.ate.toISOString(),
+      };
+      if (!links.rows.length) {
+        return res.json({
+          ok: true,
+          content_id: contentId,
+          atribuicao: 'fraca',
+          periodo: janela,
+        });
+      }
+      const params = [contentId, periodo.desde.toISOString(), periodo.ate.toISOString()];
+      const [cliques, sessoes, leituras, comerciais, conversoes] = await Promise.all([
+        contar(
+          pool,
+          `SELECT COUNT(*)::int AS n
+             FROM crm_eventos
+            WHERE tipo_evento = 'link_clicado'
+              AND dados->>'content_id' = $1
+              AND criado_em >= $2
+              AND criado_em < $3`,
+          params
+        ),
+        contar(
+          pool,
+          `SELECT COUNT(*)::int AS n
+             FROM crm_sessoes
+            WHERE content_id = $1
+              AND criado_em >= $2
+              AND criado_em < $3`,
+          params
+        ),
+        contar(
+          pool,
+          `SELECT COUNT(DISTINCT s.id_sessao)::int AS n
+             FROM crm_sessoes s
+             INNER JOIN crm_eventos e ON e.id_sessao = s.id_sessao
+            WHERE s.content_id = $1
+              AND s.criado_em >= $2
+              AND s.criado_em < $3
+              AND e.tipo_evento = 'pageview'
+              AND e.tempo_gasto_segundos > 0`,
+          params
+        ),
+        contar(
+          pool,
+          `SELECT COUNT(*)::int AS n
+             FROM crm_eventos e
+             INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+            WHERE s.content_id = $1
+              AND e.criado_em >= $2
+              AND e.criado_em < $3
+              AND (e.tipo_evento LIKE 'cta_%' OR e.tipo_evento LIKE 'checkout_%')`,
+          params
+        ),
+        contar(
+          pool,
+          `SELECT COUNT(*)::int AS n
+             FROM crm_eventos e
+             INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+            WHERE s.content_id = $1
+              AND e.criado_em >= $2
+              AND e.criado_em < $3
+              AND e.tipo_evento IN (${CONVERSOES.map((tipo) => `'${tipo}'`).join(', ')})`,
+          params
+        ),
+      ]);
+      return res.json({
+        ok: true,
+        content_id: contentId,
+        atribuicao: 'rastreada',
+        periodo: janela,
+        cliques,
+        sessoes,
+        leituras_engajadas: leituras,
+        cliques_comerciais: comerciais,
+        conversoes,
+      });
+    } catch (err) {
+      console.error('❌ [crm/conteudo/funil]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao ler funil da peça' });
+    }
+  });
+
+  app.get('/api/crm/campanhas', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    try {
+      const rows = await pool.query(
+        `SELECT campaign_id, nome, objetivo, canal, inicio_em, fim_em, verba_centavos,
+                gasto_centavos, moeda, estado, criado_em, atualizado_em
+           FROM crm_campaigns
+          ORDER BY criado_em DESC`
+      );
+      return res.json({ ok: true, campanhas: rows.rows });
+    } catch (err) {
+      console.error('❌ [crm/campanhas GET]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao listar campanhas' });
+    }
+  });
+
+  app.post('/api/crm/campanhas', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const lido = lerCampanha(req.body || {}, { exigido: true });
+    if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+    const c = lido.value;
+    try {
+      const inserted = await pool.query(
+        `INSERT INTO crm_campaigns (
+           campaign_id, nome, objetivo, canal, inicio_em, fim_em,
+           verba_centavos, gasto_centavos, moeda, estado
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING campaign_id, nome, estado, criado_em`,
+        [
+          c.campaign_id, c.nome, c.objetivo, c.canal, c.inicio_em, c.fim_em,
+          c.verba_centavos, c.gasto_centavos, c.moeda, c.estado,
+        ]
+      );
+      return res.status(201).json({ ok: true, campanha: inserted.rows[0] });
+    } catch (err) {
+      if (err.code === '23505') return res.status(409).json({ ok: false, error: 'campaign_id já existe' });
+      console.error('❌ [crm/campanhas POST]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao criar campanha' });
+    }
+  });
+
+  app.put('/api/crm/campanhas', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const lido = lerCampanha(req.body || {}, { exigido: true });
+    if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+    const c = lido.value;
+    try {
+      const updated = await pool.query(
+        `UPDATE crm_campaigns
+            SET nome = $2, objetivo = $3, canal = $4, inicio_em = $5, fim_em = $6,
+                verba_centavos = $7, gasto_centavos = $8, moeda = $9, estado = $10,
+                atualizado_em = NOW()
+          WHERE campaign_id = $1
+          RETURNING campaign_id, nome, estado, atualizado_em`,
+        [
+          c.campaign_id, c.nome, c.objetivo, c.canal, c.inicio_em, c.fim_em,
+          c.verba_centavos, c.gasto_centavos, c.moeda, c.estado,
+        ]
+      );
+      if (!updated.rows[0]) return res.status(404).json({ ok: false, error: 'campanha não encontrada' });
+      return res.json({ ok: true, campanha: updated.rows[0] });
+    } catch (err) {
+      console.error('❌ [crm/campanhas PUT]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao atualizar campanha' });
+    }
+  });
+
+  app.get('/api/crm/links', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    try {
+      const rows = await pool.query(
+        `SELECT slug, destino_url, content_id, campaign_id, utm_source, utm_medium,
+                utm_campaign, utm_content, utm_term, cliques, primeiro_clique_em,
+                ultimo_clique_em, ativo, criado_em, atualizado_em
+           FROM crm_tracking_links
+          ORDER BY criado_em DESC`
+      );
+      return res.json({ ok: true, links: rows.rows });
+    } catch (err) {
+      console.error('❌ [crm/links GET]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao listar links' });
+    }
+  });
+
+  app.post('/api/crm/links', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const lido = lerLink(req.body || {}, { exigido: true });
+    if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+    const l = lido.value;
+    try {
+      const inserted = await pool.query(
+        `INSERT INTO crm_tracking_links (
+           slug, destino_url, content_id, campaign_id, utm_source, utm_medium,
+           utm_campaign, utm_content, utm_term, ativo
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING slug, destino_url, content_id, campaign_id, utm_content, ativo, cliques`,
+        [
+          l.slug, l.destino_url, l.content_id, l.campaign_id, l.utm_source, l.utm_medium,
+          l.utm_campaign, l.utm_content, l.utm_term, l.ativo,
+        ]
+      );
+      return res.status(201).json({ ok: true, link: inserted.rows[0] });
+    } catch (err) {
+      if (err.code === '23505') return res.status(409).json({ ok: false, error: 'slug já existe' });
+      if (err.code === '23503') return res.status(400).json({ ok: false, error: 'peça ou campanha inexistente' });
+      console.error('❌ [crm/links POST]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao criar link' });
+    }
+  });
+
+  app.put('/api/crm/links', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const lido = lerLink(req.body || {}, { exigido: true });
+    if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+    const l = lido.value;
+    try {
+      const updated = await pool.query(
+        `UPDATE crm_tracking_links
+            SET destino_url = $2, content_id = $3, campaign_id = $4, utm_source = $5,
+                utm_medium = $6, utm_campaign = $7, utm_content = $8, utm_term = $9,
+                ativo = $10, atualizado_em = NOW()
+          WHERE slug = $1
+          RETURNING slug, destino_url, content_id, campaign_id, ativo, atualizado_em`,
+        [
+          l.slug, l.destino_url, l.content_id, l.campaign_id, l.utm_source, l.utm_medium,
+          l.utm_campaign, l.utm_content, l.utm_term, l.ativo,
+        ]
+      );
+      if (!updated.rows[0]) return res.status(404).json({ ok: false, error: 'link não encontrado' });
+      return res.json({ ok: true, link: updated.rows[0] });
+    } catch (err) {
+      if (err.code === '23503') return res.status(400).json({ ok: false, error: 'peça ou campanha inexistente' });
+      console.error('❌ [crm/links PUT]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao atualizar link' });
+    }
+  });
+}
+
+module.exports = {
+  registerCrmLinksRoutes,
+  anexarUtms,
+  homeDoDestino,
+  homePadrao,
+  normalizarChave,
+  CONVERSOES,
+};

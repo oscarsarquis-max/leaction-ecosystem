@@ -439,6 +439,39 @@ function formatDuration(seconds) {
   };
 }
 
+function normalizarChaveRastreio(value, max) {
+  const text = String(value == null ? '' : value).trim().toLowerCase();
+  if (!text || text.length > max) return null;
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(text)) return null;
+  return text;
+}
+
+async function resolverPecaDaSessao(pool, { body, utmContent } = {}) {
+  const explicito = normalizarChaveRastreio(body && body.content_id, 32);
+  const campaignId = normalizarChaveRastreio(body && body.campaign_id, 64);
+  const trackingLinkSlug = normalizarChaveRastreio(body && body.tracking_link_slug, 32);
+  let contentId = explicito;
+  if (!contentId) {
+    const candidato = normalizarChaveRastreio(utmContent, 32);
+    if (candidato) {
+      try {
+        const found = await pool.query(
+          `SELECT content_id FROM crm_content_pieces WHERE content_id = $1`,
+          [candidato]
+        );
+        if (found.rows[0] && found.rows[0].content_id) contentId = found.rows[0].content_id;
+      } catch (err) {
+        console.warn('⚠️ [crm] content_id por utm_content:', err.message);
+      }
+    }
+  }
+  return {
+    content_id: contentId,
+    campaign_id: campaignId,
+    tracking_link_slug: trackingLinkSlug,
+  };
+}
+
 function normalizeOrigemSlug(value) {
   return String(value || '')
     .trim()
@@ -754,6 +787,10 @@ function registerCrmTrackingRoutes(app, pool) {
       acceptLanguage: req.headers['accept-language'],
       declarouOrigem,
     });
+    const atribuicao = await resolverPecaDaSessao(pool, {
+      body,
+      utmContent: origem.utm.content,
+    });
 
     if (!sistemaOrigem) {
       return res.status(400).json({ ok: false, error: 'sistema_origem obrigatório' });
@@ -774,12 +811,13 @@ function registerCrmTrackingRoutes(app, pool) {
            utm_source, utm_medium, utm_campaign, utm_content, utm_term,
            referrer_url, referrer_dominio, landing_page, channel_group,
            traffic_quality, internal_reason, environment,
-           device_type, browser, operating_system, language
+           device_type, browser, operating_system, language,
+           content_id, campaign_id, tracking_link_slug
          )
          VALUES (
            $1::uuid, $2, $3, $4, $5::uuid, $6, $7, $8, $9,
            $10, $11, $12, $13, $14, $15, $16, $17, $18,
-           $19, $20, $21, $22, $23, $24, $25
+           $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
          )
          ON CONFLICT (id_sessao) DO NOTHING`,
         [
@@ -808,6 +846,9 @@ function registerCrmTrackingRoutes(app, pool) {
           origem.browser,
           origem.operating_system,
           origem.language,
+          atribuicao.content_id,
+          atribuicao.campaign_id,
+          atribuicao.tracking_link_slug,
         ]
       );
 
@@ -834,7 +875,10 @@ function registerCrmTrackingRoutes(app, pool) {
              device_type = COALESCE(device_type, $19),
              browser = COALESCE(browser, $20),
              operating_system = COALESCE(operating_system, $21),
-             language = COALESCE(language, $22)
+             language = COALESCE(language, $22),
+             content_id = COALESCE(content_id, $23),
+             campaign_id = COALESCE(campaign_id, $24),
+             tracking_link_slug = COALESCE(tracking_link_slug, $25)
          WHERE id_sessao = $1::uuid`,
         [
           idSessao,
@@ -859,6 +903,9 @@ function registerCrmTrackingRoutes(app, pool) {
           origem.browser,
           origem.operating_system,
           origem.language,
+          atribuicao.content_id,
+          atribuicao.campaign_id,
+          atribuicao.tracking_link_slug,
         ]
       );
 
