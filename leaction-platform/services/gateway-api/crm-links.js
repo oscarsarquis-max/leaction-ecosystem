@@ -224,9 +224,26 @@ function agendarClique(pool, link) {
   });
 }
 
+function linkPublico(slug) {
+  const base = String(process.env.CRM_LINK_PUBLIC_BASE || 'https://api.actionhub.com.br').replace(/\/$/, '');
+  return `${base}/r/${encodeURIComponent(slug)}`;
+}
+
+function etapasDoFunil({ cliques, sessoes, leituras, comerciais, conversoes }) {
+  const base = Number(cliques) || 0;
+  const taxa = (valor) => (base > 0 ? `${Math.round((Number(valor) / base) * 1000) / 10}%` : null);
+  return [
+    { chave: 'cliques', rotulo: 'Cliques no link', valor: base, conv: null, nota: null },
+    { chave: 'sessoes', rotulo: 'Sessões atribuídas', valor: Number(sessoes) || 0, conv: taxa(sessoes), nota: null },
+    { chave: 'leituras', rotulo: 'Leituras engajadas', valor: Number(leituras) || 0, conv: taxa(leituras), nota: null },
+    { chave: 'comerciais', rotulo: 'Cliques comerciais', valor: Number(comerciais) || 0, conv: taxa(comerciais), nota: null },
+    { chave: 'conversoes', rotulo: 'Conversões', valor: Number(conversoes) || 0, conv: taxa(conversoes), nota: null },
+  ];
+}
+
 function parsePeriodo(query) {
   const ate = query.ate ? new Date(query.ate) : new Date();
-  const desde = query.desde ? new Date(query.desde) : new Date(ate.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const desde = query.desde ? new Date(query.desde) : new Date(ate.getTime() - 7 * 24 * 60 * 60 * 1000);
   if (Number.isNaN(desde.getTime()) || Number.isNaN(ate.getTime())) {
     return { error: 'desde e ate devem ser datas válidas' };
   }
@@ -277,12 +294,53 @@ function registerCrmLinksRoutes(app, pool) {
   app.get('/api/crm/conteudo', async (req, res) => {
     if (!exigirSecret(req, res)) return undefined;
     try {
+      const canalRaw = String(req.query.canal || '').trim().toLowerCase();
+      const canal = CANAIS.includes(canalRaw) ? canalRaw : null;
+      const estado = texto(req.query.estado, 24);
+      const sistema = texto(req.query.sistema, 64);
       const rows = await pool.query(
-        `SELECT content_id, sistema, conta, canal, formato, titulo, gancho, tema, publico,
-                hipotese, cta, destino_url, organico_ou_pago, parceiro, publicado_em,
-                url_publica, id_plataforma, estado, criado_em, atualizado_em
-           FROM crm_content_pieces
-          ORDER BY criado_em DESC`
+        `SELECT p.content_id, p.sistema, p.conta, p.canal, p.formato, p.titulo, p.gancho,
+                p.tema, p.publico, p.hipotese, p.cta, p.destino_url, p.organico_ou_pago,
+                p.parceiro, p.publicado_em, p.url_publica, p.id_plataforma, p.estado,
+                p.criado_em, p.atualizado_em,
+                l.slug AS tracking_link_slug,
+                CASE WHEN l.slug IS NULL THEN NULL ELSE COALESCE(cl.n, 0) END AS cliques,
+                CASE WHEN l.slug IS NULL THEN NULL ELSE COALESCE(ss.n, 0) END AS sessoes,
+                CASE WHEN l.slug IS NULL THEN NULL ELSE COALESCE(cv.n, 0) END AS conversoes
+           FROM crm_content_pieces p
+           LEFT JOIN LATERAL (
+             SELECT slug
+               FROM crm_tracking_links
+              WHERE content_id = p.content_id AND ativo IS TRUE
+              ORDER BY criado_em ASC
+              LIMIT 1
+           ) l ON TRUE
+           LEFT JOIN LATERAL (
+             SELECT COUNT(*)::int AS n
+               FROM crm_eventos e
+              WHERE e.tipo_evento = 'link_clicado'
+                AND e.dados->>'content_id' = p.content_id
+                AND e.criado_em >= NOW() - INTERVAL '7 days'
+           ) cl ON TRUE
+           LEFT JOIN LATERAL (
+             SELECT COUNT(*)::int AS n
+               FROM crm_sessoes s
+              WHERE s.content_id = p.content_id
+                AND s.criado_em >= NOW() - INTERVAL '7 days'
+           ) ss ON TRUE
+           LEFT JOIN LATERAL (
+             SELECT COUNT(*)::int AS n
+               FROM crm_eventos e
+               INNER JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+              WHERE s.content_id = p.content_id
+                AND e.criado_em >= NOW() - INTERVAL '7 days'
+                AND e.tipo_evento IN (${CONVERSOES.map((tipo) => `'${tipo}'`).join(', ')})
+           ) cv ON TRUE
+          WHERE ($1::text IS NULL OR p.canal = $1)
+            AND ($2::text IS NULL OR p.estado = $2)
+            AND ($3::text IS NULL OR p.sistema = $3)
+          ORDER BY p.criado_em DESC`,
+        [canal, estado, sistema]
       );
       return res.json({ ok: true, pecas: rows.rows });
     } catch (err) {
@@ -312,7 +370,19 @@ function registerCrmLinksRoutes(app, pool) {
           p.publicado_em, p.url_publica, p.id_plataforma, p.estado,
         ]
       );
-      return res.status(201).json({ ok: true, peca: inserted.rows[0] });
+      let link = null;
+      if (booleano((req.body || {}).criar_link, false) && p.destino_url && anexarUtms(p.destino_url, {})) {
+        const criado = await pool.query(
+          `INSERT INTO crm_tracking_links (
+             slug, destino_url, content_id, campaign_id, utm_source, utm_medium,
+             utm_campaign, utm_content, utm_term, ativo
+           ) VALUES ($1, $2, $3, NULL, $4, $5, $1, $1, NULL, TRUE)
+           RETURNING slug, destino_url, content_id, utm_content, ativo, cliques`,
+          [p.content_id, p.destino_url, p.content_id, p.canal, p.formato]
+        );
+        link = criado.rows[0];
+      }
+      return res.status(201).json({ ok: true, peca: inserted.rows[0], link });
     } catch (err) {
       if (err.code === '23505') return res.status(409).json({ ok: false, error: 'content_id já existe' });
       console.error('❌ [crm/conteudo POST]', err.message);
@@ -356,14 +426,20 @@ function registerCrmLinksRoutes(app, pool) {
     if (periodo.error) return res.status(400).json({ ok: false, error: periodo.error });
     try {
       const peca = await pool.query(
-        `SELECT content_id FROM crm_content_pieces WHERE content_id = $1`,
+        `SELECT content_id, titulo, gancho, canal, formato, tema, estado, publicado_em, url_publica
+           FROM crm_content_pieces WHERE content_id = $1`,
         [contentId]
       );
       if (!peca.rows[0]) return res.status(404).json({ ok: false, error: 'peça não encontrada' });
       const links = await pool.query(
-        `SELECT slug FROM crm_tracking_links WHERE content_id = $1 AND ativo IS TRUE`,
+        `SELECT slug, destino_url, utm_source, utm_medium, utm_campaign, utm_content, utm_term
+           FROM crm_tracking_links
+          WHERE content_id = $1 AND ativo IS TRUE
+          ORDER BY criado_em ASC
+          LIMIT 1`,
         [contentId]
       );
+      const ficha = peca.rows[0];
       const janela = {
         desde: periodo.desde.toISOString(),
         ate: periodo.ate.toISOString(),
@@ -372,10 +448,19 @@ function registerCrmLinksRoutes(app, pool) {
         return res.json({
           ok: true,
           content_id: contentId,
+          titulo: ficha.titulo || null,
+          gancho: ficha.gancho || null,
+          canal: ficha.canal || null,
+          formato: ficha.formato || null,
+          tema: ficha.tema || null,
+          estado: ficha.estado || null,
+          publicado_em: ficha.publicado_em || null,
+          url_publica: ficha.url_publica || null,
           atribuicao: 'fraca',
           periodo: janela,
         });
       }
+      const link = links.rows[0];
       const params = [contentId, periodo.desde.toISOString(), periodo.ate.toISOString()];
       const [cliques, sessoes, leituras, comerciais, conversoes] = await Promise.all([
         contar(
@@ -435,13 +520,26 @@ function registerCrmLinksRoutes(app, pool) {
       return res.json({
         ok: true,
         content_id: contentId,
-        atribuicao: 'rastreada',
+        titulo: ficha.titulo || null,
+        gancho: ficha.gancho || null,
+        canal: ficha.canal || null,
+        formato: ficha.formato || null,
+        tema: ficha.tema || null,
+        estado: ficha.estado || null,
+        publicado_em: ficha.publicado_em || null,
+        url_publica: ficha.url_publica || null,
+        atribuicao: 'forte',
+        tracking_link_slug: link.slug,
+        link_publico: linkPublico(link.slug),
+        utm: {
+          utm_source: link.utm_source || null,
+          utm_medium: link.utm_medium || null,
+          utm_campaign: link.utm_campaign || null,
+          utm_content: link.utm_content || null,
+          utm_term: link.utm_term || null,
+        },
         periodo: janela,
-        cliques,
-        sessoes,
-        leituras_engajadas: leituras,
-        cliques_comerciais: comerciais,
-        conversoes,
+        etapas: etapasDoFunil({ cliques, sessoes, leituras, comerciais, conversoes }),
       });
     } catch (err) {
       console.error('❌ [crm/conteudo/funil]', err.message);

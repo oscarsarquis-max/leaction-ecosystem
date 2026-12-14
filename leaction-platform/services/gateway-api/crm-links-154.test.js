@@ -401,7 +401,9 @@ test('peça sem link não devolve conversão', async () => {
     });
     const cheia = await rastreada.json();
     assert.equal(rastreada.status, 200);
-    assert.equal(cheia.atribuicao, 'rastreada');
-    assert.equal(typeof cheia.conversoes, 'number');
+    assert.equal(cheia.atribuicao, 'forte');
+    assert.equal(cheia.etapas[0].chave, 'cliques');
+    assert.equal(typeof cheia.etapas[0].valor, 'number');
+    assert.equal(typeof cheia.etapas.find((etapa) => etapa.chave === 'conversoes').valor, 'number');
   });
 });
