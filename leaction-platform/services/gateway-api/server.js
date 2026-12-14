@@ -63,6 +63,7 @@ const { registerCatalogSubscriptionRoutes } = require('./domain/catalog-subscrip
 const { registerMpWebhookRoutes, fulfillVerifiedCardPayment } = require('./domain/mp-webhooks');
 const { startOutboxWorker } = require('./domain/outbox-worker');
 const { startStatusWatcher } = require('./lib/status-watcher');
+const { startCrmColetaWatcher } = require('./lib/crm-coleta-watcher');
 const { registerAdminRoutes } = require('./admin');
 const { registerCmsPostsRoutes } = require('./domain/cms-posts');
 const { startSugestoesScheduler } = require('./domain/cms-sugestoes');
@@ -1602,4 +1603,5 @@ app.listen(PORT, () => {
   console.log(`🚀 Orquestrador ActionHub Online na porta ${PORT}`);
   // Alertas SES desatendidos (prod / STATUS_ALERT_ENABLED=1)
   startStatusWatcher(pool);
+  startCrmColetaWatcher(pool);
 });

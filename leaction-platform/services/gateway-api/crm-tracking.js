@@ -16,6 +16,9 @@ const {
   loadMarcacoesIndex,
   annotateCategoria,
 } = require('./crm-marcacoes');
+const { definicaoDoEvento, validarDadosEvento, normalizarPath } = require('./crm-funcionalidades');
+const { isSesMailConfigured, sendStatusAlertEmail } = require('./lib/ses-mailer');
+const { lerColeta } = require('./lib/crm-coleta-watcher');
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -514,6 +517,129 @@ async function ensureCrmOrigemSessaoColumns(pool) {
   await pool.query(sql);
 }
 
+async function ensureCrmEventoEsqueleto(pool) {
+  const arquivo = path.join(__dirname, '..', '..', 'shared', 'database', 'patch_crm_evento_esqueleto.sql');
+  const sql = fs.readFileSync(arquivo, 'utf8');
+  await pool.query(sql);
+}
+
+const ORIGENS_EVENTO = new Set(['navegador', 'servidor', 'webhook', 'importacao', 'manual', 'api']);
+const GATILHOS_CONVERSAO = ['pag', 'pedido', 'assinat', 'cadastr', 'criada', 'aprovad'];
+
+function lerEsqueletoEvento(body) {
+  const uuid = String(body.event_uuid || '').trim().toLowerCase();
+  const chave = String(body.idempotency_key || '').trim();
+  let occurredAt = null;
+  if (body.occurred_at_utc != null && body.occurred_at_utc !== '') {
+    const d = new Date(body.occurred_at_utc);
+    if (!Number.isNaN(d.getTime())) occurredAt = d.toISOString();
+  }
+  let eventVersion = 1;
+  if (body.event_version != null && body.event_version !== '') {
+    const n = Number(body.event_version);
+    if (Number.isInteger(n) && n >= 1 && n <= 32767) eventVersion = n;
+  }
+  const origemBruta = String(body.event_origin || '').trim().toLowerCase();
+  const eventOrigin = ORIGENS_EVENTO.has(origemBruta) ? origemBruta : 'navegador';
+  return {
+    eventUuid: UUID_RE.test(uuid) ? uuid : null,
+    idempotencyKey: chave ? chave.slice(0, 200) : null,
+    occurredAt,
+    eventVersion,
+    eventOrigin,
+  };
+}
+
+function diaSaoPaulo(date) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+async function buscarDuplicado(db, esqueleto) {
+  if (!esqueleto.eventUuid && !esqueleto.idempotencyKey) return null;
+  const found = await db.query(
+    `SELECT id, criado_em
+       FROM crm_eventos
+      WHERE ($1::uuid IS NOT NULL AND event_uuid = $1::uuid)
+         OR ($2::varchar IS NOT NULL AND idempotency_key = $2)
+      ORDER BY id ASC
+      LIMIT 1`,
+    [esqueleto.eventUuid, esqueleto.idempotencyKey]
+  );
+  return found.rows[0] || null;
+}
+
+async function registrarDuplicado(pool, esqueleto, idOriginal) {
+  try {
+    await pool.query(
+      `INSERT INTO crm_eventos_duplicados (event_uuid, idempotency_key, id_evento_original)
+       VALUES ($1::uuid, $2, $3)`,
+      [esqueleto.eventUuid, esqueleto.idempotencyKey, idOriginal]
+    );
+  } catch (err) {
+    console.warn('⚠️ [crm] duplicado não contabilizado:', err.message);
+  }
+}
+
+function respostaDuplicada(res, row, idSessao) {
+  return res.status(200).json({
+    ok: true,
+    duplicado: true,
+    id_evento: row.id,
+    id_sessao: idSessao,
+    criado_em: row.criado_em,
+  });
+}
+
+async function alertarConversaoNaoMapeada(pool, { sistema, tipo }) {
+  const nome = String(tipo || '').toLowerCase();
+  if (!GATILHOS_CONVERSAO.some((gatilho) => nome.includes(gatilho))) return;
+  const hoje = diaSaoPaulo(new Date());
+  const previa = await pool.query(
+    `SELECT ultima_em
+       FROM crm_eventos_nao_mapeados
+      WHERE sistema_origem = $1 AND tipo_evento = $2`,
+    [sistema, tipo]
+  );
+  const ultima = previa.rows[0] && previa.rows[0].ultima_em;
+  if (ultima && diaSaoPaulo(new Date(ultima)) === hoje) return;
+  console.error('[crm/alerta] conversao nao mapeada', { sistema, tipo });
+  if (!isSesMailConfigured()) return;
+  try {
+    await sendStatusAlertEmail({
+      subject: `[CRM] conversao nao mapeada: ${tipo}`,
+      text: [
+        'Um tipo de evento com cara de conversão chegou sem definição na taxonomia.',
+        'O evento foi gravado. A fila de não mapeados recebeu a ocorrência.',
+        '',
+        `Sistema: ${sistema}`,
+        `Tipo: ${tipo}`,
+        'Limite: um e-mail por tipo por dia.',
+      ].join('\n'),
+    });
+  } catch (err) {
+    console.error('[crm/alerta] e-mail de conversao nao mapeada falhou', err.message);
+  }
+}
+
+async function registrarNaoMapeado(pool, { sistema, tipo, rota }) {
+  await alertarConversaoNaoMapeada(pool, { sistema, tipo });
+  await pool.query(
+    `INSERT INTO crm_eventos_nao_mapeados (
+       sistema_origem, tipo_evento, rota, qtd, primeira_em, ultima_em
+     ) VALUES ($1, $2, $3, 1, NOW(), NOW())
+     ON CONFLICT (sistema_origem, tipo_evento) DO UPDATE
+       SET qtd = crm_eventos_nao_mapeados.qtd + 1,
+           ultima_em = NOW(),
+           rota = COALESCE(EXCLUDED.rota, crm_eventos_nao_mapeados.rota)`,
+    [sistema, tipo, rota]
+  );
+}
+
 function parseIsoParam(raw, label) {
   const s = String(raw || '').trim();
   if (!s) return { value: null };
@@ -583,6 +709,9 @@ function registerCrmTrackingRoutes(app, pool) {
   });
   ensureCrmOrigemSessaoColumns(pool).catch((err) => {
     console.warn('⚠️ [crm] ensureCrmOrigemSessaoColumns:', err.message);
+  });
+  ensureCrmEventoEsqueleto(pool).catch((err) => {
+    console.warn('⚠️ [crm] ensureCrmEventoEsqueleto:', err.message);
   });
   ensureCrmMarcacoesTable(pool)
     .then(() => seedCrmMarcacoes(pool))
@@ -799,6 +928,23 @@ function registerCrmTrackingRoutes(app, pool) {
       return res.status(400).json({ ok: false, error: 'id_sessao deve ser UUID válido' });
     }
 
+    const esqueleto = lerEsqueletoEvento(body);
+    const definicao = definicaoDoEvento({
+      sistema_origem: sistemaOrigem,
+      tipo_evento: tipoEvento,
+      url_pagina: urlPagina,
+    });
+    const esquema = validarDadosEvento(definicao, dadosLimpos);
+    try {
+      const duplicado = await buscarDuplicado(pool, esqueleto);
+      if (duplicado) {
+        await registrarDuplicado(pool, esqueleto, duplicado.id);
+        return respostaDuplicada(res, duplicado, idSessao);
+      }
+    } catch (err) {
+      console.warn('⚠️ [crm] busca de duplicado:', err.message);
+    }
+
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -937,8 +1083,16 @@ function registerCrmTrackingRoutes(app, pool) {
       }
 
       const inserted = await client.query(
-        `INSERT INTO crm_eventos (id_sessao, tipo_evento, url_pagina, tempo_gasto_segundos, dados)
-         VALUES ($1::uuid, $2, $3, $4, $5::jsonb)
+        `INSERT INTO crm_eventos (
+           id_sessao, tipo_evento, url_pagina, tempo_gasto_segundos, dados,
+           event_uuid, idempotency_key, event_version, occurred_at_utc,
+           environment, event_origin, schema_valid, ingestion_error
+         )
+         VALUES (
+           $1::uuid, $2, $3, $4, $5::jsonb,
+           $6::uuid, $7, $8, $9::timestamptz,
+           $10, $11, $12, $13
+         )
          RETURNING id, criado_em`,
         [
           idSessao,
@@ -946,8 +1100,23 @@ function registerCrmTrackingRoutes(app, pool) {
           urlPagina,
           tempoSegundos,
           dadosLimpos == null ? null : JSON.stringify(dadosLimpos),
+          esqueleto.eventUuid,
+          esqueleto.idempotencyKey,
+          esqueleto.eventVersion,
+          esqueleto.occurredAt,
+          origem.environment,
+          esqueleto.eventOrigin,
+          esquema.schema_valid,
+          esquema.ingestion_error,
         ]
       );
+
+      if (!esqueleto.occurredAt) {
+        await client.query(
+          `UPDATE crm_eventos SET occurred_at_utc = criado_em WHERE id = $1`,
+          [inserted.rows[0].id]
+        );
+      }
 
       await client.query(
         `UPDATE crm_sessoes
@@ -959,6 +1128,15 @@ function registerCrmTrackingRoutes(app, pool) {
 
       await client.query('COMMIT');
 
+      if (!definicao.excluido && !definicao.mapeado) {
+        const rota = normalizarPath(urlPagina) || null;
+        try {
+          await registrarNaoMapeado(pool, { sistema: sistemaOrigem, tipo: tipoEvento, rota });
+        } catch (errFila) {
+          console.warn('⚠️ [crm] fila de não mapeados:', errFila.message);
+        }
+      }
+
       return res.status(201).json({
         ok: true,
         id_evento: inserted.rows[0].id,
@@ -967,6 +1145,17 @@ function registerCrmTrackingRoutes(app, pool) {
       });
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
+      if (err.code === '23505' && (esqueleto.eventUuid || esqueleto.idempotencyKey)) {
+        try {
+          const row = await buscarDuplicado(pool, esqueleto);
+          if (row) {
+            await registrarDuplicado(pool, esqueleto, row.id);
+            return respostaDuplicada(res, row, idSessao);
+          }
+        } catch (errDup) {
+          console.warn('⚠️ [crm] duplicado após conflito:', errDup.message);
+        }
+      }
       console.error('❌ [crm/tracking/receber]', err.message);
       return res.status(500).json({ ok: false, error: 'Falha ao registrar evento CRM' });
     } finally {
@@ -1356,6 +1545,73 @@ function registerCrmTrackingRoutes(app, pool) {
     } catch (err) {
       console.error('❌ [crm/dashboard/funil-freemium]', err.message);
       return res.status(500).json({ ok: false, error: 'Falha ao agregar funil freemium' });
+    }
+  });
+
+  app.get('/api/crm/qualidade', async (req, res) => {
+    if (!crmSecretAuthorized(req)) {
+      return res.status(401).json({ ok: false, error: 'x-crm-secret inválido ou ausente' });
+    }
+    const desdeParsed = parseIsoParam(req.query.desde, 'desde');
+    if (desdeParsed.error) return res.status(400).json({ ok: false, error: desdeParsed.error });
+    const ateParsed = parseIsoParam(req.query.ate, 'ate');
+    if (ateParsed.error) return res.status(400).json({ ok: false, error: ateParsed.error });
+    const ate = ateParsed.value || new Date();
+    const desde = desdeParsed.value || new Date(ate.getTime() - 30 * 24 * 60 * 60 * 1000);
+    if (desde.getTime() >= ate.getTime()) {
+      return res.status(400).json({ ok: false, error: 'desde deve ser anterior a ate' });
+    }
+    const periodo = [desde.toISOString(), ate.toISOString()];
+    try {
+      const [fila, duplicados, invalidos, qualidades, coleta] = await Promise.all([
+        pool.query(
+          `SELECT sistema_origem, tipo_evento, rota, qtd, primeira_em, ultima_em, responsavel, resolvido
+             FROM crm_eventos_nao_mapeados
+            WHERE resolvido = FALSE
+              AND ultima_em >= $1
+              AND ultima_em < $2
+            ORDER BY qtd DESC, ultima_em DESC`,
+          periodo
+        ),
+        pool.query(
+          `SELECT COUNT(*)::int AS n
+             FROM crm_eventos_duplicados
+            WHERE barrado_em >= NOW() - INTERVAL '24 hours'`
+        ),
+        pool.query(
+          `SELECT tipo_evento, ingestion_error, COUNT(*)::int AS qtd
+             FROM crm_eventos
+            WHERE schema_valid = FALSE
+              AND criado_em >= $1
+              AND criado_em < $2
+            GROUP BY tipo_evento, ingestion_error
+            ORDER BY qtd DESC, tipo_evento`,
+          periodo
+        ),
+        pool.query(
+          `SELECT COALESCE(NULLIF(traffic_quality, ''), 'desconhecido') AS traffic_quality,
+                  COUNT(*)::int AS sessoes
+             FROM crm_sessoes
+            WHERE criado_em >= $1
+              AND criado_em < $2
+            GROUP BY 1
+            ORDER BY sessoes DESC`,
+          periodo
+        ),
+        lerColeta(pool),
+      ]);
+      return res.json({
+        ok: true,
+        periodo: { desde: desde.toISOString(), ate: ate.toISOString() },
+        nao_mapeados: fila.rows,
+        duplicados_24h: Number(duplicados.rows[0] && duplicados.rows[0].n) || 0,
+        schema_invalidos: invalidos.rows,
+        traffic_quality: qualidades.rows,
+        coleta: coleta,
+      });
+    } catch (err) {
+      console.error('❌ [crm/qualidade]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao ler qualidade do dado' });
     }
   });
 

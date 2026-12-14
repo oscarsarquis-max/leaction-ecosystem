@@ -461,6 +461,55 @@ function classificarEvento(row) {
   };
 }
 
+/** Definição da taxonomia para o evento, com as propriedades obrigatórias se houver. */
+function definicaoDoEvento(row) {
+  const tipo = String(row.tipo_evento || '').toLowerCase();
+  if (tipo === 'conta_snapshot') {
+    return { excluido: true, mapeado: false, obrigatorios: [], chave: null };
+  }
+  const catalogo = catalogoDoSistema(row.sistema_origem);
+  if (tipo && tipo !== 'pageview') {
+    for (const feat of catalogo) {
+      if ((feat.tipos || []).some((regra) => tipoCasa(tipo, regra))) {
+        return {
+          excluido: false,
+          mapeado: true,
+          obrigatorios: feat.obrigatorios || [],
+          chave: feat.chave,
+        };
+      }
+    }
+  }
+  const cls = classificarEvento(row);
+  if (cls.excluido) return { excluido: true, mapeado: false, obrigatorios: [], chave: null };
+  if (!cls.mapeado) return { excluido: false, mapeado: false, obrigatorios: [], chave: cls.chave };
+  const feat = catalogo.find((item) => item.chave === cls.chave);
+  return {
+    excluido: false,
+    mapeado: true,
+    obrigatorios: (feat && feat.obrigatorios) || [],
+    chave: cls.chave,
+  };
+}
+
+function validarDadosEvento(definicao, dados) {
+  if (!definicao || definicao.excluido || !definicao.mapeado) {
+    return { schema_valid: null, ingestion_error: null };
+  }
+  const obj = dados && typeof dados === 'object' && !Array.isArray(dados) ? dados : {};
+  const faltando = (definicao.obrigatorios || []).filter((campo) => {
+    const valor = obj[campo];
+    return valor == null || valor === '';
+  });
+  if (faltando.length) {
+    return {
+      schema_valid: false,
+      ingestion_error: `falta propriedade obrigatória: ${faltando.join(', ')}`,
+    };
+  }
+  return { schema_valid: true, ingestion_error: null };
+}
+
 function roundPct(part, total) {
   const p = Number(part) || 0;
   const t = Number(total) || 0;
@@ -717,6 +766,8 @@ module.exports = {
   FUNCIONALIDADES,
   OUTROS,
   classificarEvento,
+  definicaoDoEvento,
+  validarDadosEvento,
   computeUso,
   normalizarPath,
 };
