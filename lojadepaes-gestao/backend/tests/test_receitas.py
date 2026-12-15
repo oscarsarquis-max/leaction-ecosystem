@@ -108,7 +108,7 @@ def test_mililitro_com_ingrediente_em_grama_da_422(api):
     )
     assert resposta.status_code == 422
     detalhe = resposta.json()["detail"]
-    assert detalhe["codigo"] == "unidade_incompativel"
+    assert detalhe["codigo"] == "falta_conversao"
     assert detalhe["linha"] == 1
     assert "linha 1" in detalhe["mensagem"]
 

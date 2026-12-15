@@ -262,7 +262,12 @@ def _mesmo(esquerda, direita) -> bool:
 def _andar(esquerda, direita, caminho: tuple, diferencas: list[str]) -> None:
     if isinstance(esquerda, dict) and isinstance(direita, dict):
         for chave in sorted(set(esquerda) | set(direita)):
-            if caminho == ("contagens",) and chave == "organizacao_funcoes":
+            if caminho == ("contagens",) and chave in {
+                "organizacao_funcoes",
+                "clientes",
+                "fornecedores",
+                "kit_itens",
+            }:
                 continue
             if chave not in esquerda or chave not in direita:
                 diferencas.append(_caminho(caminho + (chave,)))

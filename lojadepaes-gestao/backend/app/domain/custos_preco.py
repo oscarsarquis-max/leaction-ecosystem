@@ -103,14 +103,37 @@ def _parametros(db: Session, org_id: UUID) -> ParametrosCusto:
 def _resolver_regra(
     produto: Produto, familia: Familia | None, geral: ParametrosCusto
 ) -> tuple[dict | None, str | None]:
-    propria = _regra_de(produto.regra_tipo, produto.regra_valor)
+    return _resolver_colunas(
+        produto.regra_tipo,
+        produto.regra_valor,
+        familia.regra_tipo if familia else None,
+        familia.regra_valor if familia else None,
+        geral.regra_tipo,
+        geral.regra_valor,
+    )
+
+
+def _resolver_revenda(
+    produto: Produto, familia: Familia | None, geral: ParametrosCusto
+) -> tuple[dict | None, str | None]:
+    return _resolver_colunas(
+        produto.regra_revenda_tipo,
+        produto.regra_revenda_valor,
+        familia.regra_revenda_tipo if familia else None,
+        familia.regra_revenda_valor if familia else None,
+        geral.regra_revenda_tipo,
+        geral.regra_revenda_valor,
+    )
+
+
+def _resolver_colunas(p_tipo, p_valor, f_tipo, f_valor, g_tipo, g_valor) -> tuple[dict | None, str | None]:
+    propria = _regra_de(p_tipo, p_valor)
     if propria is not None:
         return propria, "produto"
-    if familia is not None:
-        da_familia = _regra_de(familia.regra_tipo, familia.regra_valor)
-        if da_familia is not None:
-            return da_familia, "familia"
-    geral_r = _regra_de(geral.regra_tipo, geral.regra_valor)
+    da_familia = _regra_de(f_tipo, f_valor)
+    if da_familia is not None:
+        return da_familia, "familia"
+    geral_r = _regra_de(g_tipo, g_valor)
     if geral_r is not None:
         return geral_r, "geral"
     return None, None
@@ -159,6 +182,7 @@ def _custo_publicado(
                 faixa_min=None,
                 faixa_max=None,
                 funcao=bruta.get("funcao") or "massa",
+                fator_correcao=Decimal(str(bruta["fator_correcao"])) if bruta.get("fator_correcao") is not None else None,
             )
         )
     receita_calc = SimpleNamespace(
@@ -326,6 +350,7 @@ def visao(
             produtos.append(extra)
 
     linhas_produtos = []
+    contas: dict[UUID, tuple] = {}
     for produto in produtos:
         familia = familias.get(produto.familia_id) if produto.familia_id else None
         custo_var, parcial, publicada = _custo_publicado(db, produto)
@@ -348,6 +373,12 @@ def visao(
                 "custo_total": custo_total,
                 "por_kg": por_kg,
             }
+        acrescimo = Decimal(produto.custo_embalagem or 0) + Decimal(produto.custo_outros or 0)
+        if acrescimo:
+            if custo_var is not None:
+                custo_var = custo_var + acrescimo
+            if custo_total is not None:
+                custo_total = custo_total + acrescimo
         regra_propria = _regra_de(produto.regra_tipo, produto.regra_valor)
         regra, origem = _resolver_regra(produto, familia, params)
         sugerido = _sugerido(regra, custo_var, custo_total)
@@ -371,13 +402,21 @@ def visao(
                 "loja": precos_loja,
                 "preco_manual": _num(produto.preco_manual),
                 "preco_proprio": _preco_proprio(produto, precos_loja, custo_var, custo_total),
+                **_campos_revenda(produto, familia, params, custo_var, custo_total),
             }
         )
+        contas[produto.id] = (custo_var, custo_total, parcial)
+
+    for kit in db.scalars(
+        select(Produto).where(Produto.ativo.is_(True), Produto.modalidade == "kit").order_by(Produto.nome)
+    ):
+        linhas_produtos.append(_linha_kit(db, kit, familias, params, contas, por_kg, loja_leitura))
 
     return {
         "parametros": {
             "massa_mensal_kg": _num(params.massa_mensal_kg),
             "regra": _regra_de(params.regra_tipo, params.regra_valor),
+            "regra_revenda": _regra_de(params.regra_revenda_tipo, params.regra_revenda_valor),
             "custo_fixo_total": float(_dinheiro(total)),
             "custo_fixo_por_kg": _num(_dinheiro(por_kg) if por_kg is not None else None),
         },
@@ -390,6 +429,7 @@ def visao(
                 "id": str(f.id),
                 "nome": f.nome,
                 "regra": _regra_de(f.regra_tipo, f.regra_valor),
+                "regra_revenda": _regra_de(f.regra_revenda_tipo, f.regra_revenda_valor),
             }
             for f in sorted(familias.values(), key=lambda x: x.nome.lower())
         ],
@@ -409,6 +449,10 @@ def salvar_parametros(
     tipo, valor = _validar_regra(dados.get("regra"))
     params.regra_tipo = tipo
     params.regra_valor = valor
+    if "regra_revenda" in dados:
+        tipo_r, valor_r = _validar_regra(dados.get("regra_revenda"))
+        params.regra_revenda_tipo = tipo_r
+        params.regra_revenda_valor = valor_r
     db.flush()
     return _devolver(db, org_id, loja, fonte_loja)
 
@@ -501,5 +545,172 @@ def preco_produto(
         if valor <= 0:
             raise ErroDeDominio("preco_invalido", "O preço precisa ser maior que zero.")
         produto.preco_manual = valor
+    db.flush()
+    return _devolver(db, produto.organizacao_id, loja, fonte_loja)
+
+
+def _campos_revenda(produto, familia, params, custo_var, custo_total) -> dict:
+    propria = _regra_de(produto.regra_revenda_tipo, produto.regra_revenda_valor)
+    regra, origem = _resolver_revenda(produto, familia, params)
+    return {
+        "modalidade": "kit" if produto.modalidade == "kit" else "produzido",
+        "regra_revenda_propria": propria,
+        "regra_revenda": regra,
+        "regra_revenda_origem": origem,
+        "preco_revenda_sugerido": _num(_sugerido(regra, custo_var, custo_total)),
+        "preco_revenda_manual": _num(produto.preco_revenda_manual),
+        "custo_embalagem": _num(produto.custo_embalagem),
+        "custo_outros": _num(produto.custo_outros),
+    }
+
+
+def conta_comprado(db: Session, produto: Produto) -> tuple[Decimal | None, bool]:
+    """Custo médio dos lotes com saldo do item ligado, por unidade de venda."""
+    from app.domain.estoque import carregar_visao
+    from app.models.estoque import ItemEstoque
+
+    if produto.item_estoque_id is None:
+        return None, True
+    item = db.get(ItemEstoque, produto.item_estoque_id)
+    if item is None:
+        return None, True
+    visao = carregar_visao(db)
+    com_saldo = [
+        lv
+        for lv in visao.lotes
+        if lv.item.id == item.id and lv.saldo > 0 and lv.lote.custo_unidade_base is not None
+    ]
+    if not com_saldo:
+        return None, True
+    peso = sum((lv.saldo for lv in com_saldo), Decimal(0))
+    if peso <= 0:
+        return None, True
+    medio = sum((lv.saldo * lv.lote.custo_unidade_base for lv in com_saldo), Decimal(0)) / peso
+    if item.unidade_controle == "embalagem" and item.conteudo_embalagem:
+        return medio * Decimal(item.conteudo_embalagem), False
+    ing = visao.ingredientes.get(item.ingrediente_id)
+    if produto.unidade_venda == "kg" and ing is not None and ing.unidade_base == "g":
+        return medio * Decimal(1000), False
+    return medio, False
+
+
+def _linha_kit(db, kit, familias, params, contas, por_kg, loja_leitura) -> dict:
+    from app.models.cadastros import KitItem
+
+    familia = familias.get(kit.familia_id) if kit.familia_id else None
+    var = Decimal(0)
+    total = Decimal(0)
+    parcial = False
+    algum_var = False
+    algum_total = False
+    for peca in db.scalars(select(KitItem).where(KitItem.kit_id == kit.id).order_by(KitItem.ordem)):
+        qtd = Decimal(peca.quantidade)
+        alvo = db.get(Produto, peca.item_id)
+        if alvo is None or not alvo.ativo:
+            parcial = True
+            continue
+        if alvo.modalidade == "comprado":
+            cv, parc = conta_comprado(db, alvo)
+            ct = cv
+            parcial = parcial or parc or cv is None
+        else:
+            cv, ct, parc = contas.get(alvo.id, (None, None, True))
+            parcial = parcial or parc or cv is None
+        if cv is not None:
+            var += qtd * cv
+            algum_var = True
+        if ct is not None:
+            total += qtd * ct
+            algum_total = True
+    acrescimo = Decimal(kit.custo_embalagem or 0) + Decimal(kit.custo_outros or 0)
+    custo_var = (var + acrescimo) if algum_var else None
+    custo_total = (total + acrescimo) if algum_total else None
+    rateio = None
+    if custo_var is not None and custo_total is not None:
+        rateio = custo_total - custo_var
+    regra_propria = _regra_de(kit.regra_tipo, kit.regra_valor)
+    regra, origem = _resolver_regra(kit, familia, params)
+    sugerido = _sugerido(regra, custo_var, custo_total)
+    precos_loja = _precos_loja(loja_leitura, kit, custo_var, custo_total)
+    return {
+        "produto_id": str(kit.id),
+        "nome": kit.nome,
+        "familia_id": str(familia.id) if familia else None,
+        "familia": familia.nome if familia else None,
+        "receita_publicada": True,
+        "massa_g": None,
+        "custo_variavel": _num(_dinheiro(custo_var) if custo_var is not None else None),
+        "custo_parcial": parcial,
+        "rateio": _num(_dinheiro(rateio) if rateio is not None else None),
+        "custo_total": _num(_dinheiro(custo_total) if custo_total is not None else None),
+        "regra_propria": regra_propria,
+        "regra": regra,
+        "regra_origem": origem,
+        "preco_sugerido": _num(sugerido),
+        "loja": precos_loja,
+        "preco_manual": _num(kit.preco_manual),
+        "preco_proprio": _preco_proprio(kit, precos_loja, custo_var, custo_total),
+        **_campos_revenda(kit, familia, params, custo_var, custo_total),
+    }
+
+
+def regra_revenda_familia(
+    db: Session, familia_id: UUID, regra: dict | None, loja: Session | None = None, *, fonte_loja: bool = False
+) -> dict:
+    familia = db.get(Familia, familia_id)
+    if familia is None:
+        raise ErroDeDominio("familia_inexistente", "Essa família não existe.", status=404)
+    tipo, valor = _validar_regra(regra)
+    familia.regra_revenda_tipo = tipo
+    familia.regra_revenda_valor = valor
+    db.flush()
+    return _devolver(db, familia.organizacao_id, loja, fonte_loja)
+
+
+def regra_revenda_produto(
+    db: Session, produto_id: UUID, regra: dict | None, loja: Session | None = None, *, fonte_loja: bool = False
+) -> dict:
+    produto = db.get(Produto, produto_id)
+    if produto is None or not produto.ativo:
+        raise ErroDeDominio("produto_inexistente", "Esse produto não existe.", status=404)
+    tipo, valor = _validar_regra(regra)
+    produto.regra_revenda_tipo = tipo
+    produto.regra_revenda_valor = valor
+    db.flush()
+    return _devolver(db, produto.organizacao_id, loja, fonte_loja)
+
+
+def preco_revenda_produto(
+    db: Session, produto_id: UUID, preco: Decimal | None, loja: Session | None = None, *, fonte_loja: bool = False
+) -> dict:
+    produto = db.get(Produto, produto_id)
+    if produto is None or not produto.ativo:
+        raise ErroDeDominio("produto_inexistente", "Esse produto não existe.", status=404)
+    if preco is None:
+        produto.preco_revenda_manual = None
+    else:
+        valor = _dinheiro(Decimal(str(preco)))
+        if valor <= 0:
+            raise ErroDeDominio("preco_invalido", "O preço precisa ser maior que zero.")
+        produto.preco_revenda_manual = valor
+    db.flush()
+    return _devolver(db, produto.organizacao_id, loja, fonte_loja)
+
+
+def extras_produto(
+    db: Session, produto_id: UUID, dados: dict, loja: Session | None = None, *, fonte_loja: bool = False
+) -> dict:
+    produto = db.get(Produto, produto_id)
+    if produto is None or not produto.ativo:
+        raise ErroDeDominio("produto_inexistente", "Esse produto não existe.", status=404)
+    for campo in ("custo_embalagem", "custo_outros"):
+        valor = dados.get(campo)
+        if valor is None:
+            setattr(produto, campo, None)
+            continue
+        numero = Decimal(str(valor))
+        if numero < 0:
+            raise ErroDeDominio("valor_negativo", "O valor não pode ser negativo.")
+        setattr(produto, campo, numero)
     db.flush()
     return _devolver(db, produto.organizacao_id, loja, fonte_loja)

@@ -46,13 +46,78 @@ def compativel(unidade: str, base: str) -> bool:
     return _GRUPO.get(unidade) == _GRUPO.get(base) and unidade in _GRUPO and base in _GRUPO
 
 
-def para_base(quantidade: Decimal, unidade: str, base: str) -> Decimal:
-    if not compativel(unidade, base):
+def _gramas_do_grupo(quantidade: Decimal, unidade: str, ingrediente: Ingrediente | None) -> Decimal | None:
+    """Leva a quantidade a gramas quando o ingrediente tem o dado que liga os grupos."""
+    grupo = _GRUPO.get(unidade)
+    if grupo == "massa":
+        return quantidade * _FATOR[unidade]
+    if ingrediente is None:
+        return None
+    if grupo == "volume":
+        if ingrediente.densidade_g_ml is None:
+            return None
+        ml = quantidade * _FATOR[unidade]
+        return ml * Decimal(ingrediente.densidade_g_ml)
+    if grupo == "un":
+        if ingrediente.peso_unidade_g is None:
+            return None
+        return quantidade * Decimal(ingrediente.peso_unidade_g)
+    return None
+
+
+def _mensagem_conversao(unidade: str, base: str, ingrediente: Ingrediente | None) -> str:
+    origem = _NOMES.get(unidade, unidade)
+    destino = _NOMES.get(base, base)
+    grupo_o = _GRUPO.get(unidade)
+    grupo_d = _GRUPO.get(base)
+    falta_densidade = grupo_o == "volume" or grupo_d == "volume"
+    falta_peso = grupo_o == "un" or grupo_d == "un"
+    if ingrediente is not None:
+        if falta_densidade and ingrediente.densidade_g_ml is None and falta_peso and ingrediente.peso_unidade_g is None:
+            dado = "a densidade (g/ml) e o peso por unidade"
+        elif falta_densidade and ingrediente.densidade_g_ml is None:
+            dado = "a densidade (g/ml)"
+        elif falta_peso and ingrediente.peso_unidade_g is None:
+            dado = "o peso por unidade"
+        else:
+            dado = "o dado de conversão"
+        return f"Falta {dado} para converter {origem} em {destino}."
+    return f"Não dá para converter {origem} em {destino}."
+
+
+def para_base(quantidade: Decimal, unidade: str, base: str, ingrediente: Ingrediente | None = None) -> Decimal:
+    if compativel(unidade, base):
+        return quantidade * _FATOR[unidade] / _FATOR[base]
+    gramas = _gramas_do_grupo(quantidade, unidade, ingrediente)
+    if gramas is not None and ingrediente is not None:
+        destino = _GRUPO.get(base)
+        if destino == "massa":
+            return gramas / _FATOR[base]
+        if destino == "volume" and ingrediente.densidade_g_ml:
+            ml = gramas / Decimal(ingrediente.densidade_g_ml)
+            return ml / _FATOR[base]
+        if destino == "un" and ingrediente.peso_unidade_g:
+            return gramas / Decimal(ingrediente.peso_unidade_g)
+    if ingrediente is None or compativel(unidade, base):
         raise ErroDeDominio(
             "unidade_incompativel",
             f"Não dá para converter {_NOMES.get(unidade, unidade)} em {_NOMES.get(base, base)}.",
         )
-    return quantidade * _FATOR[unidade] / _FATOR[base]
+    raise ErroDeDominio("falta_conversao", _mensagem_conversao(unidade, base, ingrediente))
+
+
+def _fator_efetivo(linha, ingrediente: Ingrediente | None) -> Decimal:
+    """O da linha; se vazio, o do ingrediente; se vazio, 1. Versão antiga sem o campo vale 1."""
+    bruto = None
+    if isinstance(linha, dict):
+        bruto = linha.get("fator_correcao")
+    else:
+        bruto = getattr(linha, "fator_correcao", None)
+    if bruto is None and ingrediente is not None:
+        bruto = ingrediente.fator_correcao
+    if bruto is None:
+        return Decimal(1)
+    return Decimal(str(bruto))
 
 
 def _rendimento_na_base(
@@ -216,7 +281,8 @@ def custo_por_base(
             desconhecido = True
             continue
         try:
-            na_base = para_base(Decimal(str(bruta["quantidade"])), str(bruta["unidade"]), ing.unidade_base)
+            liquido = Decimal(str(bruta["quantidade"]))
+            na_base = para_base(liquido * _fator_efetivo(bruta, ing), str(bruta["unidade"]), ing.unidade_base, ing)
         except ErroDeDominio:
             visitando.discard(ingrediente.produto_id)
             return None
@@ -346,9 +412,12 @@ def folhas_publicadas(
 
 
 def _farinha_da_linha(db: Session, ing: Ingrediente | None, quantidade: Decimal, unidade: str) -> Decimal:
-    if ing is None or not compativel(unidade, "g"):
+    if ing is None:
         return _ZERO
-    gramas = para_base(quantidade, unidade, "g")
+    try:
+        gramas = para_base(quantidade, unidade, "g", ing)
+    except ErroDeDominio:
+        return _ZERO
     if ing.produto_id is not None:
         return farinha_contida(db, ing.produto_id, gramas)
     if ing.categoria == "Farinhas":
@@ -385,11 +454,15 @@ def _calcular(
         componente = bool(ing and ing.produto_id)
         inoculo = linha.funcao == "inoculo" and bool(ing and ing.produto_id == receita.produto_id)
         em_gramas = None
-        if ing is not None and compativel(linha.unidade, "g"):
-            em_gramas = para_base(linha.quantidade, linha.unidade, "g")
-            massa += em_gramas
-            if farinha > 0 and (not componente or inoculo):
-                percentual = em_gramas / farinha * _CEM
+        if ing is not None and (compativel(linha.unidade, "g") or _gramas_do_grupo(linha.quantidade, linha.unidade, ing) is not None):
+            try:
+                em_gramas = para_base(linha.quantidade, linha.unidade, "g", ing)
+            except ErroDeDominio:
+                em_gramas = None
+            if em_gramas is not None:
+                massa += em_gramas
+                if farinha > 0 and (not componente or inoculo):
+                    percentual = em_gramas / farinha * _CEM
         if inoculo:
             tem_inoculo = True
             if em_gramas is not None:
@@ -403,10 +476,15 @@ def _calcular(
                 conhecidos.append(custo)
             else:
                 unitario = custo_por_base(db, visao, ing)
-                if unitario is None or not compativel(linha.unidade, ing.unidade_base):
+                fator = _fator_efetivo(linha, ing)
+                try:
+                    bruto = para_base(linha.quantidade * fator, linha.unidade, ing.unidade_base, ing)
+                except ErroDeDominio:
+                    bruto = None
+                if unitario is None or bruto is None:
                     faltam += 1
                 else:
-                    custo = para_base(linha.quantidade, linha.unidade, ing.unidade_base) * unitario
+                    custo = bruto * unitario
                     conhecidos.append(custo)
         saida_linhas.append(
             {
@@ -428,6 +506,7 @@ def _calcular(
                 "faixa_min": _num(linha.faixa_min),
                 "faixa_max": _num(linha.faixa_max),
                 "funcao": linha.funcao or "massa",
+                "fator_correcao": _num(_fator_efetivo(linha, ing)),
             }
         )
     parcial = faltam > 0
@@ -900,11 +979,14 @@ def salvar(
                     linha=indice,
                 )
             if not compativel(unidade, ing.unidade_base):
-                raise ErroDeDominio(
-                    "unidade_incompativel",
-                    f"A linha {indice} mistura {_NOMES.get(unidade, unidade)} com um ingrediente em {_NOMES.get(ing.unidade_base, ing.unidade_base)}. Massa e volume não se convertem.",
-                    linha=indice,
-                )
+                try:
+                    para_base(quantidade, unidade, ing.unidade_base, ing)
+                except ErroDeDominio as erro:
+                    raise ErroDeDominio(
+                        erro.codigo,
+                        f"A linha {indice}: {erro.mensagem[:1].lower()}{erro.mensagem[1:]}",
+                        linha=indice,
+                    ) from erro
             if ing.produto_id is not None and ing.produto_id != produto_id:
                 usados.setdefault(ing.produto_id, indice)
         elif not texto:
@@ -938,14 +1020,27 @@ def salvar(
                     _frase_caminho(db, [produto_id, produto_id]),
                     linha=indice,
                 )
-        preparadas.append((ing, texto, quantidade, unidade, obs, origem, faixa_min, faixa_max, funcao))
+        fator = bruta.get("fator_correcao")
+        if fator is not None:
+            fator = Decimal(str(fator))
+            if fator < 1:
+                raise ErroDeDominio(
+                    "fator_invalido",
+                    f"O fator de correção da linha {indice} não pode ser menor que 1.",
+                    linha=indice,
+                    status=422,
+                )
+        preparadas.append((ing, texto, quantidade, unidade, obs, origem, faixa_min, faixa_max, funcao, fator))
 
     massa_lote = _ZERO
     massa_inoculo = _ZERO
-    for _ing, _texto, quantidade, unidade, _obs, _origem, _faixa_min, _faixa_max, funcao in preparadas:
-        if not compativel(unidade, "g"):
+    for _ing, _texto, quantidade, unidade, _obs, _origem, _faixa_min, _faixa_max, funcao, _fator in preparadas:
+        if _gramas_do_grupo(quantidade, unidade, _ing) is None and not compativel(unidade, "g"):
             continue
-        gramas = para_base(quantidade, unidade, "g")
+        try:
+            gramas = para_base(quantidade, unidade, "g", _ing)
+        except ErroDeDominio:
+            continue
         massa_lote += gramas
         if funcao == "inoculo":
             massa_inoculo += gramas
@@ -961,7 +1056,7 @@ def salvar(
     for antiga in _linhas_de(db, receita.id):
         db.delete(antiga)
     db.flush()
-    for ordem, (ing, texto, quantidade, unidade, obs, origem, faixa_min, faixa_max, funcao) in enumerate(preparadas, start=1):
+    for ordem, (ing, texto, quantidade, unidade, obs, origem, faixa_min, faixa_max, funcao, fator) in enumerate(preparadas, start=1):
         db.add(
             ReceitaLinha(
                 receita_id=receita.id,
@@ -975,6 +1070,7 @@ def salvar(
                 faixa_min=Decimal(str(faixa_min)) if faixa_min is not None else None,
                 faixa_max=Decimal(str(faixa_max)) if faixa_max is not None else None,
                 funcao=funcao,
+                fator_correcao=fator,
             )
         )
     # N = quantos pães: o front manda rendimento em "un" e peso_unidade_g null.
@@ -1143,6 +1239,7 @@ def publicar(ctx: Contexto, produto_id: UUID, *, confirmar_sem_fermento: bool = 
                 "observacao": linha.observacao,
                 "origem": linha.origem or "manual",
                 "funcao": linha.funcao or "massa",
+                "fator_correcao": _num(linha.fator_correcao) if linha.fator_correcao is not None else None,
             }
         )
     db.add(

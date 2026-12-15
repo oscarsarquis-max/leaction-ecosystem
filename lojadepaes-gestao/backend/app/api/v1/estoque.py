@@ -276,6 +276,9 @@ class IngredientePatch(BaseModel):
     apelidos: list[str] | None = Field(default=None, max_length=40)
     agua_pct: str | int | float | Decimal | None = None
     agua_fonte: str | None = Field(default=None, max_length=120)
+    fator_correcao: str | None = None
+    densidade_g_ml: str | None = None
+    peso_unidade_g: str | None = None
 
 
 class AjusteIn(BaseModel):
@@ -423,6 +426,15 @@ def patch_ingrediente(
         dados.apelidos,
         **campos,
     )
+    from app.domain.cadastros import gravar_conversao
+
+    conversao = {
+        campo: getattr(dados, campo)
+        for campo in ("fator_correcao", "densidade_g_ml", "peso_unidade_g")
+        if campo in dados.model_fields_set
+    }
+    if conversao:
+        gravar_conversao(ctx, ingrediente_id, conversao)
     return ing.detalhe_ingrediente(ctx.db, ingrediente_id, _hoje(settings))
 
 

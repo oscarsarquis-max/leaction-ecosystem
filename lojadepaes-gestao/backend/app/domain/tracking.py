@@ -44,6 +44,12 @@ EVENTOS = {
     "produto_criar",
     "producao_programar",
     "gigio_sugerir",
+    "tela_itens",
+    "tela_clientes",
+    "tela_fornecedores",
+    "kit_salvar",
+    "cliente_salvar",
+    "fornecedor_salvar",
 }
 EVENTOS_CENTRAL = {
     "pageview",

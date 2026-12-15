@@ -253,8 +253,8 @@ def _linhas_contrato(db: Session, conta: dict) -> list[dict]:
                 "nome": item.get("nome") or "",
                 "preparo_da_casa": bool(item.get("componente")),
                 "unidade": item.get("unidade"),
-                "peso_bruto": _texto(quantidade) or "0",
-                "fator_correcao": "1",
+                "peso_bruto": _texto(Decimal(str(quantidade)) * Decimal(str(item.get("fator_correcao") or 1))) or "0",
+                "fator_correcao": _texto(item.get("fator_correcao") or 1) or "1",
                 "peso_liquido": _texto(quantidade) or "0",
                 "percentual_padeiro": _texto(item.get("percentual_padeiro")),
                 "custo_kg": _moeda(custo_kg) if custo_kg is not None else None,
@@ -352,28 +352,64 @@ def _precos_contrato(linha: dict | None, exato: dict, tipo: str) -> dict:
             "resultado": _texto(resultado),
             "margem_real": _texto(margem),
         },
-        "revenda": None,
+        "revenda": _revenda_contrato(linha, total),
     }
 
 
-def _custos_unidade(exato: dict, conta: dict, tipo: str) -> dict:
+def _revenda_contrato(linha: dict | None, total) -> dict | None:
+    if not linha:
+        return None
+    regra = linha.get("regra_revenda")
+    praticado = linha.get("preco_revenda_manual")
+    if not regra and praticado is None:
+        return None
+    resultado = None
+    margem = None
+    if praticado is not None and total is not None:
+        praticado_d = Decimal(str(praticado))
+        total_d = Decimal(str(total))
+        resultado = praticado_d - total_d
+        if praticado_d != 0:
+            margem = resultado / praticado_d * Decimal(100)
+    return {
+        "regra": None if not regra else {"tipo": regra["tipo"], "valor": _texto(regra.get("valor")) or "0"},
+        "origem": linha.get("regra_revenda_origem"),
+        "sugerido": _moeda(linha.get("preco_revenda_sugerido")),
+        "praticado": _moeda(praticado),
+        "praticado_origem": "manual" if praticado is not None else None,
+        "resultado": _texto(resultado),
+        "margem_real": _texto(margem),
+    }
+
+
+def _custos_unidade(exato: dict, conta: dict, tipo: str, produto: Produto | None = None) -> dict:
+    embalagem = getattr(produto, "custo_embalagem", None) if produto is not None else None
+    outros = getattr(produto, "custo_outros", None) if produto is not None else None
     if tipo == "preparo":
         por_kg = (conta.get("rendimento_massa") or {}).get("custo_por_kg")
         return {
             "ingredientes": _texto(por_kg),
             "fixo_por_kg": _moeda(exato.get("por_kg")),
             "fixo_rateado": _texto(exato.get("rateio")),
-            "embalagem": "0",
-            "outros": "0",
+            "embalagem": _texto(embalagem) or "0",
+            "outros": _texto(outros) or "0",
             "total": _texto(por_kg),
         }
+    total = exato.get("custo_total")
+    soma = Decimal(0)
+    if embalagem:
+        soma += Decimal(embalagem)
+    if outros:
+        soma += Decimal(outros)
+    if soma and total is not None:
+        total = Decimal(str(total)) + soma
     return {
         "ingredientes": _texto(exato.get("custo_variavel")),
         "fixo_por_kg": _moeda(exato.get("por_kg")),
         "fixo_rateado": _texto(exato.get("rateio")),
-        "embalagem": "0",
-        "outros": "0",
-        "total": _texto(exato.get("custo_total")),
+        "embalagem": _texto(embalagem) or "0",
+        "outros": _texto(outros) or "0",
+        "total": _texto(total),
     }
 
 
@@ -470,7 +506,14 @@ def contrato(
     linhas = _linhas_contrato(db, conta)
     hid = conta.get("hidratacao") or {}
     rendimento = _rendimento_contrato(conta, tipo)
-    custos = _custos_unidade(exato, conta, tipo)
+    custos = _custos_unidade(exato, conta, tipo, produto)
+    exato_preco = dict(exato)
+    base_total = exato.get("custo_total")
+    acrescimo = Decimal(getattr(produto, "custo_embalagem", None) or 0) + Decimal(
+        getattr(produto, "custo_outros", None) or 0
+    )
+    if acrescimo and base_total is not None:
+        exato_preco["custo_total"] = Decimal(str(base_total)) + acrescimo
     publicada = versao.publicada_em
     corpo = {
         "produto": {
@@ -501,7 +544,7 @@ def contrato(
         },
         "rendimento": rendimento,
         "custos_unidade": custos,
-        "precos": _precos_contrato(linha_preco, exato, tipo),
+        "precos": _precos_contrato(linha_preco, exato_preco, tipo),
         "modo_de_preparo": [passo for passo in (versao.modo_fazer or []) if isinstance(passo, str)],
         "escala": None
         if pedido is None
@@ -568,6 +611,10 @@ def obter(
 ) -> dict:
     _exigir_ligada(db, org.id)
     produto = db.get(Produto, produto_id)
+    if produto is not None and produto.ativo and produto.modalidade == "kit":
+        from app.domain.cadastros import ficha_do_kit
+
+        return ficha_do_kit(db, org, produto, loja)
     if produto is None or not produto.ativo or produto.modalidade != "produzido":
         raise ErroDeDominio("ficha_inexistente", "Esse produto produzido não existe.", status=404)
     return contrato(db, org, produto, loja, pecas=pecas, massa_g=massa_g)

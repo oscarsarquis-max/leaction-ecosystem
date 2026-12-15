@@ -27,6 +27,7 @@ class LinhaIn(BaseModel):
     faixa_min: Decimal | None = None
     faixa_max: Decimal | None = None
     funcao: Literal["massa", "recheio", "cobertura", "finalizacao", "inoculo"] = "massa"
+    fator_correcao: Decimal | None = None
 
 
 class PerdaManualIn(BaseModel):

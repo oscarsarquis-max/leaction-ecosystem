@@ -74,6 +74,7 @@ class EntradaIn(BaseModel):
     motivo: Literal["contagem", "compra_sem_nota", "bonificacao", "outro"]
     motivo_detalhe: str = Field(default="", max_length=200)
     fornecedor: str = Field(default="", max_length=160)
+    fornecedor_id: UUID | None = None
     observacao: str = Field(default="", max_length=2000)
     linhas: list[LinhaIn] = Field(min_length=1, max_length=MAX_LINHAS)
 
@@ -405,6 +406,18 @@ def _decidir_distintos(db, ctx: Contexto, tipo: str, novo_id: UUID, outros) -> N
         )
 
 
+def _nome_do_fornecedor(db, dados: EntradaIn) -> str | None:
+    texto = dados.fornecedor.strip() or None
+    if dados.fornecedor_id is None:
+        return texto
+    from app.models.cadastros import Fornecedor
+
+    cadastrado = db.get(Fornecedor, dados.fornecedor_id)
+    if cadastrado is None or not cadastrado.ativo:
+        raise ErroDeDominio("fornecedor_inexistente", "Esse fornecedor não existe.", status=404)
+    return cadastrado.nome
+
+
 def lancar_entrada(ctx: Contexto, dados: EntradaIn, *, hoje: date) -> tuple[Entrada, bool]:
     """Grava a entrada inteira ou nada. Devolve (entrada, criada). A mesma chave devolve a mesma entrada."""
     db = ctx.db
@@ -446,7 +459,8 @@ def lancar_entrada(ctx: Contexto, dados: EntradaIn, *, hoje: date) -> tuple[Entr
         tipo="sem_nota",
         motivo=dados.motivo,
         motivo_detalhe=dados.motivo_detalhe.strip() or None,
-        fornecedor=dados.fornecedor.strip() or None,
+        fornecedor=_nome_do_fornecedor(db, dados),
+        fornecedor_id=dados.fornecedor_id,
         observacao=dados.observacao.strip() or None,
         lancada_por=ctx.principal.usuario_id,  # type: ignore[arg-type]
         chave_idempotencia=dados.chave,
