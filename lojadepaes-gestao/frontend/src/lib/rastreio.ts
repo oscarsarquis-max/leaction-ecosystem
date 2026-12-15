@@ -19,7 +19,10 @@ export type EventoFunil =
   | "produto_criar"
   | "producao_programar"
   | "gigio_sugerir"
-  | "ficha_imprimir";
+  | "ficha_imprimir"
+  | "kit_salvar"
+  | "cliente_salvar"
+  | "fornecedor_salvar";
 
 export type TelaGestao =
   | "hoje"
@@ -30,6 +33,9 @@ export type TelaGestao =
   | "producao"
   | "custos"
   | "ficha"
+  | "itens"
+  | "clientes"
+  | "fornecedores"
   | "plano"
   | "configuracoes";
 
@@ -41,6 +47,9 @@ export function telaDoEndereco(path: string): TelaGestao {
   if (path.startsWith("/receitas")) return "receitas";
   if (path.startsWith("/producao")) return "producao";
   if (path === "/ficha" || path.startsWith("/ficha/")) return "ficha";
+  if (path === "/itens" || path === "/unidades") return "itens";
+  if (path === "/clientes") return "clientes";
+  if (path === "/fornecedores") return "fornecedores";
   if (path.startsWith("/gestao/custos")) return "custos";
   if (path.startsWith("/gestao/plano")) return "plano";
   if (path.startsWith("/gestao/")) return "configuracoes";

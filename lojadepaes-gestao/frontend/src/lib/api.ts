@@ -295,6 +295,8 @@ export type EntradaEnvio = {
   motivo: "contagem" | "compra_sem_nota" | "bonificacao" | "outro";
   motivo_detalhe: string;
   fornecedor: string;
+  /** FICHA-05: fornecedor cadastrado (opcional); o nome continua em `fornecedor`. */
+  fornecedor_id?: string | null;
   observacao: string;
   linhas: LinhaEnvio[];
 };
@@ -711,6 +713,10 @@ export const editarIngrediente = (
     /** Sempre texto com ponto, sem passar por número: "75.6". */
     agua_pct?: string | null;
     agua_fonte?: string | null;
+    /** FICHA-05: texto decimal com ponto, ou null para limpar. */
+    fator_correcao?: string | null;
+    densidade_g_ml?: string | null;
+    peso_unidade_g?: string | null;
   },
 ) =>
   pedir<IngredienteDetalhe>("PATCH", `/ingredientes/${id}`, corpo);
@@ -1329,6 +1335,8 @@ export type CustoFixo = { id: string; nome: string; valor_mensal: number };
 export type ParametrosCusto = {
   massa_mensal_kg: number | null;
   regra: RegraPreco | null;
+  /** FICHA-05 (chave precos_duplos) */
+  regra_revenda?: RegraPreco | null;
   custo_fixo_total: number;
   custo_fixo_por_kg: number | null;
 };
@@ -1367,12 +1375,21 @@ export type ProdutoCusto = {
   preco_manual: number | null;
   /** O mesmo cálculo da Loja feito com o preço informado (null sem preço informado). */
   preco_proprio: PrecoLoja | null;
+  /** FICHA-05 */
+  modalidade?: "produzido" | "kit";
+  regra_revenda_propria?: RegraPreco | null;
+  regra_revenda?: RegraPreco | null;
+  regra_revenda_origem?: "produto" | "familia" | "geral" | null;
+  preco_revenda_sugerido?: number | null;
+  preco_revenda_manual?: number | null;
+  custo_embalagem?: number | null;
+  custo_outros?: number | null;
 };
 
 export type CustosVisao = {
   parametros: ParametrosCusto;
   custos_fixos: CustoFixo[];
-  familias: { id: string; nome: string; regra: RegraPreco | null }[];
+  familias: { id: string; nome: string; regra: RegraPreco | null; regra_revenda?: RegraPreco | null }[];
   produtos: ProdutoCusto[];
 };
 
@@ -1389,6 +1406,17 @@ export const definirRegraProduto = (id: string, regra: RegraPreco | null) =>
   pedir<CustosVisao>("PUT", `/custos/produtos/${id}/regra`, { regra });
 export const definirPrecoProduto = (id: string, preco: number | null) =>
   pedir<CustosVisao>("PUT", `/custos/produtos/${id}/preco`, { preco });
+// FICHA-05: revenda, embalagem e outros (mesmo padrão dos de cima)
+export const salvarRegraRevendaGeral = (regra: RegraPreco | null) =>
+  pedir<CustosVisao>("PUT", "/custos/parametros", { regra_revenda: regra });
+export const definirRegraRevendaFamilia = (id: string, regra: RegraPreco | null) =>
+  pedir<CustosVisao>("PUT", `/custos/familias/${id}/regra-revenda`, { regra });
+export const definirRegraRevendaProduto = (id: string, regra: RegraPreco | null) =>
+  pedir<CustosVisao>("PUT", `/custos/produtos/${id}/regra-revenda`, { regra });
+export const definirPrecoRevenda = (id: string, preco: number | null) =>
+  pedir<CustosVisao>("PUT", `/custos/produtos/${id}/preco-revenda`, { preco });
+export const definirExtrasProduto = (id: string, corpo: { custo_embalagem: number | null; custo_outros: number | null }) =>
+  pedir<CustosVisao>("PUT", `/custos/produtos/${id}/extras`, corpo);
 
 // ---------------------------------------------------------------- plano e assinatura (GESTAO-030)
 
@@ -1544,6 +1572,8 @@ export type FichaTecnica = {
   precos: { balcao: FichaPreco | null; revenda: FichaPreco | null };
   modo_de_preparo: string[];
   escala: FichaEscala | null;
+  /** FICHA-05: só no kit (linhas vem vazia). */
+  composicao?: { item_id: string; nome: string; tipo: string; quantidade: string; custo_unidade: string | null; custo: string | null }[];
 };
 
 export async function carregarFichas(): Promise<FichaResumo[]> {
@@ -1562,3 +1592,103 @@ export async function carregarFicha(
   const sufixo = q.toString() ? `?${q.toString()}` : "";
   return pedir<FichaTecnica>("GET", `/fichas/${encodeURIComponent(produtoId)}${sufixo}`);
 }
+
+
+// ---------------------------------------------------------------- FICHA-05: itens, kits, clientes, fornecedores
+
+export type TipoItem = "ingrediente" | "preparo" | "venda" | "comprado" | "kit";
+
+export type ItemResumo = {
+  id: string;
+  nome: string;
+  tipo: TipoItem;
+  estoque: { saldo: string; unidade: string } | null;
+  situacao_estoque: "ok" | "acabando" | "falta" | null;
+  custo: { valor: string; por: "kg" | "L" | "un" | "peca" | "kit" } | null;
+  receita_versao: number | null;
+  usado_em: number | null;
+  kit_itens: number | null;
+  preco_balcao: string | null;
+};
+
+export type ItemIngrediente = {
+  id: string;
+  nome: string;
+  lotes: { id: string; entrada_em: string | null; saldo: string; unidade: string; validade: string | null; custo: string | null }[];
+  saldo: string;
+  unidade: string;
+  custo_medio: string | null;
+  vence_primeiro: string | null;
+  usado_em: { produto_id: string; nome: string; quantidade: string; unidade: string; percentual_padeiro: string | null; preparo: boolean }[];
+  cadastro: {
+    unidade_base: string;
+    fator_correcao: string | null;
+    densidade_g_ml: string | null;
+    peso_unidade_g: string | null;
+    fornecedor_principal: string | null;
+  };
+};
+
+export type KitItem = { item_id: string; nome: string; tipo: TipoItem; quantidade: string; custo_unidade: string | null; custo: string | null };
+
+export type Kit = {
+  id: string;
+  nome: string;
+  familia_id: string | null;
+  composicao: KitItem[];
+  custos_unidade: FichaTecnica["custos_unidade"];
+  precos: FichaTecnica["precos"];
+};
+
+export const carregarItens = () => pedir<{ itens: ItemResumo[] }>("GET", "/itens").then((r) => r.itens);
+export const carregarItemIngrediente = (id: string) => pedir<ItemIngrediente>("GET", `/itens/ingrediente/${encodeURIComponent(id)}`);
+export const carregarKit = (id: string) => pedir<Kit>("GET", `/kits/${encodeURIComponent(id)}`);
+export const criarKit = (corpo: { nome: string; familia_id?: string | null; itens: { item_id: string; quantidade: string }[] }) =>
+  comRastro(pedir<Kit>("POST", "/kits", corpo), "kit_salvar");
+export const editarKit = (id: string, corpo: { nome?: string; familia_id?: string | null; itens?: { item_id: string; quantidade: string }[] }) =>
+  comRastro(pedir<Kit>("PATCH", `/kits/${encodeURIComponent(id)}`, corpo), "kit_salvar");
+
+export type Cliente = {
+  id: string;
+  nome: string;
+  documento: string | null;
+  tipo: "balcao" | "revenda";
+  contato: string | null;
+  telefone: string | null;
+  email: string | null;
+  entrega: string | null;
+  observacao: string | null;
+  ativo: boolean;
+};
+export type ClienteDetalhe = Cliente & { precos: { produto_id: string; nome: string; preco: string | null }[] };
+export type ClienteEnvio = Omit<Cliente, "id" | "ativo"> & { ativo?: boolean };
+
+export const listarClientes = () => pedir<{ clientes: Cliente[] }>("GET", "/clientes").then((r) => r.clientes);
+export const detalheCliente = (id: string) => pedir<ClienteDetalhe>("GET", `/clientes/${encodeURIComponent(id)}`);
+export const criarCliente = (corpo: ClienteEnvio) => comRastro(pedir<ClienteDetalhe>("POST", "/clientes", corpo), "cliente_salvar");
+export const editarCliente = (id: string, corpo: Partial<ClienteEnvio>) =>
+  comRastro(pedir<ClienteDetalhe>("PATCH", `/clientes/${encodeURIComponent(id)}`, corpo), "cliente_salvar");
+
+export type Fornecedor = {
+  id: string;
+  nome: string;
+  documento: string | null;
+  contato: string | null;
+  telefone: string | null;
+  email: string | null;
+  prazo_entrega: string | null;
+  observacao: string | null;
+  ativo: boolean;
+};
+export type FornecedorDetalhe = Fornecedor & {
+  itens: { ingrediente_id: string; nome: string; ultimo_custo: string | null; unidade: string; saldo: string | null }[];
+  entradas: { id: string; data: string; itens: number; valor: string | null }[];
+};
+export type FornecedorEnvio = Omit<Fornecedor, "id" | "ativo"> & { ativo?: boolean };
+
+export const listarFornecedores = () => pedir<{ fornecedores: Fornecedor[] }>("GET", "/fornecedores").then((r) => r.fornecedores);
+export const detalheFornecedor = (id: string) => pedir<FornecedorDetalhe>("GET", `/fornecedores/${encodeURIComponent(id)}`);
+export const criarFornecedor = (corpo: FornecedorEnvio) =>
+  comRastro(pedir<FornecedorDetalhe>("POST", "/fornecedores", corpo), "fornecedor_salvar");
+export const editarFornecedor = (id: string, corpo: Partial<FornecedorEnvio>) =>
+  comRastro(pedir<FornecedorDetalhe>("PATCH", `/fornecedores/${encodeURIComponent(id)}`, corpo), "fornecedor_salvar");

@@ -279,7 +279,7 @@ function Rendimento({ ficha }: { ficha: FichaTecnica }) {
       <dd>
         {r.pecas} de {gramas(r.massa_peca_g)}
       </dd>
-      {r.sobra_g && arredondar(r.sobra_g, 1) !== "0.0" ? (
+      {r.sobra_g && !r.sobra_g.startsWith("-") && arredondar(r.sobra_g, 1) !== "0.0" ? (
         <>
           <dt>Sobra de massa</dt>
           <dd>{gramas(r.sobra_g)}</dd>
@@ -534,7 +534,8 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
   }
   if (!ficha) return <p className="fluxo-estado">Carregando a ficha.</p>;
 
-  const venda = ficha.produto.tipo === "venda";
+  const ehKit = Boolean(ficha.composicao?.length);
+  const venda = ficha.produto.tipo === "venda" || ehKit;
   const verCustos = pode("ver_estoque");
   const linha = [
     ficha.produto.tipo === "preparo" ? "Preparo da casa" : ficha.produto.familia ? `Família ${ficha.produto.familia}` : null,
@@ -568,6 +569,34 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
       ) : null}
       <Fatos ficha={ficha} />
 
+      {ficha.composicao && ficha.composicao.length ? (
+        <section className="ficha-caixa" aria-labelledby="ficha-kit">
+          <h2 id="ficha-kit">Composição do kit</h2>
+          <div className="ficha-rolagem">
+            <table className="ficha-tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Quantidade</th>
+                  {verCustos ? <th scope="col">Custo un.</th> : null}
+                  {verCustos ? <th scope="col">Custo</th> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {ficha.composicao.map((c) => (
+                  <tr key={c.item_id}>
+                    <td>{c.nome}</td>
+                    <td>{c.quantidade.replace(".", ",")}</td>
+                    {verCustos ? <td>{reais(c.custo_unidade)}</td> : null}
+                    {verCustos ? <td>{reais(c.custo)}</td> : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+      {ficha.linhas.length ? (
       <section className="ficha-caixa" aria-labelledby="ficha-ing">
         <div className="ficha-cab">
           <h2 id="ficha-ing">Ingredientes</h2>
@@ -585,12 +614,15 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
           O peso líquido é o que entra na massa e é a base da hidratação e do % do padeiro. O custo usa o peso bruto, que é o que se compra.
         </p>
       </section>
+      ) : null}
 
       <div className="ficha-duas">
-        <section className="ficha-caixa" aria-labelledby="ficha-rend">
-          <h2 id="ficha-rend">Rendimento</h2>
-          <Rendimento ficha={ficha} />
-        </section>
+        {ehKit ? null : (
+          <section className="ficha-caixa" aria-labelledby="ficha-rend">
+            <h2 id="ficha-rend">Rendimento</h2>
+            <Rendimento ficha={ficha} />
+          </section>
+        )}
         {verCustos && venda ? (
           <section className="ficha-caixa" aria-labelledby="ficha-custo">
             <h2 id="ficha-custo">Custo por peça</h2>
@@ -606,7 +638,7 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
         </section>
       ) : null}
 
-      <Escala key={ficha.produto.id} ficha={ficha} aoPedir={(v) => void escalar(v)} ocupado={ocupado} />
+      {ehKit ? null : <Escala key={ficha.produto.id} ficha={ficha} aoPedir={(v) => void escalar(v)} ocupado={ocupado} />}
       {erroEscala ? <p role="alert" className="form-erro">{erroEscala}</p> : null}
 
       <section className="ficha-caixa" aria-labelledby="ficha-modo">

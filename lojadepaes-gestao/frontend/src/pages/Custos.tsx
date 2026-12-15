@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import {
   apagarCustoFixo,
   carregarCustos,
   criarCustoFixo,
   definirPrecoProduto,
   definirRegraFamilia,
+  definirExtrasProduto,
+  definirPrecoRevenda,
   definirRegraProduto,
+  definirRegraRevendaFamilia,
+  definirRegraRevendaProduto,
   editarCustoFixo,
+  salvarRegraRevendaGeral,
   salvarParametrosCusto,
   textoDoErro,
   type CustoFixo,
@@ -14,6 +19,7 @@ import {
   type ProdutoCusto,
   type RegraPreco,
 } from "../lib/api";
+import { GestaoContext } from "../contexto";
 import { dinheiro } from "../lib/format";
 import { Button } from "../shell/Button";
 import { Card } from "../shell/Card";
@@ -164,6 +170,9 @@ function PainelProduto({ produto, visao, onFechar, onMudar }: {
   onFechar: () => void;
   onMudar: (acao: () => Promise<CustosVisao>) => Promise<void>;
 }) {
+  const funcoes = useContext(GestaoContext)?.funcoes;
+  const duplos = (funcoes ?? []).includes("precos_duplos");
+  const ficha = (funcoes ?? []).includes("ficha_tecnica");
   const familia = visao.familias.find((f) => f.id === produto.familia_id);
   const herdada = familia?.regra ? `Usar a da família (${textoRegra(familia.regra)})` : `Usar a geral (${textoRegra(visao.parametros.regra)})`;
   return (
@@ -226,6 +235,8 @@ function PainelProduto({ produto, visao, onFechar, onMudar }: {
       ) : (
         <PrecoInformado produto={produto} onMudar={onMudar} />
       )}
+      {duplos ? <RevendaProduto produto={produto} visao={visao} onMudar={onMudar} /> : null}
+      {ficha ? <ExtrasProduto produto={produto} onMudar={onMudar} /> : null}
     </SidePanel>
   );
 }
@@ -268,12 +279,95 @@ function PrecoInformado({ produto, onMudar }: { produto: ProdutoCusto; onMudar: 
   );
 }
 
+/** FICHA-05 (chave precos_duplos): regra e preço de revenda do produto. */
+function RevendaProduto({ produto, visao, onMudar }: { produto: ProdutoCusto; visao: CustosVisao; onMudar: (acao: () => Promise<CustosVisao>) => Promise<void> }) {
+  const familia = visao.familias.find((f) => f.id === produto.familia_id);
+  const herdada = familia?.regra_revenda
+    ? `Usar a da família (${textoRegra(familia.regra_revenda)})`
+    : visao.parametros.regra_revenda
+      ? `Usar a geral (${textoRegra(visao.parametros.regra_revenda)})`
+      : "Sem regra de revenda";
+  const [valor, setValor] = useState(produto.preco_revenda_manual == null ? "" : decimal(produto.preco_revenda_manual, 2));
+  const numeroValor = numero(valor);
+  const mudou = numeroValor !== (produto.preco_revenda_manual ?? null);
+  const valido = valor.trim() === "" || (numeroValor != null && numeroValor > 0);
+  return (
+    <>
+      <h3 className="custos-sub">Revenda</h3>
+      <EditorRegra
+        key={`rev-${produto.produto_id}-${JSON.stringify(produto.regra_revenda_propria ?? null)}`}
+        rotulo={`Regra de revenda de ${produto.nome}`}
+        regra={produto.regra_revenda_propria ?? null}
+        herdar={herdada}
+        onSalvar={(regra) => onMudar(() => definirRegraRevendaProduto(produto.produto_id, regra))}
+      />
+      <p className="sub custos-explica">
+        Preço de revenda sugerido: <strong>{produto.preco_revenda_sugerido == null ? "—" : dinheiro(produto.preco_revenda_sugerido)}</strong>
+        {produto.regra_revenda ? ` · ${textoRegra(produto.regra_revenda)} ${ORIGEM[produto.regra_revenda_origem ?? "geral"]}` : ""}
+      </p>
+      <div className="regra-editor preco-informado">
+        <label className="regra-valor dinheiro">
+          <span aria-hidden="true">R$</span>
+          <input type="text" inputMode="decimal" aria-label="Preço de revenda praticado" placeholder="0,00" value={valor} onChange={(e) => setValor(e.target.value)} />
+        </label>
+        <Button
+          disabled={!mudou || !valido}
+          onClick={() => void onMudar(() => definirPrecoRevenda(produto.produto_id, valor.trim() === "" ? null : (numeroValor as number)))}
+        >
+          Salvar
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** FICHA-05 (chave ficha_tecnica): embalagem e outros custos por unidade, somados ao custo variável. */
+function ExtrasProduto({ produto, onMudar }: { produto: ProdutoCusto; onMudar: (acao: () => Promise<CustosVisao>) => Promise<void> }) {
+  const [emb, setEmb] = useState(produto.custo_embalagem == null ? "" : decimal(produto.custo_embalagem, 2));
+  const [out, setOut] = useState(produto.custo_outros == null ? "" : decimal(produto.custo_outros, 2));
+  const nEmb = numero(emb);
+  const nOut = numero(out);
+  const valido = (emb.trim() === "" || (nEmb != null && nEmb >= 0)) && (out.trim() === "" || (nOut != null && nOut >= 0));
+  const mudou = nEmb !== (produto.custo_embalagem ?? null) || nOut !== (produto.custo_outros ?? null);
+  return (
+    <>
+      <h3 className="custos-sub">Embalagem e outros custos</h3>
+      <p className="sub custos-explica">Valores por unidade, somados ao custo variável. Vazio vale R$ 0,00.</p>
+      <div className="regra-editor preco-informado">
+        <label className="regra-valor dinheiro">
+          <span aria-hidden="true">R$</span>
+          <input type="text" inputMode="decimal" aria-label="Embalagem por unidade" placeholder="Embalagem" value={emb} onChange={(e) => setEmb(e.target.value)} />
+        </label>
+        <label className="regra-valor dinheiro">
+          <span aria-hidden="true">R$</span>
+          <input type="text" inputMode="decimal" aria-label="Outros custos por unidade" placeholder="Outros" value={out} onChange={(e) => setOut(e.target.value)} />
+        </label>
+        <Button
+          disabled={!mudou || !valido}
+          onClick={() =>
+            void onMudar(() =>
+              definirExtrasProduto(produto.produto_id, {
+                custo_embalagem: emb.trim() === "" ? null : (nEmb as number),
+                custo_outros: out.trim() === "" ? null : (nOut as number),
+              }),
+            )
+          }
+        >
+          Salvar
+        </Button>
+      </div>
+    </>
+  );
+}
+
 export function Custos() {
   const [visao, setVisao] = useState<CustosVisao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
   const [massa, setMassa] = useState("");
+  const funcoes = useContext(GestaoContext)?.funcoes;
+  const duplos = (funcoes ?? []).includes("precos_duplos");
 
   const aplicar = useCallback((nova: CustosVisao) => {
     setVisao(nova);
@@ -386,6 +480,37 @@ export function Custos() {
                 </ul>
               </section>
             </Card>
+            {duplos ? (
+              <Card className="custos-cartao">
+                <section aria-labelledby="custos-revenda-titulo">
+                  <h2 id="custos-revenda-titulo">Regra de revenda</h2>
+                  <p className="sub">O preço para clientes de revenda. Vale a do produto; se não houver, a da família; senão, a geral.</p>
+                  <h3 className="custos-sub">Geral</h3>
+                  <EditorRegra
+                    key={`rev-geral-${JSON.stringify(parametros.regra_revenda ?? null)}`}
+                    rotulo="Regra geral de revenda"
+                    regra={parametros.regra_revenda ?? null}
+                    herdar="Sem regra de revenda"
+                    onSalvar={(regra) => mudar(() => salvarRegraRevendaGeral(regra))}
+                  />
+                  {visao.familias.length > 0 ? <h3 className="custos-sub">Por família</h3> : null}
+                  <ul className="custos-familias">
+                    {visao.familias.map((familia) => (
+                      <li key={familia.id}>
+                        <span className="custos-familia-nome">{familia.nome}</span>
+                        <EditorRegra
+                          key={`rev-${familia.id}-${JSON.stringify(familia.regra_revenda ?? null)}`}
+                          rotulo={`Regra de revenda da família ${familia.nome}`}
+                          regra={familia.regra_revenda ?? null}
+                          herdar="Usar a geral"
+                          onSalvar={(regra) => mudar(() => definirRegraRevendaFamilia(familia.id, regra))}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </Card>
+            ) : null}
           </div>
 
           <Card className="fluxo-lista-card">
@@ -408,7 +533,9 @@ export function Custos() {
                       <th scope="row" data-label="Produto">
                         <button type="button" className="custos-produto" onClick={() => setAberto(produto.produto_id)}>
                           <strong>{produto.nome}</strong>
-                          <span className="sub">{produto.receita_publicada ? produto.familia ?? "Sem família" : "sem receita publicada"}</span>
+                          <span className="sub">
+                            {produto.modalidade === "kit" ? "Kit" : produto.receita_publicada ? produto.familia ?? "Sem família" : "sem receita publicada"}
+                          </span>
                         </button>
                       </th>
                       <td data-label="Custo variável" className="num">

@@ -1,0 +1,42 @@
+/* FICHA-05 — Itens, Clientes, Fornecedores (telas aprovadas em 15/12/2026) */
+.itens-lista { display: flex; flex-direction: column; gap: var(--gestao-sp-4); max-width: 1120px; min-width: 0; }
+@media (min-width: 960px) { .itens.com-painel .itens-lista { padding-right: 480px; max-width: none; } }
+.ficha-tabela tr.sel td { background: #f3f8f4; }
+.item-nome { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--gestao-accent); cursor: pointer; text-align: left; min-height: 32px; }
+.item-nome:hover { text-decoration: underline; }
+.item-nome:focus-visible { outline: 2px solid var(--gestao-accent); outline-offset: 2px; border-radius: 4px; }
+.item-chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.item-chip.t-ingrediente, .item-chip.t-balcao { background: #eceae6; color: #3f3b36; }
+.item-chip.t-preparo, .item-chip.t-revenda { background: #dceaf7; color: #1f4f7a; }
+.item-chip.t-venda { background: #ddf0e1; color: #1e5e33; }
+.item-chip.t-comprado { background: #fbefc7; color: #6b5208; }
+.item-chip.t-kit { background: #e8e1f5; color: #4a2f7a; }
+.item-abas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--gestao-line-soft); margin-bottom: 12px; }
+.item-abas button { min-height: 40px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; font: inherit; font-size: 14px; color: var(--gestao-ink-soft); cursor: pointer; }
+.item-abas button[aria-selected="true"] { border-bottom-color: var(--gestao-accent); color: var(--gestao-ink); font-weight: 600; }
+.item-fatos { margin-bottom: 12px; }
+.item-fatos p.v { font-size: 17px; }
+.gestao-painel section { margin-bottom: 18px; }
+.item-cadastro { display: flex; flex-direction: column; gap: 12px; }
+.kit-qtd { width: 64px; height: 36px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--gestao-line-strong); border-radius: 6px; font: inherit; text-align: right; }
+.kit-remover { width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; font-size: 20px; line-height: 1; color: var(--gestao-ink-soft); cursor: pointer; }
+.kit-remover:hover { background: var(--gestao-line-soft); }
+.kit-adicionar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
+.kit-adicionar .gestao-field { flex: 1 1 220px; }
+.cad-form { display: flex; flex-direction: column; gap: 12px; }
+.cad-duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.cad-tipo { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cad-tipo legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.cad-tipo label { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--gestao-line-strong); border-radius: 8px; font-size: 14px; cursor: pointer; }
+.cad-tipo label.on { border-color: var(--gestao-accent); background: var(--gestao-nav-on); font-weight: 600; }
+.cad-acoes { display: flex; justify-content: flex-end; gap: 8px; }
+.cad-obs { margin: 0; font-size: 14px; white-space: pre-line; }
+.dl-linha { display: contents; }
+@media (max-width: 700px) {
+  .itens-lista .ficha-tabela thead { display: none; }
+  .itens-lista .ficha-tabela, .itens-lista .ficha-tabela tbody { display: block; }
+  .itens-lista .ficha-tabela tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 4px; border-bottom: 1px solid var(--gestao-line-soft); }
+  .itens-lista .ficha-tabela td { border: 0; padding: 0; text-align: left; white-space: normal; }
+  .itens-lista .ficha-tabela td:nth-child(even) { text-align: right; }
+  .itens-lista .ficha-tabela td:nth-child(n+3) { font-size: 13px; color: var(--gestao-ink-soft); }
+}
