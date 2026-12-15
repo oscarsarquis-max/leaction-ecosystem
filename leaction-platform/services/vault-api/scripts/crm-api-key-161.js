@@ -6,6 +6,7 @@
  * Nenhuma fase imprime o segredo.
  *
  *   node scripts/crm-api-key-161.js --fase cofre
+ *   node scripts/crm-api-key-161.js --fase sincronizar
  *   node scripts/crm-api-key-161.js --fase hub --hash <hex> --versao <n>
  *   node scripts/crm-api-key-161.js --fase ativar --id <id>
  *   node scripts/crm-api-key-161.js --fase provar
@@ -134,6 +135,33 @@ async function faseCofre(deps) {
     err.fase = 'cofre';
     throw err;
   }
+}
+
+async function faseSincronizar(deps) {
+  await deps.vaultPool.query('SELECT 1');
+  deps.resolveMasterKey();
+  const found = await deps.vaultPool.query(
+    `SELECT id, versao, status, valor_cifrado
+       FROM secrets
+      WHERE sistema = $1 AND tipo = $2
+        AND status IN ('ativo', 'pendente_aplicacao')
+      ORDER BY versao DESC
+      LIMIT 1`,
+    [SISTEMA, TIPO]
+  );
+  const row = found.rows[0];
+  if (!row) {
+    const err = new Error('sem_versao');
+    err.code = 'sem_versao';
+    throw err;
+  }
+  const segredo = deps.decryptBuffer(row.valor_cifrado);
+  return {
+    id: row.id,
+    versao: Number(row.versao),
+    status: row.status,
+    hash_sha256: hashHex(segredo),
+  };
 }
 
 async function faseHub(deps) {
@@ -342,7 +370,7 @@ function lerArgs(argv) {
 
 async function main() {
   const args = lerArgs(process.argv);
-  if (!['cofre', 'hub', 'ativar', 'provar'].includes(args.fase)) {
+  if (!['cofre', 'sincronizar', 'hub', 'ativar', 'provar'].includes(args.fase)) {
     console.error('[crm-api-key-161] parada fase');
     process.exit(1);
   }
@@ -373,6 +401,16 @@ async function main() {
       console.log(JSON.stringify({ id: out.id, versao: out.versao, hash_sha256: out.hash_sha256 }));
       return;
     }
+    if (args.fase === 'sincronizar') {
+      const out = await faseSincronizar({ vaultPool, decryptBuffer, resolveMasterKey });
+      console.log(JSON.stringify({
+        id: out.id,
+        versao: out.versao,
+        status: out.status,
+        hash_sha256: out.hash_sha256,
+      }));
+      return;
+    }
     if (args.fase === 'ativar') {
       const out = await faseAtivar({ vaultPool, id: args.id });
       console.log(JSON.stringify(out));
@@ -386,6 +424,7 @@ async function main() {
 
 module.exports = {
   faseCofre,
+  faseSincronizar,
   faseHub,
   faseAtivar,
   executar: faseCofre,
