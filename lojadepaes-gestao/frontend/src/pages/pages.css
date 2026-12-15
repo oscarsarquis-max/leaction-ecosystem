@@ -1554,3 +1554,9 @@ input[type="checkbox"] {
 .hoje-atalhos-largo .painel-atalhos li {
   border-top: 1px solid var(--gestao-line-soft);
 }
+
+/* Recipo: o hexágono é só contorno e o peso do desenho fica no nome, à direita.
+   Centralizado pela caixa, o logo parece deslocado para a direita; o ajuste ótico o traz de volta ao eixo. */
+.gestao-login-brand .gestao-logo {
+  transform: translateX(-12px);
+}
