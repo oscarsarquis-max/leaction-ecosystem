@@ -15,6 +15,7 @@ const {
   injectSessaoCategoriaFilter,
   loadMarcacoesIndex,
   annotateCategoria,
+  CATEGORIA_SESSAO_SQL,
 } = require('./crm-marcacoes');
 const { definicaoDoEvento, validarDadosEvento, normalizarPath, paginasSemClassificacao } = require('./crm-funcionalidades');
 const { registerCrmSessoesGruposRoutes } = require('./crm-sessoes-grupos');
@@ -1585,6 +1586,7 @@ function registerCrmTrackingRoutes(app, pool) {
       return res.status(400).json({ ok: false, error: 'desde deve ser anterior a ate' });
     }
     const periodo = [desde.toISOString(), ate.toISOString()];
+    const sistema = String(req.query.sistema || '').trim().toLowerCase() || null;
     try {
       const [fila, duplicados, invalidos, qualidades, coleta, paginas] = await Promise.all([
         pool.query(
@@ -1628,8 +1630,12 @@ function registerCrmTrackingRoutes(app, pool) {
              JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
             WHERE e.criado_em >= $1
               AND e.criado_em < $2
-              AND e.tipo_evento <> 'conta_snapshot'`,
-          periodo
+              AND e.tipo_evento <> 'conta_snapshot'
+              AND ($3::text IS NULL OR s.sistema_origem = $3)
+              AND COALESCE(NULLIF(btrim(s.traffic_quality), ''), 'desconhecido')
+                  NOT IN ('interno', 'teste', 'robo_provavel')
+              AND (${CATEGORIA_SESSAO_SQL}) = 'real'`,
+          [...periodo, sistema]
         ),
       ]);
       return res.json({

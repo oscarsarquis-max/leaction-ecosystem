@@ -50,11 +50,41 @@ function pedir(app, url, headers) {
   });
 }
 
+const COLUNAS = {
+  crm_eventos: [
+    'id', 'id_sessao', 'tipo_evento', 'url_pagina', 'tempo_gasto_segundos', 'criado_em', 'dados',
+    'event_uuid', 'idempotency_key', 'event_version', 'occurred_at_utc', 'environment', 'event_origin',
+    'schema_valid', 'ingestion_error',
+  ],
+  crm_sessoes: [
+    'id_sessao', 'sistema_origem', 'id_usuario_origem', 'ip_hash', 'user_agent', 'criado_em',
+    'usuario_origem_ref', 'instituicao_id', 'usuario_nome', 'instituicao_nome',
+    'content_id', 'campaign_id', 'tracking_link_slug',
+    'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+    'referrer_url', 'referrer_dominio', 'landing_page', 'channel_group', 'traffic_quality',
+    'internal_reason', 'environment', 'device_type', 'browser', 'operating_system', 'language',
+    'sessao_iniciada_em', 'sessao_encerrada_em',
+  ],
+};
+
+function conferirSchema(text) {
+  if (!/\bfrom\s+crm_eventos\b/i.test(text) || !/\bsistema_origem\b/i.test(text)) return;
+  if (/\be\.sistema_origem\b|\bcrm_eventos\.sistema_origem\b/i.test(text) || !/\bjoin\s+crm_sessoes\b/i.test(text)) {
+    const err = new Error('column "sistema_origem" of relation "crm_eventos" does not exist');
+    err.code = '42703';
+    throw err;
+  }
+}
+
 function poolCom(state) {
   return {
     async query(sql, params = []) {
       const text = String(sql);
       state.calls.push({ text, params });
+      conferirSchema(text);
+      if (state.falha && text.includes(state.falha)) {
+        throw new Error('falha forçada da leitura');
+      }
       if (text.includes('leitura-app')) {
         const app = state.apps.get(params[0]);
         return { rows: app ? [app] : [] };
@@ -68,6 +98,10 @@ function poolCom(state) {
       if (text.includes('leitura-touch')) {
         state.touches.push(params[0]);
         return { rows: [] };
+      }
+      if (text.includes('leitura-pecas-total')) {
+        const rows = state.pecas.filter((p) => p.ambiente === params[0]);
+        return { rows: [{ total: rows.length }] };
       }
       if (text.includes('leitura-pecas')) {
         let rows = state.pecas.filter((p) => p.ambiente === params[0]);
@@ -178,6 +212,19 @@ test('peça sem link não ganha conversão forte nem zero; teste fica de fora da
   assert.equal(comLink.cliques, 0);
   assert.equal(comLink.etapas.leitura, null);
   assert.equal(comLink.conta_canal, '@lepain');
+  assert.equal(comLink.novos, 0);
+  assert.equal(comLink.retornos, 0);
+  const anonimo = pecaPublica({
+    content_id: 'p154teste', sistema: 'lepain', ambiente: 'teste', link_slug: 'p154teste',
+  }, { cliques: 1, sessoes: 1, visitantes: 1, novos: 0, retornos: 0, contagens: new Map(), coleta: true });
+  assert.equal(anonimo.visitantes_unicos, 1);
+  assert.equal(anonimo.novos, null);
+  assert.equal(anonimo.retornos, null);
+  assert.equal(anonimo.motivo_novos_retornos, 'visitante_sem_identidade');
+  const fechado = pecaPublica({
+    content_id: 'p3', sistema: 'lepain', link_slug: 'abc',
+  }, { visitantes: 2, novos: 1, retornos: 1, contagens: new Map(), coleta: true });
+  assert.equal(fechado.novos + fechado.retornos, fechado.visitantes_unicos);
 });
 
 test('falha do cofre não grava no Hub', async () => {
@@ -336,4 +383,88 @@ test('contrato HTTP da leitura', async () => {
   });
   assert.equal(cacheB.json.cobertura[0].sistema, 'recipes');
   assert.notEqual(cacheA.json.cobertura[0].sistema, cacheB.json.cobertura[0].sistema);
+});
+
+test('fixture usa as colunas reais: sistema_origem fica na sessão', () => {
+  const sql = fs.readFileSync(path.join(__dirname, '../../shared/database/patch_crm_tracking.sql'), 'utf8');
+  const corpo = (nome) => {
+    const ini = sql.indexOf(`CREATE TABLE IF NOT EXISTS ${nome}`);
+    return sql.slice(ini, sql.indexOf(');', ini));
+  };
+  const sessoes = corpo('crm_sessoes');
+  const eventos = corpo('crm_eventos');
+  assert.match(sessoes, /sistema_origem/);
+  assert.equal(/\bsistema_origem\b/.test(eventos), false);
+  assert.equal(COLUNAS.crm_sessoes.includes('sistema_origem'), true);
+  assert.equal(COLUNAS.crm_eventos.includes('sistema_origem'), false);
+  for (const coluna of ['id', 'id_sessao', 'tipo_evento', 'url_pagina', 'criado_em', 'dados']) {
+    assert.equal(COLUNAS.crm_eventos.includes(coluna) || coluna === 'dados', true);
+  }
+});
+
+test('status e qualidade respondem 200 lendo o sistema na sessão', async () => {
+  const segredo = 'segredo-leitura-teste-32bytes';
+  const state = {
+    apps: new Map([['agente-conteudo', appDe('agente-conteudo', segredo)]]),
+    logs: [], touches: [], calls: [], pecas: [], receita: [], vazio: [],
+    coleta: [{ sistema: 'lepain', desde: '2026-01-01T00:00:00.000Z', ultima_em: '2026-03-01T00:00:00.000Z', eventos: 3 }],
+  };
+  const headers = { 'x-app-id': 'agente-conteudo', 'x-app-secret': segredo };
+  const status = await pedir(servidor(state), '/api/crm/leitura/v1/status', headers);
+  assert.equal(status.status, 200);
+  assert.equal(status.json.cobertura[0].sistema, 'lepain');
+  assert.equal(status.json.meta.total, 1);
+  const statusSql = state.calls.map((c) => c.text).find((t) => t.includes('leitura-status'));
+  assert.match(statusSql, /JOIN crm_sessoes/i);
+  assert.match(statusSql, /s\.sistema_origem/);
+  const qualidade = await pedir(servidor(state), '/api/crm/leitura/v1/qualidade', headers);
+  assert.equal(qualidade.status, 200);
+  assert.equal(qualidade.json.ok, true);
+  const coletaSql = state.calls.map((c) => c.text).find((t) => t.includes('leitura-coleta-sistema'));
+  assert.match(coletaSql, /JOIN crm_sessoes/i);
+  assert.match(coletaSql, /s\.sistema_origem/);
+});
+
+test('resposta 500 grava uma linha de acesso sem o segredo', async () => {
+  const segredo = 'segredo-leitura-teste-32bytes';
+  const state = {
+    apps: new Map([['agente-conteudo', appDe('agente-conteudo', segredo)]]),
+    logs: [], touches: [], calls: [], pecas: [], coleta: [], receita: [], vazio: [],
+    falha: 'leitura-status',
+  };
+  const resposta = await pedir(servidor(state), '/api/crm/leitura/v1/status', {
+    'x-app-id': 'agente-conteudo', 'x-app-secret': segredo,
+  });
+  assert.equal(resposta.status, 500);
+  assert.equal(resposta.json.error, 'falha_leitura');
+  assert.equal(state.logs.at(-1).status, 500);
+  assert.equal(state.logs.at(-1).rota_template, '/api/crm/leitura/v1/status');
+  assert.equal(JSON.stringify(state.logs).includes(segredo), false);
+});
+
+test('funil e série de peça de teste exigem ambiente=teste', async () => {
+  const segredo = 'segredo-leitura-teste-32bytes';
+  const state = {
+    apps: new Map([['agente-conteudo', appDe('agente-conteudo', segredo)]]),
+    logs: [], touches: [], calls: [], pecas: [
+      { content_id: 'p154teste', titulo: 'Peça teste', sistema: 'lepain', canal: 'blog', ambiente: 'teste', estado: 'rascunho', publicado_em: '2026-03-02T00:00:00.000Z', link_slug: 'p154teste' },
+    ],
+    coleta: [], receita: [], vazio: [],
+  };
+  const headers = { 'x-app-id': 'agente-conteudo', 'x-app-secret': segredo };
+  const funilFora = await pedir(servidor(state), '/api/crm/leitura/v1/pecas/p154teste/funil', headers);
+  assert.equal(funilFora.status, 404);
+  const funil = await pedir(servidor(state), '/api/crm/leitura/v1/pecas/p154teste/funil?ambiente=teste', headers);
+  assert.equal(funil.status, 200);
+  assert.equal(funil.json.peca.content_id, 'p154teste');
+  assert.equal(funil.json.meta.total, 1);
+  assert.equal(funil.json.meta.ambiente, 'teste');
+  const lista = await pedir(servidor(state), '/api/crm/leitura/v1/pecas?ambiente=teste', headers);
+  assert.equal(lista.status, 200);
+  assert.equal(lista.json.meta.total, 1);
+  const serieFora = await pedir(servidor(state), '/api/crm/leitura/v1/pecas/p154teste/serie', headers);
+  assert.equal(serieFora.status, 404);
+  const serie = await pedir(servidor(state), '/api/crm/leitura/v1/pecas/p154teste/serie?ambiente=teste', headers);
+  assert.equal(serie.status, 200);
+  assert.equal(serie.json.content_id, 'p154teste');
 });

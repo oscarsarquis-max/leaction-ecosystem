@@ -198,6 +198,15 @@ export default function SpongeVisaoPage() {
     }
   }, [dim, filtros, busca]);
 
+  // Vindo do Funil com ?sistema=…: abre a Visão já filtrada naquele sistema, agrupada por canal.
+  useEffect(() => {
+    const slug = (new URLSearchParams(window.location.search).get('sistema') || '').trim().toLowerCase();
+    if (!slug) return;
+    const nome = SISTEMAS.find(([, s]) => s === slug)?.[2] || slug;
+    setFiltros([{ dim: 'sistema', chave: slug, rotulo: nome }]);
+    setDim('canal');
+  }, []);
+
   useEffect(() => {
     if (!hydrated) return;
     if (!isAuthenticated) requireLogin(LOGIN_NEXT, LOGIN_REASON);
@@ -416,7 +425,7 @@ export default function SpongeVisaoPage() {
 
         <div className="overflow-x-auto">
           <div className="min-w-[760px]">
-            <div className="grid grid-cols-[minmax(0,2.2fr)_80px_minmax(0,1.4fr)_80px_110px_90px_110px] gap-3 border-y border-stone-200 bg-stone-50 px-5 py-2 text-[10.5px] font-bold uppercase tracking-wider text-stone-500">
+            <div className="grid grid-cols-[minmax(170px,2.2fr)_80px_minmax(0,1.4fr)_80px_110px_90px_110px] gap-3 border-y border-stone-200 bg-stone-50 px-5 py-2 text-[10.5px] font-bold uppercase tracking-wider text-stone-500">
               <span>{rotuloDim}</span>
               <span className="text-right">Sessões</span>
               <span>Participação</span>
@@ -442,7 +451,7 @@ export default function SpongeVisaoPage() {
                 const cor = CORES[i % CORES.length];
                 return (
                   <div key={g.chave} className="border-b border-stone-100 last:border-0">
-                    <div className={`grid grid-cols-[minmax(0,2.2fr)_80px_minmax(0,1.4fr)_80px_110px_90px_110px] items-center gap-3 px-5 py-2.5 ${aberto ? 'bg-emerald-50/50' : ''}`}>
+                    <div className={`grid grid-cols-[minmax(170px,2.2fr)_80px_minmax(0,1.4fr)_80px_110px_90px_110px] items-center gap-3 px-5 py-2.5 ${aberto ? 'bg-emerald-50/50' : ''}`}>
                       <button
                         type="button"
                         onClick={() => setAbertos({ ...abertos, [g.chave]: !aberto })}

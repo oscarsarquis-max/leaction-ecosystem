@@ -618,6 +618,17 @@ function montarConversoes(sistema, contagens, temLink) {
   return saida;
 }
 
+function fecharNovosRetornos(metricas, temLink) {
+  if (!temLink) return { novos: null, retornos: null, motivo_novos_retornos: null };
+  const visitantes = Number(metricas.visitantes || 0);
+  const novos = Number(metricas.novos || 0);
+  const retornos = Number(metricas.retornos || 0);
+  if (novos + retornos === visitantes) {
+    return { novos, retornos, motivo_novos_retornos: null };
+  }
+  return { novos: null, retornos: null, motivo_novos_retornos: 'visitante_sem_identidade' };
+}
+
 function pecaPublica(row, metricas) {
   const temLink = Boolean(row.link_slug);
   const contagens = metricas.contagens || new Map();
@@ -665,8 +676,7 @@ function pecaPublica(row, metricas) {
     cliques: temLink ? Number(metricas.cliques || 0) : null,
     sessoes: temLink ? Number(metricas.sessoes || 0) : null,
     visitantes_unicos: temLink ? Number(metricas.visitantes || 0) : null,
-    novos: temLink ? Number(metricas.novos || 0) : null,
-    retornos: temLink ? Number(metricas.retornos || 0) : null,
+    ...fecharNovosRetornos(metricas, temLink),
     etapas: montarEtapas(sistema, contagens, temLink),
     conversoes: montarConversoes(sistema, contagens, temLink),
     conversao_principal: PRINCIPAL[planoDe(sistema)] || null,
@@ -732,6 +742,28 @@ const SQL_PECAS = `
    ORDER BY p.publicado_em DESC NULLS LAST, p.content_id ASC
    LIMIT $12
    /* leitura-pecas */`;
+
+const SQL_PECAS_TOTAL = `
+  SELECT COUNT(*)::int AS total
+    FROM crm_content_pieces p
+    LEFT JOIN LATERAL (
+      SELECT campaign_id
+        FROM crm_tracking_links
+       WHERE content_id = p.content_id AND ativo IS TRUE
+       ORDER BY criado_em ASC
+       LIMIT 1
+    ) l ON TRUE
+    LEFT JOIN crm_campaigns c ON c.campaign_id = l.campaign_id
+   WHERE p.ambiente = $1
+     AND ($2::text IS NULL OR p.sistema = $2)
+     AND ($3::text IS NULL OR p.canal = $3)
+     AND ($4::text IS NULL OR p.formato = $4)
+     AND ($5::text IS NULL OR p.estado = $5)
+     AND ($6::text IS NULL OR l.campaign_id = $6 OR c.campaign_id = $6)
+     AND ($7::timestamptz IS NULL OR p.publicado_em >= $7)
+     AND ($8::timestamptz IS NULL OR p.publicado_em < $8)
+     AND ($9::text IS NULL OR lower(regexp_replace(COALESCE(p.conta, ''), '^@', '')) = lower(regexp_replace($9, '^@', '')))
+   /* leitura-pecas-total */`;
 
 function sqlCodigoPagina() {
   return `
@@ -947,6 +979,13 @@ async function receber(req, res, pool, opts, escopo, template, produzir) {
     return enviar(res, 200, produzido.body);
   } catch (err) {
     console.error('[crm/leitura]', template, err.message);
+    try {
+      await registrarAcesso(pool, {
+        app_id: auth.appId, rota_template: template, metodo: 'GET', status: 500, itens: null, ip_hmac: auth.hmac,
+      });
+    } catch (logErr) {
+      console.error('[crm/leitura] log', template, logErr.message);
+    }
     return responderErro(res, 500, 'falha_leitura');
   }
 }
@@ -991,10 +1030,11 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
 
   app.get(`${base}/status`, (req, res) => receber(req, res, pool, opts, 'crm:qualidade:read', `${base}/status`, async () => {
     const coleta = await pool.query(
-      `SELECT sistema_origem AS sistema, MIN(criado_em) AS desde, MAX(criado_em) AS ultima_em, COUNT(*)::int AS eventos
-         FROM crm_eventos
-        WHERE tipo_evento <> 'conta_snapshot'
-        GROUP BY sistema_origem
+      `SELECT s.sistema_origem AS sistema, MIN(e.criado_em) AS desde, MAX(e.criado_em) AS ultima_em, COUNT(*)::int AS eventos
+         FROM crm_eventos e
+         JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+        WHERE e.tipo_evento <> 'conta_snapshot'
+        GROUP BY s.sistema_origem
         /* leitura-status */`
     );
     const agora = new Date().toISOString();
@@ -1012,14 +1052,20 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         eventos: Number(row.eventos) || 0,
       })),
       excluidos: excluidosMeta(),
-      meta: metaComum(resolverPeriodos({}), {}, 'producao', agora, { entregues: coleta.rows.length }),
+      meta: metaComum(resolverPeriodos({}), {}, 'producao', agora, {
+        entregues: coleta.rows.length,
+        total: coleta.rows.length,
+      }),
     };
     return { status: 200, body, itens: body.cobertura.length };
   }));
 
   app.get(`${base}/dicionario`, (req, res) => receber(req, res, pool, opts, 'crm:qualidade:read', `${base}/dicionario`, async () => {
     const body = dicionario();
-    body.meta = metaComum(resolverPeriodos({}), {}, 'producao', new Date().toISOString(), { entregues: body.etapas.length });
+    body.meta = metaComum(resolverPeriodos({}), {}, 'producao', new Date().toISOString(), {
+      entregues: body.etapas.length,
+      total: body.etapas.length,
+    });
     return { status: 200, body, itens: body.etapas.length };
   }));
 
@@ -1045,6 +1091,18 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
     ]);
     const extra = found.rows.length > parsed.limit;
     const pagina = found.rows.slice(0, parsed.limit);
+    const contagem = await pool.query(SQL_PECAS_TOTAL, [
+      parsed.ambiente,
+      parsed.sistema,
+      pedido.query.canal || null,
+      pedido.query.formato || null,
+      pedido.query.estado || null,
+      pedido.query.campanha_id || null,
+      parsed.periodos.publicacao.desde,
+      parsed.periodos.publicacao.ate,
+      pedido.query.conta_canal || null,
+    ]);
+    const total = contagem.rows[0] ? Number(contagem.rows[0].total) : null;
     const metricas = await metricasDasPecas(pool, pagina.map((row) => row.content_id), parsed.periodos.eventos.desde, parsed.periodos.eventos.ate);
     const desdeColeta = await coletaDesde(pool);
     const pecas = pagina.map((row) => pecaPublica(row, metricas.get(row.content_id) || {}));
@@ -1055,7 +1113,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         sistema: parsed.sistema, canal: pedido.query.canal || null, ambiente: parsed.ambiente,
       }, parsed.ambiente, new Date().toISOString(), {
         coleta_desde: desdeColeta,
-        total: null,
+        total: Number.isFinite(total) ? total : null,
         entregues: pecas.length,
         cursor: extra && pecas.length ? codificarCursor(pagina[pagina.length - 1]) : null,
       }),
@@ -1097,7 +1155,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       cobertura: ficha.qualidade,
       desconhecidos: etapasDo(row.sistema).ausentes.map((e) => e.chave),
       meta: metaComum(parsed.periodos, { content_id: row.content_id, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
-        entregues: 1, cursor: null,
+        entregues: 1, total: 1, cursor: null,
       }),
     };
     return { status: 200, body, itens: 1 };
@@ -1109,6 +1167,10 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
     if (!['hora', 'dia'].includes(granularidade)) return { status: 400, body: { ok: false, error: 'valor_fora_do_dicionario' } };
     const parsed = validarComuns(pedido.query, new Set([...PERMITIDOS_PECAS, 'granularidade']), granularidade);
     if (parsed.error) return { status: 400, body: { ok: false, error: parsed.error } };
+    const peca = await pool.query(SQL_PECAS, [
+      parsed.ambiente, null, null, null, null, null, null, null, null, null, null, 2, pedido.params.content_id,
+    ]);
+    if (!peca.rows[0]) return { status: 404, body: { ok: false, error: 'nao_encontrado' } };
     const baldes = await pool.query(
       `SELECT date_trunc($4, COALESCE(s.sessao_iniciada_em, s.criado_em) AT TIME ZONE 'America/Fortaleza') AS inicio,
               COUNT(*)::int AS sessoes
@@ -1130,7 +1192,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       granularidade,
       baldes: series,
       meta: metaComum(parsed.periodos, { granularidade, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
-        coleta_desde: desdeColeta, entregues: series.length, cursor: null,
+        coleta_desde: desdeColeta, entregues: series.length, total: series.length, cursor: null,
       }),
     };
     return { status: 200, body, itens: series.length };
@@ -1176,7 +1238,9 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       })),
       receita_por_sistema: receita,
       meta: metaComum(parsed.periodos, { sistema: parsed.sistema, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
-        entregues: found.rows.length, cursor: null,
+        entregues: found.rows.length,
+        total: found.rows.length < 200 ? found.rows.length : null,
+        cursor: null,
       }),
     };
     return { status: 200, body, itens: found.rows.length };
@@ -1211,7 +1275,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       canais,
       receita_por_sistema: receita,
       meta: metaComum(parsed.periodos, { sistema: parsed.sistema, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
-        entregues: canais.length, cursor: null,
+        entregues: canais.length, total: canais.length, cursor: null,
       }),
     };
     return { status: 200, body, itens: canais.length };
@@ -1239,10 +1303,11 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
           /* leitura-nao-mapeados */`
       ),
       pool.query(
-        `SELECT sistema_origem AS sistema, MIN(criado_em) AS desde, MAX(criado_em) AS ultima_em
-           FROM crm_eventos
-          WHERE tipo_evento <> 'conta_snapshot'
-          GROUP BY sistema_origem
+        `SELECT s.sistema_origem AS sistema, MIN(e.criado_em) AS desde, MAX(e.criado_em) AS ultima_em
+           FROM crm_eventos e
+           JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
+          WHERE e.tipo_evento <> 'conta_snapshot'
+          GROUP BY s.sistema_origem
           /* leitura-coleta-sistema */`
       ),
     ]);
@@ -1276,7 +1341,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         sistema, etapa: etapa.chave, motivo: etapa.motivo,
       }))),
       meta: metaComum(parsed.periodos, { ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
-        entregues: porSistema.size, cursor: null,
+        entregues: porSistema.size, total: porSistema.size, cursor: null,
       }),
     };
     return { status: 200, body, itens: porSistema.size };

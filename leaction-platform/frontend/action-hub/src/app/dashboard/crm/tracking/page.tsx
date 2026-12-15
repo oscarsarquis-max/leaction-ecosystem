@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -13,7 +15,6 @@ import {
   Plus,
   RotateCcw,
   Users,
-  ChevronDown,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
@@ -60,15 +61,6 @@ type LiveFeedItem = {
   instituicaoNome: string | null;
   usuarioOrigemRef: string | null;
   usuarioNome: string | null;
-};
-
-type LiveFeedGroup = {
-  key: string;
-  instituicaoId: string | null;
-  instituicaoNome: string;
-  sessoes: number;
-  eventos: number;
-  items: LiveFeedItem[];
 };
 
 type DashboardViewModel = {
@@ -467,35 +459,6 @@ function mapApiToDashboard(api: any): DashboardViewModel {
   };
 }
 
-function groupLiveFeed(items: LiveFeedItem[]): LiveFeedGroup[] {
-  const map = new Map<string, LiveFeedGroup>();
-  const order: string[] = [];
-  for (const item of items) {
-    const key = item.instituicaoId || '__none__';
-    let group = map.get(key);
-    if (!group) {
-      group = {
-        key,
-        instituicaoId: item.instituicaoId,
-        instituicaoNome: item.instituicaoId
-          ? item.instituicaoNome || item.instituicaoId
-          : 'Sem instituição',
-        sessoes: 0,
-        eventos: 0,
-        items: [],
-      };
-      map.set(key, group);
-      order.push(key);
-    }
-    group.items.push(item);
-    group.sessoes += 1;
-    group.eventos += item.qtdEventos;
-  }
-  const named = order.filter((k) => k !== '__none__').map((k) => map.get(k)!);
-  const none = map.get('__none__');
-  return none ? [...named, none] : named;
-}
-
 export default function CrmTrackingConversionPage() {
   const router = useRouter();
   const { hydrated, isAuthenticated, requireLogin } = useAuthGate();
@@ -510,7 +473,6 @@ export default function CrmTrackingConversionPage() {
   const [novaDesc, setNovaDesc] = useState('');
   const [savingOrigem, setSavingOrigem] = useState(false);
   const [origemMsg, setOrigemMsg] = useState('');
-  const [filtroInstituicao, setFiltroInstituicao] = useState('');
   const [uso, setUso] = useState<UsoResumo | null>(null);
   const [homo, setHomo] = useState<HomologacaoResumo | null>(null);
   const [homoAberto, setHomoAberto] = useState(false);
@@ -530,16 +492,10 @@ export default function CrmTrackingConversionPage() {
 
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
-    const inst = qs.get('instituicao_id');
-    setFiltroInstituicao(inst?.trim() || '');
     const origem = (qs.get('sistema') || '').trim().toLowerCase();
     if (origem) setSistema(origem);
   }, []);
 
-  const liveFeedGroups = useMemo(
-    () => groupLiveFeed(data?.liveFeed || []),
-    [data?.liveFeed]
-  );
 
   const loadOrigens = useCallback(async () => {
     const res = await crmFetch('/api/crm/origens', { cache: 'no-store' });
@@ -548,8 +504,10 @@ export default function CrmTrackingConversionPage() {
       throw new Error(json?.error || 'Falha ao listar origens');
     }
     const list: OrigemItem[] = Array.isArray(json.origens) ? json.origens : [];
-    setOrigens(list);
-    return list;
+    // Origem desativada (ex.: PanelDX) não aparece no seletor.
+    const ativas = list.filter((o) => o.ativo !== false);
+    setOrigens(ativas);
+    return ativas;
   }, []);
 
   const loadDashboard = useCallback(async (sistemaAtual: string, comTeste: boolean) => {
@@ -1257,107 +1215,20 @@ export default function CrmTrackingConversionPage() {
             ) : null}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">Live Feed de Sessões</h2>
-                <p className="text-xs text-slate-500">Sessões recentes da origem selecionada</p>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="space-y-3">
-                <SkeletonFeedRow />
-                <SkeletonFeedRow />
-                <SkeletonFeedRow />
-              </div>
-            ) : liveFeedGroups.length === 0 ? (
-              <p className="py-8 text-center text-sm text-slate-500">
-                Nenhuma sessão registrada para esta origem ainda.
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Sessões desta origem</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                As sessões ficam na Visão, agrupadas por canal, ferramenta, instituição ou tráfego, com
+                os últimos 7 dias à mão e a busca para períodos anteriores.
               </p>
-            ) : (
-              <div className="space-y-3">
-                {liveFeedGroups.map((group, index) => {
-                  const selected =
-                    Boolean(filtroInstituicao) &&
-                    group.instituicaoId === filtroInstituicao;
-                  const openByDefault = filtroInstituicao
-                    ? selected
-                    : index === 0;
-                  return (
-                    <details
-                      key={group.key}
-                      className="rounded-lg border border-slate-100 bg-slate-50/60"
-                      ref={(el) => {
-                        if (!el || el.dataset.init === '1') return;
-                        el.dataset.init = '1';
-                        if (openByDefault) el.open = true;
-                      }}
-                    >
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <ChevronDown className="size-4 shrink-0 text-slate-400" aria-hidden />
-                          <span className="truncate font-semibold text-stone-900">
-                            {group.instituicaoNome}
-                          </span>
-                          {group.instituicaoId ? (
-                            <span
-                              className="truncate font-mono text-[11px] text-slate-400"
-                              title={group.instituicaoId}
-                            >
-                              {group.instituicaoId}
-                            </span>
-                          ) : null}
-                        </div>
-                        <span className="shrink-0 text-xs tabular-nums text-slate-500">
-                          {group.sessoes} sessões · {group.eventos} eventos
-                        </span>
-                      </summary>
-                      <div className="overflow-x-auto border-t border-slate-100 bg-white">
-                        <table className="min-w-full text-left text-sm">
-                          <thead>
-                            <tr className="border-b border-slate-100 text-[10px] uppercase tracking-wide text-slate-400">
-                              <th className="px-3 py-2 font-semibold">Status</th>
-                              <th className="px-1 py-2 font-semibold">Sessão</th>
-                              <th className="px-1 py-2 font-semibold">Usuário</th>
-                              <th className="px-1 py-2 font-semibold">Ferramenta</th>
-                              <th className="px-3 py-2 font-semibold text-right">Eventos</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {group.items.map((row) => (
-                              <tr key={row.id} className="border-b border-slate-50 last:border-0">
-                                <td className="px-3 py-3">
-                                  <span className="relative flex size-2.5">
-                                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-                                    <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
-                                  </span>
-                                </td>
-                                <td className="px-1 py-3 font-mono text-xs text-slate-500">
-                                  {row.ipHash}
-                                </td>
-                                <td
-                                  className="max-w-[12rem] truncate px-1 py-3 text-sm text-slate-700"
-                                  title={row.usuarioOrigemRef || undefined}
-                                >
-                                  {row.usuarioNome || '—'}
-                                </td>
-                                <td className="px-1 py-3">
-                                  <ToolBadge kind={row.ferramentaKey} label={row.ferramenta} />
-                                </td>
-                                <td className="px-3 py-3 text-right tabular-nums text-slate-700">
-                                  {row.tempoSessao}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </details>
-                  );
-                })}
-              </div>
-            )}
+            </div>
+            <Link
+              href={`/dashboard/crm?sistema=${encodeURIComponent(sistema)}`}
+              className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Ver sessões de {origemAtual ? origemAtual.nome : sistema} na Visão →
+            </Link>
           </div>
         </section>
       </div>
@@ -1407,29 +1278,6 @@ function KpiCard({
   );
 }
 
-function ToolBadge({
-  kind,
-  label,
-}: {
-  kind: LiveFeedItem['ferramentaKey'];
-  label: string;
-}) {
-  const styles =
-    kind === 'mesa'
-      ? { bg: 'bg-red-50', text: 'text-red-800', border: 'border-red-100' }
-      : kind === 'solucionador'
-        ? { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-100' }
-        : { bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' };
-
-  return (
-    <span
-      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${styles.bg} ${styles.text} ${styles.border}`}
-    >
-      {label}
-    </span>
-  );
-}
-
 function SkeletonKpi() {
   return (
     <div className="animate-pulse rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -1449,16 +1297,5 @@ function SkeletonChart({ height }: { height: number }) {
       className="animate-pulse rounded-lg bg-gradient-to-br from-slate-100 to-slate-50"
       style={{ height }}
     />
-  );
-}
-
-function SkeletonFeedRow() {
-  return (
-    <div className="flex animate-pulse items-center gap-3 border-b border-slate-50 py-3">
-      <div className="size-2.5 rounded-full bg-slate-200" />
-      <div className="h-3 w-24 rounded bg-slate-100" />
-      <div className="h-5 w-28 rounded-full bg-slate-100" />
-      <div className="ml-auto h-3 w-14 rounded bg-slate-100" />
-    </div>
   );
 }

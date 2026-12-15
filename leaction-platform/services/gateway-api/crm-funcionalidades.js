@@ -24,7 +24,7 @@ const FUNCIONALIDADES = [
       'metodologia_aplicar',
       'conteudo_sugerido_gerar',
     ],
-    paginas: ['/dia-a-dia', '/execucao'],
+    paginas: ['/dia-a-dia', '/dashboard', '/execucao'],
   },
   {
     chave: 'desafio',
@@ -80,7 +80,7 @@ const FUNCIONALIDADES = [
     rotulo: 'Acesso/Home',
     sistema: 'inove4us',
     tipos: ['login_sucesso', 'convite_escola_aceitar'],
-    paginas: ['/acesso', '/mesa-do-inovador', '/'],
+    paginas: ['/acesso', '/mesa', '/mesa-do-inovador', '/'],
   },
   {
     chave: 'treinamento',
@@ -95,6 +95,13 @@ const FUNCIONALIDADES = [
     sistema: 'inove4us',
     tipos: [],
     paginas: ['/escola'],
+  },
+  {
+    chave: 'instituicoes',
+    rotulo: 'Instituições',
+    sistema: 'inove4us',
+    tipos: [],
+    paginas: ['/instituicoes'],
   },
   {
     chave: 'site',

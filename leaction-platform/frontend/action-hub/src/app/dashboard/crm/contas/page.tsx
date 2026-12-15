@@ -118,6 +118,7 @@ export default function CrmContasListPage() {
   const [avulsos, setAvulsos] = useState<ContaAvulsa[]>([]);
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [sistema, setSistema] = useState('');
+  const [sistemasInativos, setSistemasInativos] = useState<Set<string>>(new Set());
   const [comContrato, setComContrato] = useState('');
   const [semAcesso, setSemAcesso] = useState('');
 
@@ -151,12 +152,37 @@ export default function CrmContasListPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await crmFetch('/api/crm/origens', { cache: 'no-store' });
+        const json = await res.json();
+        if (cancelled || !Array.isArray(json?.origens)) return;
+        const fora = new Set<string>();
+        for (const origem of json.origens) {
+          if (origem && origem.ativo === false && origem.slug) fora.add(String(origem.slug));
+        }
+        setSistemasInativos(fora);
+      } catch {
+        /* sem a lista de origens, o seletor continua saindo das contas */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (sistema && sistemasInativos.has(sistema)) setSistema('');
+  }, [sistema, sistemasInativos]);
+
   const sistemasOpts = useMemo(() => {
     const s = new Set<string>();
     for (const c of contas) for (const x of c.sistemas || []) s.add(x);
     for (const a of avulsos) if (a.sistema_origem) s.add(a.sistema_origem);
-    return [...s].sort();
-  }, [contas, avulsos]);
+    return [...s].filter((slug) => !sistemasInativos.has(slug)).sort();
+  }, [contas, avulsos, sistemasInativos]);
 
   return (
     <CrmContasGate>
@@ -187,7 +213,7 @@ export default function CrmContasListPage() {
                 className="rounded-md border border-slate-200 px-2 py-1 text-sm"
               >
                 <option value="">Todos</option>
-                {(sistema && !sistemasOpts.includes(sistema)
+                {(sistema && !sistemasOpts.includes(sistema) && !sistemasInativos.has(sistema)
                   ? [sistema, ...sistemasOpts]
                   : sistemasOpts.length
                     ? sistemasOpts

@@ -330,6 +330,9 @@ async function faseProvar(deps) {
     '/api/crm/leitura/v1/qualidade',
     '/api/crm/leitura/v1/pecas?ambiente=teste',
     '/api/crm/leitura/v1/pecas/p154teste/funil',
+    '/api/crm/leitura/v1/pecas/p154teste/funil?ambiente=teste',
+    '/api/crm/leitura/v1/campanhas?ambiente=teste',
+    '/api/crm/leitura/v1/canais',
   ];
   for (const rota of rotas) {
     console.log('ROTA', rota);
