@@ -10,6 +10,7 @@ const ecosystem = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'ecosys
 
 test('o gateway avisa o pm2 e encerra o servidor e o banco', () => {
   assert.match(server, /process\.send\('ready'\)/);
+  assert.match(server, /if \(portaExplicita\) process\.env\.GATEWAY_PORT = portaExplicita/);
   assert.match(server, /server\.close\(/);
   assert.match(server, /pool\.end\(/);
   assert.match(server, /SIGINT/);

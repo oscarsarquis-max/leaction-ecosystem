@@ -4,7 +4,9 @@ const { Pool, types: pgTypes } = require('pg');
 const cors = require('cors'); // Importa o porteiro
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
+const portaExplicita = process.env.GATEWAY_PORT;
 require('dotenv').config({ path: '../../.env', override: true }); // Busca o .env na raiz
+if (portaExplicita) process.env.GATEWAY_PORT = portaExplicita;
 
 // Postgres do Hub roda em UTC (timestamp without time zone).
 // Sem isso o node-pg no Windows interpreta o valor como horário local (BRT)
