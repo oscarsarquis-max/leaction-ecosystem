@@ -302,6 +302,34 @@ def _preco_proprio(
     )
 
 
+def _exato_produzido(db: Session, produto: Produto, por_kg: Decimal | None) -> dict:
+    """Custo variável, rateio e total por unidade, antes da embalagem e sem arredondar.
+
+    É o mesmo trio que `visao` guarda para a ficha.
+    """
+    custo_var, parcial, publicada = _custo_publicado(db, produto)
+    massa_g = None
+    if publicada:
+        foto = calcular_foto(db, produto.id, 1)
+        massa_bruta = foto.get("massa_necessaria_g")
+        if massa_bruta is not None:
+            massa_g = Decimal(str(massa_bruta))
+    rateio = None
+    if massa_g is not None and por_kg is not None:
+        rateio = massa_g / _MIL * por_kg
+    custo_total = None
+    if custo_var is not None:
+        custo_total = custo_var + (rateio or Decimal(0))
+    return {
+        "custo_variavel": custo_var,
+        "rateio": rateio,
+        "custo_total": custo_total,
+        "parcial": parcial,
+        "publicada": publicada,
+        "massa_g": massa_g,
+    }
+
+
 def visao(
     db: Session,
     org_id: UUID,
@@ -350,28 +378,22 @@ def visao(
             produtos.append(extra)
 
     linhas_produtos = []
-    contas: dict[UUID, tuple] = {}
     for produto in produtos:
         familia = familias.get(produto.familia_id) if produto.familia_id else None
-        custo_var, parcial, publicada = _custo_publicado(db, produto)
-        massa_g = None
-        if publicada:
-            foto = calcular_foto(db, produto.id, 1)
-            massa_bruta = foto.get("massa_necessaria_g")
-            if massa_bruta is not None:
-                massa_g = Decimal(str(massa_bruta))
-        rateio = None
-        if massa_g is not None and por_kg is not None:
-            rateio = massa_g / _MIL * por_kg
-        custo_total = None
-        if custo_var is not None:
-            custo_total = custo_var + (rateio or Decimal(0))
+        exato = _exato_produzido(db, produto, por_kg)
+        custo_var = exato["custo_variavel"]
+        parcial = exato["parcial"]
+        publicada = exato["publicada"]
+        massa_g = exato["massa_g"]
+        rateio = exato["rateio"]
+        custo_total = exato["custo_total"]
         if guardar is not None:
             guardar[str(produto.id)] = {
                 "custo_variavel": custo_var,
                 "rateio": rateio,
                 "custo_total": custo_total,
                 "por_kg": por_kg,
+                "parcial": parcial,
             }
         acrescimo = Decimal(produto.custo_embalagem or 0) + Decimal(produto.custo_outros or 0)
         if acrescimo:
@@ -405,12 +427,13 @@ def visao(
                 **_campos_revenda(produto, familia, params, custo_var, custo_total),
             }
         )
-        contas[produto.id] = (custo_var, custo_total, parcial)
 
     for kit in db.scalars(
         select(Produto).where(Produto.ativo.is_(True), Produto.modalidade == "kit").order_by(Produto.nome)
     ):
-        linhas_produtos.append(_linha_kit(db, kit, familias, params, contas, por_kg, loja_leitura))
+        if guardar is not None:
+            guardar["__por_kg__"] = por_kg
+        linhas_produtos.append(_linha_kit(db, kit, familias, params, por_kg, loja_leitura, guardar))
 
     return {
         "parametros": {
@@ -594,12 +617,20 @@ def conta_comprado(db: Session, produto: Produto) -> tuple[Decimal | None, bool]
     return medio, False
 
 
-def _linha_kit(db, kit, familias, params, contas, por_kg, loja_leitura) -> dict:
+def exatos_do_kit(db: Session, kit: Produto, por_kg: Decimal | None, guardar: dict | None = None) -> dict:
+    """Composição e somas do kit em Decimal, sem arredondar.
+
+    `custo_unidade` de cada item é o custo total exato por unidade (no comprado, o médio de hoje).
+    `ingredientes` soma quantidade × custo variável. `fixo_rateado` soma quantidade × rateio.
+    `total` soma os custos da composição mais a embalagem e os outros do próprio kit.
+    `custo_var` e `custo_total` são os mesmos totais que `/custos` arredonda no fim.
+    """
     from app.models.cadastros import KitItem
 
-    familia = familias.get(kit.familia_id) if kit.familia_id else None
-    var = Decimal(0)
-    total = Decimal(0)
+    composicao = []
+    variavel = Decimal(0)
+    fixo = Decimal(0)
+    soma = Decimal(0)
     parcial = False
     algum_var = False
     algum_total = False
@@ -611,23 +642,65 @@ def _linha_kit(db, kit, familias, params, contas, por_kg, loja_leitura) -> dict:
             continue
         if alvo.modalidade == "comprado":
             cv, parc = conta_comprado(db, alvo)
+            rateio = Decimal(0) if cv is not None else None
             ct = cv
+            tipo = "comprado"
             parcial = parcial or parc or cv is None
         else:
-            cv, ct, parc = contas.get(alvo.id, (None, None, True))
-            parcial = parcial or parc or cv is None
+            exato = (guardar or {}).get(str(alvo.id))
+            if not isinstance(exato, dict) or "custo_variavel" not in exato:
+                exato = _exato_produzido(db, alvo, por_kg)
+            cv = exato["custo_variavel"]
+            rateio = exato["rateio"]
+            ct = exato["custo_total"]
+            acrescimo_item = Decimal(alvo.custo_embalagem or 0) + Decimal(alvo.custo_outros or 0)
+            if ct is not None and acrescimo_item:
+                ct = ct + acrescimo_item
+            tipo = "venda" if alvo.uso_venda else "preparo"
+            parcial = parcial or bool(exato.get("parcial")) or cv is None
         if cv is not None:
-            var += qtd * cv
+            variavel += qtd * cv
             algum_var = True
+        if rateio is not None:
+            fixo += qtd * rateio
         if ct is not None:
-            total += qtd * ct
+            soma += qtd * ct
             algum_total = True
-    acrescimo = Decimal(kit.custo_embalagem or 0) + Decimal(kit.custo_outros or 0)
-    custo_var = (var + acrescimo) if algum_var else None
-    custo_total = (total + acrescimo) if algum_total else None
-    rateio = None
+        composicao.append(
+            {
+                "item_id": str(alvo.id),
+                "nome": alvo.nome,
+                "tipo": tipo,
+                "quantidade": qtd,
+                "custo_unidade": ct,
+                "custo": None if ct is None else qtd * ct,
+            }
+        )
+    extra = Decimal(kit.custo_embalagem or 0) + Decimal(kit.custo_outros or 0)
+    custo_var = (soma - fixo + extra) if algum_var else None
+    custo_total = (soma + extra) if algum_total else None
+    rateio_kit = None
     if custo_var is not None and custo_total is not None:
-        rateio = custo_total - custo_var
+        rateio_kit = custo_total - custo_var
+    return {
+        "composicao": composicao,
+        "ingredientes": variavel if algum_var else None,
+        "fixo_rateado": fixo if algum_var or algum_total else None,
+        "total": custo_total,
+        "custo_var": custo_var,
+        "custo_total": custo_total,
+        "rateio": rateio_kit,
+        "parcial": parcial,
+    }
+
+
+def _linha_kit(db, kit, familias, params, por_kg, loja_leitura, guardar=None) -> dict:
+    familia = familias.get(kit.familia_id) if kit.familia_id else None
+    exatos = exatos_do_kit(db, kit, por_kg, guardar)
+    custo_var = exatos["custo_var"]
+    custo_total = exatos["custo_total"]
+    rateio = exatos["rateio"]
+    parcial = exatos["parcial"]
     regra_propria = _regra_de(kit.regra_tipo, kit.regra_valor)
     regra, origem = _resolver_regra(kit, familia, params)
     sugerido = _sugerido(regra, custo_var, custo_total)

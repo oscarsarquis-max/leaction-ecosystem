@@ -283,11 +283,28 @@ def _por_do_custo(unidade_base: str, tipo: str) -> str:
     return "kg"
 
 
-def listar_itens(db: Session, org: Organizacao, loja, hoje: date) -> dict:
-    from app.domain.custos_preco import conta_comprado, visao
+def _total_exato(produto: Produto, cru: dict) -> Decimal | None:
+    """O mesmo total por peça da ficha: custo total exato mais embalagem e outros."""
+    total = cru.get("custo_total")
+    if total is None:
+        return None
+    soma = Decimal(0)
+    if produto.custo_embalagem:
+        soma += Decimal(produto.custo_embalagem)
+    if produto.custo_outros:
+        soma += Decimal(produto.custo_outros)
+    if soma:
+        total = Decimal(total) + soma
+    return total
 
-    quadro = visao(db, org.id, loja, fonte_loja=bool(org.fonte_loja))
+
+def listar_itens(db: Session, org: Organizacao, loja, hoje: date) -> dict:
+    from app.domain.custos_preco import conta_comprado, exatos_do_kit, visao
+
+    guardar: dict = {}
+    quadro = visao(db, org.id, loja, fonte_loja=bool(org.fonte_loja), guardar=guardar)
     por_id = {p["produto_id"]: p for p in quadro["produtos"]}
+    por_kg = guardar.get("__por_kg__")
     vis = carregar_visao(db)
     com_entrada = ingredientes_com_entrada(db)
     uso = {}
@@ -330,8 +347,21 @@ def listar_itens(db: Session, org: Organizacao, loja, hoje: date) -> dict:
             tipo = "preparo"
         linha = por_id.get(str(produto.id))
         custo = None
-        if linha and linha.get("custo_variavel") is not None and tipo in ("venda", "preparo", "kit"):
-            custo = {"valor": _texto(linha["custo_variavel"]), "por": _por_do_custo("g", tipo)}
+        if tipo == "venda":
+            total = _total_exato(produto, guardar.get(str(produto.id), {}))
+            custo = None if total is None else {"valor": _texto(total), "por": "peca"}
+        elif tipo == "kit":
+            total = exatos_do_kit(db, produto, por_kg)["total"]
+            custo = None if total is None else {"valor": _texto(total), "por": "kit"}
+        elif tipo == "preparo":
+            from app.domain.errors import ErroDeDominio
+            from app.domain.ficha import contrato
+
+            try:
+                valor = contrato(db, org, produto, loja)["custos_unidade"]["total"]
+            except ErroDeDominio:
+                valor = None
+            custo = None if valor is None else {"valor": valor, "por": "kg"}
         if tipo == "comprado":
             valor, _parc = conta_comprado(db, produto)
             item = db.get(ItemEstoque, produto.item_estoque_id) if produto.item_estoque_id else None
@@ -473,104 +503,45 @@ def gravar_conversao(ctx: Contexto, ingrediente_id: UUID, dados: dict) -> None:
 # ---------------------------------------------------------------- kits
 
 
-def _composicao(db: Session, kit: Produto, contas: dict) -> list[dict]:
-    from app.domain.custos_preco import conta_comprado
-
+def _composicao_texto(exatos: dict) -> list[dict]:
     saida = []
-    for peca in db.scalars(select(KitItem).where(KitItem.kit_id == kit.id).order_by(KitItem.ordem)):
-        alvo = db.get(Produto, peca.item_id)
-        if alvo is None:
-            continue
-        if alvo.modalidade == "comprado":
-            cv, _ = conta_comprado(db, alvo)
-            ct = cv
-            tipo = "comprado"
-        elif alvo.uso_venda:
-            cv, ct, _ = contas.get(alvo.id, (None, None, True))
-            tipo = "venda"
-        else:
-            cv, ct, _ = contas.get(alvo.id, (None, None, True))
-            tipo = "preparo"
-        qtd = Decimal(peca.quantidade)
-        custo = None if cv is None else qtd * cv
+    for peca in exatos["composicao"]:
         saida.append(
             {
-                "item_id": str(alvo.id),
-                "nome": alvo.nome,
-                "tipo": tipo,
-                "quantidade": _texto(qtd) or "0",
-                "custo_unidade": _texto(cv),
-                "custo": _texto(custo),
+                "item_id": peca["item_id"],
+                "nome": peca["nome"],
+                "tipo": peca["tipo"],
+                "quantidade": _texto(peca["quantidade"]) or "0",
+                "custo_unidade": _texto(peca["custo_unidade"]),
+                "custo": _texto(peca["custo"]),
             }
         )
     return saida
 
 
-def _contas(db, org, loja) -> dict:
-    from app.domain.custos_preco import visao
-
-    quadro = visao(db, org.id, loja, fonte_loja=bool(org.fonte_loja))
-    contas = {}
-    for linha in quadro["produtos"]:
-        if linha.get("modalidade") == "kit":
-            continue
-        contas[UUID(linha["produto_id"])] = (
-            None if linha.get("custo_variavel") is None else Decimal(str(linha["custo_variavel"])),
-            None if linha.get("custo_total") is None else Decimal(str(linha["custo_total"])),
-            bool(linha.get("custo_parcial")),
-        )
-    return contas, quadro
-
-
 def montar_kit(db: Session, kit: Produto, org: Organizacao, loja) -> dict:
-    from app.domain.ficha import _moeda, _texto as texto_ficha
+    from app.domain.custos_preco import exatos_do_kit, visao
+    from app.domain.ficha import _precos_contrato
 
-    contas, quadro = _contas(db, org, loja)
-    linha = next((p for p in quadro["produtos"] if p["produto_id"] == str(kit.id)), None) or {}
-    composicao = _composicao(db, kit, contas)
+    guardar: dict = {}
+    quadro = visao(db, org.id, loja, fonte_loja=bool(org.fonte_loja), guardar=guardar)
+    linha = next((p for p in quadro["produtos"] if p["produto_id"] == str(kit.id)), None)
+    exatos = exatos_do_kit(db, kit, guardar.get("__por_kg__"), guardar)
     familia = db.get(Familia, kit.familia_id) if kit.familia_id else None
     return {
         "id": str(kit.id),
         "nome": kit.nome,
         "familia_id": str(kit.familia_id) if kit.familia_id else None,
-        "composicao": composicao,
+        "composicao": _composicao_texto(exatos),
         "custos_unidade": {
-            "ingredientes": texto_ficha(linha.get("custo_variavel")),
+            "ingredientes": _texto(exatos["ingredientes"]),
             "fixo_por_kg": None,
-            "fixo_rateado": texto_ficha(linha.get("rateio")),
-            "embalagem": texto_ficha(kit.custo_embalagem) or "0",
-            "outros": texto_ficha(kit.custo_outros) or "0",
-            "total": texto_ficha(linha.get("custo_total")),
+            "fixo_rateado": _texto(exatos["fixo_rateado"]),
+            "embalagem": _texto(kit.custo_embalagem) or "0",
+            "outros": _texto(kit.custo_outros) or "0",
+            "total": _texto(exatos["total"]),
         },
-        "precos": {
-            "balcao": {
-                "regra": None
-                if not linha.get("regra")
-                else {"tipo": linha["regra"]["tipo"], "valor": texto_ficha(linha["regra"].get("valor")) or "0"},
-                "origem": linha.get("regra_origem"),
-                "sugerido": _moeda(linha.get("preco_sugerido")),
-                "praticado": _moeda((linha.get("preco_proprio") or {}).get("valor") if isinstance(linha.get("preco_proprio"), dict) else linha.get("preco_manual")),
-                "praticado_origem": (linha.get("preco_proprio") or {}).get("origem") if isinstance(linha.get("preco_proprio"), dict) else None,
-                "resultado": None,
-                "margem_real": None,
-            },
-            "revenda": None
-            if not linha.get("regra_revenda") and linha.get("preco_revenda_manual") is None
-            else {
-                "regra": None
-                if not linha.get("regra_revenda")
-                else {
-                    "tipo": linha["regra_revenda"]["tipo"],
-                    "valor": texto_ficha(linha["regra_revenda"].get("valor")) or "0",
-                },
-                "origem": linha.get("regra_revenda_origem"),
-                "sugerido": _moeda(linha.get("preco_revenda_sugerido")),
-                "praticado": _moeda(linha.get("preco_revenda_manual")),
-                "praticado_origem": "manual" if linha.get("preco_revenda_manual") is not None else None,
-                "resultado": None,
-                "margem_real": None,
-            },
-        },
+        "precos": _precos_contrato(linha, {"custo_total": exatos["total"]}, "venda"),
         "_familia": familia.nome if familia else None,
     }
 
