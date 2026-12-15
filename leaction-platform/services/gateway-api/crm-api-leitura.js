@@ -1147,6 +1147,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       visitantes_unicos: ficha.visitantes_unicos,
       novos: ficha.novos,
       retornos: ficha.retornos,
+      motivo_novos_retornos: ficha.motivo_novos_retornos,
       etapas: ficha.etapas,
       conversoes: ficha.conversoes,
       conversao_principal: ficha.conversao_principal,
