@@ -22,7 +22,7 @@ from app.core.config import Settings
 
 log = logging.getLogger("gestao.tracking")
 
-SISTEMA_ORIGEM = "recipes"
+SISTEMA_ORIGEM = "recipo"
 SISTEMA_CENTRAL = "centraldopadeiro"
 EVENTOS = {
     "pageview",

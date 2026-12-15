@@ -685,6 +685,7 @@ async function ensureCrmOrigensTable(pool) {
        ('lepain', 'LePain', 'Blog LePain · Bread & Sense — insights e right now (lepain.lojadepaes.com.br)'),
        ('centraldopadeiro', 'Central do Padeiro', 'Portal do ecossistema do pão e Gigio comercial (centraldopadeiro.com.br)'),
        ('recipes', 'Recipes', 'Recipes — plano, entradas e produção (gestao.lojadepaes.com.br)'),
+       ('recipo', 'Recipo', 'Recipo — Food Manager (recipo.com.br)'),
        ('chamelleon', 'Chamelleon', 'Diagnóstico e gestão operacional.')
      ON CONFLICT (slug) DO UPDATE SET
        nome = EXCLUDED.nome,

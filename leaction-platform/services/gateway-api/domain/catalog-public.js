@@ -27,6 +27,7 @@ const {
   subscriptionCopy,
 } = require('./catalog-subscription');
 const { recusaNaoVendavel } = require('./plan-meta');
+const { returnOriginAllowed } = require('./amount-checkout');
 
 function normalizeMeta(value) {
   if (value == null) return {};
@@ -182,11 +183,18 @@ function registerCatalogPublicRoutes(app, pool) {
       }
 
       const appRow = await pool.query(
-        `SELECT app_id, active FROM app_registry WHERE app_id = $1 LIMIT 1`,
+        `SELECT app_id, active, return_origins FROM app_registry WHERE app_id = $1 LIMIT 1`,
         [appId]
       );
       if (!appRow.rows[0] || !appRow.rows[0].active) {
         return res.status(404).json({ error: 'App não encontrado ou inativo', app_id: appId });
+      }
+      const origemInformada = String(body.return_origin || '').trim();
+      if (origemInformada) {
+        const originCheck = returnOriginAllowed(origemInformada, appRow.rows[0].return_origins);
+        if (!originCheck.ok) {
+          return res.status(422).json({ error: originCheck.error });
+        }
       }
 
       if (!isMercadoPagoConfigured()) {

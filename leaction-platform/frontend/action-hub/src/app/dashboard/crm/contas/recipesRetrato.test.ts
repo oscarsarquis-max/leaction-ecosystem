@@ -24,6 +24,7 @@ test('uso de receitas e aviso de limite (80% ou mais)', () => {
 
 test('nomes dos sistemas', () => {
   assert.equal(nomeSistema('recipes'), 'Recipes');
+  assert.equal(nomeSistema('recipo'), 'Recipo');
   assert.equal(nomeSistema('inove4us-school'), 'School');
   assert.equal(nomeSistema('novo'), 'novo');
 });

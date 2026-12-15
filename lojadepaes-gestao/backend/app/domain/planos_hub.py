@@ -167,8 +167,10 @@ def _id_do_plano(plano: dict, direitos: dict) -> str:
     if nivel:
         return nivel
     sku = str(plano.get("sku") or "").strip()
-    if sku.upper().startswith("RECIPES_"):
-        sku = sku[8:]
+    for prefixo in ("RECIPO_", "RECIPES_"):
+        if sku.upper().startswith(prefixo):
+            sku = sku[len(prefixo):]
+            break
     return sku.strip().lower()
 
 
@@ -230,7 +232,7 @@ def _buscar(settings) -> list[dict] | None:
     if not base:
         return None
     pedido = urllib.request.Request(
-        f"{base}/v1/catalog/recipes",
+        f"{base}/v1/catalog/recipo",
         headers={"Accept": "application/json"},
     )
     try:

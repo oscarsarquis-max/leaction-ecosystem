@@ -68,7 +68,12 @@ test('SKU de créditos da Biblioteca não é recorrente mesmo com meta antiga', 
 
 test('texto não trata ciclo único como assinatura', () => {
   const copy = subscriptionCopy(principal);
+  assert.match(copy, /R\$ 19,00/);
   assert.match(copy, /renovação automática/i);
   assert.match(copy, /pagamento confirmado/i);
   assert.match(copy, /Cancele/);
+  assert.match(subscriptionCopy({ ...principal, app_id: 'recipes', price: 29.9 }), /R\$ 29,90/);
+  assert.match(subscriptionCopy({ ...principal, app_id: 'recipo', price: 139.9 }), /R\$ 139,90/);
+  assert.match(subscriptionCopy({ ...principal, app_id: 'recipo', price: 329 }), /R\$ 329,00/);
+  assert.match(subscriptionCopy({ ...principal, app_id: 'lojadepaes', price: 49 }), /R\$ 19,00/);
 });

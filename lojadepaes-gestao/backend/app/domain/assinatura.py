@@ -38,7 +38,7 @@ log = logging.getLogger("gestao.assinatura")
 # rede: sem limite, R$ 329, vendável, mês avulso e recorrência.
 # casa: sem limite, fora do catálogo, não vence.
 
-VITRINE_URL = "https://actionhub.com.br/checkout/recipes"
+VITRINE_URL = "https://actionhub.com.br/checkout/recipo"
 RETURN_TO = "/gestao/plano?pago=1"
 
 
@@ -258,7 +258,7 @@ def _documento_do_pagador(org: Organizacao) -> tuple[str, str]:
 def corpo_da_sessao(org: Organizacao, *, login: str, email_contato: str | None, sku: str, recorrente: bool) -> dict:
     tipo, documento = _documento_do_pagador(org)
     return {
-        "app_id": "recipes",
+        "app_id": "recipo",
         "subject_id": login,
         "sku": sku,
         "recorrente": recorrente,

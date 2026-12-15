@@ -13,6 +13,7 @@
 const { isMercadoPagoConfigured } = require('../mercadopago');
 const { authenticateApp, extractCallerSecret } = require('./entitlements-api');
 const {
+  APPS_RECEITAS,
   parseCheckoutPayer,
   resolveSessionRecurrence,
   applyPayerToHubPayload,
@@ -311,9 +312,9 @@ function registerCheckoutSessionsRoutes(app, pool) {
         String(body.return_origin || appFrontend || '').trim() || undefined;
       let returnTo = String(
         body.return_to ||
-          (appId === 'recipes' ? '/gestao/plano?pago=1' : '/mesa-do-inovador?paid=1')
+          (APPS_RECEITAS.includes(appId) ? '/gestao/plano?pago=1' : '/mesa-do-inovador?paid=1')
       ).trim();
-      if (appId === 'recipes') {
+      if (APPS_RECEITAS.includes(appId)) {
         const { returnOriginAllowed, returnPathAllowed } = require('./amount-checkout');
         const pathCheck = returnPathAllowed(returnTo);
         if (!pathCheck.ok) {

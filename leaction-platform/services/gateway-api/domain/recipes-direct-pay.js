@@ -56,8 +56,14 @@ function parseCheckoutPayer(payer) {
   return { ok: true, payer: { email, documento_tipo: tipo, documento } };
 }
 
+const APPS_RECEITAS = ['recipes', 'recipo'];
+
+function appDeReceitas(appId) {
+  return APPS_RECEITAS.includes(String(appId || '').trim().toLowerCase());
+}
+
 function resolveSessionRecurrence(appId, value) {
-  if (String(appId || '').trim().toLowerCase() !== 'recipes') {
+  if (!appDeReceitas(appId)) {
     return { ok: true, recipes: false };
   }
   if (value !== true && value !== false) {
@@ -93,7 +99,7 @@ function checkoutSessionLogLine({ appId, sku, orderId, checkoutUrl }) {
 
 function oneMonthPixAllowed(payload) {
   const appId = String(payload?.app_id || '').trim().toLowerCase();
-  if (appId !== 'recipes' || payload?.source !== 'catalog_checkout' || payload?.recorrente !== false) {
+  if (!appDeReceitas(appId) || payload?.source !== 'catalog_checkout' || payload?.recorrente !== false) {
     return { ok: false, status: 422, error: 'Pix deste mês só vale para o plano avulso do Recipes' };
   }
   if (String(payload.checkout_mode || '') === 'subscription') {
@@ -117,6 +123,7 @@ function brickIdentification(payer) {
 }
 
 module.exports = {
+  APPS_RECEITAS,
   parseCheckoutPayer,
   resolveSessionRecurrence,
   applyPayerToHubPayload,

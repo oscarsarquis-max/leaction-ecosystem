@@ -14,6 +14,7 @@ const NOMES_SISTEMA: Record<string, string> = {
   inove4us: 'Inove',
   'inove4us-school': 'School',
   recipes: 'Recipes',
+  recipo: 'Recipo',
   lojadepaes: 'Loja de Pães',
   lepain: 'LePain',
   centraldopadeiro: 'Central do Padeiro',

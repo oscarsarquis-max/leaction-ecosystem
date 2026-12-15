@@ -1,5 +1,9 @@
-export const RECIPES_CYCLE_NOTICE =
-  'O plano muda no Recipes assim que o pagamento for confirmado. A cobrança se repete todo mês; você pode cancelar quando quiser.';
+/** Aviso da assinatura recorrente, com o nome do app (Recipes ou Recipo). */
+export function cycleNotice(appName: string): string {
+  return `O plano muda no ${appName} assim que o pagamento for confirmado. A cobrança se repete todo mês; você pode cancelar quando quiser.`;
+}
+
+export const RECIPES_CYCLE_NOTICE = cycleNotice('Recipes');
 
 export const RECIPES_MONTH_NOTICE =
   'Este pagamento cobre um mês. Ele não se repete; para continuar, pague outro mês.';

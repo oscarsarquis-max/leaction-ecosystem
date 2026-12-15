@@ -60,7 +60,7 @@ def test_encaminhar_monta_o_corpo_do_sponge(monkeypatch):
     )
     assert aceito is True
     corpo = capturado["corpo"]
-    assert corpo["sistema_origem"] == "recipes"
+    assert corpo["sistema_origem"] == "recipo"
     assert corpo["tipo_evento"] == "checkout_iniciar"
     assert corpo["id_sessao"] == SESSAO
     assert corpo["ip_real"] == "1.2.3.4"

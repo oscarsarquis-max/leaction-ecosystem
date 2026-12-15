@@ -369,7 +369,7 @@ function registerCrmContasRoutes(app, pool, auth) {
           JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
          WHERE s.instituicao_id = i.instituicao_id
            AND e.tipo_evento = 'conta_snapshot'
-           AND s.sistema_origem = 'recipes'
+           AND s.sistema_origem IN ('recipes', 'recipo')
          ORDER BY e.criado_em DESC
          LIMIT 1
       ) recipes_snap ON TRUE

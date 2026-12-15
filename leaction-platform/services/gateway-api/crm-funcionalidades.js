@@ -425,6 +425,15 @@ const FUNCIONALIDADES = [
   },
 ];
 
+FUNCIONALIDADES.push(
+  ...FUNCIONALIDADES.filter((item) => item.sistema === 'recipes').map((item) => ({
+    ...item,
+    sistema: 'recipo',
+    tipos: item.tipos.slice(),
+    paginas: item.paginas.slice(),
+  })),
+);
+
 const OUTROS = {
   chave: 'outros',
   rotulo: 'Não mapeado',

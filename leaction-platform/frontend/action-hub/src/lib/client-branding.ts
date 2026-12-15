@@ -163,13 +163,49 @@ const RECIPES_BRAND: ClientBrandTheme = {
   },
 };
 
+/** Branding Recipo (Food Manager) — produto próprio, recipo.com.br. Cores do logo: hexágono #1F7A50, texto #0B3B2C. */
+const RECIPO_BRAND: ClientBrandTheme = {
+  id: 'recipo',
+  displayName: 'Recipo',
+  productLabel: 'Recipo — Food Manager',
+  checkoutTitle: 'Assinar o plano',
+  logo: '/brands/recipo.png',
+  logoAlt: 'Recipo — Food Manager',
+  colors: {
+    headerBg: '#ffffff',
+    pageBg: '#f7f6f1',
+    accent: '#1f7a50',
+    accentHover: '#17603f',
+    accentMuted: '#e3f1e9',
+    textOnHeader: '#0b3b2c',
+    textMutedOnHeader: '#4a5a52',
+    cardBorder: '#dbe3dc',
+    infoBg: '#e3f1e9',
+    infoBorder: '#dbe3dc',
+    infoText: '#0b3b2c',
+    success: '#1f7a50',
+    successHover: '#17603f',
+  },
+};
+
 const BRAND_REGISTRY: Record<string, ClientBrandTheme> = {
   paneldx: PANELDX_BRAND,
   inove4us: INOVE4US_BRAND,
   'inove4us-school': INOVE4US_SCHOOL_BRAND,
   lojadepaes: LOJADEPAES_BRAND,
   recipes: RECIPES_BRAND,
+  recipo: RECIPO_BRAND,
 };
+
+/**
+ * Recipes (Gestão da Loja) e Recipo (produto) usam o mesmo checkout: assinatura recorrente ou um mês,
+ * pagador opcional, volta ao app. Cada um com a sua marca, catálogo e endereço.
+ */
+export const APPS_RECEITAS = ['recipes', 'recipo'] as const;
+
+export function isRecipesFamily(id?: string | null): boolean {
+  return (APPS_RECEITAS as readonly string[]).includes(String(id || '').trim().toLowerCase());
+}
 
 export function parseClientId(raw: string | null | undefined): string {
   const value = (raw || '').trim().toLowerCase();

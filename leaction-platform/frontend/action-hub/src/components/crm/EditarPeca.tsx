@@ -33,7 +33,7 @@ type Campos = Record<keyof Omit<Peca, 'content_id'>, string>;
 
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
-const SISTEMAS = ['lepain', 'lojadepaes', 'inove4us', 'inove4us-school', 'centraldopadeiro', 'recipes'];
+const SISTEMAS = ['lepain', 'lojadepaes', 'inove4us', 'inove4us-school', 'centraldopadeiro', 'recipes', 'recipo'];
 /** Mesma lista do filtro "Estado" da tela Peças e da API de leitura. */
 const ESTADOS = [
   { v: 'rascunho', r: 'Rascunho' },

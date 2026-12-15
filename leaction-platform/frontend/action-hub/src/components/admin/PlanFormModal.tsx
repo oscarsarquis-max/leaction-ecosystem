@@ -14,6 +14,7 @@ import {
   type EntitlementRow,
 } from '@/components/admin/EntitlementBuilder';
 import { mergePlanMeta } from '@/components/admin/planMeta';
+import { isRecipesFamily } from '@/lib/client-branding';
 
 type Props = {
   open: boolean;
@@ -82,7 +83,7 @@ export function PlanFormModal({ open, appId, plan, onClose, onSave }: Props) {
       setPrice('29.90');
       setActive(true);
       setBullets('');
-      const recipes = appId === 'recipes';
+      const recipes = isRecipesFamily(appId);
       setPermiteMensal(recipes);
       setPermiteRecorrencia(recipes);
       setDisplayOrder('');
