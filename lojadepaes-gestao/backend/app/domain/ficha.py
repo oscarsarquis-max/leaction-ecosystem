@@ -13,7 +13,7 @@ from app.domain.custos_preco import visao as visao_preco
 from app.domain.errors import ErroDeDominio
 from app.domain.estoque import carregar_visao
 from app.domain.funcoes import esta_ligada
-from app.domain.perdas import resolver_receita
+from app.domain.perdas import massa_necessaria, resolver_receita
 from app.domain.receitas import (
     _calcular,
     _json_hidratacao,
@@ -274,13 +274,9 @@ def _rendimento_contrato(conta: dict, tipo: str) -> dict:
     cru = perdas.get("peso_cru_g")
     final = perdas.get("peso_final_g")
     massa_peca = _texto(cru)
-    massa_dividir = None
     perda_g = None
-    if pecas and cru is not None:
-        dividir = Decimal(str(cru)) * Decimal(int(pecas))
-        massa_dividir = _texto(dividir)
-        if massa is not None:
-            perda_g = _texto(Decimal(str(massa)) - dividir)
+    massa_dividir = None
+    sobra = None
     gramas = None
     pecas_saida = int(pecas) if pecas else None
     if tipo == "preparo":
@@ -291,17 +287,44 @@ def _rendimento_contrato(conta: dict, tipo: str) -> dict:
         else:
             rende = (conta.get("rendimento_massa") or {}).get("rende_g")
             gramas = _texto(rende if rende is not None else massa)
+    elif pecas_saida and processo is not None and massa is not None:
+        massa_d = Decimal(str(massa))
+        perda = massa_d * Decimal(str(processo)) / Decimal(100)
+        dividir = massa_d - perda
+        perda_g = _texto(perda)
+        massa_dividir = _texto(dividir)
+        if cru is not None:
+            sobra = _texto(dividir - Decimal(pecas_saida) * Decimal(str(cru)))
     return {
         "massa_total_g": _texto(massa) or "0",
         "perda_processo_pct": _texto(processo),
         "perda_processo_g": perda_g,
         "massa_dividir_g": massa_dividir,
+        "sobra_g": sobra,
         "pecas": pecas_saida,
         "massa_peca_g": massa_peca,
         "perda_coccao_pct": _texto(coccao),
         "peso_final_peca_g": _texto(final) if tipo != "preparo" else None,
         "gramas": gramas,
     }
+
+
+def _producao_de(conta: dict, versao, receita) -> tuple[Decimal, Decimal, Decimal] | None:
+    """Peso gravado, cocção e processo: os argumentos que a Produção passa a `massa_necessaria`.
+
+    Sem peso final na receita, a Produção não usa essa conta. A ficha também não.
+    """
+    perdas = conta.get("perdas") or {}
+    proc = (perdas.get("processo") or {}).get("percentual")
+    coc = (perdas.get("coccao") or {}).get("percentual")
+    final = getattr(versao, "peso_unidade_g", None)
+    if final is None:
+        final = getattr(receita, "peso_unidade_g", None)
+    if final is None:
+        final = perdas.get("peso_final_g")
+    if final is None or proc is None or coc is None:
+        return None
+    return Decimal(str(final)), Decimal(str(coc)), Decimal(str(proc))
 
 
 def _precos_contrato(linha: dict | None, exato: dict, tipo: str) -> dict:
@@ -354,7 +377,16 @@ def _custos_unidade(exato: dict, conta: dict, tipo: str) -> dict:
     }
 
 
-def _escala(linhas: list[dict], rendimento: dict, custos: dict, modo: str, pedido: Decimal) -> dict:
+def _escala(
+    linhas: list[dict],
+    rendimento: dict,
+    custos: dict,
+    modo: str,
+    pedido: Decimal,
+    producao: tuple[Decimal, Decimal, Decimal] | None = None,
+) -> dict:
+    modo_escala = "proporcional"
+    necessaria = None
     if modo == "pecas":
         base = rendimento.get("pecas")
         if not base:
@@ -363,8 +395,16 @@ def _escala(linhas: list[dict], rendimento: dict, custos: dict, modo: str, pedid
                 "A receita publicada não informa quantas peças rende.",
                 status=422,
             )
-        fator = pedido / Decimal(int(base))
-        pedido_json: dict = {"pecas": int(pedido) if pedido == pedido.to_integral_value() else float(pedido)}
+        massa_base = Decimal(rendimento["massa_total_g"]) if rendimento.get("massa_total_g") else Decimal(0)
+        inteiro = pedido == pedido.to_integral_value()
+        if producao is not None and inteiro and massa_base > 0:
+            final, coc, proc = producao
+            necessaria = massa_necessaria(int(pedido), final, coc, proc)
+            fator = necessaria / massa_base
+            modo_escala = "producao"
+        else:
+            fator = pedido / Decimal(int(base))
+        pedido_json: dict = {"pecas": int(pedido) if inteiro else float(pedido)}
     else:
         base_txt = rendimento.get("massa_total_g")
         base = Decimal(base_txt) if base_txt else Decimal(0)
@@ -391,11 +431,14 @@ def _escala(linhas: list[dict], rendimento: dict, custos: dict, modo: str, pedid
     if any(linha.get("custo") is not None for linha in linhas):
         soma = sum((Decimal(linha["custo"]) for linha in linhas if linha.get("custo") is not None), Decimal(0))
         ingredientes = _texto(soma * fator)
+    massa_saida = necessaria if necessaria is not None else Decimal(rendimento["massa_total_g"]) * fator
     return {
         "pedido": pedido_json,
         "fator": _texto(fator) or "0",
+        "modo": modo_escala,
         "linhas": novas,
-        "massa_total_g": _texto(Decimal(rendimento["massa_total_g"]) * fator) or "0",
+        "massa_total_g": _texto(massa_saida) or "0",
+        "massa_necessaria_g": None if necessaria is None else _texto(necessaria),
         "custo_ingredientes": ingredientes,
         "custo_unidade": custos.get("total"),
     }
@@ -460,7 +503,16 @@ def contrato(
         "custos_unidade": custos,
         "precos": _precos_contrato(linha_preco, exato, tipo),
         "modo_de_preparo": [passo for passo in (versao.modo_fazer or []) if isinstance(passo, str)],
-        "escala": None if pedido is None else _escala(linhas, rendimento, custos, pedido[0], pedido[1]),
+        "escala": None
+        if pedido is None
+        else _escala(
+            linhas,
+            rendimento,
+            custos,
+            pedido[0],
+            pedido[1],
+            _producao_de(conta, versao, receita),
+        ),
     }
     return corpo
 

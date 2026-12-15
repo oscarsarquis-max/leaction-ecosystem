@@ -51,16 +51,31 @@ def test_variacao_de_porcoes_repete_o_dia_e_o_fator(client):
     igual = api.get(f"/fichas/{pao['id']}", pecas=pecas)
     assert igual.status_code == 200, igual.text
     escala = igual.json()["escala"]
-    assert escala["fator"] == "1"
     assert escala["pedido"] == {"pecas": pecas}
     assert escala["custo_unidade"] == base["custos_unidade"]["total"]
-    _igual(escala["massa_total_g"], base["rendimento"]["massa_total_g"])
-    _igual(escala["custo_ingredientes"], base["totais"]["custo_ingredientes"])
-    for linha, nova in zip(base["linhas"], escala["linhas"], strict=True):
-        assert nova["ingrediente_id"] == linha["ingrediente_id"]
-        assert nova["peso_bruto"] == linha["peso_bruto"]
-        assert nova["peso_liquido"] == linha["peso_liquido"]
-        assert nova["custo"] == linha["custo"]
+    if escala["modo"] == "proporcional":
+        assert escala["fator"] == "1"
+        assert escala["massa_necessaria_g"] is None
+        _igual(escala["massa_total_g"], base["rendimento"]["massa_total_g"])
+        _igual(escala["custo_ingredientes"], base["totais"]["custo_ingredientes"])
+        for linha, nova in zip(base["linhas"], escala["linhas"], strict=True):
+            assert nova["ingrediente_id"] == linha["ingrediente_id"]
+            assert nova["peso_bruto"] == linha["peso_bruto"]
+            assert nova["peso_liquido"] == linha["peso_liquido"]
+            assert nova["custo"] == linha["custo"]
+    else:
+        from app.domain.perdas import massa_necessaria
+
+        receita = api.get(f"/receitas/{pao['id']}").json()
+        perdas = receita["perdas"]
+        necessaria = massa_necessaria(
+            int(pecas),
+            Decimal(str(perdas["peso_final_g"])),
+            Decimal(str(perdas["coccao"]["percentual"])),
+            Decimal(str(perdas["processo"]["percentual"])),
+        )
+        assert Decimal(escala["massa_total_g"]) == necessaria
+        assert Decimal(escala["massa_necessaria_g"]) == necessaria
 
     pedido = format(Decimal(pecas) * Decimal("2.4"), "f").rstrip("0").rstrip(".")
     dobro = api.get(f"/fichas/{pao['id']}", pecas=pedido)

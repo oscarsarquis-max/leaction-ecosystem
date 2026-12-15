@@ -36,7 +36,11 @@ export function numero(valor: string | null | undefined, casas: number): string 
   return r == null ? "—" : br(r);
 }
 
-export const reais = (v: string | null | undefined) => (v == null || v === "" ? "—" : `R$ ${numero(v, 2)}`);
+export function reais(v: string | null | undefined): string {
+  if (v == null || v === "") return "—";
+  const n = numero(v, 2);
+  return n.startsWith("-") ? `−R$ ${n.slice(1)}` : `R$ ${n}`;
+}
 export const gramas = (v: string | null | undefined) => (v == null || v === "" ? "—" : `${numero(v, 1)} g`);
 export const pct = (v: string | null | undefined) => (v == null || v === "" ? "—" : `${numero(v, 1)} %`);
 /** Percentual sem o símbolo, para colunas cujo título já diz "%". */
