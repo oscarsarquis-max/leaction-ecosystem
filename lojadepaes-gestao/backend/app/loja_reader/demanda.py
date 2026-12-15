@@ -1,8 +1,10 @@
 """Leitura da demanda confirmada da Loja (somente SELECT, papel gestao_reader).
 
-Regra (GESTAO-001, seção 1.3): status confirmed, in_production ou ready, com holds_capacity,
-fora pedidos com exclusão gerencial ativa. Data da fornada: production_local_date; se nulo, a data
-local de breads_available_at da fornada legada. Nenhuma coluna pessoal é lida.
+Regra (GESTAO-001, seção 1.3; INTEG-01): status confirmed, in_production, ready ou
+completed, com holds_capacity, fora pedidos com exclusão gerencial ativa. O concluído
+entra porque a Loja marca o pedido assim depois da entrega, e a produção da semana
+precisa dele. Data da fornada: production_local_date; se nulo, a data local de
+breads_available_at da fornada legada. Nenhuma coluna pessoal é lida.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-STATUS_DEMANDA = ("confirmed", "in_production", "ready")
+STATUS_DEMANDA = ("confirmed", "in_production", "ready", "completed")
 
 SQL_DEMANDA = text(
     """
@@ -37,7 +39,7 @@ LEFT JOIN product_variants pv    ON pv.id = oi.product_variant_id
 LEFT JOIN dough_types dt         ON dt.id = oi.dough_type_id
 LEFT JOIN recipe_bases rb        ON rb.id = COALESCE(oi.recipe_base_id, dt.recipe_base_id)
 LEFT JOIN production_batches pb  ON pb.id = o.production_batch_id
-WHERE o.status IN ('confirmed', 'in_production', 'ready')
+WHERE o.status IN ('confirmed', 'in_production', 'ready', 'completed')
   AND o.holds_capacity IS TRUE
   AND NOT EXISTS (
         SELECT 1 FROM managerial_exclusions me
@@ -69,7 +71,7 @@ LEFT JOIN product_variants pv    ON pv.id = oi.product_variant_id
 LEFT JOIN dough_types dt         ON dt.id = oi.dough_type_id
 LEFT JOIN recipe_bases rb        ON rb.id = COALESCE(oi.recipe_base_id, dt.recipe_base_id)
 LEFT JOIN production_batches pb  ON pb.id = o.production_batch_id
-WHERE o.status IN ('confirmed', 'in_production', 'ready')
+WHERE o.status IN ('confirmed', 'in_production', 'ready', 'completed')
   AND o.holds_capacity IS TRUE
   AND NOT EXISTS (
         SELECT 1 FROM managerial_exclusions me

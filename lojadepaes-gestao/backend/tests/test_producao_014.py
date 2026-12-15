@@ -149,6 +149,27 @@ def test_demanda_da_loja_lista_sem_vinculo_e_marca_diferenca(api, loja):
     assert atual["situacao"] == "impressa"
 
 
+def test_pedido_concluido_da_loja_vira_ordem(api, loja):
+    """INTEG-01: um pedido como o de 13/12, já completed, entra na produção do período."""
+    produto_loja, variantes = loja.produto("Pão entregue", None, [("Unidade", 1)])
+    pao = _produto(api, "Pão entregue")
+    _vincular(pao["id"], produto_loja)
+    dia = _hoje(api) - timedelta(days=2)
+    pedido = loja.pedido("domingo-13", "completed", dia, reserva=True)
+    loja.item(pedido, produto=produto_loja, variante=variantes[0], quantidade=1, unidades=1)
+    trazido = api.post("/producao/trazer-loja", {"de": dia.isoformat(), "ate": dia.isoformat()})
+    assert trazido.status_code == 200, trazido.text
+    assert trazido.json()["sem_vinculo"] == []
+    loja_ordens = [
+        item
+        for item in api.get("/producao", de=dia.isoformat(), ate=dia.isoformat()).json()["ordens"]
+        if item["origem"] == "loja"
+    ]
+    assert len(loja_ordens) == 1
+    assert loja_ordens[0]["unidades"] == 1
+    assert loja_ordens[0]["situacao"] == "planejada"
+
+
 def test_dez_paes_escalam_a_receita_e_expandem_a_massa_base(api):
     farinha = api.ingrediente("Farinha de trigo", "g", "Farinhas")
     agua = api.ingrediente("Água", "g", "Líquidos")

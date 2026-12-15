@@ -21,6 +21,8 @@ WORKDIR /app/backend
 ENV PYTHONPATH=/app/backend
 RUN pip install --no-cache-dir .
 COPY --from=frontend-build /fe/dist /app/frontend/dist
+ARG GIT_SHA=
+RUN if [ -n "$GIT_SHA" ]; then printf '%s\n' "$GIT_SHA" > /app/GIT_SHA; fi
 USER appuser
 EXPOSE 8090
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

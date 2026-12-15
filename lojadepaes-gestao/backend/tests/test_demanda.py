@@ -46,6 +46,17 @@ def test_so_conta_aceito_em_producao_e_pronto(loja, reader):
     assert linhas[0].receita_base == "TRAD" and linhas[0].origem == "catalogo"
 
 
+def test_pedido_concluido_com_reserva_entra(loja, reader):
+    """INTEG-01: pedido pago, produzido e entregue (status completed) ainda é demanda."""
+    dia = hoje() - timedelta(days=2)
+    produto, (variante,) = loja.produto("Rolled de teste", None, [("Unidade", 1)])
+    pedido = loja.pedido("DOM13", "completed", dia, reserva=True)
+    loja.item(pedido, produto=produto, variante=variante, quantidade=1, unidades=1)
+    linhas = _linhas(reader, dia, dia)
+    assert len(linhas) == 1
+    assert linhas[0].paes_fisicos == 1 and linhas[0].quantidade == 1
+
+
 def test_sem_reserva_de_capacidade_nao_entra(loja, reader):
     dia = hoje() + timedelta(days=1)
     produto, (variante,) = loja.produto("Pão A", None, [("Un", 1)])
