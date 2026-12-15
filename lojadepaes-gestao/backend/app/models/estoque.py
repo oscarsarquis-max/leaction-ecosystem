@@ -121,6 +121,9 @@ class Ingrediente(OrgScoped, Base):
     # Teor de água do ingrediente (0–100). Vazio = não entra na hidratação. Nunca é a sugestão sozinha.
     agua_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     agua_fonte: Mapped[str | None] = mapped_column(String(120))
+    densidade_g_ml: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
+    peso_unidade_g: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    fator_correcao: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
     criado_em: Mapped[datetime] = _agora()
     atualizado_em: Mapped[datetime] = _agora()
 
@@ -246,6 +249,7 @@ class Entrada(OrgScoped, Base):
     motivo: Mapped[str] = mapped_column(String(20), nullable=False)
     motivo_detalhe: Mapped[str | None] = mapped_column(String(200))
     fornecedor: Mapped[str | None] = mapped_column(String(160))
+    fornecedor_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("fornecedores.id"))
     observacao: Mapped[str | None] = mapped_column(Text)
     lancada_por: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("usuarios.id"), nullable=False

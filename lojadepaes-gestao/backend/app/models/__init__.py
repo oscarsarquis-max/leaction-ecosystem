@@ -1,4 +1,5 @@
 from app.models.assinatura import AssinaturaPendente, CodigoAcesso, HubWebhookProcessado
+from app.models.cadastros import Cliente, Fornecedor, KitItem
 from app.models.custos import CustoFixo, ParametrosCusto
 from app.models.estoque import (
     CatalogoIngrediente,
@@ -27,15 +28,18 @@ __all__ = [
     "HubWebhookProcessado",
     "CatalogoIngrediente",
     "CorrecaoCusto",
+    "Cliente",
     "CustoFixo",
     "Entrada",
     "EntradaLinha",
     "Familia",
     "Fornada",
+    "Fornecedor",
     "GigioSugestao",
     "PadraoPadaria",
     "Ingrediente",
     "ItemEstoque",
+    "KitItem",
     "Local",
     "Lote",
     "Membro",

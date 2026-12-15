@@ -28,7 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.db.escopo import OrgScoped
 
-MODALIDADES = ("produzido", "comprado")
+MODALIDADES = ("produzido", "comprado", "kit")
 UNIDADES_VENDA = ("un", "kg")
 UNIDADES_LINHA = ("g", "kg", "ml", "l", "un")
 SITUACOES_RECEITA = ("rascunho", "publicada")
@@ -57,6 +57,8 @@ class Familia(OrgScoped, Base):
     nome_normalizado: Mapped[str] = mapped_column(String(80), nullable=False)
     regra_tipo: Mapped[str | None] = mapped_column(String(12))
     regra_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    regra_revenda_tipo: Mapped[str | None] = mapped_column(String(12))
+    regra_revenda_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     criado_em: Mapped[datetime] = _agora()
 
 
@@ -64,7 +66,11 @@ class Produto(OrgScoped, Base):
     __tablename__ = "produtos"
     __table_args__ = (
         UniqueConstraint("organizacao_id", "nome_normalizado", name="uq_produtos_org_nome"),
-        CheckConstraint("modalidade IN ('produzido','comprado')", name="ck_produtos_modalidade"),
+        CheckConstraint("modalidade IN ('produzido','comprado','kit')", name="ck_produtos_modalidade"),
+        CheckConstraint(
+            "regra_revenda_tipo IS NULL OR regra_revenda_tipo IN ('margem', 'markup')",
+            name="ck_produtos_revenda_tipo",
+        ),
         CheckConstraint("unidade_venda IN ('un','kg')", name="ck_produtos_unidade_venda"),
         CheckConstraint("uso_venda OR uso_componente", name="ck_produtos_uso"),
         CheckConstraint(
@@ -100,6 +106,11 @@ class Produto(OrgScoped, Base):
     regra_tipo: Mapped[str | None] = mapped_column(String(12))
     regra_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     preco_manual: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    custo_embalagem: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    custo_outros: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    regra_revenda_tipo: Mapped[str | None] = mapped_column(String(12))
+    regra_revenda_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    preco_revenda_manual: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     criado_em: Mapped[datetime] = _agora()
     atualizado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
@@ -241,6 +252,7 @@ class ReceitaLinha(OrgScoped, Base):
     faixa_min: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     faixa_max: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     funcao: Mapped[str] = mapped_column(String(12), nullable=False, default="massa", server_default="massa")
+    fator_correcao: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
 
 
 class ReceitaVersao(OrgScoped, Base):

@@ -65,16 +65,29 @@ def limites_do_plano(plano: str) -> dict[str, int | None]:
 
 
 def uso_receitas(db: Session) -> int:
-    """Receitas de produtos ativos. Preparo da casa (`uso_venda` falso) não conta."""
-    return int(
+    """Receitas de produtos ativos à venda, mais os kits ativos. Preparo da casa não conta."""
+    receitas = int(
         db.scalar(
             select(func.count())
             .select_from(Receita)
             .join(Produto, Produto.id == Receita.produto_id)
-            .where(Produto.ativo.is_(True), Produto.uso_venda.is_(True))
+            .where(
+                Produto.ativo.is_(True),
+                Produto.uso_venda.is_(True),
+                Produto.modalidade != "kit",
+            )
         )
         or 0
     )
+    kits = int(
+        db.scalar(
+            select(func.count()).select_from(Produto).where(
+                Produto.ativo.is_(True), Produto.modalidade == "kit"
+            )
+        )
+        or 0
+    )
+    return receitas + kits
 
 
 def uso_usuarios(db: Session, organizacao_id: UUID) -> int:

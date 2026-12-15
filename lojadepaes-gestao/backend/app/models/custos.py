@@ -60,3 +60,5 @@ class ParametrosCusto(Base):
     massa_mensal_kg: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     regra_tipo: Mapped[str | None] = mapped_column(String(12))
     regra_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    regra_revenda_tipo: Mapped[str | None] = mapped_column(String(12))
+    regra_revenda_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))

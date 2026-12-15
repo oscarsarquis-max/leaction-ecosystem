@@ -25,6 +25,7 @@ class RegraIn(BaseModel):
 class ParametrosIn(BaseModel):
     massa_mensal_kg: Decimal | None = None
     regra: RegraIn | None = None
+    regra_revenda: RegraIn | None = None
 
 
 class PrecoCorpo(BaseModel):
@@ -51,9 +52,10 @@ def get_custos(ctx: Ver, loja: LojaSession) -> dict:
 
 @router.put("/parametros")
 def put_parametros(dados: ParametrosIn, ctx: Lancar, loja: LojaSession) -> dict:
-    return custos.salvar_parametros(
-        ctx.db, ctx.organizacao.id, dados.model_dump(), loja, fonte_loja=_fonte(ctx)
-    )
+    corpo = dados.model_dump()
+    if "regra_revenda" not in dados.model_fields_set:
+        corpo.pop("regra_revenda", None)
+    return custos.salvar_parametros(ctx.db, ctx.organizacao.id, corpo, loja, fonte_loja=_fonte(ctx))
 
 
 @router.post("/fixos")
@@ -88,3 +90,30 @@ def put_produto(produto_id: UUID, dados: RegraCorpo, ctx: Lancar, loja: LojaSess
 @router.put("/produtos/{produto_id}/preco")
 def put_preco(produto_id: UUID, dados: PrecoCorpo, ctx: Lancar, loja: LojaSession) -> dict:
     return custos.preco_produto(ctx.db, produto_id, dados.preco, loja, fonte_loja=_fonte(ctx))
+
+
+@router.put("/familias/{familia_id}/regra-revenda")
+def put_familia_revenda(familia_id: UUID, dados: RegraCorpo, ctx: Lancar, loja: LojaSession) -> dict:
+    regra = None if dados.regra is None else dados.regra.model_dump()
+    return custos.regra_revenda_familia(ctx.db, familia_id, regra, loja, fonte_loja=_fonte(ctx))
+
+
+@router.put("/produtos/{produto_id}/regra-revenda")
+def put_produto_revenda(produto_id: UUID, dados: RegraCorpo, ctx: Lancar, loja: LojaSession) -> dict:
+    regra = None if dados.regra is None else dados.regra.model_dump()
+    return custos.regra_revenda_produto(ctx.db, produto_id, regra, loja, fonte_loja=_fonte(ctx))
+
+
+@router.put("/produtos/{produto_id}/preco-revenda")
+def put_preco_revenda(produto_id: UUID, dados: PrecoCorpo, ctx: Lancar, loja: LojaSession) -> dict:
+    return custos.preco_revenda_produto(ctx.db, produto_id, dados.preco, loja, fonte_loja=_fonte(ctx))
+
+
+class ExtrasIn(BaseModel):
+    custo_embalagem: Decimal | None = None
+    custo_outros: Decimal | None = None
+
+
+@router.put("/produtos/{produto_id}/extras")
+def put_extras(produto_id: UUID, dados: ExtrasIn, ctx: Lancar, loja: LojaSession) -> dict:
+    return custos.extras_produto(ctx.db, produto_id, dados.model_dump(), loja, fonte_loja=_fonte(ctx))
