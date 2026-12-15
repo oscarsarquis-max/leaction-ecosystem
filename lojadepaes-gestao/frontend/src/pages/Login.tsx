@@ -120,7 +120,7 @@ export function Login({ onEntrou }: Props) {
     <div className="gestao-frame gestao-login-frame">
       <main className="gestao-login">
         <p className="gestao-login-brand">
-          <Marca altura={72} />
+          <Marca altura={96} />
         </p>
         <Card className="gestao-login-card">
           {passo === "email" ? (

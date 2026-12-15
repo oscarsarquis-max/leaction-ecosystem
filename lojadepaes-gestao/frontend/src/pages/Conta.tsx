@@ -13,7 +13,7 @@ export function SemOrganizacao({ sessao, onSair }: { sessao: SessaoInfo; onSair:
     <div className="gestao-frame gestao-login-frame">
       <main className="gestao-login">
         <p className="gestao-login-brand">
-          <Marca altura={72} />
+          <Marca altura={96} />
         </p>
         <Card className="gestao-login-card">
           <div className="gestao-login-corpo">
@@ -49,7 +49,7 @@ export function EscolherOrganizacao({
     <div className="gestao-frame gestao-login-frame">
       <main className="gestao-login">
         <p className="gestao-login-brand">
-          <Marca altura={72} />
+          <Marca altura={96} />
         </p>
         <Card className="gestao-login-card">
           <div className="gestao-login-corpo">
@@ -136,7 +136,7 @@ export function PrimeiraPadaria({
     <div className="gestao-frame gestao-login-frame">
       <main className="gestao-login">
         <p className="gestao-login-brand">
-          <Marca altura={72} />
+          <Marca altura={96} />
         </p>
         <Card className="gestao-login-card">
           <form onSubmit={criar} noValidate>

@@ -5,7 +5,7 @@ import simboloEscuro from "../assets/recipo-simbolo-escuro.svg";
 import logoImpressao from "../assets/recipo-horizontal-1200.png";
 
 type Props = {
-  /** Altura em px: ~40 na lateral, ~32 na barra do celular, ~72 no login. */
+  /** Altura em px: 64 na lateral, 40 (símbolo) na barra do celular, 96 no login. O desenho é largo (2,93 : 1). */
   altura: number;
   className?: string;
   /** Menu recolhido: só o símbolo, na mesma altura. */
