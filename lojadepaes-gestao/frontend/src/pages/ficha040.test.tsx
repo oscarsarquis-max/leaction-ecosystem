@@ -251,3 +251,35 @@ describe("FICHA — impressão", () => {
     expect(container.querySelector(".ficha-folha")!.textContent).not.toMatch(/R\$/);
   });
 });
+
+describe("FICHA-03 — sobra, negativo e escala pela Produção", () => {
+  it("dinheiro negativo com sinal antes do R$", () => {
+    expect(reais("-0.0859")).toBe("−R$ 0,09");
+    expect(reais("-0.004")).toBe("R$ 0,00");
+  });
+
+  it("mostra a sobra de massa quando a divisão não é exata", async () => {
+    vi.mocked(carregarFicha).mockResolvedValue({
+      ...PAO,
+      rendimento: { ...PAO.rendimento, perda_processo_g: "420", massa_dividir_g: "7980", pecas: 135, massa_peca_g: "59", sobra_g: "15" },
+    });
+    render(
+      <GestaoContext.Provider value={ctx()}>
+        <FichaProduto produtoId="p1" />
+      </GestaoContext.Provider>,
+    );
+    expect(await screen.findByText("Sobra de massa")).toBeInTheDocument();
+    expect(screen.getByText("15,0 g")).toBeInTheDocument();
+  });
+
+  it("sem sobra a linha não aparece", async () => {
+    vi.mocked(carregarFicha).mockResolvedValue({ ...PAO, rendimento: { ...PAO.rendimento, sobra_g: "0" } });
+    render(
+      <GestaoContext.Provider value={ctx()}>
+        <FichaProduto produtoId="p1" />
+      </GestaoContext.Provider>,
+    );
+    await screen.findByRole("heading", { name: "Pão rústico", level: 1 });
+    expect(screen.queryByText("Sobra de massa")).not.toBeInTheDocument();
+  });
+});

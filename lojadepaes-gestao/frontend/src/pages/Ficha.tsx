@@ -14,7 +14,7 @@ import {
   type FichaTecnica,
 } from "../lib/api";
 import { dataBr } from "../lib/format";
-import { fator, gramas, pct, pct1, reais, valorRegra } from "../lib/decimal";
+import { arredondar, fator, gramas, pct, pct1, reais, valorRegra } from "../lib/decimal";
 import { registrarEvento } from "../lib/rastreio";
 import { Button } from "../shell/Button";
 import { PageHeader } from "../shell/PageHeader";
@@ -279,6 +279,12 @@ function Rendimento({ ficha }: { ficha: FichaTecnica }) {
       <dd>
         {r.pecas} de {gramas(r.massa_peca_g)}
       </dd>
+      {r.sobra_g && arredondar(r.sobra_g, 1) !== "0.0" ? (
+        <>
+          <dt>Sobra de massa</dt>
+          <dd>{gramas(r.sobra_g)}</dd>
+        </>
+      ) : null}
       <dt>Perda de cocção ({pct(r.perda_coccao_pct).replace(",0 %", " %")})</dt>
       <dd>{perdaCoccaoPorPeca(r.massa_peca_g, r.peso_final_peca_g)}</dd>
       <dt className="tot">Peso final por peça</dt>
@@ -460,6 +466,9 @@ function Escala({ ficha, aoPedir, ocupado }: { ficha: FichaTecnica; aoPedir: (va
       ) : (
         <p className="ficha-nota">Digite a quantidade e toque em Calcular.</p>
       )}
+      {e && e.modo === "producao" ? (
+        <p className="ficha-nota">A massa sai da mesma conta da Produção: peças × peso cru, mais a perda de processo.</p>
+      ) : null}
     </section>
   );
 }

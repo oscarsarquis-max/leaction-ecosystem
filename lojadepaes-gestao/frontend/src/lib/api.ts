@@ -1505,6 +1505,8 @@ export type FichaPreco = {
 export type FichaEscala = {
   pedido: { pecas?: number; massa_g?: string };
   fator: string;
+  /** "producao": massa pela mesma conta da Produção; "proporcional": sem perdas, regra de três. */
+  modo?: "producao" | "proporcional";
   linhas: { ingrediente_id: string | null; peso_bruto: string; peso_liquido: string; custo: string | null }[];
   massa_total_g: string;
   custo_ingredientes: string | null;
@@ -1524,6 +1526,8 @@ export type FichaTecnica = {
     perda_processo_g: string | null;
     massa_dividir_g: string | null;
     pecas: number | null;
+    /** Massa que sobra depois de dividir em peças inteiras (FICHA-03). */
+    sobra_g?: string | null;
     massa_peca_g: string | null;
     perda_coccao_pct: string | null;
     peso_final_peca_g: string | null;

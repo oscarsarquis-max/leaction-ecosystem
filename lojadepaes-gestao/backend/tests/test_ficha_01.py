@@ -160,15 +160,22 @@ def test_ficha_desligada_responde_404_e_ligada_repete_custos_e_receita(client):
     assert ficha["rendimento"]["pecas"] == perdas["unidades"]
     _igual(ficha["rendimento"]["massa_peca_g"], perdas["peso_cru_g"])
     _igual(ficha["rendimento"]["peso_final_peca_g"], perdas["peso_final_g"])
-    if perdas["unidades"] and perdas["peso_cru_g"] is not None:
-        _igual(
-            ficha["rendimento"]["massa_dividir_g"],
-            Decimal(str(perdas["peso_cru_g"])) * Decimal(int(perdas["unidades"])),
-        )
-        _igual(
-            ficha["rendimento"]["perda_processo_g"],
-            Decimal(str(receita["total_massa_g"])) - Decimal(ficha["rendimento"]["massa_dividir_g"]),
-        )
+    if perdas["processo"]["percentual"] is None or not perdas["unidades"]:
+        assert ficha["rendimento"]["perda_processo_g"] is None
+        assert ficha["rendimento"]["massa_dividir_g"] is None
+        assert ficha["rendimento"]["sobra_g"] is None
+    else:
+        massa = Decimal(str(receita["total_massa_g"]))
+        perda = massa * Decimal(str(perdas["processo"]["percentual"])) / Decimal(100)
+        dividir = massa - perda
+        _igual(ficha["rendimento"]["perda_processo_g"], perda)
+        _igual(ficha["rendimento"]["massa_dividir_g"], dividir)
+        if perdas["peso_cru_g"] is not None:
+            cru = Decimal(str(perdas["peso_cru_g"]))
+            pecas = Decimal(int(perdas["unidades"]))
+            sobra = dividir - pecas * cru
+            _igual(ficha["rendimento"]["sobra_g"], sobra)
+            _igual(perda + sobra + pecas * cru, massa)
     assert ficha["modo_de_preparo"] == receita["modo_fazer"] == ["Misturar"]
     assert ficha["versao"]["tem_rascunho"] is False
     assert ficha["escala"] is None
