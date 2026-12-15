@@ -740,7 +740,7 @@ function Folha({
     <article className={`ficha-folha ${tipo}`}>
       <header className="ficha-folha-topo">
         <div>
-          <MarcaImpressao altura={40} />
+          <MarcaImpressao altura={52} />
           <p>
             {organizacao} · Ficha técnica {tipo}
           </p>

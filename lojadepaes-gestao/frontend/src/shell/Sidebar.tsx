@@ -55,7 +55,7 @@ export function Sidebar({
         onNavigate("/");
       }}
     >
-      <Marca altura={40} />
+      <Marca altura={64} />
     </a>
   );
   return (
