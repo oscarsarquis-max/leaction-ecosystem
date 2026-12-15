@@ -112,7 +112,7 @@ def test_checkout_feliz_manda_payer_e_recorrente_e_devolve_url(client, db, monke
     assert resposta.status_code == 200, resposta.text
     assert resposta.json()["url"] == "https://actionhub.com.br/pagar/1"
     corpo = capturado["corpo"]
-    assert corpo["app_id"] == "recipes"
+    assert corpo["app_id"] == "recipo"
     assert corpo["subject_id"] == "dono@feliz.com"
     assert corpo["sku"] == "RECIPES_INDIVIDUAL"
     assert corpo["recorrente"] is True

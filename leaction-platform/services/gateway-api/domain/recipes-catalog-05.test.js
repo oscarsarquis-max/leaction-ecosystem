@@ -274,3 +274,45 @@ test('os planos do inove4us não mudam', () => {
   assert.equal(pub.meta_json.creditos, 100);
   assert.equal(pub.meta_json.permite_recorrencia, false);
 });
+
+test('a vitrine recusa origem fora da lista e não cria pedido', async () => {
+  const previous = process.env.MP_ACCESS_TOKEN;
+  process.env.MP_ACCESS_TOKEN = 'test-token-não-usado';
+  const pool = {
+    query: async (sql) => {
+      const text = String(sql);
+      if (text.includes('INSERT') || text.includes('UPDATE')) {
+        throw new Error('pedido não deveria ser criado');
+      }
+      if (text.includes('app_registry')) {
+        return {
+          rows: [{
+            app_id: 'recipes',
+            active: true,
+            return_origins: ['https://gestao.lojadepaes.com.br'],
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+  };
+  const app = express();
+  app.use(express.json());
+  registerCatalogPublicRoutes(app, pool);
+  const server = await listen(app);
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const fora = await call(base, 'POST', '/v1/checkout/catalog', {
+      app_id: 'recipes',
+      sku: 'RECIPES_INDIVIDUAL',
+      subject_id: 'pessoa@example.com',
+      return_origin: 'https://recipo.com.br',
+    });
+    assert.equal(fora.status, 422);
+    assert.match(fora.data.error, /não autorizado/);
+  } finally {
+    server.close();
+    if (previous == null) delete process.env.MP_ACCESS_TOKEN;
+    else process.env.MP_ACCESS_TOKEN = previous;
+  }
+});

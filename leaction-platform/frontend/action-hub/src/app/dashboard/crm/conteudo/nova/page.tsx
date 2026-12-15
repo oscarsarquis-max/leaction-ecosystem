@@ -9,7 +9,7 @@ import { crmFetch } from '@/lib/crm-fetch';
 
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
-const SISTEMAS = ['lepain', 'lojadepaes', 'inove4us', 'inove4us-school', 'centraldopadeiro', 'recipes'];
+const SISTEMAS = ['lepain', 'lojadepaes', 'inove4us', 'inove4us-school', 'centraldopadeiro', 'recipes', 'recipo'];
 
 const LOGIN_NEXT = '/dashboard/crm/conteudo/nova';
 const LOGIN_REASON = 'Faça login para registrar peças do Sponge.';

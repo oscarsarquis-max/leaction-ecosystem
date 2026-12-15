@@ -5,7 +5,7 @@
  */
 import { capturarOrigemSessao, memoriaDoNavegador } from "./origem-sessao.ts";
 
-const CHAVE = "recipes_crm_sessao";
+const CHAVE = "recipo_crm_sessao";
 const VALIDADE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type EventoFunil =
@@ -96,7 +96,7 @@ export function idDaSessaoDeRastreio(): string {
 
 export function registrarEvento(tipo: EventoFunil, dados?: Record<string, unknown>): void {
   try {
-    const origem = capturarOrigemSessao(memoriaDoNavegador("recipes_origem"), {
+    const origem = capturarOrigemSessao(memoriaDoNavegador("recipo_origem"), {
       href: window.location.href,
       referrer: document.referrer || "",
     });

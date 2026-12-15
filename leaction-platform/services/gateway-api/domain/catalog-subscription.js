@@ -157,11 +157,22 @@ async function assertCatalogSubscriptionAllowed(client, { appId, subjectId, plan
   return { ok: true };
 }
 
+function precoDoPlano(plan) {
+  const valor = Number(plan?.price);
+  if (!Number.isFinite(valor)) return '19,00';
+  const [inteiro, frac] = valor.toFixed(2).split('.');
+  return `${inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${frac}`;
+}
+
 function subscriptionCopy(plan) {
   if (isOneShotAiPack(plan, plan?.meta_json)) {
     return 'Pacote avulso de R$ 10,00 com 10 consultas de IA. Não é assinatura e não renova sozinho. Não concede desconto de assinante.';
   }
-  return 'Assinatura mensal de R$ 19,00 com 20 consultas de IA por ciclo e 10% de desconto nos produtos vendidos pela Loja enquanto o direito estiver vigente. A renovação automática é autorizada na contratação. Créditos entram após o pagamento confirmado do ciclo. Cancele no ActionHub; o período já pago continua até o vencimento.';
+  const appId = String(plan?.app_id || '').trim().toLowerCase();
+  const preco = (appId === 'recipes' || appId === 'recipo') && Number(plan?.price) > 0
+    ? precoDoPlano(plan)
+    : '19,00';
+  return `Assinatura mensal de R$ ${preco} com 20 consultas de IA por ciclo e 10% de desconto nos produtos vendidos pela Loja enquanto o direito estiver vigente. A renovação automática é autorizada na contratação. Créditos entram após o pagamento confirmado do ciclo. Cancele no ActionHub; o período já pago continua até o vencimento.`;
 }
 
 async function recordCycle(client, row) {

@@ -96,6 +96,7 @@ const SISTEMAS: [RegExp, string, string][] = [
   [/\bloja\b|padaria da loja|lojadepaes/, 'lojadepaes', 'Loja de Pães'],
   [/\bschool\b|\bescolas?\b/, 'inove4us-school', 'inove4us School'],
   [/\binove|professor/, 'inove4us', 'inove4us'],
+  [/\brecipo\b|food manager/, 'recipo', 'Recipo'],
   [/\brecipes\b|gest[aã]o/, 'recipes', 'Recipes'],
   [/\bcentral\b/, 'centraldopadeiro', 'Central do Padeiro'],
   [/chamelleon/, 'chamelleon', 'Chamelleon'],

@@ -304,7 +304,7 @@ def test_planos_url_exige_dono_e_dados_completos(client, db):
     assert resposta.status_code == 200, resposta.text
     partes = urlsplit(resposta.json()["url"])
     assert f"{partes.scheme}://{partes.netloc}{partes.path}" == (
-        "https://actionhub.com.br/checkout/recipes"
+        "https://actionhub.com.br/checkout/recipo"
     )
     consulta = parse_qs(partes.query)
     assert consulta["email"] == ["dono@contrata.com"]

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import type { ClientBrandTheme } from '@/lib/client-branding';
+import { isRecipesFamily, type ClientBrandTheme } from '@/lib/client-branding';
 import { BackToHubHome } from '@/components/BackToHubHome';
 import { buildClientReturnUrl } from '@/lib/hub-api';
 import { lojaReturnHref } from '@/lib/loja-return';
@@ -35,7 +35,7 @@ function CheckoutBrandLogo({ brand }: { brand: ClientBrandTheme }) {
       </span>
     );
   }
-  if (brand.id === 'recipes') {
+  if (isRecipesFamily(brand.id)) {
     const logoSrc = typeof brand.logo === 'string' ? brand.logo : brand.logo.src;
     return (
       <img
@@ -67,13 +67,19 @@ function LojaReturnChip() {
   );
 }
 
+/** Sem return_origin na URL, cada app volta ao seu endereço. */
+const RECIPES_FAMILY_HOME: Record<string, string> = {
+  recipes: 'https://gestao.lojadepaes.com.br',
+  recipo: 'https://recipo.com.br',
+};
+
 function RecipesReturnLink({ brand }: { brand: ClientBrandTheme }) {
   const searchParams = useSearchParams();
   const origin = searchParams.get('return_origin');
   const path = searchParams.get('return_to') || '/gestao/plano?pago=1';
   const href = origin
     ? buildClientReturnUrl(origin, path)
-    : `https://gestao.lojadepaes.com.br${path.startsWith('/') ? path : '/gestao/plano?pago=1'}`;
+    : `${RECIPES_FAMILY_HOME[brand.id] || RECIPES_FAMILY_HOME.recipes}${path.startsWith('/') ? path : '/gestao/plano?pago=1'}`;
   return (
     <a
       href={href}
@@ -84,7 +90,7 @@ function RecipesReturnLink({ brand }: { brand: ClientBrandTheme }) {
         backgroundColor: brand.colors.headerBg,
       }}
     >
-      Voltar ao Recipes
+      Voltar ao {brand.displayName}
     </a>
   );
 }
@@ -94,7 +100,7 @@ function RecipesReturnLink({ brand }: { brand: ClientBrandTheme }) {
  * White-label só nos textos/cores do parceiro.
  */
 export function ClientCheckoutHeader({ brand, title, subtitle }: ClientCheckoutHeaderProps) {
-  const recipes = brand.id === 'recipes';
+  const recipes = isRecipesFamily(brand.id);
   return (
     <header
       className={
@@ -125,7 +131,7 @@ export function ClientCheckoutHeader({ brand, title, subtitle }: ClientCheckoutH
               className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400"
               style={recipes ? { color: brand.colors.textMutedOnHeader } : undefined}
             >
-              {recipes ? 'Pagamento seguro · Recipes' : `Pagamento seguro · ${brand.displayName}`}
+              {`Pagamento seguro · ${brand.displayName}`}
             </p>
             <h1
               className={

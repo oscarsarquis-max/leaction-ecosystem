@@ -19,7 +19,7 @@ import { useCart } from '@/context/CartContext';
 import { useHubSession } from '@/context/HubSessionContext';
 import { MercadoPagoSubscriptionBrick } from '@/components/MercadoPagoSubscriptionBrick';
 import { CheckoutChrome } from '@/components/CheckoutChrome';
-import { parseClientId, resolveClientBrand, type ClientBrandTheme } from '@/lib/client-branding';
+import { isRecipesFamily, parseClientId, resolveClientBrand, type ClientBrandTheme } from '@/lib/client-branding';
 import {
   lojaCheckoutSubtitle,
   lojaCheckoutTitle,
@@ -28,7 +28,7 @@ import {
   lojaSuccessCopy,
   resolveLojaExperience,
 } from '@/lib/loja-checkout-copy';
-import { RECIPES_CYCLE_NOTICE, RECIPES_MONTH_NOTICE, recipesPlanTitle } from '@/lib/recipes-checkout-copy';
+import { cycleNotice, RECIPES_MONTH_NOTICE, recipesPlanTitle } from '@/lib/recipes-checkout-copy';
 import { CardRefusalNotice } from '@/lib/card-refusal';
 import { PayerCpf } from '@/lib/card-payer';
 import { getHubApiBase, MP_PUBLIC_KEY, buildClientReturnUrl, parseCheckoutOrderId, parseReturnTo, parseReturnOrigin, MP_SUBSCRIPTION_AMOUNT } from '@/lib/hub-api';
@@ -509,14 +509,14 @@ function DashboardContent() {
   // No Recipes, a identificação vem do pedido e continua editável no Brick.
   const orderPayer = useMemo(() => parseOrderPayer(checkoutOrder), [checkoutOrder]);
   const mpPayerEmail =
-    checkoutBrand?.id === 'recipes' && orderPayer?.email ? orderPayer.email : email;
+    isRecipesFamily(checkoutBrand?.id) && orderPayer?.email ? orderPayer.email : email;
 
   const checkoutPlanLabel = useMemo(
     () => parseOrderPlanLabel(checkoutOrder),
     [checkoutOrder]
   );
   const recipesChromeTitle =
-    checkoutBrand?.id === 'recipes' ? recipesPlanTitle(checkoutPlanLabel) : null;
+    isRecipesFamily(checkoutBrand?.id) ? recipesPlanTitle(checkoutPlanLabel) : null;
 
   useEffect(() => {
     if (!isCheckoutFlow || !checkoutParam || loading) return;
@@ -863,9 +863,9 @@ function DashboardContent() {
 
     return withCheckoutChrome(
       checkoutBrand,
-      checkoutBrand?.id === 'recipes' ? undefined : lojaSubtitle || checkoutOrder?.product_name,
+      isRecipesFamily(checkoutBrand?.id) ? undefined : lojaSubtitle || checkoutOrder?.product_name,
       successBody,
-      checkoutBrand?.id === 'recipes' ? recipesChromeTitle || undefined : lojaTitle,
+      isRecipesFamily(checkoutBrand?.id) ? recipesChromeTitle || undefined : lojaTitle,
     );
   }
 
@@ -1157,18 +1157,18 @@ function DashboardContent() {
                           Ambiente de teste: use o cartão indicado pelo suporte para simular o
                           pagamento. Valor: R${' '}
                           {checkoutPaymentAmount.toFixed(2).replace('.', ',')}.
-                          {email && !(checkoutBrand?.id === 'recipes' && email.endsWith('@hub.local')) ? (
+                          {email && !(isRecipesFamily(checkoutBrand?.id) && email.endsWith('@hub.local')) ? (
                             <>
                               {' '}
-                              Conta: <strong>{checkoutBrand?.id === 'recipes' ? mpPayerEmail : email}</strong>.
+                              Conta: <strong>{isRecipesFamily(checkoutBrand?.id) ? mpPayerEmail : email}</strong>.
                             </>
                           ) : null}
                         </>
                       ) : (
                         <>
-                          {checkoutBrand?.id === 'recipes' && mpCheckoutMode === 'subscription'
-                            ? `${RECIPES_CYCLE_NOTICE} Valor: R$ `
-                            : checkoutBrand?.id === 'recipes'
+                          {isRecipesFamily(checkoutBrand?.id) && mpCheckoutMode === 'subscription'
+                            ? `${cycleNotice(checkoutBrand?.displayName || 'Recipes')} Valor: R$ `
+                            : isRecipesFamily(checkoutBrand?.id)
                             ? `${RECIPES_MONTH_NOTICE} Valor: R$ `
                             : lojaExperience
                             ? `${lojaConsentBeforeCard(lojaExperience)} Valor: R$ `
@@ -1176,14 +1176,14 @@ function DashboardContent() {
                               ? 'Preencha o cartão para autorizar a cobrança mensal. Os créditos entram após o pagamento confirmado do ciclo. Valor: R$ '
                               : 'Pagamento seguro. Valor: R$ '}
                           {checkoutPaymentAmount.toFixed(2).replace('.', ',')}.
-                          {(checkoutBrand?.id === 'recipes' ? mpPayerEmail : email) &&
-                          !(checkoutBrand?.id === 'recipes' && mpPayerEmail.endsWith('@hub.local')) ? (
+                          {(isRecipesFamily(checkoutBrand?.id) ? mpPayerEmail : email) &&
+                          !(isRecipesFamily(checkoutBrand?.id) && mpPayerEmail.endsWith('@hub.local')) ? (
                             <>
                               {' '}
-                              Conta: <strong>{checkoutBrand?.id === 'recipes' ? mpPayerEmail : email}</strong>.
+                              Conta: <strong>{isRecipesFamily(checkoutBrand?.id) ? mpPayerEmail : email}</strong>.
                             </>
                           ) : null}
-                          {lojaExperience || (checkoutBrand?.id === 'recipes' && mpCheckoutMode !== 'subscription')
+                          {lojaExperience || (isRecipesFamily(checkoutBrand?.id) && mpCheckoutMode !== 'subscription')
                             ? null
                             : ' Use o cartão do titular da compra.'}
                         </>
@@ -1240,10 +1240,10 @@ function DashboardContent() {
                           payerDocument={payerCpf}
                           requirePayerDocument={lojaExperience === 'bread'}
                           payerIdentification={
-                            checkoutBrand?.id === 'recipes' ? orderPayer?.identification : null
+                            isRecipesFamily(checkoutBrand?.id) ? orderPayer?.identification : null
                           }
                           offerPixAndCard={
-                            checkoutBrand?.id === 'recipes' && mpCheckoutMode !== 'subscription'
+                            isRecipesFamily(checkoutBrand?.id) && mpCheckoutMode !== 'subscription'
                           }
                           onSuccess={() => {
                             setCheckoutOutcome(
@@ -1597,9 +1597,9 @@ function DashboardContent() {
 
   const chrome = withCheckoutChrome(
     checkoutBrand,
-    checkoutBrand?.id === 'recipes' ? undefined : lojaSubtitle || checkoutOrder?.product_name,
+    isRecipesFamily(checkoutBrand?.id) ? undefined : lojaSubtitle || checkoutOrder?.product_name,
     dashboardBody,
-    checkoutBrand?.id === 'recipes' ? recipesChromeTitle || undefined : lojaTitle,
+    isRecipesFamily(checkoutBrand?.id) ? recipesChromeTitle || undefined : lojaTitle,
   );
 
   // Action-Pay (área do cliente) mantém o menu da área logada.

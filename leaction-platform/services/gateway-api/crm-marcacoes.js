@@ -70,6 +70,13 @@ const SEED_CONTAS_RECIPES = [
     categoria: 'interno',
     motivo: 'Loja de Pães – Boulangerie — conta interna',
   },
+  {
+    sistema_origem: 'recipo',
+    tipo: 'instituicao',
+    ref: '40ea363c-19b3-4da4-803a-bfb0cb11f335',
+    categoria: 'teste',
+    motivo: 'Padaria Modelo (demonstração)',
+  },
 ];
 
 /** Conta do Oscar — uso interno, fora do produtivo real (157). */

@@ -568,6 +568,11 @@ const FUNIS = {
   },
 };
 
+FUNIS.recipo = {
+  ...FUNIS.recipes,
+  sistema: 'recipo',
+};
+
 const FALLBACK_SISTEMA = 'generico';
 
 function resolveFunil(sistema) {

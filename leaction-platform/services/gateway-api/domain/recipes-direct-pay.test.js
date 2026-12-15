@@ -117,6 +117,16 @@ test('recorrente false gera pagamento único de um mês e true gera o preapprova
   assert.equal(oneMonthPixAllowed({ ...payload, recorrente: true, checkout_mode: 'subscription' }).ok, false);
   assert.equal(oneMonthPixAllowed({ ...payload, app_id: 'lojadepaes' }).ok, false);
 
+  const mesRecipo = resolveSessionRecurrence('recipo', false);
+  const assinaturaRecipo = resolveSessionRecurrence('recipo', true);
+  assert.equal(mesRecipo.checkoutMode, 'hub_brick');
+  assert.equal(mesRecipo.periodMonths, 1);
+  assert.equal(mesRecipo.recorrente, false);
+  assert.equal(assinaturaRecipo.checkoutMode, 'subscription');
+  assert.equal(assinaturaRecipo.recorrente, true);
+  const pixRecipo = { ...payload, app_id: 'recipo' };
+  assert.equal(oneMonthPixAllowed(pixRecipo).ok, true);
+
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   const pix = server.indexOf("app.post('/payments/catalog-pix'");
   const card = server.indexOf("app.post('/payments/card'");
@@ -165,9 +175,9 @@ test('o tema recipes usa as cores do Gestão e as outras marcas ficam', () => {
   assert.match(branding, /id: 'lojadepaes'[\s\S]*accent: '#98533c'/);
   assert.match(branding, /id: 'inove4us'[\s\S]*accent: '#7f1d1d'/);
   assert.match(branding, /id: 'paneldx'[\s\S]*accent: '#f97316'/);
-  assert.match(header, /Pagamento seguro · Recipes/);
-  assert.match(header, /Voltar ao Recipes/);
-  assert.match(header, /brand\.id === 'recipes'/);
+  assert.match(header, /Pagamento seguro · \$\{brand\.displayName\}/);
+  assert.match(header, /Voltar ao \{brand\.displayName\}/);
+  assert.match(header, /isRecipesFamily\(brand\.id\)/);
   assert.match(header, /object-contain/);
   assert.match(header, /h-10 w-auto/);
   assert.match(header, /brand\.id === 'lojadepaes'/);

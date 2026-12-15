@@ -25,7 +25,7 @@ const ESTADOS = ['rascunho', 'aprovado', 'agendado', 'publicado', 'corrigido', '
 const FORMATOS = ['post', 'carrossel', 'reels', 'stories', 'artigo', 'video', 'outro'];
 const AMBIENTES = ['producao', 'teste'];
 const QUALIDADES_FORA = ['interno', 'teste', 'robo_provavel', 'monitoramento', 'muse'];
-const APPS_RECEITA = ['inove4us', 'inove4us-school', 'recipes'];
+const APPS_RECEITA = ['inove4us', 'inove4us-school', 'recipes', 'recipo'];
 
 const MARCAS = {
   inove4us: 'inove4us',
@@ -34,6 +34,7 @@ const MARCAS = {
   lepain: 'LePain',
   centraldopadeiro: 'Central do Padeiro',
   recipes: 'Recipes',
+  recipo: 'Recipo',
   paneldx: 'PanelDX',
   chamelleon: 'Chamelleon',
 };
@@ -81,6 +82,19 @@ const ETAPAS = {
     ],
   },
   recipes: {
+    coletadas: [
+      { chave: 'acesso', codigos: ['page:acesso', 'page:visita'] },
+      { chave: 'cadastro', codigos: ['cadastro_concluir'] },
+      { chave: 'checkout', codigos: ['checkout_iniciar'] },
+      { chave: 'assinatura', codigos: ['pagamento_aprovado'] },
+    ],
+    ausentes: [
+      { chave: 'padaria_criada', motivo: 'nao_coletado' },
+      { chave: 'ficha', motivo: 'nao_coletado' },
+      { chave: 'custo', motivo: 'nao_coletado' },
+    ],
+  },
+  recipo: {
     coletadas: [
       { chave: 'acesso', codigos: ['page:acesso', 'page:visita'] },
       { chave: 'cadastro', codigos: ['cadastro_concluir'] },
@@ -150,6 +164,11 @@ const CONVERSOES = {
     { chave: 'assinatura', codigos: ['pagamento_aprovado'] },
     { chave: 'pedido', codigos: null, motivo: 'nao_aplicavel' },
   ],
+  recipo: [
+    { chave: 'cadastro', codigos: ['cadastro_concluir'] },
+    { chave: 'assinatura', codigos: ['pagamento_aprovado'] },
+    { chave: 'pedido', codigos: null, motivo: 'nao_aplicavel' },
+  ],
   lojadepaes: [
     { chave: 'pedido', codigos: ['pedido_enviar'] },
     { chave: 'aceite', codigos: ['pedido_aceitar'] },
@@ -172,6 +191,7 @@ const PRINCIPAL = {
   inove4us: { tipo: 'assinatura', regra: 'pagamento_aprovado na sessão atribuída à peça' },
   'inove4us-school': { tipo: 'assinatura', regra: 'pagamento_aprovado na sessão atribuída à peça' },
   recipes: { tipo: 'assinatura', regra: 'pagamento_aprovado na sessão atribuída à peça' },
+  recipo: { tipo: 'assinatura', regra: 'pagamento_aprovado na sessão atribuída à peça' },
   lojadepaes: { tipo: 'pedido', regra: 'pedido_enviar na sessão atribuída à peça; pedido pago não está no Hub' },
   lepain: { tipo: 'clique_comercial', regra: 'cta_* na sessão atribuída à peça' },
 };
