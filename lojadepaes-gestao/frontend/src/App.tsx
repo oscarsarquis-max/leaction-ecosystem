@@ -6,6 +6,7 @@ import {
   aoAtingirLimite,
   aoPerderSessao,
   carregarAssinatura,
+  carregarFuncoes,
   carregarFluxo,
   carregarSessao,
   escolherOrganizacao,
@@ -31,6 +32,7 @@ import { EditorReceita, Receitas } from "./pages/Receitas";
 import { Locais } from "./pages/Locais";
 import { Padroes } from "./pages/Padroes";
 import { Custos } from "./pages/Custos";
+import { FichaImpressao, FichaProduto, Fichas } from "./pages/Ficha";
 import { Login } from "./pages/Login";
 import { Usuarios } from "./pages/Usuarios";
 import { Shell } from "./shell/Shell";
@@ -46,6 +48,9 @@ const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingre
 /** Telas só do dono (a permissão que o servidor dá só a ele). */
 const SO_DONO = ["/gestao/usuarios", "/gestao/plano"];
 
+/** FICHA: telas da ficha técnica (só com a função "ficha_tecnica" ligada na padaria). */
+const ROTA_FICHA = /^\/ficha(?:\/imprimir|\/[^/]+)?$/;
+
 function enderecoAtual(): { path: string; search: string } {
   return { path: window.location.pathname || "/", search: window.location.search || "" };
 }
@@ -59,6 +64,8 @@ export function App() {
   const definirTitulo = useCallback((titulo: string | null) => setTituloPagina(titulo), []);
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [limite, setLimite] = useState<string | null>(null);
+  /** null = ainda carregando; [] = nenhuma função nova (o Recipes de sempre). */
+  const [funcoes, setFuncoes] = useState<string[] | null>(null);
 
   const navegar = useCallback((para: string, substituir = false) => {
     const alvo = new URL(para, window.location.origin);
@@ -137,13 +144,32 @@ export function App() {
     else setEtapas(null);
   }, [operando, organizacaoId, atualizarFluxo]);
 
+  useEffect(() => {
+    let ativo = true;
+    setFuncoes(null);
+    if (!operando) return;
+    carregarFuncoes()
+      .then((lista) => {
+        if (ativo) setFuncoes(lista);
+      })
+      .catch(() => {
+        if (ativo) setFuncoes([]);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [operando, organizacaoId]);
+  const temFicha = Boolean(funcoes?.includes("ficha_tecnica"));
+
   // Endereço que não existe volta para Hoje; quem não pode ver Usuários também.
   useEffect(() => {
     if (!operando || !sessao) return;
-    const conhecida = ROTAS.includes(local.path) || /^\/receitas\/[^/]+$/.test(local.path);
+    const ficha = ROTA_FICHA.test(local.path);
+    if (ficha && funcoes === null) return; // espera saber se a ficha está ligada
+    const conhecida = ROTAS.includes(local.path) || /^\/receitas\/[^/]+$/.test(local.path) || (ficha && temFicha);
     const permitida = !SO_DONO.includes(local.path) || sessao.permissoes.includes("gerenciar_usuarios");
     if (!conhecida || !permitida) navegar("/", true);
-  }, [operando, sessao, local.path, navegar]);
+  }, [operando, sessao, local.path, navegar, funcoes, temFicha]);
 
   async function aoSair() {
     try {
@@ -188,9 +214,10 @@ export function App() {
             tituloPagina,
             assinatura,
             atualizarAssinatura,
+            funcoes: funcoes ?? [],
           }
         : null,
-    [sessao, local.search, navegar, atualizarFluxo, definirTitulo, tituloPagina, assinatura, atualizarAssinatura],
+    [sessao, local.search, navegar, atualizarFluxo, definirTitulo, tituloPagina, assinatura, atualizarAssinatura, funcoes],
   );
 
   if (estado.fase === "carregando") {
@@ -260,8 +287,19 @@ export function App() {
     );
   }
 
+  if (local.path === "/ficha/imprimir" && temFicha) {
+    return (
+      <GestaoContext.Provider value={contexto}>
+        <FichaImpressao />
+      </GestaoContext.Provider>
+    );
+  }
+
   let pagina;
   switch (local.path) {
+    case "/ficha":
+      pagina = temFicha ? <Fichas /> : <Hoje />;
+      break;
     case "/entradas":
       // Entrada é só manual: links antigos com ?nova=1 abrem direto a nova entrada.
       pagina = new URLSearchParams(local.search).get("nova") ? <EntradaSemNota /> : <Entradas />;
@@ -304,6 +342,8 @@ export function App() {
     default:
       pagina = local.path.startsWith("/receitas/") ? (
         <EditorReceita produtoId={decodeURIComponent(local.path.slice("/receitas/".length))} />
+      ) : local.path.startsWith("/ficha/") && temFicha ? (
+        <FichaProduto produtoId={decodeURIComponent(local.path.slice("/ficha/".length))} />
       ) : (
         <Hoje />
       );

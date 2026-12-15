@@ -1,7 +1,7 @@
 """FICHA-01: gabarito, chaves e leitura da ficha. Não roda a suíte inteira."""
 
 import json
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.domain.gabarito import comparar
 from app.domain.tracking import EVENTOS
@@ -15,6 +15,7 @@ from tests.test_receitas import _produto, _put
 
 def test_tela_ficha_entra_nos_eventos_sem_tirar_os_de_hoje():
     assert "tela_ficha" in EVENTOS
+    assert "ficha_imprimir" in EVENTOS
     assert "tela_custos" in EVENTOS
     assert "tela_receitas" in EVENTOS
 
@@ -72,21 +73,25 @@ def _ligar(nome_curto: str, chave: str = "ficha_tecnica", ligada: bool = True) -
         sessao.commit()
 
 
-def _numeros(valor):
-    if isinstance(valor, bool) or valor is None:
-        return valor
-    if isinstance(valor, (int, float)):
-        return Decimal(str(valor))
-    if isinstance(valor, dict):
-        return {chave: _numeros(item) for chave, item in valor.items()}
-    if isinstance(valor, list):
-        return [_numeros(item) for item in valor]
-    return valor
+def _dec(valor):
+    if valor is None:
+        return None
+    return Decimal(str(valor))
+
+
+def _igual(esquerda, direita):
+    assert _dec(esquerda) == _dec(direita)
+
+
+def _centavos(valor):
+    if valor is None:
+        return None
+    return Decimal(str(valor)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def test_ficha_desligada_responde_404_e_ligada_repete_custos_e_receita(client):
     api = Api(client, entrar(client, "padeiro", "dono"))
-    assert api.get("/funcoes").json() == {"chaves": []}
+    assert api.get("/funcoes").json() == {"chaves": [], "funcoes": []}
     assert api.get("/fichas").status_code == 404
 
     farinha_id = api.ingrediente("Farinha de trigo", "g", "Farinhas")
@@ -123,49 +128,102 @@ def test_ficha_desligada_responde_404_e_ligada_repete_custos_e_receita(client):
     assert api.get("/receitas").json() == receitas_antes
 
     _ligar("loja")
-    assert api.get("/funcoes").json() == {"chaves": ["ficha_tecnica"]}
+    assert api.get("/funcoes").json() == {"chaves": ["ficha_tecnica"], "funcoes": ["ficha_tecnica"]}
     lista = api.get("/fichas")
     assert lista.status_code == 200, lista.text
-    ids = {item["id"] for item in lista.json()["fichas"]}
+    ids = {item["produto_id"] for item in lista.json()["fichas"]}
     assert pao["id"] in ids
     assert preparo["id"] in ids
 
     ficha = api.get(f"/fichas/{pao['id']}").json()
     receita = api.get(f"/receitas/{pao['id']}").json()
     produto_custo = next(item for item in api.get("/custos").json()["produtos"] if item["produto_id"] == pao["id"])
-    assert [linha["quantidade"] for linha in ficha["linhas"]] == [linha["quantidade"] for linha in receita["linhas"]]
-    assert [linha["percentual_padeiro"] for linha in ficha["linhas"]] == [
-        linha["percentual_padeiro"] for linha in receita["linhas"]
-    ]
-    assert [linha["custo"] for linha in ficha["linhas"]] == [linha["custo"] for linha in receita["linhas"]]
-    assert ficha["massa_total_g"] == receita["total_massa_g"]
-    assert ficha["custo_ingredientes"] == receita["custo_total"]
-    assert ficha["custo_parcial"] == receita["custo_parcial"]
-    assert _numeros(ficha["hidratacao"]) == _numeros(receita["hidratacao"])
-    assert _numeros(ficha["perdas"]) == _numeros(receita["perdas"])
-    assert ficha["peso_final_g"] == receita["perdas"]["peso_final_g"]
-    assert ficha["unidades"] == receita["perdas"]["unidades"]
-    assert ficha["modo_fazer"] == receita["modo_fazer"] == ["Misturar"]
-    assert ficha["tem_rascunho"] is False
-    assert ficha["custos_unidade"]["custo_variavel"] == produto_custo["custo_variavel"]
-    assert ficha["custos_unidade"]["rateio"] == produto_custo["rateio"]
-    assert ficha["custos_unidade"]["custo_total"] == produto_custo["custo_total"]
-    assert ficha["preco"]["regra"] == produto_custo["regra"]
-    assert ficha["preco"]["origem"] == produto_custo["regra_origem"]
-    assert ficha["preco"]["sugerido"] == produto_custo["preco_sugerido"]
-    assert ficha["preco"]["loja"] == produto_custo["loja"]
-    assert ficha["preco"]["preco_manual"] == produto_custo["preco_manual"]
-    assert ficha["preco"]["balcao"] == produto_custo["preco_proprio"]
+    assert "custo_variavel_exato" not in produto_custo
+    assert "custo_total_exato" not in produto_custo
+    for linha_ficha, linha_receita in zip(ficha["linhas"], receita["linhas"], strict=True):
+        _igual(linha_ficha["peso_bruto"], linha_receita["quantidade"])
+        _igual(linha_ficha["peso_liquido"], linha_receita["quantidade"])
+        assert linha_ficha["fator_correcao"] == "1"
+        _igual(linha_ficha["percentual_padeiro"], linha_receita["percentual_padeiro"])
+        _igual(linha_ficha["custo"], linha_receita["custo"])
+        assert linha_ficha["sem_custo"] is (linha_receita["custo"] is None)
+    _igual(ficha["rendimento"]["massa_total_g"], receita["total_massa_g"])
+    _igual(ficha["totais"]["peso_bruto"], receita["total_massa_g"])
+    _igual(ficha["totais"]["custo_ingredientes"], receita["custo_total"])
+    assert ficha["totais"]["custo_parcial"] is receita["custo_parcial"]
+    hid = receita["hidratacao"] or {}
+    _igual(ficha["hidratacao"]["total"], hid.get("percentual"))
+    _igual(ficha["hidratacao"]["so_agua"], hid.get("percentual_so_agua"))
+    perdas = receita["perdas"]
+    _igual(ficha["rendimento"]["perda_processo_pct"], perdas["processo"]["percentual"])
+    _igual(ficha["rendimento"]["perda_coccao_pct"], perdas["coccao"]["percentual"])
+    assert ficha["rendimento"]["pecas"] == perdas["unidades"]
+    _igual(ficha["rendimento"]["massa_peca_g"], perdas["peso_cru_g"])
+    _igual(ficha["rendimento"]["peso_final_peca_g"], perdas["peso_final_g"])
+    if perdas["unidades"] and perdas["peso_cru_g"] is not None:
+        _igual(
+            ficha["rendimento"]["massa_dividir_g"],
+            Decimal(str(perdas["peso_cru_g"])) * Decimal(int(perdas["unidades"])),
+        )
+        _igual(
+            ficha["rendimento"]["perda_processo_g"],
+            Decimal(str(receita["total_massa_g"])) - Decimal(ficha["rendimento"]["massa_dividir_g"]),
+        )
+    assert ficha["modo_de_preparo"] == receita["modo_fazer"] == ["Misturar"]
+    assert ficha["versao"]["tem_rascunho"] is False
+    assert ficha["escala"] is None
+    assert ficha["precos"]["revenda"] is None
+    assert ficha["custos_unidade"]["embalagem"] == "0"
+    assert ficha["custos_unidade"]["outros"] == "0"
+    assert _centavos(ficha["custos_unidade"]["ingredientes"]) == _dec(produto_custo["custo_variavel"])
+    assert _centavos(ficha["custos_unidade"]["fixo_rateado"]) == _dec(produto_custo["rateio"])
+    assert _centavos(ficha["custos_unidade"]["total"]) == _dec(produto_custo["custo_total"])
+    balcao = ficha["precos"]["balcao"]
+    if produto_custo["regra"] is None:
+        assert balcao["regra"] is None
+    else:
+        assert balcao["regra"]["tipo"] == produto_custo["regra"]["tipo"]
+        _igual(balcao["regra"]["valor"], produto_custo["regra"]["valor"])
+    assert balcao["origem"] == produto_custo["regra_origem"]
+    _igual(balcao["sugerido"], produto_custo["preco_sugerido"])
+    if produto_custo["loja"]:
+        um = next((p for p in produto_custo["loja"] if p.get("unidades") == 1), produto_custo["loja"][0])
+        praticado = um["preco_por_unidade"]
+    elif produto_custo["preco_manual"] is not None:
+        praticado = produto_custo["preco_manual"]
+    else:
+        praticado = None
+    _igual(balcao["praticado"], praticado)
+    if praticado is None:
+        assert balcao["resultado"] is None
+        assert balcao["margem_real"] is None
+    else:
+        resultado = Decimal(str(praticado)) - Decimal(ficha["custos_unidade"]["total"])
+        _igual(balcao["resultado"], resultado)
+        _igual(balcao["margem_real"], resultado / Decimal(str(praticado)) * Decimal(100))
     farinha_linha = ficha["linhas"][0]
     assert farinha_linha["custo"] is not None
-    assert farinha_linha["custo_por_kg_ou_l"] == farinha_linha["custo"] / (farinha_linha["quantidade"] / 1000)
-    assert ficha["linhas"][1]["custo_por_kg_ou_l"] == 0
-    assert ficha["ultima_entrada_custo"]
+    bruto = Decimal(farinha_linha["custo"]) / (Decimal(farinha_linha["peso_bruto"]) / Decimal(1000))
+    assert Decimal(farinha_linha["custo_kg"]) == _centavos(bruto)
+    assert Decimal(ficha["linhas"][1]["custo_kg"]) == 0
+    assert ficha["ultimo_custo_em"]
+    item = next(entrada for entrada in lista.json()["fichas"] if entrada["produto_id"] == pao["id"])
+    assert item["tipo"] == "venda"
+    assert item["unidade_custo"] == "peca"
+    _igual(item["custo_unidade"], produto_custo["custo_total"])
 
     preparo_ficha = api.get(f"/fichas/{preparo['id']}").json()
     preparo_receita = api.get(f"/receitas/{preparo['id']}").json()
-    assert preparo_ficha["linhas"][0]["custo"] == preparo_receita["linhas"][0]["custo"]
-    assert preparo_ficha["massa_total_g"] == preparo_receita["total_massa_g"]
+    assert preparo_ficha["produto"]["tipo"] == "preparo"
+    assert preparo_ficha["precos"]["balcao"] is None
+    assert preparo_ficha["rendimento"]["pecas"] is None
+    assert preparo_ficha["rendimento"]["gramas"]
+    _igual(preparo_ficha["linhas"][0]["custo"], preparo_receita["linhas"][0]["custo"])
+    _igual(preparo_ficha["rendimento"]["massa_total_g"], preparo_receita["total_massa_g"])
+    item_preparo = next(entrada for entrada in lista.json()["fichas"] if entrada["produto_id"] == preparo["id"])
+    assert item_preparo["unidade_custo"] == "kg"
+    assert item_preparo["preco_balcao"] is None
+    assert item_preparo["rendimento"]["pecas"] is None
     assert all(item["produto_id"] != preparo["id"] for item in api.get("/custos").json()["produtos"])
     assert api.get("/custos").json() == custos_antes
     assert api.get("/receitas").json() == receitas_antes

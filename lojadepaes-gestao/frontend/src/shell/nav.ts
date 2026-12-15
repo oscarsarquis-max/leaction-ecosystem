@@ -10,9 +10,10 @@ export const ETAPAS_BASE: Etapa[] = [
   { id: "producao", nome: "Produção", pergunta: "O que faço hoje?", estado: null, frase: "", href: "/producao" },
 ];
 
-export type GestaoItem = { id: string; label: string; href?: string; permissao?: string };
+export type GestaoItem = { id: string; label: string; href?: string; permissao?: string; /** só aparece com esta função ligada */ funcao?: string };
 
 export const GESTAO_ITENS: GestaoItem[] = [
+  { id: "ficha", label: "Ficha técnica", href: "/ficha", funcao: "ficha_tecnica" },
   { id: "custos", label: "Custos", href: "/gestao/custos" },
   { id: "padroes", label: "Padrões", href: "/gestao/padroes" },
   { id: "locais", label: "Locais", href: "/gestao/locais" },
@@ -26,6 +27,7 @@ export function activeNavId(path: string): string {
   if (path.startsWith("/produtos")) return "produtos";
   if (path.startsWith("/receitas")) return "receitas";
   if (path.startsWith("/producao")) return "producao";
+  if (path === "/ficha" || path.startsWith("/ficha/")) return "ficha";
   if (path.startsWith("/gestao/custos")) return "custos";
   if (path.startsWith("/gestao/padroes")) return "padroes";
   if (path.startsWith("/gestao/locais")) return "locais";
@@ -48,6 +50,7 @@ export function trailFor(path: string): { group: string | null; page: string; se
   const secao = etapa ? etapa.nome : gestao ? gestao.label : "Hoje";
   if (path.startsWith("/entradas/nova") || path.startsWith("/entradas/sem-nota")) return { group: "Entradas", page: "Nova entrada", secao };
   if (path.startsWith("/receitas/")) return { group: "Receitas", page: "Receita", secao: "Receitas" };
+  if (path.startsWith("/ficha/")) return { group: "Ficha técnica", page: "Ficha", secao: "Ficha técnica" };
   if (path.startsWith("/producao/dia")) return { group: "Produção", page: "Dia", secao: "Produção" };
   if (path.startsWith("/producao/programacoes")) return { group: "Produção", page: "Programações", secao: "Produção" };
   return { group: null, page: secao, secao };

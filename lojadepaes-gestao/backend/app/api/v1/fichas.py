@@ -15,10 +15,16 @@ Ver = Annotated[Contexto, Depends(exigir("ver_estoque"))]
 
 
 @router.get("/fichas")
-def get_fichas(ctx: Ver) -> dict:
-    return ficha.listar(ctx.db, ctx.organizacao.id)
+def get_fichas(ctx: Ver, loja: LojaSession) -> dict:
+    return ficha.listar(ctx.db, ctx.organizacao.id, loja)
 
 
 @router.get("/fichas/{produto_id}")
-def get_ficha(produto_id: UUID, ctx: Ver, loja: LojaSession) -> dict:
-    return ficha.obter(ctx.db, ctx.organizacao, produto_id, loja)
+def get_ficha(
+    produto_id: UUID,
+    ctx: Ver,
+    loja: LojaSession,
+    pecas: str | None = None,
+    massa_g: str | None = None,
+) -> dict:
+    return ficha.obter(ctx.db, ctx.organizacao, produto_id, loja, pecas=pecas, massa_g=massa_g)

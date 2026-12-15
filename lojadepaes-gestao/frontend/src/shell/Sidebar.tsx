@@ -1,4 +1,5 @@
-import type { RefObject } from "react";
+import { useContext, type RefObject } from "react";
+import { GestaoContext } from "../contexto";
 import type { Etapa, SessaoInfo } from "../lib/api";
 import { PAPEIS } from "../lib/format";
 import { Button } from "./Button";
@@ -42,6 +43,7 @@ export function Sidebar({
   const active = activeNavId(path);
   const lista = etapas ?? ETAPAS_BASE;
   const permissoes = sessao.permissoes;
+  const funcoes = useContext(GestaoContext)?.funcoes ?? [];
   const brand = (
     <a
       className="gestao-brand-link"
@@ -123,7 +125,9 @@ export function Sidebar({
 
         <div className="gestao-side-group">
           <p className="ng">Gestão</p>
-          {GESTAO_ITENS.filter((i) => !i.permissao || permissoes.includes(i.permissao)).map((item) =>
+          {GESTAO_ITENS.filter(
+            (i) => (!i.permissao || permissoes.includes(i.permissao)) && (!i.funcao || funcoes.includes(i.funcao)),
+          ).map((item) =>
             item.href ? (
               <a
                 key={item.id}
