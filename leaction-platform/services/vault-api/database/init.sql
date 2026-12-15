@@ -52,3 +52,18 @@ CREATE TABLE IF NOT EXISTS sistemas_rotacao (
     conta_webhook_url TEXT NULL,
     conta_secret TEXT NULL
 );
+
+-- Banco já existente: CREATE TABLE IF NOT EXISTS não acrescenta coluna nova.
+ALTER TABLE secrets ADD COLUMN IF NOT EXISTS usuario_email TEXT NULL;
+ALTER TABLE sistemas_rotacao ADD COLUMN IF NOT EXISTS conta_webhook_url TEXT NULL;
+ALTER TABLE sistemas_rotacao ADD COLUMN IF NOT EXISTS conta_secret TEXT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_secrets_conta_ativa
+    ON secrets (sistema, usuario_email)
+    WHERE status = 'ativo' AND usuario_email IS NOT NULL;
+
+ALTER TABLE secrets_audit_log DROP CONSTRAINT IF EXISTS chk_secrets_audit_acao;
+ALTER TABLE secrets_audit_log
+    ADD CONSTRAINT chk_secrets_audit_acao CHECK (
+        acao IN ('criado', 'lido', 'rotacionado', 'revogado', 'falha_rotacao', 'falha_criacao')
+    );
