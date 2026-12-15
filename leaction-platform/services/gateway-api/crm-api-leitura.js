@@ -21,7 +21,7 @@ const APP_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const SEGREDO_RE = /^[A-Za-z0-9_-]{16,128}$/;
 const CONTENT_RE = /^[A-Za-z0-9_-]{1,32}$/;
 const CANAIS = ['instagram', 'blog', 'whatsapp', 'youtube', 'tiktok', 'facebook', 'google', 'linkedin', 'outro'];
-const ESTADOS = ['rascunho', 'publicado', 'arquivado', 'pausado'];
+const ESTADOS = ['rascunho', 'aprovado', 'agendado', 'publicado', 'corrigido', 'arquivado'];
 const FORMATOS = ['post', 'carrossel', 'reels', 'stories', 'artigo', 'video', 'outro'];
 const AMBIENTES = ['producao', 'teste'];
 const QUALIDADES_FORA = ['interno', 'teste', 'robo_provavel', 'monitoramento', 'muse'];
@@ -877,6 +877,7 @@ function dicionario() {
     fuso: FUSO,
     sistemas,
     canais: CANAIS.map((codigo) => ({ codigo, nome: codigo, definicao: 'Canal declarado na peça.', versao: DEFINICOES })),
+    estados: ESTADOS.map((codigo) => ({ codigo, nome: codigo, definicao: 'Estado da peça no filtro do Sponge.', versao: DEFINICOES })),
     etapas,
     conversoes: Object.entries(CONVERSOES).flatMap(([sistema, lista]) => lista.map((item) => ({
       codigo: item.chave,

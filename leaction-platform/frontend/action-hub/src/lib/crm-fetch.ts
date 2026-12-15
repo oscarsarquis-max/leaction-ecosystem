@@ -22,5 +22,13 @@ export function crmFetch(input: string, init: RequestInit = {}): Promise<Respons
   const headers = new Headers(init.headers || {});
   const token = tokenDaSessao();
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, headers }).then((resp) => {
+    // Sessão do Hub expirada ou trocada: volta ao login em vez de mostrar "nao_autorizado" na tela.
+    if (resp.status === 401 && typeof window !== 'undefined') {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      const motivo = encodeURIComponent('Sua sessão expirou. Entre de novo para continuar no Action-Sponge.');
+      window.location.assign(`/?next=${next}&login_reason=${motivo}#actionhub-login`);
+    }
+    return resp;
+  });
 }

@@ -496,7 +496,7 @@ test('PATCH com destino novo atualiza o link', async () => {
   });
 });
 
-test('publicada sem data devolve 400', async () => {
+test('publicado sem data devolve 400', async () => {
   await comGateway(async ({ port }) => {
     assert.equal((await postar(port, '/api/crm/conteudo', {
       content_id: 'semdata164',
@@ -504,7 +504,7 @@ test('publicada sem data devolve 400', async () => {
       canal: 'blog',
       formato: 'post',
     })).status, 201);
-    const patch = await pedir(port, 'PATCH', '/api/crm/conteudo/semdata164', { estado: 'publicada' });
+    const patch = await pedir(port, 'PATCH', '/api/crm/conteudo/semdata164', { estado: 'publicado' });
     assert.equal(patch.status, 400);
     assert.equal(patch.json.ok, false);
     assert.equal(patch.json.error, 'publicado_em_obrigatorio');

@@ -34,11 +34,17 @@ type Campos = Record<keyof Omit<Peca, 'content_id'>, string>;
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
 const SISTEMAS = ['lepain', 'lojadepaes', 'inove4us', 'inove4us-school', 'centraldopadeiro', 'recipes'];
+/** Mesma lista do filtro "Estado" da tela Peças e da API de leitura. */
 const ESTADOS = [
   { v: 'rascunho', r: 'Rascunho' },
-  { v: 'publicada', r: 'Publicada' },
-  { v: 'arquivada', r: 'Arquivada' },
+  { v: 'aprovado', r: 'Aprovado' },
+  { v: 'agendado', r: 'Agendado' },
+  { v: 'publicado', r: 'Publicado' },
+  { v: 'corrigido', r: 'Corrigido' },
+  { v: 'arquivado', r: 'Arquivado' },
 ];
+/** Estados que exigem a data da publicação. */
+const COM_DATA = ['publicado', 'corrigido'];
 
 const FORTALEZA_MS = 3 * 60 * 60 * 1000; // UTC−3, sem horário de verão
 
@@ -133,7 +139,7 @@ export function EditarPeca({
     return out;
   })();
   const nAlterados = Object.keys(alterados).length;
-  const publicadaSemData = campos?.estado === 'publicada' && !campos.publicado_em;
+  const publicadaSemData = Boolean(campos && COM_DATA.includes(campos.estado) && !campos.publicado_em);
   const podeSalvar = Boolean(campos && campos.titulo.trim() && nAlterados > 0 && !salvando && !publicadaSemData);
 
   async function salvar(e: React.FormEvent) {
@@ -291,7 +297,7 @@ export function EditarPeca({
           </label>
         </div>
         {publicadaSemData && (
-          <p className="mt-2 text-xs text-amber-800">Para marcar como publicada, informe a data e a hora da publicação.</p>
+          <p className="mt-2 text-xs text-amber-800">Para marcar como publicado, informe a data e a hora da publicação.</p>
         )}
       </div>
 

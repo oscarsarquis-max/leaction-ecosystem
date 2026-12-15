@@ -7,7 +7,8 @@ const { crmSecretAuthorized } = require('./crm-tracking');
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
 const ORGANICO_OU_PAGO = ['organico', 'pago'];
-const ESTADOS = ['rascunho', 'publicada', 'arquivada'];
+const ESTADOS = ['rascunho', 'aprovado', 'agendado', 'publicado', 'corrigido', 'arquivado'];
+const ESTADOS_COM_DATA = ['publicado', 'corrigido'];
 const HOME_PADRAO = 'https://centraldopadeiro.com.br/';
 
 const CONVERSOES = [
@@ -120,6 +121,10 @@ function lerPeca(body, { exigido }) {
   if (pago.error) return { error: `organico_ou_pago: ${pago.error}` };
   const publicado = dataOpcional(body.publicado_em, 'publicado_em');
   if (publicado.error) return publicado;
+  const estadoLido = enumerado(body.estado, ESTADOS);
+  if (estadoLido.error) return { error: `estado: ${estadoLido.error}` };
+  const estado = estadoLido.value || 'rascunho';
+  if (ESTADOS_COM_DATA.includes(estado) && !publicado.value) return { error: 'publicado_em_obrigatorio' };
   return {
     value: {
       content_id: contentId,
@@ -139,7 +144,7 @@ function lerPeca(body, { exigido }) {
       publicado_em: publicado.value,
       url_publica: texto(body.url_publica),
       id_plataforma: texto(body.id_plataforma, 128),
-      estado: texto(body.estado, 24) || 'rascunho',
+      estado,
     },
   };
 }
@@ -176,7 +181,7 @@ function lerCampoPatch(campo, valor) {
   if (campo === 'estado') {
     const lido = enumerado(valor, ESTADOS);
     if (lido.error || lido.value == null) {
-      return { error: 'estado: valor fora da lista: rascunho, publicada, arquivada' };
+      return { error: `estado: valor fora da lista: ${ESTADOS.join(', ')}` };
     }
     return lido;
   }
@@ -528,7 +533,7 @@ function registerCrmLinksRoutes(app, pool) {
       const publicadoEfetivo = Object.prototype.hasOwnProperty.call(porCampo, 'publicado_em')
         ? porCampo.publicado_em
         : (row.publicado_em instanceof Date ? row.publicado_em.toISOString() : row.publicado_em);
-      if (estadoEfetivo === 'publicada' && !publicadoEfetivo) {
+      if (ESTADOS_COM_DATA.includes(estadoEfetivo) && !publicadoEfetivo) {
         await client.query('ROLLBACK');
         return res.status(400).json({ ok: false, error: 'publicado_em_obrigatorio' });
       }
