@@ -12,6 +12,8 @@ from app.api.v1 import (
     auth,
     custos,
     estoque,
+    fichas,
+    funcoes,
     gigio,
     hoje,
     hub,
@@ -87,4 +89,6 @@ api_router.include_router(producao.router)
 api_router.include_router(gigio.router)
 api_router.include_router(perdas.router)
 api_router.include_router(custos.router)
+api_router.include_router(funcoes.router)
+api_router.include_router(fichas.router)
 api_router.include_router(usuarios.router)

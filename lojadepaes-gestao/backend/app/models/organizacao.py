@@ -14,6 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.escopo import OrgScoped
 
 PAPEIS = ("dono", "operador", "somente_leitura")
 
@@ -81,5 +82,27 @@ class Membro(Base):
     papel: Mapped[str] = mapped_column(String(20), nullable=False)
     ativo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class OrganizacaoFuncao(OrgScoped, Base):
+    """Chave ligada ou não para uma organização. Sem linha, a chave está desligada."""
+
+    __tablename__ = "organizacao_funcoes"
+    __table_args__ = (
+        UniqueConstraint("organizacao_id", "chave", name="uq_organizacao_funcoes_chave"),
+        CheckConstraint(
+            "chave IN ('ficha_tecnica', 'precos_duplos', 'menu_novo')",
+            name="ck_organizacao_funcoes_chave",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    chave: Mapped[str] = mapped_column(String(40), nullable=False)
+    ligada: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

@@ -15,7 +15,7 @@ from app.models.estoque import (
     TrocaIngrediente,
 )
 from app.models.gigio import GigioSugestao, PadraoPadaria
-from app.models.organizacao import Membro, Organizacao
+from app.models.organizacao import Membro, Organizacao, OrganizacaoFuncao
 from app.models.perdas import PerdaMedicao, PerdaPadrao, PerdaReferencia
 from app.models.producao import Fornada, OrdemProducao, Programacao
 from app.models.produtos import Familia, Produto, ProdutoFoto, Receita, ReceitaLinha, ReceitaVersao
@@ -41,6 +41,7 @@ __all__ = [
     "Membro",
     "Movimento",
     "Organizacao",
+    "OrganizacaoFuncao",
     "OrdemProducao",
     "ParametrosCusto",
     "ParecidoDistinto",
