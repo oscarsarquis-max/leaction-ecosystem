@@ -420,7 +420,7 @@ export function Plano() {
 
       {confirmacao === "esperando" ? (
         <p role="status" className="plano-faixa">
-          Pagamento enviado. O plano muda assim que o Mercado Pago confirmar; em geral, em poucos minutos. Pode continuar usando o Recipes.
+          Pagamento enviado. O plano muda assim que o Mercado Pago confirmar; em geral, em poucos minutos. Pode continuar usando o Recipo.
         </p>
       ) : null}
       {confirmacao === "ativo" ? (
@@ -494,7 +494,7 @@ export function Plano() {
               Carregando os planos…
             </p>
           ) : null}
-          <ul className="plano-grade" aria-label="Planos do Recipes">
+          <ul className="plano-grade" aria-label="Planos do Recipo">
             {planos.map((p, indice) => {
               const eAtual = p.id === assinatura.plano;
               const acima = indice > ordemAtual;

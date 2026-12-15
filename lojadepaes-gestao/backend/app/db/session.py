@@ -69,6 +69,14 @@ def get_db() -> Iterator[Session]:
 
 
 def get_loja_db() -> Iterator[Session]:
+    """Sessão da Loja. Sem GESTAO_LOJA_DATABASE_URL, não conecta em lugar nenhum."""
+    if not (get_settings().loja_database_url or "").strip():
+        session = Session()
+        try:
+            yield session
+        finally:
+            session.close()
+        return
     get_loja_engine()
     assert _loja_factory is not None
     session = _loja_factory()

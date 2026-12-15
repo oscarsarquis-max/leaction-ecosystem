@@ -7,7 +7,7 @@ from fastapi.exception_handlers import (
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -78,7 +78,7 @@ def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = get_settings()
     application = FastAPI(
-        title="Loja de Pães – Gestão",
+        title="Recipo",
         version="0.1.0",
         docs_url=None,
         redoc_url=None,
@@ -148,7 +148,10 @@ def create_app() -> FastAPI:
             candidate = (spa / full_path).resolve()
             if full_path and candidate.is_file() and spa in candidate.parents:
                 return FileResponse(candidate)
-            return FileResponse(spa / "index.html", headers={"Cache-Control": "no-store"})
+            texto = (spa / "index.html").read_text(encoding="utf-8")
+            url = settings.url_publica.strip().rstrip("/")
+            texto = texto.replace("__GESTAO_URL_PUBLICA__", url)
+            return HTMLResponse(texto, headers={"Cache-Control": "no-store"})
 
     return application
 

@@ -104,7 +104,7 @@ describe("Primeira padaria", () => {
       "/api/v1/assinatura": assinatura({ uso: { receitas: 0, usuarios: 1 } }),
     });
     render(<App />);
-    expect(await screen.findByRole("heading", { name: "Bem-vindo ao Recipes" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Bem-vindo ao Recipo" })).toBeInTheDocument();
     // o login (um e-mail) não vira sugestão de nome
     expect(screen.getByLabelText("Seu nome")).toHaveValue("");
     expect(await screen.findByText(/até 5 receitas e 1 usuário, sem prazo/)).toBeInTheDocument();
@@ -177,7 +177,7 @@ describe("Tela Plano", () => {
     expect(await screen.findByText("Gratuito", { selector: ".plano-nome" })).toBeInTheDocument();
     expect(screen.getByRole("meter", { name: "Receitas" })).toHaveAttribute("aria-valuenow", "4");
     expect(screen.getByRole("heading", { name: "Escolha um plano" })).toBeInTheDocument();
-    const grade = screen.getByRole("list", { name: "Planos do Recipes" });
+    const grade = screen.getByRole("list", { name: "Planos do Recipo" });
     expect(within(grade).getByText("R$ 29,90")).toBeInTheDocument();
     expect(within(grade).getByText("R$ 139,90")).toBeInTheDocument();
     expect(within(grade).getByText("R$ 329,00")).toBeInTheDocument();
@@ -452,7 +452,7 @@ describe("Planos vindos do Hub (GESTAO-036)", () => {
       "/api/v1/planos": comNovo,
     });
     render(<App />);
-    const grade = await screen.findByRole("list", { name: "Planos do Recipes" });
+    const grade = await screen.findByRole("list", { name: "Planos do Recipo" });
     await within(grade).findByText("Padaria Plus");
     expect(within(grade).getByText("R$ 59,90")).toBeInTheDocument();
     expect(within(grade).getByText("Suporte por WhatsApp")).toBeInTheDocument();

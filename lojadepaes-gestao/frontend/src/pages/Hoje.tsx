@@ -493,11 +493,11 @@ function GraficoResultado({ custos }: { custos: CustosVisao | null }) {
 }
 
 /** O fluxo da padaria e a gestão: todas as áreas, com a situação de cada uma. */
-function Atalhos({ dados }: { dados: HojeDados }) {
+function Atalhos({ dados, largo = false }: { dados: HojeDados; largo?: boolean }) {
   const { navegar } = useGestao();
   const etapas = dados.fluxo.etapas ?? [];
   return (
-    <Card className="hoje-lateral-card hoje-ordem-atalhos">
+    <Card className={largo ? "hoje-lateral-card hoje-ordem-atalhos hoje-atalhos-largo" : "hoje-lateral-card hoje-ordem-atalhos"}>
       <section aria-labelledby="painel-atalhos-titulo">
         <h2 id="painel-atalhos-titulo">Áreas</h2>
         <ul className="painel-atalhos">
@@ -684,11 +684,13 @@ export function Hoje() {
                 <GraficoResultado custos={custos} />
               </div>
               {dados.fonte_loja ? <ProximasFornadas dados={dados} recarregar={() => void carregar(dias)} /> : null}
+              {/* Sem Loja integrada a coluna principal fica curta: as áreas descem para cá, em grade, e a lateral não deixa vazio. */}
+              {dados.fonte_loja ? null : <Atalhos dados={dados} largo />}
             </div>
             <aside className="hoje-lateral" aria-label="Pendências, estoque e áreas">
               <Pendencias dados={dados} />
               <Estoque dados={dados} />
-              <Atalhos dados={dados} />
+              {dados.fonte_loja ? <Atalhos dados={dados} /> : null}
             </aside>
           </div>
         </>

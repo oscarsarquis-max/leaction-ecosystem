@@ -49,7 +49,7 @@ export function Sidebar({
     <a
       className="gestao-brand-link"
       href="/"
-      aria-label="Loja de Pães: ir para Hoje"
+      aria-label="Recipo: ir para Hoje"
       onClick={(event) => {
         event.preventDefault();
         onNavigate("/");

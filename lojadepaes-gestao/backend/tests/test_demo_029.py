@@ -114,7 +114,10 @@ def test_enviar_acesso_senha_so_no_email(arquivo, db, monkeypatch, capsys):
     saida = capsys.readouterr()
     assert saida.out.strip() == "enviado: simulado-teste-123"
     assert enviados["para"] == "homologador@leaction.com.br"
-    assert enviados["assunto"] == "Acesso de demonstração – Loja de Pães · Recipes"
+    assert enviados["assunto"] == "Acesso de demonstração – Recipo"
+    assert enviados["corpo"].startswith("Acesso de demonstração ao Recipo\n")
+    assert "Endereço: https://gestao.lojadepaes.com.br\n" in enviados["corpo"]
+    assert "Loja de Pães" not in enviados["assunto"] and "Loja de Pães" not in enviados["corpo"]
     senha = re.search(r"Senha: (\S+)", enviados["corpo"]).group(1)
     assert len(senha) >= 20
     assert senha not in saida.out and senha not in saida.err
@@ -152,6 +155,14 @@ def test_receita_com_agua_sem_lote_nao_e_custo_parcial(client):
     assert corpo["custo_total"] == pytest.approx(4.5)
     linha_agua = next(linha for linha in corpo["linhas"] if linha["nome"] == "Água")
     assert linha_agua["custo"] == 0
+
+
+def test_html_do_email_leva_o_png_no_endereco_publico():
+    html = demo.html_do_email("Olá\nlinha")
+    assert 'src="https://gestao.lojadepaes.com.br/marca/recipo-horizontal-1200.png"' in html
+    assert 'alt="Recipo"' in html
+    assert "width=\"211\"" in html
+    assert "Olá<br>" in html
 
 
 def test_remetente_usa_gestao_ses_from(monkeypatch):

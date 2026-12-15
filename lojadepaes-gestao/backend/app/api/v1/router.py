@@ -65,12 +65,16 @@ def ready(
         estado["gestao_db"] = True
     except SQLAlchemyError:
         log.exception("banco do Gestão indisponível")
-    try:
-        verificar_contrato(loja, fuso=settings.bakery_timezone)
+    if (settings.loja_database_url or "").strip():
+        try:
+            verificar_contrato(loja, fuso=settings.bakery_timezone)
+            estado["loja_leitura"] = True
+        except SQLAlchemyError:
+            log.exception("leitura da Loja indisponível ou incompatível")
+            loja.rollback()
+    else:
+        # Esta cópia não lê a Loja. O pronto não depende dela.
         estado["loja_leitura"] = True
-    except SQLAlchemyError:
-        log.exception("leitura da Loja indisponível ou incompatível")
-        loja.rollback()
     ok = all(estado.values())
     if not ok:
         response.status_code = 503
