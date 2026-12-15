@@ -7,6 +7,7 @@ const { crmSecretAuthorized } = require('./crm-tracking');
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
 const ORGANICO_OU_PAGO = ['organico', 'pago'];
+const ESTADOS = ['rascunho', 'publicada', 'arquivada'];
 const HOME_PADRAO = 'https://centraldopadeiro.com.br/';
 
 const CONVERSOES = [
@@ -141,6 +142,51 @@ function lerPeca(body, { exigido }) {
       estado: texto(body.estado, 24) || 'rascunho',
     },
   };
+}
+
+const PECA_CAMPOS = [
+  'content_id', 'sistema', 'canal', 'formato', 'titulo', 'gancho', 'tema', 'publico',
+  'hipotese', 'cta', 'organico_ou_pago', 'estado', 'publicado_em', 'url_publica',
+  'id_plataforma', 'destino_url',
+];
+
+function pecaPublica(row) {
+  const out = {};
+  for (const campo of PECA_CAMPOS) {
+    let valor = row[campo] == null ? null : row[campo];
+    if (campo === 'publicado_em' && valor instanceof Date) valor = valor.toISOString();
+    out[campo] = valor;
+  }
+  return out;
+}
+
+function lerCampoPatch(campo, valor) {
+  if (campo === 'canal') {
+    const lido = enumerado(valor, CANAIS);
+    return lido.error ? { error: `canal: ${lido.error}` } : lido;
+  }
+  if (campo === 'formato') {
+    const lido = enumerado(valor, FORMATOS);
+    return lido.error ? { error: `formato: ${lido.error}` } : lido;
+  }
+  if (campo === 'organico_ou_pago') {
+    const lido = enumerado(valor, ORGANICO_OU_PAGO);
+    return lido.error ? { error: `organico_ou_pago: ${lido.error}` } : lido;
+  }
+  if (campo === 'estado') {
+    const lido = enumerado(valor, ESTADOS);
+    if (lido.error || lido.value == null) {
+      return { error: 'estado: valor fora da lista: rascunho, publicada, arquivada' };
+    }
+    return lido;
+  }
+  if (campo === 'publicado_em') return dataOpcional(valor, 'publicado_em');
+  const limites = { sistema: 64, conta: 64, tema: 64, publico: 64, parceiro: 160, id_plataforma: 128 };
+  if (Object.prototype.hasOwnProperty.call(limites, campo)) return { value: texto(valor, limites[campo]) };
+  if (['titulo', 'gancho', 'hipotese', 'cta', 'destino_url', 'url_publica'].includes(campo)) {
+    return { value: texto(valor) };
+  }
+  return { ignorar: true };
 }
 
 function lerCampanha(body, { exigido }) {
@@ -415,6 +461,112 @@ function registerCrmLinksRoutes(app, pool) {
     } catch (err) {
       console.error('❌ [crm/conteudo PUT]', err.message);
       return res.status(500).json({ ok: false, error: 'Falha ao atualizar peça' });
+    }
+  });
+
+  app.get('/api/crm/conteudo/:content_id', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const contentId = normalizarChave(req.params.content_id, 32);
+    if (!contentId) return res.status(400).json({ ok: false, error: 'content_id inválido' });
+    try {
+      const peca = await pool.query(
+        `SELECT content_id, sistema, canal, formato, titulo, gancho, tema, publico, hipotese, cta,
+                organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url
+           FROM crm_content_pieces WHERE content_id = $1`,
+        [contentId]
+      );
+      if (!peca.rows[0]) return res.status(404).json({ ok: false, error: 'peça não encontrada' });
+      const links = await pool.query(
+        `SELECT slug, destino_url
+           FROM crm_tracking_links
+          WHERE content_id = $1 AND ativo IS TRUE
+          ORDER BY criado_em ASC
+          LIMIT 1`,
+        [contentId]
+      );
+      const link = links.rows[0]
+        ? { slug: links.rows[0].slug, destino_url: links.rows[0].destino_url }
+        : null;
+      return res.json({ ok: true, peca: pecaPublica(peca.rows[0]), link });
+    } catch (err) {
+      console.error('❌ [crm/conteudo GET id]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao ler peça' });
+    }
+  });
+
+  app.patch('/api/crm/conteudo/:content_id', async (req, res) => {
+    if (!exigirSecret(req, res)) return undefined;
+    const body = req.body || {};
+    if (Object.prototype.hasOwnProperty.call(body, 'content_id')) {
+      return res.status(400).json({ ok: false, error: 'content_id não muda' });
+    }
+    const contentId = normalizarChave(req.params.content_id, 32);
+    if (!contentId) return res.status(400).json({ ok: false, error: 'content_id inválido' });
+    const alteracoes = [];
+    for (const campo of Object.keys(body)) {
+      const lido = lerCampoPatch(campo, body[campo]);
+      if (lido.ignorar) continue;
+      if (lido.error) return res.status(400).json({ ok: false, error: lido.error });
+      alteracoes.push({ campo, valor: lido.value });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const atual = await client.query(
+        `SELECT content_id, sistema, canal, formato, titulo, gancho, tema, publico, hipotese, cta,
+                organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url
+           FROM crm_content_pieces WHERE content_id = $1 FOR UPDATE`,
+        [contentId]
+      );
+      if (!atual.rows[0]) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ ok: false, error: 'peça não encontrada' });
+      }
+      const row = atual.rows[0];
+      const porCampo = Object.fromEntries(alteracoes.map((item) => [item.campo, item.valor]));
+      const estadoEfetivo = Object.prototype.hasOwnProperty.call(porCampo, 'estado') ? porCampo.estado : row.estado;
+      const publicadoEfetivo = Object.prototype.hasOwnProperty.call(porCampo, 'publicado_em')
+        ? porCampo.publicado_em
+        : (row.publicado_em instanceof Date ? row.publicado_em.toISOString() : row.publicado_em);
+      if (estadoEfetivo === 'publicada' && !publicadoEfetivo) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ ok: false, error: 'publicado_em_obrigatorio' });
+      }
+      const destinoNovo = Object.prototype.hasOwnProperty.call(porCampo, 'destino_url') ? porCampo.destino_url : undefined;
+      const destinoMudou = destinoNovo !== undefined && texto(destinoNovo) !== texto(row.destino_url);
+      if (!alteracoes.length) {
+        await client.query('ROLLBACK');
+        return res.json({ ok: true, peca: pecaPublica(row) });
+      }
+      const params = [contentId];
+      const sets = alteracoes.map((item) => {
+        params.push(item.valor);
+        return `${item.campo} = $${params.length}`;
+      });
+      const updated = await client.query(
+        `UPDATE crm_content_pieces /* patch_peca */
+            SET ${sets.join(', ')}, atualizado_em = NOW()
+          WHERE content_id = $1
+          RETURNING content_id, sistema, canal, formato, titulo, gancho, tema, publico, hipotese, cta,
+                    organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url`,
+        params
+      );
+      if (destinoMudou) {
+        await client.query(
+          `UPDATE crm_tracking_links
+              SET destino_url = $2
+            WHERE content_id = $1 AND ativo IS TRUE`,
+          [contentId, destinoNovo]
+        );
+      }
+      await client.query('COMMIT');
+      return res.json({ ok: true, peca: pecaPublica(updated.rows[0]) });
+    } catch (err) {
+      try { await client.query('ROLLBACK'); } catch { /* já revertida */ }
+      console.error('❌ [crm/conteudo PATCH]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao atualizar peça' });
+    } finally {
+      client.release();
     }
   });
 

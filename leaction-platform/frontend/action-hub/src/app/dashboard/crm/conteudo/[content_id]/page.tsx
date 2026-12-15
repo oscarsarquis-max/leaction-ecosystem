@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Lock, Copy, Check, AlertTriangle } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 import { crmFetch } from '@/lib/crm-fetch';
+import { EditarPeca } from '@/components/crm/EditarPeca';
 
 type Etapa = {
   chave: string;
@@ -69,6 +70,7 @@ export default function FichaPecaPage({
   const [erro, setErro] = useState<string | null>(null);
   const [funil, setFunil] = useState<Funil | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [editando, setEditando] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -172,8 +174,19 @@ export default function FichaPecaPage({
           </div>
         ) : !funil ? null : (
           <>
+            {editando && (
+              <EditarPeca
+                contentId={content_id}
+                onFechar={() => setEditando(false)}
+                onSalvo={() => {
+                  setEditando(false);
+                  void carregar();
+                }}
+              />
+            )}
+
             {/* Cabeçalho */}
-            <div className="mb-5 rounded-xl border border-stone-200 bg-white px-6 py-5">
+            <div className={`mb-5 rounded-xl border border-stone-200 bg-white px-6 py-5 ${editando ? 'hidden' : ''}`}>
               <div className="flex flex-wrap items-center gap-2">
                 {funil.formato && (
                   <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
@@ -193,6 +206,13 @@ export default function FichaPecaPage({
                   {fraca ? 'atribuição fraca' : 'atribuição forte'}
                 </span>
                 <span className="text-[11px] tabular-nums text-stone-400">{content_id}</span>
+                <button
+                  type="button"
+                  onClick={() => setEditando(true)}
+                  className="ml-auto rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:border-emerald-400 hover:text-emerald-800"
+                >
+                  Editar
+                </button>
               </div>
 
               <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-stone-900">

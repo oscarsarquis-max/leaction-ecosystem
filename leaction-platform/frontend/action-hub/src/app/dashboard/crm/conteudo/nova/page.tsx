@@ -14,6 +14,20 @@ const SISTEMAS = ['lepain', 'lojadepaes', 'inove4us', 'inove4us-school', 'centra
 const LOGIN_NEXT = '/dashboard/crm/conteudo/nova';
 const LOGIN_REASON = 'Faça login para registrar peças do Sponge.';
 
+const ID_MAX = 32;
+
+/** O que o usuário digita no identificador vira um slug válido: minúsculas, sem acento, a-z 0-9 - _. */
+function limparId(v: string): string {
+  return v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9_-]/g, '')
+    .replace(/^[-_]+/, '')
+    .slice(0, ID_MAX);
+}
+
 /** Slug curto e estável: minúsculas, sem acento, só letras, números e hífen. */
 function sugerirSlug(titulo: string, canal: string): string {
   const base = titulo
@@ -301,10 +315,18 @@ export default function NovaPecaPage() {
                 <input
                   type="text"
                   value={contentId}
-                  onChange={(e) => setContentId(e.target.value)}
+                  onChange={(e) => setContentId(limparId(e.target.value))}
+                  maxLength={ID_MAX}
+                  aria-describedby="id-ajuda"
                   placeholder={slugSugerido || 'ig-massa-inverno'}
                   className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm tabular-nums text-stone-900 placeholder:text-stone-400"
                 />
+                <span id="id-ajuda" className="mt-1 flex justify-between gap-3 text-[11px] text-stone-400">
+                  <span>Até {ID_MAX} caracteres: letras minúsculas, números, hífen e sublinhado.</span>
+                  <span className={`tabular-nums ${idFinal.length >= ID_MAX ? 'font-semibold text-amber-700' : ''}`}>
+                    {idFinal.length}/{ID_MAX}
+                  </span>
+                </span>
                 <span className="mt-1 block text-[11px] text-stone-400">
                   Vira o <code className="tabular-nums">utm_content</code> e o slug do link curto.
                   Deixe vazio para usar{' '}

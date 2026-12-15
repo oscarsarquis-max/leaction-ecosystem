@@ -33,11 +33,24 @@ function criarPool() {
       const row = {
         content_id: params[0],
         sistema: params[1],
+        conta: params[2],
         canal: params[3],
         formato: params[4],
         titulo: params[5],
+        gancho: params[6],
+        tema: params[7],
+        publico: params[8],
+        hipotese: params[9],
+        cta: params[10],
+        destino_url: params[11],
+        organico_ou_pago: params[12],
+        parceiro: params[13],
+        publicado_em: params[14],
+        url_publica: params[15],
+        id_plataforma: params[16],
         estado: params[17],
         criado_em: new Date().toISOString(),
+        atualizado_em: null,
       };
       state.pieces.set(row.content_id, row);
       return { rows: [row] };
@@ -98,9 +111,25 @@ function criarPool() {
       const rows = [...state.links.values()].filter((row) => row.content_id === params[0] && row.ativo !== false);
       return { rows };
     }
+    if (text.includes('UPDATE crm_content_pieces') && text.includes('patch_peca')) {
+      const row = state.pieces.get(params[0]);
+      if (!row) return { rows: [] };
+      for (const match of text.matchAll(/(\w+)\s*=\s*\$(\d+)/g)) {
+        if (match[1] === 'atualizado_em') continue;
+        row[match[1]] = params[Number(match[2]) - 1];
+      }
+      row.atualizado_em = new Date().toISOString();
+      return { rows: [{ ...row }] };
+    }
+    if (text.includes('UPDATE crm_tracking_links') && text.includes('destino_url = $2')) {
+      for (const row of state.links.values()) {
+        if (row.content_id === params[0] && row.ativo !== false) row.destino_url = params[1];
+      }
+      return { rows: [] };
+    }
     if (text.includes('FROM crm_content_pieces WHERE content_id = $1')) {
       const row = state.pieces.get(params[0]);
-      return { rows: row ? [{ content_id: row.content_id }] : [] };
+      return { rows: row ? [{ ...row }] : [] };
     }
     if (text.includes("tipo_evento = 'link_clicado'")) {
       const n = state.events.filter(
@@ -405,5 +434,82 @@ test('peça sem link não devolve conversão', async () => {
     assert.equal(cheia.etapas[0].chave, 'cliques');
     assert.equal(typeof cheia.etapas[0].valor, 'number');
     assert.equal(typeof cheia.etapas.find((etapa) => etapa.chave === 'conversoes').valor, 'number');
+  });
+});
+
+async function pedir(port, method, caminho, body) {
+  const resposta = await fetch(`http://127.0.0.1:${port}${caminho}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      'x-crm-secret': 'segredo-teste-154',
+    },
+    body: body == null ? undefined : JSON.stringify(body),
+  });
+  const json = await resposta.json();
+  return { status: resposta.status, json };
+}
+
+test('PATCH parcial não apaga os outros campos', async () => {
+  await comGateway(async ({ port }) => {
+    assert.equal((await postar(port, '/api/crm/conteudo', {
+      content_id: 'parcial164',
+      titulo: 'Título original',
+      gancho: 'Gancho que fica',
+      canal: 'blog',
+      formato: 'artigo',
+      tema: 'fermentacao',
+    })).status, 201);
+    const patch = await pedir(port, 'PATCH', '/api/crm/conteudo/parcial164', { titulo: 'Título novo' });
+    assert.equal(patch.status, 200);
+    assert.equal(patch.json.ok, true);
+    assert.equal(patch.json.peca.titulo, 'Título novo');
+    assert.equal(patch.json.peca.gancho, 'Gancho que fica');
+    assert.equal(patch.json.peca.canal, 'blog');
+    assert.equal(patch.json.peca.formato, 'artigo');
+    assert.equal(patch.json.peca.tema, 'fermentacao');
+    assert.equal(patch.json.peca.estado, 'rascunho');
+  });
+});
+
+test('PATCH com destino novo atualiza o link', async () => {
+  await comGateway(async ({ port, pool }) => {
+    assert.equal((await postar(port, '/api/crm/conteudo', {
+      content_id: 'destino164',
+      titulo: 'Peça com link',
+      canal: 'instagram',
+      formato: 'reel',
+      destino_url: 'https://lepain.lojadepaes.com.br/antes',
+      criar_link: true,
+    })).status, 201);
+    const patch = await pedir(port, 'PATCH', '/api/crm/conteudo/destino164', {
+      destino_url: 'https://lepain.lojadepaes.com.br/depois',
+    });
+    assert.equal(patch.status, 200);
+    assert.equal(patch.json.peca.destino_url, 'https://lepain.lojadepaes.com.br/depois');
+    assert.equal(patch.json.peca.titulo, 'Peça com link');
+    assert.equal(pool.state.links.get('destino164').destino_url, 'https://lepain.lojadepaes.com.br/depois');
+    const ficha = await pedir(port, 'GET', '/api/crm/conteudo/destino164');
+    assert.equal(ficha.status, 200);
+    assert.equal(ficha.json.link.slug, 'destino164');
+    assert.equal(ficha.json.link.destino_url, 'https://lepain.lojadepaes.com.br/depois');
+  });
+});
+
+test('publicada sem data devolve 400', async () => {
+  await comGateway(async ({ port }) => {
+    assert.equal((await postar(port, '/api/crm/conteudo', {
+      content_id: 'semdata164',
+      titulo: 'Ainda rascunho',
+      canal: 'blog',
+      formato: 'post',
+    })).status, 201);
+    const patch = await pedir(port, 'PATCH', '/api/crm/conteudo/semdata164', { estado: 'publicada' });
+    assert.equal(patch.status, 400);
+    assert.equal(patch.json.ok, false);
+    assert.equal(patch.json.error, 'publicado_em_obrigatorio');
+    const ficha = await pedir(port, 'GET', '/api/crm/conteudo/semdata164');
+    assert.equal(ficha.json.peca.estado, 'rascunho');
+    assert.equal(ficha.json.peca.titulo, 'Ainda rascunho');
   });
 });
