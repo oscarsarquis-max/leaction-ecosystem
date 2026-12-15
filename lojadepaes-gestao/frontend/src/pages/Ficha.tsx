@@ -922,7 +922,7 @@ function Folha({
         </section>
       )}
       <footer className="ficha-folha-rodape">
-        <span>Recipo · Gestão de cozinha</span>
+        <span>Loja de Pães · Gestão</span>
         <span>{completa ? "Contém custos e preços: uso interno" : "Sem valores em dinheiro: folha para a bancada"}</span>
       </footer>
     </article>
