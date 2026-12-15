@@ -33,6 +33,9 @@ ClientHost = Annotated[str, Depends(cliente_do_pedido)]
 def _origem_permitida(request: Request, settings: Settings, origem: str) -> bool:
     if origem in settings.allowed_origin_list:
         return True
+    publica = (settings.url_publica or "").strip().rstrip("/")
+    if publica and origem.rstrip("/") == publica:
+        return True
     host = request.headers.get("host", "")
     return bool(host) and urlsplit(origem).netloc == host
 

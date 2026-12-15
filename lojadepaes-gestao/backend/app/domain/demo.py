@@ -36,8 +36,11 @@ from app.models.produtos import Produto
 from app.models.usuarios import Usuario
 
 NOME_CURTO_DEMO = "demo"
-URL_GESTAO = "https://gestao.lojadepaes.com.br"
-ASSUNTO_ACESSO = "Acesso de demonstração – Loja de Pães · Recipes"
+ASSUNTO_ACESSO = "Acesso de demonstração – Recipo"
+
+
+def url_publica() -> str:
+    return get_settings().url_publica.strip().rstrip("/")
 DIAS_SEG_A_SAB = [0, 1, 2, 3, 4, 5]  # convenção da casa: 0 = segunda … 6 = domingo
 
 
@@ -628,6 +631,18 @@ def _remetente() -> str:
     return de
 
 
+def html_do_email(texto: str) -> str:
+    """Cabeçalho com o PNG de 1200 px, na largura do logo da tela de entrada (72 px de altura)."""
+    import html
+
+    endereco = f"{url_publica()}/marca/recipo-horizontal-1200.png"
+    linhas = "<br>\n".join(html.escape(linha) for linha in texto.split("\n"))
+    return (
+        f'<img src="{html.escape(endereco, quote=True)}" alt="Recipo" width="211" height="72">\n'
+        f"{linhas}"
+    )
+
+
 def _enviar_email_ses(*, de: str, para: str, assunto: str, corpo: str) -> str:
     """Devolve o MessageId. Com GESTAO_SES_SIMULADO=1, não chama a AWS (uso local)."""
     if (os.environ.get("GESTAO_SES_SIMULADO") or "").strip() == "1":
@@ -661,7 +676,10 @@ def _enviar_email_ses(*, de: str, para: str, assunto: str, corpo: str) -> str:
             Destination={"ToAddresses": [para]},
             Message={
                 "Subject": {"Data": assunto, "Charset": "UTF-8"},
-                "Body": {"Text": {"Data": corpo, "Charset": "UTF-8"}},
+                "Body": {
+                    "Text": {"Data": corpo, "Charset": "UTF-8"},
+                    "Html": {"Data": html_do_email(corpo), "Charset": "UTF-8"},
+                },
             },
         )
     except Exception as exc:  # botocore ClientError e afins: sem vazar detalhes sensíveis
@@ -684,9 +702,9 @@ def enviar_acesso(usuario_login: str) -> str:
         usuario.senha_hash = gerar_hash_senha(senha)
         db.commit()
         corpo = (
-            "Acesso de demonstração à Loja de Pães · Recipes (Gestão)\n"
+            "Acesso de demonstração ao Recipo\n"
             "\n"
-            f"Endereço: {URL_GESTAO}\n"
+            f"Endereço: {url_publica()}\n"
             f"Usuário: {login}\n"
             f"Senha: {senha}\n"
             "Organização: Padaria Modelo (demonstração)\n"

@@ -1,0 +1,38 @@
+# Recipo — mesma imagem do Gestão, contêineres e env próprios.
+# Entra na rede do Caddy. Não altera os contêineres da Loja nem do Gestão.
+name: recipo
+
+x-recipo: &recipo
+  image: ${GESTAO_IMAGE:-lojadepaes-gestao:local}
+  restart: unless-stopped
+  env_file:
+    - /opt/recipo/secrets/app.env
+    - /opt/recipo/secrets/gigio.env
+  expose:
+    - "8090"
+  mem_limit: 256m
+  cpus: 0.75
+  read_only: true
+  tmpfs:
+    - /tmp
+  volumes:
+    - /opt/recipo/data:/var/lib/gestao
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - loja_net
+
+services:
+  recipo-api-a:
+    <<: *recipo
+    container_name: recipo-api-a
+  recipo-api-b:
+    <<: *recipo
+    container_name: recipo-api-b
+
+networks:
+  loja_net:
+    external: true
+    name: infra_default

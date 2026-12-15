@@ -1545,3 +1545,12 @@ input[type="checkbox"] {
   padding: 11px;
   background: var(--gestao-surface-soft);
 }
+
+/* Hoje sem Loja integrada: as áreas ficam na coluna principal, em grade (GESTAO-043). */
+.hoje-atalhos-largo .painel-atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.hoje-atalhos-largo .painel-atalhos li {
+  border-top: 1px solid var(--gestao-line-soft);
+}

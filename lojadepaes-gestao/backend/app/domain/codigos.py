@@ -102,14 +102,14 @@ def _enviar_orientacao(db: Session, usuarios: list[Usuario], destino: str) -> st
     from app.domain.demo import _enviar_email_ses, _remetente
 
     corpo = (
-        "Esta caixa de e-mail é o contato de mais de uma conta do Gestão, "
+        "Esta caixa de e-mail é o contato de mais de uma conta do Recipo, "
         "por isso não enviamos um código para ela.\n\n"
         f"Para entrar, use: {_lista_de_usuarios(db, usuarios)}.\n\n"
         "Informe um desses usuários na tela de entrada e peça o código de novo: "
         "ele chega nesta caixa.\n"
     )
     return _enviar_email_ses(
-        de=_remetente(), para=destino, assunto="Como entrar no Gestão", corpo=corpo
+        de=_remetente(), para=destino, assunto="Como entrar no Recipo", corpo=corpo
     )
 
 
@@ -140,12 +140,12 @@ def _enviar_codigo_email(para: str, codigo: str) -> str:
     from app.domain.demo import _enviar_email_ses, _remetente
 
     corpo = (
-        "Seu código de entrada no Gestão é:\n\n"
+        "Seu código de entrada no Recipo é:\n\n"
         f"{codigo}\n\n"
         "Ele vale por 30 minutos. Se você não pediu este código, ignore esta mensagem.\n"
     )
     return _enviar_email_ses(
-        de=_remetente(), para=para, assunto="Seu código de entrada — Gestão", corpo=corpo
+        de=_remetente(), para=para, assunto="Seu código de entrada — Recipo", corpo=corpo
     )
 
 

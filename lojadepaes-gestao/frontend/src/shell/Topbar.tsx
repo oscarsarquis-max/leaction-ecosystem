@@ -173,7 +173,7 @@ export function Topbar({
       <header className="gestao-topbar is-narrow">
         <div className="gestao-topbar-inner">
           <div className="gestao-topbar-lead">
-            <Marca altura={32} className="gestao-logo-topbar" />
+            <Marca altura={32} simbolo className="gestao-logo-topbar" />
             <Button
               ref={menuButtonRef}
               className="gestao-etapa-botao"

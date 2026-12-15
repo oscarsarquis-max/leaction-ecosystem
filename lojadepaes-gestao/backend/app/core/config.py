@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     horizonte_dias_maximo: int = 60
 
     spa_dir: str = ""
+    # Endereço público. E-mails, CORS, og:url e o retorno do checkout usam este valor.
+    # O padrão é o Gestão de hoje; a cópia define o seu.
+    url_publica: str = "https://gestao.lojadepaes.com.br"
 
     @property
     def session_ready(self) -> bool:

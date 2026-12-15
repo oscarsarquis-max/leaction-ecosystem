@@ -39,8 +39,14 @@ log = logging.getLogger("gestao.assinatura")
 # casa: sem limite, fora do catálogo, não vence.
 
 VITRINE_URL = "https://actionhub.com.br/checkout/recipes"
-RETURN_ORIGIN = "https://gestao.lojadepaes.com.br"
 RETURN_TO = "/gestao/plano?pago=1"
+
+
+def return_origin() -> str:
+    """Para onde o checkout volta. Vem de GESTAO_URL_PUBLICA; o padrão é o Gestão de hoje."""
+    from app.core.config import get_settings
+
+    return get_settings().url_publica.strip().rstrip("/")
 CARENCIA_DIAS = 3
 
 
@@ -215,7 +221,7 @@ def atualizar_padaria(org: Organizacao, dados: dict) -> None:
 
 def url_da_vitrine(email: str) -> str:
     consulta = urlencode(
-        {"email": email, "return_origin": RETURN_ORIGIN, "return_to": RETURN_TO}
+        {"email": email, "return_origin": return_origin(), "return_to": RETURN_TO}
     )
     return f"{VITRINE_URL}?{consulta}"
 
@@ -256,7 +262,7 @@ def corpo_da_sessao(org: Organizacao, *, login: str, email_contato: str | None, 
         "subject_id": login,
         "sku": sku,
         "recorrente": recorrente,
-        "return_origin": RETURN_ORIGIN,
+        "return_origin": return_origin(),
         "return_to": RETURN_TO,
         "payer": {
             "email": _email_do_pagador(login, email_contato),

@@ -111,7 +111,7 @@ describe("o que cada pessoa vê ao entrar", () => {
     expect(within(menu).getAllByText("em breve").length).toBeGreaterThanOrEqual(4);
     expect(within(menu).getByRole("link", { name: "Locais" })).toBeInTheDocument();
     expect(within(menu).getByRole("link", { name: "Usuários" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Loja de Pães" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Recipo" })).toBeInTheDocument();
   });
 
   it("só o dono vê Usuários no menu", async () => {

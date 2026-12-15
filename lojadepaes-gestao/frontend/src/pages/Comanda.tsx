@@ -3,7 +3,7 @@ import { useGestao } from "../contexto";
 import { carregarComanda, imprimirComanda, textoDoErro, type Comanda as Folha, type LinhaComanda } from "../lib/api";
 import { dataLonga } from "../lib/format";
 import { Button } from "../shell/Button";
-import { Marca } from "../shell/Marca";
+import { MarcaImpressao } from "../shell/Marca";
 import "./fluxo.css";
 
 const FUNCOES = ["inoculo", "massa", "recheio", "cobertura", "finalizacao"];
@@ -82,7 +82,7 @@ function FolhaImpressa({ folha }: { folha: Folha }) {
   return (
     <article className="comanda-folha">
       <header className="comanda-topo">
-        <Marca altura={56} />
+        <MarcaImpressao altura={56} />
         <div>
           <p>{dataLonga(folha.data)}</p>
           <h1>{folha.fornada.nome.includes(folha.fornada.horario) ? folha.fornada.nome : `${folha.fornada.nome} · ${folha.fornada.horario}`}</h1>

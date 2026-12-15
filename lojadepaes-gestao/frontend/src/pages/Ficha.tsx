@@ -17,6 +17,7 @@ import { dataBr } from "../lib/format";
 import { arredondar, fator, gramas, pct, pct1, reais, valorRegra } from "../lib/decimal";
 import { registrarEvento } from "../lib/rastreio";
 import { Button } from "../shell/Button";
+import { MarcaImpressao } from "../shell/Marca";
 import { PageHeader } from "../shell/PageHeader";
 import "./fluxo.css";
 import "./ficha.css";
@@ -739,6 +740,7 @@ function Folha({
     <article className={`ficha-folha ${tipo}`}>
       <header className="ficha-folha-topo">
         <div>
+          <MarcaImpressao altura={40} />
           <p>
             {organizacao} · Ficha técnica {tipo}
           </p>

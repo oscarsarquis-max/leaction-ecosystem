@@ -140,7 +140,7 @@ export function PrimeiraPadaria({
         </p>
         <Card className="gestao-login-card">
           <form onSubmit={criar} noValidate>
-            <h1>Bem-vindo ao Recipes</h1>
+            <h1>Bem-vindo ao Recipo</h1>
             <p className="gestao-login-help">Falta só dizer quem você é e como se chama a sua padaria.</p>
             <label className="gestao-field">
               <span>Seu nome</span>
