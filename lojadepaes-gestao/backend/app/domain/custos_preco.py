@@ -284,8 +284,13 @@ def visao(
     loja: Session | None = None,
     *,
     fonte_loja: bool = False,
+    incluir_id: UUID | None = None,
 ) -> dict:
-    """Custos e regras da organização da sessão. Loja só quando fonte_loja=True."""
+    """Custos e regras da organização da sessão. Loja só quando fonte_loja=True.
+
+    `incluir_id` acrescenta um produzido que não está à venda (preparo da casa),
+    na mesma conta. Sem esse argumento a lista é a de sempre.
+    """
     loja_leitura = loja if fonte_loja else None
     params = _parametros(db, org_id)
     fixos = list(
@@ -314,6 +319,10 @@ def visao(
             .order_by(Produto.nome)
         )
     )
+    if incluir_id is not None and all(item.id != incluir_id for item in produtos):
+        extra = db.get(Produto, incluir_id)
+        if extra is not None and extra.ativo and extra.modalidade == "produzido":
+            produtos.append(extra)
 
     linhas_produtos = []
     for produto in produtos:

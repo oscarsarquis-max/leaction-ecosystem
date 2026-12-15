@@ -15,6 +15,9 @@
     python -m app.cli importar-produtos-loja --organizacao boulangerie --executar --confirm boulangerie
     python -m app.cli semear-demo --arquivo demo-padaria-modelo.yaml
     python -m app.cli enviar-acesso --usuario homologador@leaction.com.br
+    python -m app.cli gabarito --saida retrato.json
+    python -m app.cli gabarito --comparar antes.json depois.json
+    python -m app.cli funcao --org demo --chave ficha_tecnica --ligar
 
 A senha é sempre lida do stdin (sem eco no terminal; ou uma linha, quando vem por pipe).
 Nunca é aceita por argumento, nem gravada em arquivo ou log. Só o `enviar-acesso`
@@ -462,6 +465,63 @@ def enviar_acesso(args: argparse.Namespace) -> int:
     return 0
 
 
+def gabarito(args: argparse.Namespace) -> int:
+    """Retrato só de leitura, ou a lista de casas diferentes entre dois retratos."""
+    import json
+    from pathlib import Path
+
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+
+    from app.db.session import get_loja_engine
+    from app.domain.gabarito import comparar, montar
+
+    if args.comparar:
+        antes = json.loads(Path(args.comparar[0]).read_text(encoding="utf-8"))
+        depois = json.loads(Path(args.comparar[1]).read_text(encoding="utf-8"))
+        casas = comparar(antes, depois)
+        if not casas:
+            print("iguais")
+            return 0
+        for casa in casas:
+            print(casa)
+        return 1
+
+    destino = Path(args.saida)
+    with _sessao() as db, Session(get_loja_engine()) as loja:
+        db.execute(text("SET TRANSACTION READ ONLY"))
+        try:
+            corpo = montar(db, loja)
+        finally:
+            db.rollback()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(
+        json.dumps(corpo, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    print(f"gabarito={destino}")
+    return 0
+
+
+def funcao(args: argparse.Namespace) -> int:
+    from app.db.escopo import ativar_escopo
+    from app.domain import funcoes
+    from app.domain.errors import ErroDeDominio
+
+    if args.ligar == args.desligar:
+        raise SystemExit("escolha --ligar ou --desligar")
+    with _sessao() as db:
+        org = _organizacao(db, args.org)
+        ativar_escopo(db, org.id)
+        try:
+            ligada = funcoes.definir(db, org.id, args.chave, args.ligar)
+        except ErroDeDominio as exc:
+            raise SystemExit(exc.mensagem) from None
+        db.commit()
+    print(f"{args.org} {args.chave} {'ligada' if ligada else 'desligada'}")
+    return 0
+
+
 def gerar_ordens(_args: argparse.Namespace) -> int:
     from app.core.config import get_settings
     from app.db.escopo import ativar_escopo
@@ -541,6 +601,19 @@ def main(argv: list[str] | None = None) -> int:
     acesso = sub.add_parser("enviar-acesso")
     acesso.add_argument("--usuario", required=True)
     acesso.set_defaults(func=enviar_acesso)
+
+    retrato = sub.add_parser("gabarito")
+    modo = retrato.add_mutually_exclusive_group(required=True)
+    modo.add_argument("--saida")
+    modo.add_argument("--comparar", nargs=2, metavar=("ANTES", "DEPOIS"))
+    retrato.set_defaults(func=gabarito)
+
+    chave = sub.add_parser("funcao")
+    chave.add_argument("--org", required=True)
+    chave.add_argument("--chave", required=True)
+    chave.add_argument("--ligar", action="store_true")
+    chave.add_argument("--desligar", action="store_true")
+    chave.set_defaults(func=funcao)
 
     args = parser.parse_args(argv)
     return args.func(args)
