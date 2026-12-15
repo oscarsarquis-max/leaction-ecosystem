@@ -15,6 +15,8 @@ export type GestaoCtx = {
   /** GESTAO-030: plano da padaria (só carregado para o dono). */
   assinatura?: Assinatura | null;
   atualizarAssinatura?: () => void;
+  /** FICHA: funções ligadas para esta padaria (ex.: "ficha_tecnica"). Vazio = como hoje. */
+  funcoes?: string[];
 };
 
 export const GestaoContext = createContext<GestaoCtx | null>(null);

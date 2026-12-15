@@ -170,45 +170,328 @@ def numeros_publicados(db: Session, produto: Produto) -> dict | None:
     }
 
 
-def _preco_da_visao(db: Session, org: Organizacao, produto: Produto, loja: Session | None) -> dict:
+def _texto(valor) -> str | None:
+    """Decimal como texto, sem arredondar e sem notação científica."""
+    if valor is None:
+        return None
+    numero = valor if isinstance(valor, Decimal) else Decimal(str(valor))
+    texto = format(numero, "f")
+    if "." in texto:
+        texto = texto.rstrip("0").rstrip(".")
+    return texto or "0"
+
+
+def _moeda(valor) -> str | None:
+    """O mesmo centavo de `_dinheiro`, em texto com 2 casas."""
+    from app.domain.custos_preco import _dinheiro
+
+    if valor is None:
+        return None
+    numero = valor if isinstance(valor, Decimal) else Decimal(str(valor))
+    return format(_dinheiro(numero), "f")
+
+
+def _pedido_escala(pecas: str | None, massa_g: str | None) -> tuple[str, Decimal] | None:
+    pecas_txt = (pecas or "").strip()
+    massa_txt = (massa_g or "").strip()
+    if pecas_txt and massa_txt:
+        raise ErroDeDominio("escala_dupla", "Informe peças ou massa, não os dois.", status=422)
+    if not pecas_txt and not massa_txt:
+        return None
+    bruto = pecas_txt or massa_txt
+    try:
+        valor = Decimal(bruto)
+    except Exception as erro:
+        raise ErroDeDominio("escala_invalida", "A quantidade da variação não é um número.", status=422) from erro
+    if valor <= 0:
+        raise ErroDeDominio("escala_invalida", "A quantidade da variação precisa ser maior que zero.", status=422)
+    return ("pecas" if pecas_txt else "massa_g", valor)
+
+
+def _tipo(produto: Produto) -> str:
+    from app.domain.receitas import _modo_massa
+
+    return "preparo" if _modo_massa(produto) else "venda"
+
+
+def _praticado(linha: dict | None) -> tuple[Decimal | None, str | None]:
+    if not linha:
+        return None, None
+    loja = linha.get("loja") or []
+    if loja:
+        um = next((item for item in loja if item.get("unidades") == 1), loja[0])
+        if um.get("preco_por_unidade") is None:
+            return None, None
+        return Decimal(str(um["preco_por_unidade"])), "loja"
+    if linha.get("preco_manual") is not None:
+        return Decimal(str(linha["preco_manual"])), "manual"
+    return None, None
+
+
+def _exatos(db: Session, org: Organizacao, produto: Produto, loja: Session | None) -> tuple[dict | None, dict]:
+    guardar: dict = {}
     vista = visao_preco(
-        db, org.id, loja, fonte_loja=bool(org.fonte_loja), incluir_id=produto.id
+        db, org.id, loja, fonte_loja=bool(org.fonte_loja), incluir_id=produto.id, guardar=guardar
     )
-    linha = next(
-        (item for item in vista["produtos"] if item["produto_id"] == str(produto.id)),
-        None,
-    )
-    if linha is None:
-        return {
-            "custos_unidade": {"custo_variavel": None, "rateio": None, "custo_total": None},
-            "preco": {
-                "regra": None,
-                "origem": None,
-                "sugerido": None,
-                "loja": [],
-                "preco_manual": None,
-                "balcao": None,
-            },
-        }
+    linha = next((item for item in vista["produtos"] if item["produto_id"] == str(produto.id)), None)
+    return linha, guardar.get(str(produto.id), {})
+
+
+def _linhas_contrato(db: Session, conta: dict) -> list[dict]:
+    estoque = carregar_visao(db)
+    saida = []
+    for item in conta.get("linhas") or []:
+        ing = None
+        if item.get("ingrediente_id"):
+            ing = db.get(Ingrediente, UUID(str(item["ingrediente_id"])))
+        quantidade = item.get("quantidade")
+        custo = item.get("custo")
+        custo_kg = _exibir_mil(db, estoque, ing)
+        saida.append(
+            {
+                "ingrediente_id": item.get("ingrediente_id"),
+                "nome": item.get("nome") or "",
+                "preparo_da_casa": bool(item.get("componente")),
+                "unidade": item.get("unidade"),
+                "peso_bruto": _texto(quantidade) or "0",
+                "fator_correcao": "1",
+                "peso_liquido": _texto(quantidade) or "0",
+                "percentual_padeiro": _texto(item.get("percentual_padeiro")),
+                "custo_kg": _moeda(custo_kg) if custo_kg is not None else None,
+                "custo": _texto(custo),
+                "sem_custo": custo is None,
+            }
+        )
+    return saida
+
+
+def _rendimento_contrato(conta: dict, tipo: str) -> dict:
+    perdas = conta.get("perdas") or {}
+    processo = (perdas.get("processo") or {}).get("percentual")
+    coccao = (perdas.get("coccao") or {}).get("percentual")
+    massa = conta.get("total_massa_g")
+    pecas = perdas.get("unidades")
+    cru = perdas.get("peso_cru_g")
+    final = perdas.get("peso_final_g")
+    massa_peca = _texto(cru)
+    massa_dividir = None
+    perda_g = None
+    if pecas and cru is not None:
+        dividir = Decimal(str(cru)) * Decimal(int(pecas))
+        massa_dividir = _texto(dividir)
+        if massa is not None:
+            perda_g = _texto(Decimal(str(massa)) - dividir)
+    gramas = None
+    pecas_saida = int(pecas) if pecas else None
+    if tipo == "preparo":
+        pecas_saida = None
+        massa_peca = None
+        if conta.get("rendimento_unidade") == "g" and conta.get("rendimento_quantidade") is not None:
+            gramas = _texto(conta.get("rendimento_quantidade"))
+        else:
+            rende = (conta.get("rendimento_massa") or {}).get("rende_g")
+            gramas = _texto(rende if rende is not None else massa)
     return {
-        "custos_unidade": {
-            "custo_variavel": linha["custo_variavel"],
-            "rateio": linha["rateio"],
-            "custo_total": linha["custo_total"],
-        },
-        "preco": {
-            "regra": linha["regra"],
-            "origem": linha["regra_origem"],
-            "sugerido": linha["preco_sugerido"],
-            "loja": linha["loja"],
-            "preco_manual": linha["preco_manual"],
-            "balcao": linha["preco_proprio"],
-        },
+        "massa_total_g": _texto(massa) or "0",
+        "perda_processo_pct": _texto(processo),
+        "perda_processo_g": perda_g,
+        "massa_dividir_g": massa_dividir,
+        "pecas": pecas_saida,
+        "massa_peca_g": massa_peca,
+        "perda_coccao_pct": _texto(coccao),
+        "peso_final_peca_g": _texto(final) if tipo != "preparo" else None,
+        "gramas": gramas,
     }
 
 
-def listar(db: Session, organizacao_id: UUID) -> dict:
+def _precos_contrato(linha: dict | None, exato: dict, tipo: str) -> dict:
+    if tipo == "preparo":
+        return {"balcao": None, "revenda": None}
+    regra = (linha or {}).get("regra")
+    origem = (linha or {}).get("regra_origem")
+    praticado, origem_preco = _praticado(linha)
+    total = exato.get("custo_total")
+    resultado = None
+    margem = None
+    if praticado is not None and total is not None:
+        resultado = praticado - total
+        if praticado != 0:
+            margem = resultado / praticado * Decimal(100)
+    return {
+        "balcao": {
+            "regra": None
+            if not regra
+            else {"tipo": regra["tipo"], "valor": _texto(regra.get("valor")) or "0"},
+            "origem": origem,
+            "sugerido": _moeda((linha or {}).get("preco_sugerido")),
+            "praticado": _moeda(praticado),
+            "praticado_origem": origem_preco,
+            "resultado": _texto(resultado),
+            "margem_real": _texto(margem),
+        },
+        "revenda": None,
+    }
+
+
+def _custos_unidade(exato: dict, conta: dict, tipo: str) -> dict:
+    if tipo == "preparo":
+        por_kg = (conta.get("rendimento_massa") or {}).get("custo_por_kg")
+        return {
+            "ingredientes": _texto(por_kg),
+            "fixo_por_kg": _moeda(exato.get("por_kg")),
+            "fixo_rateado": _texto(exato.get("rateio")),
+            "embalagem": "0",
+            "outros": "0",
+            "total": _texto(por_kg),
+        }
+    return {
+        "ingredientes": _texto(exato.get("custo_variavel")),
+        "fixo_por_kg": _moeda(exato.get("por_kg")),
+        "fixo_rateado": _texto(exato.get("rateio")),
+        "embalagem": "0",
+        "outros": "0",
+        "total": _texto(exato.get("custo_total")),
+    }
+
+
+def _escala(linhas: list[dict], rendimento: dict, custos: dict, modo: str, pedido: Decimal) -> dict:
+    if modo == "pecas":
+        base = rendimento.get("pecas")
+        if not base:
+            raise ErroDeDominio(
+                "escala_sem_pecas",
+                "A receita publicada não informa quantas peças rende.",
+                status=422,
+            )
+        fator = pedido / Decimal(int(base))
+        pedido_json: dict = {"pecas": int(pedido) if pedido == pedido.to_integral_value() else float(pedido)}
+    else:
+        base_txt = rendimento.get("massa_total_g")
+        base = Decimal(base_txt) if base_txt else Decimal(0)
+        if base <= 0:
+            raise ErroDeDominio(
+                "escala_sem_massa",
+                "A receita publicada não informa a massa.",
+                status=422,
+            )
+        fator = pedido / base
+        pedido_json = {"massa_g": _texto(pedido) or "0"}
+    novas = []
+    for linha in linhas:
+        custo = linha.get("custo")
+        novas.append(
+            {
+                "ingrediente_id": linha.get("ingrediente_id"),
+                "peso_bruto": _texto(Decimal(linha["peso_bruto"]) * fator) or "0",
+                "peso_liquido": _texto(Decimal(linha["peso_liquido"]) * fator) or "0",
+                "custo": None if custo is None else _texto(Decimal(custo) * fator),
+            }
+        )
+    ingredientes = None
+    if any(linha.get("custo") is not None for linha in linhas):
+        soma = sum((Decimal(linha["custo"]) for linha in linhas if linha.get("custo") is not None), Decimal(0))
+        ingredientes = _texto(soma * fator)
+    return {
+        "pedido": pedido_json,
+        "fator": _texto(fator) or "0",
+        "linhas": novas,
+        "massa_total_g": _texto(Decimal(rendimento["massa_total_g"]) * fator) or "0",
+        "custo_ingredientes": ingredientes,
+        "custo_unidade": custos.get("total"),
+    }
+
+
+def contrato(
+    db: Session,
+    org: Organizacao,
+    produto: Produto,
+    loja: Session | None,
+    *,
+    pecas: str | None = None,
+    massa_g: str | None = None,
+) -> dict:
+    pedido = _pedido_escala(pecas, massa_g)
+    receita = db.scalar(select(Receita).where(Receita.produto_id == produto.id))
+    if receita is None:
+        raise ErroDeDominio("ficha_inexistente", "Esse produto não tem receita publicada.", status=404)
+    versao = _versao_publicada(db, receita.id)
+    if versao is None:
+        raise ErroDeDominio("ficha_inexistente", "Esse produto não tem receita publicada.", status=404)
+    conta = (
+        detalhe(db, produto.id)
+        if receita.situacao == "publicada"
+        else _conta_da_versao(db, produto, receita, versao)
+    )
+    tipo = _tipo(produto)
+    linha_preco, exato = _exatos(db, org, produto, loja)
+    linhas = _linhas_contrato(db, conta)
+    hid = conta.get("hidratacao") or {}
+    rendimento = _rendimento_contrato(conta, tipo)
+    custos = _custos_unidade(exato, conta, tipo)
+    publicada = versao.publicada_em
+    corpo = {
+        "produto": {
+            "id": str(produto.id),
+            "nome": produto.nome,
+            "familia": _familia(db, produto),
+            "tipo": tipo,
+        },
+        "versao": {
+            "numero": versao.versao,
+            "publicada_em": publicada.date().isoformat() if publicada is not None else None,
+            "tem_rascunho": receita.situacao != "publicada",
+        },
+        "ultimo_custo_em": _ultima_entrada(
+            db,
+            [UUID(str(item["ingrediente_id"])) for item in linhas if item.get("ingrediente_id")],
+        ),
+        "linhas": linhas,
+        "totais": {
+            "peso_bruto": rendimento["massa_total_g"],
+            "peso_liquido": rendimento["massa_total_g"],
+            "custo_ingredientes": _texto(conta.get("custo_total")),
+            "custo_parcial": bool(conta.get("custo_parcial")),
+        },
+        "hidratacao": {
+            "total": _texto(hid.get("percentual")) if hid else None,
+            "so_agua": _texto(hid.get("percentual_so_agua")) if hid else None,
+        },
+        "rendimento": rendimento,
+        "custos_unidade": custos,
+        "precos": _precos_contrato(linha_preco, exato, tipo),
+        "modo_de_preparo": [passo for passo in (versao.modo_fazer or []) if isinstance(passo, str)],
+        "escala": None if pedido is None else _escala(linhas, rendimento, custos, pedido[0], pedido[1]),
+    }
+    return corpo
+
+
+def resumo_de(corpo: dict) -> dict:
+    tipo = corpo["produto"]["tipo"]
+    balcao = (corpo.get("precos") or {}).get("balcao") or {}
+    total = (corpo.get("custos_unidade") or {}).get("total")
+    return {
+        "produto_id": corpo["produto"]["id"],
+        "nome": corpo["produto"]["nome"],
+        "familia": corpo["produto"]["familia"],
+        "tipo": tipo,
+        "versao": corpo["versao"]["numero"],
+        "tem_rascunho": corpo["versao"]["tem_rascunho"],
+        "rendimento": {
+            "pecas": corpo["rendimento"]["pecas"],
+            "gramas": corpo["rendimento"]["gramas"],
+        },
+        "custo_unidade": _moeda(total) if tipo == "venda" else _moeda(total),
+        "unidade_custo": "kg" if tipo == "preparo" else "peca",
+        "custo_parcial": corpo["totais"]["custo_parcial"],
+        "preco_balcao": None if tipo == "preparo" else balcao.get("praticado"),
+    }
+
+
+def listar(db: Session, organizacao_id: UUID, loja: Session | None = None) -> dict:
     _exigir_ligada(db, organizacao_id)
+    org = db.get(Organizacao, organizacao_id)
+    if org is None:
+        raise ErroDeDominio("ficha_desligada", "A ficha técnica não está ligada.", status=404)
     produtos = db.scalars(
         select(Produto)
         .where(Produto.ativo.is_(True), Produto.modalidade == "produzido")
@@ -216,35 +499,23 @@ def listar(db: Session, organizacao_id: UUID) -> dict:
     )
     saida = []
     for produto in produtos:
-        numeros = numeros_publicados(db, produto)
-        if numeros is None:
+        if numeros_publicados(db, produto) is None:
             continue
-        saida.append(
-            {
-                "id": numeros["produto_id"],
-                "nome": numeros["produto"],
-                "familia": numeros["familia"],
-                "versao": numeros["versao"],
-                "tem_rascunho": numeros["tem_rascunho"],
-            }
-        )
+        saida.append(resumo_de(contrato(db, org, produto, loja)))
     return {"fichas": saida}
 
 
-def obter(db: Session, org: Organizacao, produto_id: UUID, loja: Session | None) -> dict:
+def obter(
+    db: Session,
+    org: Organizacao,
+    produto_id: UUID,
+    loja: Session | None,
+    *,
+    pecas: str | None = None,
+    massa_g: str | None = None,
+) -> dict:
     _exigir_ligada(db, org.id)
     produto = db.get(Produto, produto_id)
     if produto is None or not produto.ativo or produto.modalidade != "produzido":
         raise ErroDeDominio("ficha_inexistente", "Esse produto produzido não existe.", status=404)
-    numeros = numeros_publicados(db, produto)
-    if numeros is None:
-        raise ErroDeDominio("ficha_inexistente", "Esse produto não tem receita publicada.", status=404)
-    estoque = carregar_visao(db)
-    for linha in numeros["linhas"]:
-        ing = None
-        if linha.get("ingrediente_id"):
-            ing = db.get(Ingrediente, UUID(str(linha["ingrediente_id"])))
-        linha["custo_por_kg_ou_l"] = _exibir_mil(db, estoque, ing)
-        del linha["ingrediente_id"]
-    numeros.update(_preco_da_visao(db, org, produto, loja))
-    return numeros
+    return contrato(db, org, produto, loja, pecas=pecas, massa_g=massa_g)

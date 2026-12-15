@@ -15,4 +15,5 @@ Ver = Annotated[Contexto, Depends(exigir("ver_estoque"))]
 
 @router.get("/funcoes")
 def get_funcoes(ctx: Ver) -> dict:
-    return {"chaves": funcoes.ligadas(ctx.db, ctx.organizacao.id)}
+    ligadas = funcoes.ligadas(ctx.db, ctx.organizacao.id)
+    return {"chaves": ligadas, "funcoes": ligadas}

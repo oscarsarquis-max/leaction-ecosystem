@@ -36,6 +36,7 @@ EVENTOS = {
     "tela_producao",
     "tela_custos",
     "tela_ficha",
+    "ficha_imprimir",
     "tela_plano",
     "tela_configuracoes",
     "receita_salvar",

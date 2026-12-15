@@ -170,9 +170,19 @@ def _receitas(db: Session) -> list[dict]:
     return saida
 
 
+def _texto_exato(valor: Decimal | None) -> str | None:
+    if valor is None:
+        return None
+    texto = format(valor, "f")
+    if "." in texto:
+        texto = texto.rstrip("0").rstrip(".")
+    return texto or "0"
+
+
 def _org(db: Session, loja: Session | None, org: Organizacao, hoje, settings) -> dict:
     ativar_escopo(db, org.id)
-    vista = visao_preco(db, org.id, loja, fonte_loja=bool(org.fonte_loja))
+    exatos: dict = {}
+    vista = visao_preco(db, org.id, loja, fonte_loja=bool(org.fonte_loja), guardar=exatos)
     produtos = []
     for linha in vista["produtos"]:
         item = {campo: linha.get(campo) for campo in CAMPOS_PRODUTO}
@@ -180,6 +190,9 @@ def _org(db: Session, loja: Session | None, org: Organizacao, hoje, settings) ->
             item["loja"] or [],
             key=lambda preco: (preco.get("variante") or "", preco.get("unidades") or 0),
         )
+        cru = exatos.get(linha["produto_id"], {})
+        item["custo_variavel_exato"] = _texto_exato(cru.get("custo_variavel"))
+        item["custo_total_exato"] = _texto_exato(cru.get("custo_total"))
         produtos.append(item)
     produtos.sort(key=lambda item: item["produto_id"])
     return {

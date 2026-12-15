@@ -1453,3 +1453,108 @@ export const urlDosPlanos = () => pedir<{ url: string }>("GET", "/assinatura/pla
  */
 export const iniciarAssinatura = (sku: string, recorrente: boolean) =>
   pedir<{ url: string }>("POST", "/assinatura/checkout", { sku, recorrente });
+
+// ---------------------------------------------------------------- FICHA: ficha técnica (números em texto decimal)
+
+/** Funções ligadas para a padaria da sessão (ex.: "ficha_tecnica"). Falha → nenhuma, a tela de hoje não muda. */
+export async function carregarFuncoes(): Promise<string[]> {
+  const dados = await pedir<{ funcoes?: string[] } | string[]>("GET", "/funcoes");
+  return Array.isArray(dados) ? dados : (dados.funcoes ?? []);
+}
+
+export type FichaResumo = {
+  produto_id: string;
+  nome: string;
+  familia: string | null;
+  tipo: "venda" | "preparo";
+  versao: number;
+  tem_rascunho: boolean;
+  rendimento: { pecas: number | null; gramas: string | null };
+  custo_unidade: string | null;
+  unidade_custo: "peca" | "kg";
+  custo_parcial: boolean;
+  preco_balcao: string | null;
+};
+
+export type FichaLinha = {
+  ingrediente_id: string | null;
+  nome: string;
+  preparo_da_casa: boolean;
+  unidade: string;
+  peso_bruto: string;
+  fator_correcao: string;
+  peso_liquido: string;
+  percentual_padeiro: string | null;
+  custo_kg: string | null;
+  custo: string | null;
+  sem_custo: boolean;
+};
+
+export type FichaRegra = { tipo: "markup" | "margem"; valor: string };
+
+export type FichaPreco = {
+  regra: FichaRegra | null;
+  origem: "geral" | "familia" | "produto" | null;
+  sugerido: string | null;
+  praticado: string | null;
+  praticado_origem: "loja" | "manual" | null;
+  resultado: string | null;
+  margem_real: string | null;
+};
+
+export type FichaEscala = {
+  pedido: { pecas?: number; massa_g?: string };
+  fator: string;
+  linhas: { ingrediente_id: string | null; peso_bruto: string; peso_liquido: string; custo: string | null }[];
+  massa_total_g: string;
+  custo_ingredientes: string | null;
+  custo_unidade: string | null;
+};
+
+export type FichaTecnica = {
+  produto: { id: string; nome: string; familia: string | null; tipo: "venda" | "preparo" };
+  versao: { numero: number; publicada_em: string; tem_rascunho: boolean };
+  ultimo_custo_em: string | null;
+  linhas: FichaLinha[];
+  totais: { peso_bruto: string; peso_liquido: string; custo_ingredientes: string | null; custo_parcial: boolean };
+  hidratacao: { total: string | null; so_agua: string | null };
+  rendimento: {
+    massa_total_g: string;
+    perda_processo_pct: string | null;
+    perda_processo_g: string | null;
+    massa_dividir_g: string | null;
+    pecas: number | null;
+    massa_peca_g: string | null;
+    perda_coccao_pct: string | null;
+    peso_final_peca_g: string | null;
+    gramas: string | null;
+  };
+  custos_unidade: {
+    ingredientes: string | null;
+    fixo_por_kg: string | null;
+    fixo_rateado: string | null;
+    embalagem: string;
+    outros: string;
+    total: string | null;
+  };
+  precos: { balcao: FichaPreco | null; revenda: FichaPreco | null };
+  modo_de_preparo: string[];
+  escala: FichaEscala | null;
+};
+
+export async function carregarFichas(): Promise<FichaResumo[]> {
+  const dados = await pedir<{ fichas: FichaResumo[] }>("GET", "/fichas");
+  return dados.fichas;
+}
+
+/** `pecas` ou `massaG` pedem a variação de porções (nada é gravado). */
+export async function carregarFicha(
+  produtoId: string,
+  escala?: { pecas?: number; massaG?: string },
+): Promise<FichaTecnica> {
+  const q = new URLSearchParams();
+  if (escala?.pecas != null) q.set("pecas", String(escala.pecas));
+  if (escala?.massaG != null) q.set("massa_g", escala.massaG);
+  const sufixo = q.toString() ? `?${q.toString()}` : "";
+  return pedir<FichaTecnica>("GET", `/fichas/${encodeURIComponent(produtoId)}${sufixo}`);
+}

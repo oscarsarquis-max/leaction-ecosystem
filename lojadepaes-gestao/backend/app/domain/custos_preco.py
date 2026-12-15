@@ -285,6 +285,7 @@ def visao(
     *,
     fonte_loja: bool = False,
     incluir_id: UUID | None = None,
+    guardar: dict | None = None,
 ) -> dict:
     """Custos e regras da organização da sessão. Loja só quando fonte_loja=True.
 
@@ -340,6 +341,13 @@ def visao(
         custo_total = None
         if custo_var is not None:
             custo_total = custo_var + (rateio or Decimal(0))
+        if guardar is not None:
+            guardar[str(produto.id)] = {
+                "custo_variavel": custo_var,
+                "rateio": rateio,
+                "custo_total": custo_total,
+                "por_kg": por_kg,
+            }
         regra_propria = _regra_de(produto.regra_tipo, produto.regra_valor)
         regra, origem = _resolver_regra(produto, familia, params)
         sugerido = _sugerido(regra, custo_var, custo_total)
