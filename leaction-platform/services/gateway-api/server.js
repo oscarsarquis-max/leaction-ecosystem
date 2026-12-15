@@ -1573,7 +1573,7 @@ app.post('/sync-cart', async (req, res) => {
 
 registerCrmLeituraRoutes(app, pool);
 registerCrmTrackingRoutes(app, pool);
-startCrmLeituraRetencao(pool);
+if (instanciaDeFundo()) startCrmLeituraRetencao(pool);
 registerCrmLinksRoutes(app, pool);
 registerEntitlementsRoutes(app, pool);
 registerCreditsRoutes(app, pool);
@@ -1593,18 +1593,47 @@ registerCmsUploadRoutes(app, { jwtSecret: JWT_SECRET });
 // BLOG-025: receitas dos leitores (intake com X-LePain-Key + moderação admin).
 registerCmsReceitasRoutes(app, pool, createRequireAdminAuth(JWT_SECRET));
 registerIdentidadeRoutes(app, pool, { jwtSecret: JWT_SECRET });
-startOutboxWorker(pool);
-// BLOG-024c: rodada automática diária (07:00 SP + catch-up) ligada.
-startSugestoesScheduler(pool, { dailyEnabled: true });
-// BLOG-025: encerra enquetes vencidas + sugere a enquete da semana (segunda 07:00 SP) + apaga telefones (30 dias).
-startEnqueteScheduler(pool);
-startReceitasScheduler(pool);
+
+/** Tarefas de fundo numa instância só. Fora do cluster a variável não existe. */
+function instanciaDeFundo() {
+  const id = process.env.NODE_APP_INSTANCE;
+  return id == null || id === '' || id === '0';
+}
+
+if (instanciaDeFundo()) {
+  startOutboxWorker(pool);
+  // BLOG-024c: rodada automática diária (07:00 SP + catch-up) ligada.
+  startSugestoesScheduler(pool, { dailyEnabled: true });
+  // BLOG-025: encerra enquetes vencidas + sugere a enquete da semana (segunda 07:00 SP) + apaga telefones (30 dias).
+  startEnqueteScheduler(pool);
+  startReceitasScheduler(pool);
+}
 
 // API na 4001; Action Hub (Next.js) na 4000
 const PORT = process.env.GATEWAY_PORT || 4001;
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀 Orquestrador ActionHub Online na porta ${PORT}`);
-  // Alertas SES desatendidos (prod / STATUS_ALERT_ENABLED=1)
-  startStatusWatcher(pool);
-  startCrmColetaWatcher(pool);
+  if (instanciaDeFundo()) {
+    // Alertas SES desatendidos (prod / STATUS_ALERT_ENABLED=1)
+    startStatusWatcher(pool);
+    startCrmColetaWatcher(pool);
+  }
+  if (typeof process.send === 'function') process.send('ready');
 });
+
+let encerrando = false;
+function encerrar(sinal) {
+  if (encerrando) return;
+  encerrando = true;
+  console.log(`encerrando ${sinal}`);
+  const forcar = setTimeout(() => process.exit(1), 10_000);
+  if (typeof forcar.unref === 'function') forcar.unref();
+  server.close(() => {
+    pool.end().then(() => {
+      clearTimeout(forcar);
+      process.exit(0);
+    }).catch(() => process.exit(1));
+  });
+}
+process.on('SIGINT', () => encerrar('SIGINT'));
+process.on('SIGTERM', () => encerrar('SIGTERM'));
