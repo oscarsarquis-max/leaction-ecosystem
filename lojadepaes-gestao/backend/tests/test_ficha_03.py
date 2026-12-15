@@ -61,6 +61,31 @@ def test_perda_mais_sobra_mais_pecas_fecham_a_massa(client):
     assert Decimal(escala["fator"]) == necessaria / massa
 
 
+def test_pao_frances_com_pecas_informadas_zera_a_sobra(client):
+    """136 peças e cru de 59 g arredondado: a sobra negativa era artefato, não massa faltando."""
+    api = Api(client, entrar(client, "padeiro", "dono"))
+    pao = _publicar_pao(
+        api,
+        "Pão francês",
+        rendimento_quantidade=136,
+        rendimento_unidade="un",
+        processo={"percentual": "5", "origem": "manual", "motivo": "padrão da casa"},
+        coccao={"percentual": "14", "origem": "manual", "motivo": "padrão da casa"},
+    )
+    _ligar("loja")
+    rendimento = api.get(f"/fichas/{pao['id']}").json()["rendimento"]
+    assert rendimento["sobra_g"] == "0"
+    assert rendimento["pecas"] == 136
+    peca = Decimal(rendimento["massa_peca_g"])
+    dividir = Decimal(rendimento["massa_dividir_g"])
+    perda = Decimal(rendimento["perda_processo_g"])
+    massa = Decimal(rendimento["massa_total_g"])
+    assert dividir == Decimal(7980)
+    assert peca == dividir / Decimal(136)
+    assert str(rendimento["massa_peca_g"]).startswith("58.676")
+    assert perda + peca * Decimal(rendimento["pecas"]) == massa
+
+
 def test_receita_sem_perdas_escala_proporcional(client):
     api = Api(client, entrar(client, "padeiro", "dono"))
     colunas = (

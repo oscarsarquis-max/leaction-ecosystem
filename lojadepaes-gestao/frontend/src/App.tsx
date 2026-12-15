@@ -33,6 +33,8 @@ import { Locais } from "./pages/Locais";
 import { Padroes } from "./pages/Padroes";
 import { Custos } from "./pages/Custos";
 import { FichaImpressao, FichaProduto, Fichas } from "./pages/Ficha";
+import { Itens } from "./pages/Itens";
+import { Clientes, Fornecedores } from "./pages/Cadastros";
 import { Login } from "./pages/Login";
 import { Usuarios } from "./pages/Usuarios";
 import { Shell } from "./shell/Shell";
@@ -50,6 +52,8 @@ const SO_DONO = ["/gestao/usuarios", "/gestao/plano"];
 
 /** FICHA: telas da ficha técnica (só com a função "ficha_tecnica" ligada na padaria). */
 const ROTA_FICHA = /^\/ficha(?:\/imprimir|\/[^/]+)?$/;
+/** FICHA-05: telas do menu novo (só com a função "menu_novo"). */
+const ROTAS_MENU_NOVO = ["/itens", "/unidades", "/clientes", "/fornecedores"];
 
 function enderecoAtual(): { path: string; search: string } {
   return { path: window.location.pathname || "/", search: window.location.search || "" };
@@ -160,16 +164,19 @@ export function App() {
     };
   }, [operando, organizacaoId]);
   const temFicha = Boolean(funcoes?.includes("ficha_tecnica"));
+  const temMenuNovo = Boolean(funcoes?.includes("menu_novo"));
 
   // Endereço que não existe volta para Hoje; quem não pode ver Usuários também.
   useEffect(() => {
     if (!operando || !sessao) return;
     const ficha = ROTA_FICHA.test(local.path);
-    if (ficha && funcoes === null) return; // espera saber se a ficha está ligada
-    const conhecida = ROTAS.includes(local.path) || /^\/receitas\/[^/]+$/.test(local.path) || (ficha && temFicha);
+    const novo = ROTAS_MENU_NOVO.includes(local.path);
+    if ((ficha || novo) && funcoes === null) return; // espera saber se a função está ligada
+    const conhecida =
+      ROTAS.includes(local.path) || /^\/receitas\/[^/]+$/.test(local.path) || (ficha && temFicha) || (novo && temMenuNovo);
     const permitida = !SO_DONO.includes(local.path) || sessao.permissoes.includes("gerenciar_usuarios");
     if (!conhecida || !permitida) navegar("/", true);
-  }, [operando, sessao, local.path, navegar, funcoes, temFicha]);
+  }, [operando, sessao, local.path, navegar, funcoes, temFicha, temMenuNovo]);
 
   async function aoSair() {
     try {
@@ -299,6 +306,18 @@ export function App() {
   switch (local.path) {
     case "/ficha":
       pagina = temFicha ? <Fichas /> : <Hoje />;
+      break;
+    case "/itens":
+      pagina = temMenuNovo ? <Itens key="itens" /> : <Hoje />;
+      break;
+    case "/unidades":
+      pagina = temMenuNovo ? <Itens key="unidades" soIngredientes /> : <Hoje />;
+      break;
+    case "/clientes":
+      pagina = temMenuNovo ? <Clientes /> : <Hoje />;
+      break;
+    case "/fornecedores":
+      pagina = temMenuNovo ? <Fornecedores /> : <Hoje />;
       break;
     case "/entradas":
       // Entrada é só manual: links antigos com ?nova=1 abrem direto a nova entrada.

@@ -28,6 +28,10 @@ export function activeNavId(path: string): string {
   if (path.startsWith("/receitas")) return "receitas";
   if (path.startsWith("/producao")) return "producao";
   if (path === "/ficha" || path.startsWith("/ficha/")) return "ficha";
+  if (path === "/itens") return "itens";
+  if (path === "/unidades") return "unidades";
+  if (path === "/clientes") return "clientes";
+  if (path === "/fornecedores") return "fornecedores";
   if (path.startsWith("/gestao/custos")) return "custos";
   if (path.startsWith("/gestao/padroes")) return "padroes";
   if (path.startsWith("/gestao/locais")) return "locais";
@@ -47,7 +51,8 @@ export function trailFor(path: string): { group: string | null; page: string; se
   const id = activeNavId(path);
   const etapa = ETAPAS_BASE.find((e) => e.id === id);
   const gestao = GESTAO_ITENS.find((g) => g.id === id);
-  const secao = etapa ? etapa.nome : gestao ? gestao.label : "Hoje";
+  const novo = MENU_NOVO.flatMap((g) => g.itens).find((i) => i.id === id);
+  const secao = etapa ? etapa.nome : gestao ? gestao.label : novo ? novo.label : "Hoje";
   if (path.startsWith("/entradas/nova") || path.startsWith("/entradas/sem-nota")) return { group: "Entradas", page: "Nova entrada", secao };
   if (path.startsWith("/receitas/")) return { group: "Receitas", page: "Receita", secao: "Receitas" };
   if (path.startsWith("/ficha/")) return { group: "Ficha técnica", page: "Ficha", secao: "Ficha técnica" };
@@ -57,3 +62,48 @@ export function trailFor(path: string): { group: string | null; page: string; se
 }
 
 export const PERGUNTAS: Record<string, string> = Object.fromEntries(ETAPAS_BASE.map((e) => [e.id, e.pergunta]));
+
+/**
+ * FICHA-05 — menu novo (chave "menu_novo"): a ordem do trabalho. As telas de hoje continuam nos mesmos endereços;
+ * o menu só muda onde elas aparecem. `ponto` liga a bolinha da etapa de hoje com o mesmo id.
+ */
+export type GrupoMenu = { nome: string | null; itens: (GestaoItem & { ponto?: string; novo?: boolean })[] };
+
+export const MENU_NOVO: GrupoMenu[] = [
+  { nome: null, itens: [{ id: "hoje", label: "Hoje", href: "/" }] },
+  {
+    nome: "Cadastros",
+    itens: [
+      { id: "clientes", label: "Clientes", href: "/clientes", novo: true },
+      { id: "fornecedores", label: "Fornecedores", href: "/fornecedores", novo: true },
+      { id: "itens", label: "Itens", href: "/itens", novo: true },
+      { id: "unidades", label: "Unidades e conversões", href: "/unidades", novo: true },
+    ],
+  },
+  {
+    nome: "Ficha técnica",
+    itens: [
+      { id: "ficha", label: "Fichas", href: "/ficha", funcao: "ficha_tecnica" },
+      { id: "receitas", label: "Receitas", href: "/receitas", ponto: "receitas" },
+    ],
+  },
+  {
+    nome: "Operação",
+    itens: [
+      { id: "entradas", label: "Entradas", href: "/entradas", ponto: "entradas" },
+      { id: "ingredientes", label: "Estoque", href: "/ingredientes", ponto: "ingredientes" },
+      { id: "producao", label: "Produção", href: "/producao", ponto: "producao" },
+      { id: "locais", label: "Locais", href: "/gestao/locais" },
+    ],
+  },
+  {
+    nome: "Gestão",
+    itens: [
+      { id: "produtos", label: "Produtos", href: "/produtos", ponto: "produtos" },
+      { id: "custos", label: "Custos e preço", href: "/gestao/custos" },
+      { id: "padroes", label: "Padrões", href: "/gestao/padroes" },
+      { id: "usuarios", label: "Usuários", href: "/gestao/usuarios", permissao: "gerenciar_usuarios" },
+      { id: "plano", label: "Plano", href: "/gestao/plano", permissao: "gerenciar_usuarios" },
+    ],
+  },
+];

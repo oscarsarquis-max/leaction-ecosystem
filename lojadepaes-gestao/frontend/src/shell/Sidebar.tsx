@@ -5,7 +5,7 @@ import { PAPEIS } from "../lib/format";
 import { Button } from "./Button";
 import { Marca } from "./Marca";
 import { Ponto } from "./Ponto";
-import { ETAPAS_BASE, GESTAO_ITENS, activeNavId } from "./nav";
+import { ETAPAS_BASE, GESTAO_ITENS, MENU_NOVO, activeNavId } from "./nav";
 
 type Props = {
   path: string;
@@ -44,6 +44,7 @@ export function Sidebar({
   const lista = etapas ?? ETAPAS_BASE;
   const permissoes = sessao.permissoes;
   const funcoes = useContext(GestaoContext)?.funcoes ?? [];
+  const menuNovo = funcoes.includes("menu_novo");
   const brand = (
     <a
       className="gestao-brand-link"
@@ -69,87 +70,122 @@ export function Sidebar({
       ) : (
         brand
       )}
-      <nav className="gestao-side-nav" aria-label="Menu da Gestão">
-        <div className="gestao-side-group">
-          <a
-            className={active === "hoje" ? "nl on" : "nl"}
-            href="/"
-            aria-current={active === "hoje" ? "page" : undefined}
-            onClick={(event) => {
-              event.preventDefault();
-              onNavigate("/");
-            }}
-          >
-            <span className="nl-nome">Hoje</span>
-          </a>
-        </div>
-
-        <div className="gestao-side-group">
-          <p className="ng">Fluxo da padaria</p>
-          {lista.map((etapa, indice) => {
-            const conteudo = (
-              <>
-                <span className="etapa-num" aria-hidden="true">
-                  {indice + 1}
-                </span>
-                <span className="etapa-txt">
-                  <span className="etapa-linha">
-                    <span className="etapa-nome">{etapa.nome}</span>
-                    {etapa.href ? null : <span className="soon">em breve</span>}
-                  </span>
-                  <span className="etapa-frase">{etapa.href ? etapa.frase || etapa.pergunta : etapa.pergunta}</span>
-                </span>
-                <Ponto estado={etapa.estado} />
-              </>
+      {menuNovo ? (
+        <nav className="gestao-side-nav" aria-label="Menu da Gestão">
+          {MENU_NOVO.map((grupo) => {
+            const itens = grupo.itens.filter(
+              (i) => (!i.permissao || permissoes.includes(i.permissao)) && (!i.funcao || funcoes.includes(i.funcao)),
             );
-            return etapa.href ? (
-              <a
-                key={etapa.id}
-                className={active === etapa.id ? "nl etapa on" : "nl etapa"}
-                href={etapa.href}
-                aria-current={active === etapa.id ? "page" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  onNavigate(etapa.href!);
-                }}
-              >
-                {conteudo}
-              </a>
-            ) : (
-              <span key={etapa.id} className="nl etapa off" aria-disabled="true">
-                {conteudo}
-              </span>
+            if (itens.length === 0) return null;
+            return (
+              <div className="gestao-side-group" key={grupo.nome ?? "inicio"}>
+                {grupo.nome ? <p className="ng">{grupo.nome}</p> : null}
+                {itens.map((item) => {
+                  const etapa = item.ponto ? lista.find((e) => e.id === item.ponto) : undefined;
+                  return (
+                    <a
+                      key={item.id}
+                      className={active === item.id ? "nl on" : "nl"}
+                      href={item.href}
+                      aria-current={active === item.id ? "page" : undefined}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onNavigate(item.href!);
+                      }}
+                    >
+                      <span className="nl-nome">{item.label}</span>
+                      {item.novo ? <span className="soon">novo</span> : null}
+                      {etapa ? <Ponto estado={etapa.estado} /> : null}
+                    </a>
+                  );
+                })}
+              </div>
             );
           })}
-        </div>
-
-        <div className="gestao-side-group">
-          <p className="ng">Gestão</p>
-          {GESTAO_ITENS.filter(
-            (i) => (!i.permissao || permissoes.includes(i.permissao)) && (!i.funcao || funcoes.includes(i.funcao)),
-          ).map((item) =>
-            item.href ? (
-              <a
-                key={item.id}
-                className={active === item.id ? "nl on" : "nl"}
-                href={item.href}
-                aria-current={active === item.id ? "page" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  onNavigate(item.href!);
-                }}
-              >
-                <span className="nl-nome">{item.label}</span>
-              </a>
-            ) : (
-              <span key={item.id} className="nl off" aria-disabled="true">
-                <span className="nl-nome">{item.label}</span>
-                <span className="soon">em breve</span>
-              </span>
-            ),
-          )}
-        </div>
-      </nav>
+        </nav>
+      ) : (
+      <nav className="gestao-side-nav" aria-label="Menu da Gestão">
+          <div className="gestao-side-group">
+            <a
+              className={active === "hoje" ? "nl on" : "nl"}
+              href="/"
+              aria-current={active === "hoje" ? "page" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                onNavigate("/");
+              }}
+            >
+              <span className="nl-nome">Hoje</span>
+            </a>
+          </div>
+  
+          <div className="gestao-side-group">
+            <p className="ng">Fluxo da padaria</p>
+            {lista.map((etapa, indice) => {
+              const conteudo = (
+                <>
+                  <span className="etapa-num" aria-hidden="true">
+                    {indice + 1}
+                  </span>
+                  <span className="etapa-txt">
+                    <span className="etapa-linha">
+                      <span className="etapa-nome">{etapa.nome}</span>
+                      {etapa.href ? null : <span className="soon">em breve</span>}
+                    </span>
+                    <span className="etapa-frase">{etapa.href ? etapa.frase || etapa.pergunta : etapa.pergunta}</span>
+                  </span>
+                  <Ponto estado={etapa.estado} />
+                </>
+              );
+              return etapa.href ? (
+                <a
+                  key={etapa.id}
+                  className={active === etapa.id ? "nl etapa on" : "nl etapa"}
+                  href={etapa.href}
+                  aria-current={active === etapa.id ? "page" : undefined}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onNavigate(etapa.href!);
+                  }}
+                >
+                  {conteudo}
+                </a>
+              ) : (
+                <span key={etapa.id} className="nl etapa off" aria-disabled="true">
+                  {conteudo}
+                </span>
+              );
+            })}
+          </div>
+  
+          <div className="gestao-side-group">
+            <p className="ng">Gestão</p>
+            {GESTAO_ITENS.filter(
+              (i) => (!i.permissao || permissoes.includes(i.permissao)) && (!i.funcao || funcoes.includes(i.funcao)),
+            ).map((item) =>
+              item.href ? (
+                <a
+                  key={item.id}
+                  className={active === item.id ? "nl on" : "nl"}
+                  href={item.href}
+                  aria-current={active === item.id ? "page" : undefined}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onNavigate(item.href!);
+                  }}
+                >
+                  <span className="nl-nome">{item.label}</span>
+                </a>
+              ) : (
+                <span key={item.id} className="nl off" aria-disabled="true">
+                  <span className="nl-nome">{item.label}</span>
+                  <span className="soon">em breve</span>
+                </span>
+              ),
+            )}
+          </div>
+        </nav>
+      )}
 
       {narrow ? (
         <div className="gestao-side-foot">

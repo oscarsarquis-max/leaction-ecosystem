@@ -20,7 +20,9 @@ import {
   type AnaliseLinha,
   type Catalogo,
   type EntradaEnvio,
+  type Fornecedor,
   type ModoCusto,
+  listarFornecedores,
 } from "../lib/api";
 import {
   CUSTO_POR,
@@ -695,7 +697,11 @@ function Contador({ n, rotulo, tom, onIr }: { n: number; rotulo: string; tom?: s
 // ---------------------------------------------------------------- a tela
 
 export function EntradaSemNota() {
-  const { sessao, navegar, atualizarFluxo, pode } = useGestao();
+  const { sessao, navegar, atualizarFluxo, pode, funcoes, search } = useGestao();
+  // FICHA-05: com o menu novo, o fornecedor pode vir do cadastro (opcional; o texto livre continua).
+  const menuNovo = Boolean(funcoes?.includes("menu_novo"));
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [fornecedorId, setFornecedorId] = useState<string>(() => new URLSearchParams(search).get("fornecedor") ?? "");
   const narrow = useNarrow();
   const larga = useTabela();
   const tabela = larga && !narrow;
@@ -704,6 +710,13 @@ export function EntradaSemNota() {
   const [motivo, setMotivo] = useState<Motivo | "">("");
   const [detalhe, setDetalhe] = useState("");
   const [fornecedor, setFornecedor] = useState("");
+  useEffect(() => {
+    if (!menuNovo) return;
+    listarFornecedores()
+      .then((lista) => setFornecedores(lista.filter((f) => f.ativo)))
+      .catch(() => setFornecedores([]));
+  }, [menuNovo]);
+  const fornecedorCadastrado = menuNovo ? fornecedores.find((f) => f.id === fornecedorId) : undefined;
   const [data, setData] = useState(() => hojeNoFuso(sessao.fuso));
   const [localId, setLocalId] = useState("");
   const [linhas, setLinhas] = useState<LinhaForm[]>(() => [novaLinha(), novaLinha(), novaLinha()]);
@@ -907,7 +920,8 @@ export function EntradaSemNota() {
       tipo: "sem_nota",
       motivo,
       motivo_detalhe: motivo === "outro" ? detalhe.trim() : "",
-      fornecedor: motivo === "contagem" || motivo === "outro" ? "" : fornecedor.trim(),
+      fornecedor: motivo === "contagem" || motivo === "outro" ? "" : fornecedorCadastrado ? fornecedorCadastrado.nome : fornecedor.trim(),
+      fornecedor_id: motivo === "contagem" || motivo === "outro" ? null : (fornecedorCadastrado?.id ?? null),
       observacao: "",
       linhas: preenchidas.map((l) => paraEnvio(l, catalogo, modoCusto)),
     };
@@ -975,7 +989,19 @@ export function EntradaSemNota() {
             {motivo === "compra_sem_nota" || motivo === "bonificacao" ? (
               <label className="gestao-field">
                 <span>{motivo === "bonificacao" ? "Quem deu (opcional)" : "Fornecedor (opcional)"}</span>
-                <input type="text" value={fornecedor} maxLength={160} onChange={(e) => setFornecedor(e.target.value)} />
+                {menuNovo && fornecedores.length > 0 ? (
+                  <select value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} aria-label="Fornecedor cadastrado">
+                    <option value="">Outro (digitar o nome)</option>
+                    {fornecedores.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.nome}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                {fornecedorCadastrado ? null : (
+                  <input type="text" value={fornecedor} maxLength={160} onChange={(e) => setFornecedor(e.target.value)} />
+                )}
               </label>
             ) : null}
             <label className="gestao-field">

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
@@ -265,6 +265,31 @@ def _linhas_contrato(db: Session, conta: dict) -> list[dict]:
     return saida
 
 
+def _pecas_informadas(conta: dict, pecas: int, dividir: Decimal) -> bool:
+    """Modo `unidades_rendimento`: a receita informa as peças e o cru sai da divisão.
+
+    Com peso final gravado, é o mesmo critério de `resolver_receita`: o modo das
+    peças fica se o peso final desse modo bate com o peso gravado em até 1,5 g.
+    """
+    if conta.get("rendimento_unidade") != "un":
+        return False
+    qtd = conta.get("rendimento_quantidade")
+    if qtd is None or Decimal(str(qtd)) <= 0:
+        return False
+    n = int(Decimal(str(qtd)).to_integral_value(rounding=ROUND_HALF_UP))
+    if n <= 0 or n != int(pecas):
+        return False
+    peso = conta.get("peso_unidade_g")
+    if peso is None:
+        return True
+    coccao = ((conta.get("perdas") or {}).get("coccao") or {}).get("percentual")
+    if coccao is None:
+        return True
+    cru = dividir / Decimal(n)
+    final = (cru * (Decimal(1) - Decimal(str(coccao)) / Decimal(100))).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return abs(float(final) - float(peso)) <= 1.5
+
+
 def _rendimento_contrato(conta: dict, tipo: str) -> dict:
     perdas = conta.get("perdas") or {}
     processo = (perdas.get("processo") or {}).get("percentual")
@@ -293,8 +318,15 @@ def _rendimento_contrato(conta: dict, tipo: str) -> dict:
         dividir = massa_d - perda
         perda_g = _texto(perda)
         massa_dividir = _texto(dividir)
-        if cru is not None:
-            sobra = _texto(dividir - Decimal(pecas_saida) * Decimal(str(cru)))
+        if cru is not None and _pecas_informadas(conta, pecas_saida, dividir):
+            sobra = "0"
+            massa_peca = _texto(dividir / Decimal(pecas_saida))
+        elif cru is not None:
+            resto = dividir - Decimal(pecas_saida) * Decimal(str(cru))
+            if resto < 0:
+                resto = Decimal(0)
+            sobra = _texto(resto)
+            massa_peca = _texto(cru)
     return {
         "massa_total_g": _texto(massa) or "0",
         "perda_processo_pct": _texto(processo),
