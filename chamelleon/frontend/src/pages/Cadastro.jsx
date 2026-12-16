@@ -1,10 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { listSectors, registerLead } from '../services/api';
 import { formatCnpj } from '../utils/documentMask';
 
+const SECTOR_HINTS = {
+  educacao: 'educa',
+  construcao: 'constru',
+  'construcao-civil': 'constru',
+  telecom: 'telecom',
+  telecomunicacoes: 'telecom',
+};
+
+function foldText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function sectorFromQuery(items, setor) {
+  const key = foldText(setor).trim();
+  if (!key) return null;
+  const hint = SECTOR_HINTS[key] || key;
+  return (
+    items.find((sector) => {
+      const blob = foldText(
+        `${sector.framework_id || ''} ${sector.label || ''} ${sector.industry || ''} ${sector.name || ''}`
+      );
+      return blob.includes(hint);
+    }) || null
+  );
+}
+
 export default function Cadastro() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const setorParam = searchParams.get('setor') || '';
   const [sectors, setSectors] = useState([]);
   const [sectorState, setSectorState] = useState('loading');
   const [busy, setBusy] = useState(false);
@@ -30,17 +61,20 @@ export default function Cadastro() {
         return;
       }
       setSectorState('ready');
-      const defaultSector =
-        items.find((s) => s.framework_id === 'educacao-v1') || items[0];
-      if (defaultSector) {
-        setForm((f) => ({ ...f, framework_id: defaultSector.framework_id }));
+      const requested = sectorFromQuery(items, setorParam);
+      const fallback = items.find((s) => s.framework_id === 'educacao-v1') || items[0];
+      const chosen = requested || fallback;
+      if (chosen) {
+        setForm((current) =>
+          current.framework_id ? current : { ...current, framework_id: chosen.framework_id }
+        );
       }
     } catch (err) {
       setSectors([]);
       setSectorState('error');
       setError(err.message || 'Não foi possível carregar os setores disponíveis.');
     }
-  }, []);
+  }, [setorParam]);
 
   useEffect(() => {
     loadSectors();

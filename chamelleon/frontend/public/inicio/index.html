@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e3a2b">
+<title>Chamelleon · Transformação digital, do diagnóstico ao chão da operação</title>
+<meta name="description" content="Chamelleon avalia a maturidade digital da organização com o framework do seu setor, transforma o diagnóstico em objetivos e roadmap e acompanha a execução onde o trabalho acontece.">
+<link rel="canonical" href="https://chamelleon.com.br/">
+<link rel="icon" type="image/png" href="/images/camelleonlogo.png">
+<meta property="og:title" content="Chamelleon · Transformação digital, do diagnóstico ao chão da operação">
+<meta property="og:description" content="Chamelleon avalia a maturidade digital da organização com o framework do seu setor, transforma o diagnóstico em objetivos e roadmap e acompanha a execução onde o trabalho acontece.">
+<meta property="og:image" content="https://chamelleon.com.br/images/inicio/cockpit.webp">
+<meta property="og:locale" content="pt_BR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600;1,700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--ink:#0c1a13;--muted:#4b5a52;--line:#e2e7e1;--bg:#f4f6f3;--card:#fff;--brand:#15803d;--brand-d:#0f5132;--deep:#0e3a2b;--mint:#e7f3ea;--mint2:#cfe8d6;--amber:#b45309}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.num,h1,h2,h3{font-family:'Space Grotesk','Plus Jakarta Sans',sans-serif;letter-spacing:-.02em}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:12px 18px;font-weight:700;font-size:14.5px;text-decoration:none;border:1.5px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-p{background:var(--brand);color:#fff}.btn-p:hover{background:var(--brand-d)}
+.btn-o{border-color:#b9dcc3;color:var(--brand-d);background:#fff}.btn-o:hover{background:var(--mint)}
+.btn-l{border-color:rgba(255,255,255,.4);color:#fff}.btn-l:hover{background:rgba(255,255,255,.1)}
+.eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
+section{padding:72px 0}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.15;margin:10px 0 12px}
+.lead{font-size:17px;color:var(--muted);max-width:720px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-d);background:var(--mint);border-radius:999px;padding:4px 10px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:28px}
+.grid5{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:28px}
+.card h4{margin:12px 0 6px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+/* announcement */
+.bar{background:var(--deep);color:#e7f3ea;font-size:13.5px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;padding-top:9px;padding-bottom:9px;text-align:center}
+.bar b{background:#86efac;color:var(--deep);border-radius:999px;padding:2px 9px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.bar a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:rgba(244,246,243,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo img{height:44px;width:auto;display:block}
+.logo span{font-family:'Space Grotesk',sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--brand-d);background:var(--mint);border-radius:999px;padding:3px 9px}
+nav.main{display:flex;gap:22px;font-size:14px;font-weight:600;color:#33433a}
+nav.main a{text-decoration:none}nav.main a:hover{color:var(--brand)}
+.hdr-cta{display:flex;gap:8px}
+@media (max-width:960px){nav.main{display:none}}
+@media (max-width:520px){.hdr-cta .btn-o{display:none}.logo span{display:none}}
+/* hero */
+.hero{padding:64px 0 40px}
+.hero h1{font-size:clamp(34px,5.2vw,60px);line-height:1.06;margin:14px 0 16px;max-width:900px}
+.hero h1 em{font-style:italic;color:var(--brand);font-family:'Plus Jakarta Sans',sans-serif;font-weight:700}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:32px}
+.duo .card{display:flex;flex-direction:column;gap:12px;padding:24px}
+.duo .card h3{margin:0;font-size:22px}
+.duo .card.dark{background:var(--deep);color:#e7f3ea;border-color:var(--deep)}
+.duo .card.dark p{color:#cfe8d6}
+.duo .card .btn{align-self:flex-start;margin-top:auto}
+.assure{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-size:13.5px;color:var(--muted)}
+.assure span::before{content:"✓ ";color:var(--brand);font-weight:800}
+/* product mock */
+.mock{margin-top:40px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 30px 60px -40px rgba(14,58,43,.45)}
+.mock-top{display:flex;gap:6px;margin-bottom:14px}.mock-top i{width:10px;height:10px;border-radius:99px;background:#e2e7e1;display:block}
+.mock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid #eef1ed;border-radius:14px;padding:12px 14px}
+.kpi small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5d6b63}
+.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px;margin-top:2px}
+.kpi em{font-style:normal;font-size:12px;color:var(--brand)}
+.matrix{margin-top:12px;display:grid;grid-template-columns:110px repeat(9,1fr);gap:4px;font-size:10.5px;overflow:hidden}
+.matrix span{border-radius:6px;height:26px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700}
+.matrix .rl{justify-content:flex-start;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;color:#33433a}
+.cap{font-size:13px;color:var(--muted);font-style:italic;margin:10px 4px 0}
+@media (max-width:640px){.matrix{grid-template-columns:70px repeat(9,1fr)}.matrix span{height:20px;font-size:9px}}
+/* screenshots */
+.shot{margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -40px rgba(14,58,43,.45)}
+.shot img{display:block;width:100%;height:auto}
+.hero-shot{margin-top:40px}
+.shot-top{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#f8faf7}
+.shot-top i{width:10px;height:10px;border-radius:99px;background:#e2e7e1;display:block}
+.shot-top span{margin-left:10px;font-size:12px;color:#5d6b63}
+.gal{display:flex;flex-direction:column;gap:40px;margin-top:32px}
+.gal-row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center}
+.gal-row.rev .gal-text{order:2}
+.gal-text h3{font-size:24px;margin:12px 0 8px}
+.gal-text p{margin:0;color:var(--muted)}
+@media (max-width:860px){.gal-row{grid-template-columns:1fr}.gal-row.rev .gal-text{order:0}}
+.duo .card .tag{align-self:flex-start}
+.sectors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:28px}
+.sectors .card{display:flex;flex-direction:column;gap:6px}
+.sectors .card .tag{align-self:flex-start}
+.sectors .card .btn{align-self:flex-start;margin-top:auto}
+.sectors .card p{margin-bottom:12px}
+.sectors .card.dashed{border-style:dashed;border-color:#9fc9ad;background:#fbfdfb}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:28px;counter-reset:s}
+.step{position:relative;padding-top:52px}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:20px;left:22px;width:26px;height:26px;border-radius:99px;background:var(--brand);color:#fff;font:700 13px 'Space Grotesk',sans-serif;display:flex;align-items:center;justify-content:center}
+.step h4{margin-top:0}
+/* dexter */
+.dex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.dex-card{background:var(--deep);color:#e7f3ea;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.dex-card .who{display:flex;align-items:center;gap:14px}
+.dex-card img{width:64px;height:64px;border-radius:99px;object-fit:cover;border:3px solid #86efac}
+.dex-card .msg{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 14px;font-size:14.5px}
+.dex-card .msg b{color:#86efac}
+@media (max-width:860px){.dex{grid-template-columns:1fr}}
+/* ecosystem */
+.eco{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:28px}
+.eco .card .who{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700}
+.eco .card .for{font-size:12.5px;font-weight:700;color:var(--brand)}
+.eco .card.me{border:2px solid var(--brand)}
+/* framework */
+.fw{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fw-nums{display:flex;flex-wrap:wrap;gap:28px;margin:22px 0}
+.fw-nums div b{display:block;font-family:'Space Grotesk',sans-serif;font-size:44px;color:var(--brand-d);line-height:1}
+.fw-nums div span{font-size:13.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips span{font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--bg)}
+.chips span.sector{background:var(--deep);color:#fff;border-color:var(--deep)}
+/* cta band */
+.band{background:var(--deep);color:#fff;border-radius:28px;padding:40px 32px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.band h3{margin:0;font-size:clamp(24px,3vw,32px)}
+.band p{margin:6px 0 0;color:#cfe8d6}
+/* footer */
+footer{background:#0b2c21;color:#cfe8d6;padding:48px 0 28px;font-size:14px}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
+footer h5{margin:0 0 10px;color:#fff;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+footer a{display:block;text-decoration:none;color:#cfe8d6;margin:6px 0}footer a:hover{color:#fff}
+footer .copy{margin-top:32px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);font-size:12.5px;color:#9fbfae}
+.flogo{background:#fff;border-radius:14px;padding:8px 12px;display:inline-block}
+.flogo img{height:40px;display:block}
+@media (max-width:760px){footer .cols{grid-template-columns:1fr}}
+/* floating dexter */
+.fab{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;align-items:center;gap:10px;text-decoration:none}
+.fab .bubble{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;box-shadow:0 10px 30px -12px rgba(14,58,43,.4)}
+.fab img{width:58px;height:58px;border-radius:99px;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 3px #86efac,0 10px 24px rgba(12,59,34,.35)}
+@media (max-width:520px){.fab .bubble{display:none}}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="wrap"><b>Lançamento</b><span>Educação é o primeiro setor no Chamelleon; construção civil e telecomunicações já têm framework.</span><a href="/acesso">Já tenho acesso</a><a href="/cadastro">Avaliar minha organização</a></div></div>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="#inicio" aria-label="Chamelleon, início"><img src="/images/camelleonlogo.png" alt="Chamelleon DX Action" width="2000" height="2000"></a>
+  <nav class="main" aria-label="Seções"><a href="#como">Como funciona</a><a href="#telas">Telas</a><a href="#setores">Setores</a><a href="/inicio/educacao/">Educação</a><a href="#estudio">Estúdio de Criação</a><a href="#dexter">A DeXter</a><a href="#framework">Framework LeAction F</a></nav>
+  <div class="hdr-cta"><a class="btn btn-o" href="/acesso">Entrar</a><a class="btn btn-p" href="/cadastro">Avaliar minha organização</a></div>
+</div></header>
+
+<main id="inicio">
+<section class="hero"><div class="wrap">
+  <span class="eyebrow">Chamelleon · transformação digital de cada setor</span>
+  <h1>Um <em>raio-x</em> da transformação digital. Um <em>roteiro</em> até o chão da operação.</h1>
+  <p class="lead">O Chamelleon avalia a maturidade digital da organização com o framework do seu setor, transforma o diagnóstico em objetivos e resultados-chave, organiza o roadmap em sprints e acompanha a execução onde o trabalho acontece: a sala de aula na escola, o canteiro na obra.</p>
+  <div class="duo">
+    <div class="card">
+      <span class="tag">Primeira vez</span>
+      <h3>Quero avaliar a minha organização</h3>
+      <p>Escolha o seu setor, responda o diagnóstico por formulário ou conversando e receba a matriz de maturidade com os primeiros objetivos sugeridos.</p>
+      <a class="btn btn-p" href="/cadastro">Avaliar minha organização</a>
+    </div>
+    <div class="card dark">
+      <span class="tag" style="background:#86efac;color:#0e3a2b">Já sou cliente</span>
+      <h3 style="color:#fff">Quero acompanhar a transformação</h3>
+      <p>Entre com o seu e-mail e o código de acesso para ver o Cockpit, os objetivos, o planejamento da semana e os desafios em andamento.</p>
+      <a class="btn btn-l" href="/acesso">Entrar no Chamelleon</a>
+    </div>
+  </div>
+  <div class="assure"><span>Um framework para cada setor</span><span>Objetivos sugeridos e editáveis</span><span>Integrado ao app da operação</span><span>Sem cartão para começar</span></div>
+
+  <figure class="shot hero-shot">
+    <div class="shot-top"><i></i><i></i><i></i><span>chamelleon.com.br · Cockpit · exemplo de uma escola</span></div>
+    <img src="/images/inicio/cockpit.webp" alt="Cockpit do Chamelleon: maturidade digital, aulas dadas, desafios, KRs, jornada de maturidade e dimensões da escola" loading="eager" width="1400" height="742">
+  </figure>
+  <p class="cap">O Cockpit de uma escola: maturidade, aulas dadas, desafios e resultados-chave numa tela só, com a DeXter no canto. Dados ilustrativos.</p>
+</div></section>
+
+<section id="como"><div class="wrap">
+  <span class="eyebrow">Como funciona</span>
+  <h2>Do diagnóstico ao chão da operação</h2>
+  <p class="lead">Quatro movimentos, sempre ligados entre si: o que a organização responde no diagnóstico vira objetivo; o objetivo vira desafio; o desafio aparece onde o trabalho acontece.</p>
+  <div class="steps">
+    <div class="card step"><h4>Diagnóstico</h4><p>As perguntas do framework do seu setor, por formulário ou conversa (com ditado por voz). Presente e urgência em cada cruzamento de dimensão e domínio.</p></div>
+    <div class="card step"><h4>Objetivos e KRs</h4><p>Um objetivo por dimensão, já sugerido pelo framework. Cada resultado-chave aponta para um domínio e um bloco. A escola edita tudo.</p></div>
+    <div class="card step"><h4>Roadmap e sprints</h4><p>Desafios do roadmap, do Gemba e das sugestões da equipe, com dono, squad e atividades ligadas aos resultados-chave.</p></div>
+    <div class="card step"><h4>Gemba: onde o trabalho acontece</h4><p>Cada setor tem o seu: a sala de aula, pelo inove4us; o canteiro, pelo Diário de Obra. O que se repete vira Kaizen; o que importa vira desafio.</p></div>
+  </div>
+</div></section>
+
+
+<section id="telas" style="padding-top:24px"><div class="wrap">
+  <span class="eyebrow">Por dentro do Chamelleon</span>
+  <h2>Telas pensadas para quem dirige a transformação</h2>
+  <p class="lead">Cada número tem origem: o diagnóstico, o roadmap ou o chão da operação. E cada tela termina numa decisão. Os exemplos abaixo são de uma escola; <a href="/inicio/educacao/" style="color:#15803d;font-weight:700">veja o Chamelleon para escolas</a>.</p>
+  <div class="gal">
+    <div class="gal-row">
+      <div class="gal-text"><span class="tag">Diagnóstico</span><h3>A matriz de maturidade, célula por célula</h3><p>As 5 dimensões cruzadas com os 9 domínios. Ao clicar numa célula, a resposta da escola na escala do framework, a urgência declarada e o bloco recomendado, com um botão para virar desafio.</p></div>
+      <figure class="shot"><img src="/images/inicio/matriz.webp" alt="Matriz de maturidade 5 por 9 com o detalhe de uma célula" loading="lazy" width="1200" height="467"></figure>
+    </div>
+    <div class="gal-row rev">
+      <div class="gal-text"><span class="tag">Objetivos e KRs</span><h3>Um objetivo por dimensão, já sugerido</h3><p>Resultados-chave que apontam para um domínio e um bloco do framework, com o ritmo do calendário, as atividades das sprints e a evolução de cada um. A escola edita tudo.</p></div>
+      <figure class="shot"><img src="/images/inicio/okr.webp" alt="Tela de objetivos e resultados-chave por dimensão" loading="lazy" width="1200" height="855"></figure>
+    </div>
+    <div class="gal-row">
+      <div class="gal-text"><span class="tag">Semana da escola</span><h3>O que aconteceu em sala, turma por turma</h3><p>Aulas planejadas e dadas por dia, metodologia ativa, interrupções com o motivo e os compromissos da gestão. Os dados chegam do inove4us, sem trabalho extra para o professor.</p></div>
+      <figure class="shot"><img src="/images/inicio/semana.webp" alt="Semana da escola com aulas por turma e dia" loading="lazy" width="1200" height="639"></figure>
+    </div>
+  </div>
+  <p class="cap" style="margin-top:18px">Telas do Chamelleon com dados ilustrativos de uma escola fictícia.</p>
+</div></section>
+
+<section id="setores" style="padding-top:24px"><div class="wrap">
+  <span class="eyebrow">Setores</span>
+  <h2>Um método, um framework para cada setor</h2>
+  <p class="lead">Quatro dimensões comuns (Visão Compartilhada, Coração e Conexão, Estrutura Fluida e Arquitetura Digital) e uma dimensão própria do setor, com domínios, perguntas e blocos de construção específicos. A organização nunca muda de setor sozinha, e cada rodada fica registrada no framework em que foi feita.</p>
+  <div class="sectors">
+    <div class="card"><span class="tag" style="background:#0e3a2b;color:#fff">Lançamento</span><h4>Educação</h4><p>Dimensão do setor: <b>Aprendizagem em Ação</b>. 9 domínios e 162 perguntas. O chão da operação é a sala de aula, com o inove4us.</p><a class="btn btn-p" href="/inicio/educacao/">Conheça o Chamelleon para escolas</a></div>
+    <div class="card"><span class="tag">Framework pronto</span><h4>Construção civil</h4><p>Dimensão do setor: <b>Construção Civil Action</b>. 18 domínios e 90 perguntas. O chão da operação é o canteiro, com o Diário de Obra.</p><a class="btn btn-o" href="/cadastro">Avaliar minha construtora</a></div>
+    <div class="card"><span class="tag">Framework pronto</span><h4>Telecomunicações</h4><p>Dimensão do setor: <b>Telecom Action</b>. 18 domínios e 90 perguntas, com infraestrutura crítica, conectividade e operações de rede.</p><a class="btn btn-o" href="/cadastro">Avaliar minha empresa</a></div>
+    <div class="card dashed"><span class="tag">Estúdio de Criação</span><h4>O seu setor</h4><p>Não encontrou o seu setor? O framework dele pode ser montado no próprio Chamelleon, com a dimensão própria, os domínios e as perguntas certas.</p><a class="btn btn-o" href="#estudio">Como funciona</a></div>
+  </div>
+</div></section>
+
+<section id="estudio" class="fw" style="margin-bottom:0"><div class="wrap">
+  <span class="eyebrow">Estúdio de Criação · Framework Builder</span>
+  <h2>O framework do seu setor, montado no próprio Chamelleon</h2>
+  <p class="lead">Consultorias e especialistas criam, revisam e publicam frameworks setoriais sem programação. Tudo o que o Chamelleon faz (diagnóstico, matriz, objetivos sugeridos, referência do setor) passa a valer para o setor novo.</p>
+  <div class="grid5">
+    <div class="card"><span class="tag">Estrutura</span><h4>Dimensões e domínios</h4><p>As quatro dimensões comuns, a dimensão própria do setor e os domínios que ela cruza.</p></div>
+    <div class="card"><span class="tag">Diagnóstico</span><h4>Perguntas e rubricas</h4><p>Perguntas de presente e de urgência, com a escala de cada resposta explicada.</p></div>
+    <div class="card"><span class="tag">Caminho</span><h4>Blocos e entregas</h4><p>O que fazer em cada cruzamento: blocos de construção e as entregas que provam o avanço.</p></div>
+    <div class="card"><span class="tag">Versões</span><h4>Evolução sem perder a história</h4><p>Cada rodada fica no framework em que foi feita; comparações entre versões vêm com ressalva.</p></div>
+    <div class="card"><span class="tag">Referência</span><h4>Uma referência que aprende</h4><p>Começa com a faixa dos especialistas e passa a vir das organizações reais do setor.</p></div>
+  </div>
+</div></section>
+
+<section id="escola" style="padding-top:24px"><div class="wrap">
+  <span class="eyebrow">Princípios</span>
+  <h2>Feito para quem dirige a transformação</h2>
+  <div class="grid3">
+    <div class="card"><span class="tag">Framework</span><h4>Do método, não do achismo</h4><p>Cada número vem do framework LeAction F: dimensões, domínios, blocos e entregas. A referência do setor aprende com as escolas reais.</p></div>
+    <div class="card"><span class="tag">Exceção</span><h4>O que precisa de você, primeiro</h4><p>O Cockpit mostra o que está fora do ritmo: a lacuna sem resultado-chave, a turma ou a obra com interrupções, o desafio sem squad.</p></div>
+    <div class="card"><span class="tag">Chão da operação</span><h4>A estratégia chega onde o trabalho acontece</h4><p>Os dados vêm do app que a operação já usa: o inove4us na escola, o Diário de Obra na construção. Ninguém preenche nada a mais.</p></div>
+  </div>
+
+  <h2 style="margin-top:56px;font-size:28px">O que a organização ganha</h2>
+  <div class="grid5">
+    <div class="card"><span class="tag">Cockpit</span><h4>Uma tela para decidir</h4><p>Maturidade, matriz 5 × 9, desafios e o time da transformação.</p></div>
+    <div class="card"><span class="tag">Objetivos</span><h4>OKRs que nascem do diagnóstico</h4><p>Maturidade, entregas, evidências da sala e pulso da equipe.</p></div>
+    <div class="card"><span class="tag">Semana</span><h4>O planejamento da semana</h4><p>Na escola, aulas por turma; na obra, o planejamento do canteiro. Sempre com a causa do que não aconteceu.</p></div>
+    <div class="card"><span class="tag">Kaizen</span><h4>Problema que se repete, resolve</h4><p>Ocorrências viram ciclo de melhoria com 5 porquês e padrão.</p></div>
+    <div class="card"><span class="tag">Time</span><h4>O time da transformação</h4><p>Quem está em cada desafio, quem está livre e quem está sobrecarregado.</p></div>
+  </div>
+</div></section>
+
+<section id="dexter"><div class="wrap dex">
+  <div>
+    <span class="eyebrow">A DeXter</span>
+    <h2>Sua consultora de transformação digital, sempre no canto da tela</h2>
+    <p class="lead">Nos bastidores, um agente estratégico acompanha o diagnóstico e o roadmap, e um agente tático acompanha as sprints. Para a organização, fica a DeXter: ela aponta o que precisa de atenção hoje e recebe as sugestões de desafio da equipe.</p>
+  </div>
+  <div class="dex-card">
+    <div class="who"><img src="/images/dexter-avatar.webp" alt="Avatar da DeXter" width="256" height="256"><div><b style="font-family:'Space Grotesk',sans-serif;font-size:20px;color:#fff">DeXter</b><div style="font-size:13px;color:#cfe8d6">Hoje · exemplo de uma escola</div></div></div>
+    <div class="msg">O 8º B teve 3 aulas interrompidas em 7 dias, sempre por falta de substituto. <b>Transformar em desafio?</b></div>
+    <div class="msg">Estrutura Fluida × Cultura de Dados é a lacuna de maior prioridade e ainda não tem resultado-chave. <b>Criar KR?</b></div>
+  </div>
+</div></section>
+
+
+
+<section id="framework" class="fw"><div class="wrap">
+  <span class="eyebrow">A base de tudo</span>
+  <h2>O framework LeAction F</h2>
+  <p class="lead">O mesmo método em todos os setores: quatro dimensões comuns e uma dimensão própria de cada setor, com os seus domínios, perguntas e blocos de construção.</p>
+  <div class="fw-nums"><div><b>5</b><span>dimensões</span></div><div><b>9 a 18</b><span>domínios, conforme o setor</span></div><div><b>100+</b><span>blocos de construção por setor</span></div><div><b>3</b><span>setores com framework</span></div></div>
+  <div class="chips"><span>Visão Compartilhada</span><span>Coração e Conexão</span><span>Estrutura Fluida</span><span>Arquitetura Digital</span><span class="sector">Aprendizagem em Ação · Educação</span><span class="sector">Construção Civil Action · Construção</span><span class="sector">Telecom Action · Telecomunicações</span></div>
+  <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-o" href="https://mudaedu.com.br/#framework">Explorar o framework</a></div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="band">
+    <div><h3>A sua organização avaliada em uma tarde.</h3><p>Diagnóstico pelo framework do seu setor, matriz de maturidade e os primeiros objetivos sugeridos. Sem cartão.</p></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-p" style="background:#86efac;color:#0e3a2b" href="/cadastro">Avaliar minha organização</a><a class="btn btn-l" href="https://mudaedu.com.br/#contato">Falar com a equipe</a></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div><span class="flogo"><img src="/images/camelleonlogo.png" alt="Chamelleon DX Action" width="2000" height="2000"></span><p style="margin:14px 0 0;max-width:420px">A transformação digital de cada setor, do diagnóstico ao chão da operação. Base teórica: o framework LeAction F.</p></div>
+    <div><h5>Soluções</h5><a href="#estudio">Estúdio de Criação</a><a href="https://inove4us.com.br">inove4us</a><a href="https://school.inove4us.com.br">School</a><a href="#inicio">Chamelleon</a><a href="/inicio/educacao/">Chamelleon para escolas</a><a href="https://paneldx.com.br">PanelDX</a></div>
+    <div><h5>Aprender</h5><a href="https://mudaedu.com.br/#framework">Framework LeAction F</a><a href="https://mudaedu.com.br">mudaedu</a><a href="https://mudaedu.com.br/#contato">Fale conosco</a><a href="/acesso">Entrar</a></div>
+  </div>
+  <div class="copy">© 2026 LeAction. Todos os direitos reservados.</div>
+</div></footer>
+
+<a class="fab" href="/acesso" aria-label="Falar com a DeXter"><span class="bubble">Dúvidas? Fale com a DeXter</span><img src="/images/dexter-avatar.webp" alt="" width="256" height="256"></a>
+</body>
+</html>

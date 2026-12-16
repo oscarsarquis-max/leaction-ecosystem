@@ -222,6 +222,11 @@ export default function Acesso() {
             Solicitar cadastro e código
           </Link>
         </p>
+        <p className="mt-3 text-center text-xs text-slate-400">
+          <a href="/inicio/" className="hover:text-chameleon hover:underline">
+            Conheça o Chamelleon
+          </a>
+        </p>
       </div>
     </div>
   );
