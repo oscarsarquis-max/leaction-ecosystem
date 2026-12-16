@@ -380,6 +380,12 @@ def _challenges(sprints, activities, squad_ids, key_results):
                 "progress_pct": round(done / total * 100.0, 1) if total else None,
                 "kr": kr_by_id.get(sprint.linked_kr_id),
                 "has_squad": sprint.id in squad_ids,
+                "suggestion": (
+                    "Recomendada pela DeXter para começar"
+                    if (sprint.goals_payload or {}).get("recomendada_onda1")
+                    and sprint.kanban_stage == TdKanbanStage.PLANEJADA.value
+                    else None
+                ),
                 "_updated_at": sprint.updated_at or sprint.created_at,
             }
         )

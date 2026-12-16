@@ -327,7 +327,8 @@ export default function Cockpit() {
               {item.value == null ? '—' : numero(item.value, item.key === 'maturidade' ? 2 : item.key === 'ritmo' || item.key === 'desafios' ? 0 : 1)}
               {item.value != null && item.suffix ? <span className="ml-1 text-base font-medium text-slate-500">{item.suffix}</span> : null}
             </p>
-            {item.value == null && <p className="mt-2 text-xs text-slate-500">Ainda sem série.</p>}
+            {item.hint && <p className="mt-2 text-xs text-slate-600">{item.hint}</p>}
+            {item.value == null && !item.hint && <p className="mt-2 text-xs text-slate-500">Ainda sem série.</p>}
             <Spark series={item.series} />
           </article>
         ))}
@@ -564,7 +565,7 @@ export default function Cockpit() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{item.title}</p>
-                    <p className="text-xs text-slate-500">{nomeDoDominio(cockpit, item.domain)} · {item.stage} · {item.owner_name || 'sem dono'}</p>
+                    <p className="text-xs text-slate-500">{nomeDoDominio(cockpit, item.domain)} · {item.suggestion || item.stage} · {item.owner_name || 'sem dono'}</p>
                     <p className="text-xs text-slate-600">{item.kr_code ? `${item.kr_code} · ` : ''}{item.kr || 'sem resultado-chave'}</p>
                   </div>
                   <div className="text-center">

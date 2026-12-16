@@ -26,11 +26,11 @@ export default function GenesisProgressOverlay({
           id="genesis-progress-title"
           className="text-xs font-semibold uppercase tracking-wide text-violet-600"
         >
-          Gênese IA
+          Roadmap
         </p>
 
         <h2 className="mt-2 text-xl font-bold text-[#4A2E80]">
-          Gerando Plano de Transformação Digital
+          A DeXter está montando o roadmap…
         </h2>
 
         <div className="mx-auto mt-6 w-full max-w-lg overflow-hidden rounded-full border border-slate-200 bg-slate-100">

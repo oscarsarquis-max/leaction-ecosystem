@@ -85,7 +85,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
             disabled={generating}
             className="mt-4 text-sm font-medium text-emerald-900 underline disabled:opacity-50"
           >
-            {generating ? 'Atualizando…' : 'Regenerar plano com IA'}
+            {generating ? 'Organizando os desafios…' : 'Atualizar roadmap com a DeXter'}
           </button>
         )}
       </section>
@@ -96,7 +96,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
     return (
       <section className="rounded-xl border border-violet-200 bg-violet-50 p-6 text-center">
         <p className="text-sm text-violet-800">
-          Gênese em andamento — acompanhe o progresso na tela cheia.
+          A DeXter está montando o roadmap…
         </p>
       </section>
     );
@@ -108,8 +108,8 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
     <section className="rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50 to-amber-50 p-8 text-center shadow-sm">
       <h3 className="text-xl font-bold text-[#4A2E80]">Avaliação completa registrada</h3>
       <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600">
-        Revise gráficos e matriz acima. Quando contexto e contratação estiverem OK, inicie a Gênese
-        IA para gerar o backlog e o Kanban de Transformação Digital (domínios oficiais).
+        Revise os gráficos acima. Quando o contexto e a contratação estiverem prontos, a DeXter
+        monta o roadmap a partir do diagnóstico.
       </p>
       {!flags.isContextoOk && (
         <p className="mt-3 text-sm text-amber-800">
@@ -126,7 +126,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
       )}
       {flags.isErroIa && (
         <p className="mt-3 text-sm text-red-700">
-          A última Gênese falhou (ERRO_IA). Você pode tentar novamente.
+          A DeXter não conseguiu montar o roadmap. Você pode tentar novamente.
         </p>
       )}
       {error && (
@@ -139,11 +139,11 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
         className="mt-6 rounded-lg bg-gradient-to-r from-amber-400 to-amber-600 px-8 py-3 text-sm font-bold text-black shadow disabled:cursor-not-allowed disabled:opacity-50"
         title={
           flags.podeGerarPlano || flags.isErroIa
-            ? 'Iniciar Gênese IA (motor de geração de plano)'
-            : 'Complete contexto e contratação antes da Gênese'
+            ? 'Gerar roadmap com a DeXter'
+            : 'Complete o contexto e a contratação antes do roadmap'
         }
       >
-        Gerar Plano de Transformação Digital
+        Gerar roadmap com a DeXter
       </button>
     </section>
   );
@@ -193,6 +193,12 @@ export default function Dashboard() {
 
   async function handleGenerateTdPlan() {
     if (generatingPlan || genesis.active) return;
+    if (journeyFlags.isPlanoConcluido) {
+      const confirmed = window.confirm(
+        'Atualizar o roadmap substitui as sugestões ainda não iniciadas. Desafios em execução e concluídos são mantidos.',
+      );
+      if (!confirmed) return;
+    }
     setGeneratingPlan(true);
     setGenesisError('');
     genesis.start(() => generateTdPlan({ force: true }));
@@ -413,7 +419,7 @@ export default function Dashboard() {
         <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p>
             <strong>Contexto pendente.</strong> Preencha mercado, clientes e clima organizacional
-            para liberar a Gênese IA.{' '}
+            para a DeXter montar o roadmap.{' '}
             <button
               type="button"
               onClick={() => setContextModalOpen(true)}

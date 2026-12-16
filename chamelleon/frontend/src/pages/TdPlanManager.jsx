@@ -91,7 +91,7 @@ export default function TdPlanManager() {
       await load();
       await loadReadiness();
       setToast({
-        message: 'Plano de Transformação Digital gerado com sucesso.',
+        message: 'Roadmap organizado pela DeXter.',
         tone: 'success',
       });
     },
@@ -137,6 +137,12 @@ export default function TdPlanManager() {
 
   async function handleGenerateAiPlan() {
     if (generating || genesis.active || isProcessing || !iaReady) return;
+    if (plan) {
+      const confirmed = window.confirm(
+        'Atualizar o roadmap substitui as sugestões ainda não iniciadas. Desafios em execução e concluídos são mantidos.',
+      );
+      if (!confirmed) return;
+    }
     setGenerating(true);
     setError('');
     genesis.start(() => generateTdPlan({ force: true }));
@@ -161,9 +167,9 @@ export default function TdPlanManager() {
             Plano Diretor e Backlog
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Uma sprint por par dimensão×domínio com gap F−P positivo, acoplada ao bloco e
-            entregável do framework. As 12 de maior gap entram no Kanban (3 em execução imediata);
-            o restante fica aqui até você promover para Planejadas.
+            Cada desafio nasce planejado. Os três primeiros ficam marcados como recomendados
+            para você começar. O que já está em execução ou concluído permanece quando o roadmap
+            é atualizado.
           </p>
           {allSprints.length > 0 && (
             <p className="mt-2 text-xs text-slate-500">
@@ -190,10 +196,10 @@ export default function TdPlanManager() {
             }`}
           >
             {generating || genesis.active || isProcessing
-              ? 'Gerando plano…'
+              ? 'Organizando os desafios…'
               : plan
-                ? 'Gerar/Atualizar Plano de TD com IA'
-                : 'Gerar Plano de TD com IA'}
+                ? 'Atualizar roadmap com a DeXter'
+                : 'Gerar roadmap com a DeXter'}
           </button>
         </div>
       </header>
@@ -226,7 +232,7 @@ export default function TdPlanManager() {
           <p className="mt-6 text-sm text-slate-500">Carregando gaps…</p>
         ) : gaps.length === 0 ? (
           <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-            Nenhum snapshot disponível. Conclua a avaliação e execute a Gênese IA.
+            Nenhum roadmap ainda. Conclua o diagnóstico e peça o roadmap à DeXter.
           </div>
         ) : (
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -282,7 +288,7 @@ export default function TdPlanManager() {
                 materializar o backlog completo por par dimensão×domínio.
               </>
             ) : (
-              <>Nenhuma sprint em Backlog. Execute a Gênese para materializar o plano e o Kanban.</>
+              <>Nenhum desafio no backlog. Gere o roadmap com a DeXter para organizar os próximos.</>
             )}
           </div>
         ) : (

@@ -31,7 +31,7 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
   const generateRef = useRef(null);
   const finishedRef = useRef(false);
 
-  const hintPool = hints.length > 0 ? hints : ['O Consultor LeAction está priorizando gaps do diagnóstico.'];
+  const hintPool = hints.length > 0 ? hints : ['A DeXter está cruzando urgência e prática atual…'];
   const currentHint = hintPool[hintIndex % hintPool.length];
 
   const stopTimers = useCallback(() => {
@@ -68,7 +68,7 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
       finishedRef.current = true;
       stopTimers();
       setActive(false);
-      onError?.(message || 'Falha na Gênese do plano de TD.');
+      onError?.(message || 'A DeXter não conseguiu montar o roadmap. Tente novamente.');
     },
     [onError, stopTimers],
   );
@@ -79,7 +79,7 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
       if (!data) return;
       setStatusMessage(buildStatusMessage(data.status_ia, data.fase_atual));
       if (data.erro) {
-        finishError('O Consultor LeAction encontrou um erro ao gerar o plano. Tente novamente.');
+        finishError('A DeXter não conseguiu montar o roadmap. Tente novamente.');
         return;
       }
       if (data.plano_pronto) {
@@ -123,7 +123,7 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
         .then(() => runGenerate?.())
         .then(() => pollOnce())
         .catch((err) => {
-          finishError(err?.message || 'Falha ao gerar o plano de TD.');
+          finishError(err?.message || 'A DeXter não conseguiu montar o roadmap. Tente novamente.');
         });
     },
     [finishError, pollOnce, startTimers],

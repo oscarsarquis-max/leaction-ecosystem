@@ -68,6 +68,11 @@ function SprintCard({
             Emergente
           </span>
         )}
+        {sprint.goals_payload?.recomendada_onda1 && inPlanning && (
+          <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+            Recomendada pela DeXter para começar
+          </span>
+        )}
       </div>
       <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
         {block?.pair || sprint.paneldx_domain}

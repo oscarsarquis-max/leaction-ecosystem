@@ -731,10 +731,30 @@ def _kpis(tenant_id, history, day, board) -> list[dict[str, Any]]:
         TdSprint.kanban_stage == TdKanbanStage.EXECUCAO.value,
     ).count()
     execution = [{"label": day.isoformat(), "value": execution_count}] if execution_count else []
+    recommended = sum(
+        1
+        for sprint in TdSprint.query.filter(
+            TdSprint.tenant_id == tenant_id,
+            TdSprint.kanban_stage == TdKanbanStage.PLANEJADA.value,
+        ).all()
+        if (sprint.goals_payload or {}).get("recomendada_onda1")
+    )
+    desafios = {
+        "key": "desafios",
+        "label": "Desafios em execução",
+        "series": execution,
+        **_ends(execution, ""),
+    }
+    if recommended:
+        desafios["hint"] = (
+            f"{recommended} recomendados pela DeXter para você iniciar"
+            if not execution_count
+            else f"{recommended} ainda recomendados para você iniciar"
+        )
     return [
         {"key": "maturidade", "label": "Maturidade", "series": maturity, **_ends(maturity, "de 5")},
         {"key": "aulas", "label": "Aulas dadas", "series": aulas, **_ends(aulas, "%")},
-        {"key": "desafios", "label": "Desafios em execução", "series": execution, **_ends(execution, "")},
+        desafios,
         {
             "key": "ritmo",
             "label": "Resultados no ritmo",

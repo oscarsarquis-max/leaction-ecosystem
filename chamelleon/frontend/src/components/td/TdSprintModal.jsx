@@ -604,7 +604,7 @@ export default function TdSprintModal({ sprint, onClose, onSave, saving = false,
                     ◆
                   </span>
                   <div>
-                    <h4 className="text-sm font-bold text-chameleon-dark">Submissão ao Modulador Consultor LeAction</h4>
+                    <h4 className="text-sm font-bold text-chameleon-dark">Enviar evidência para a DeXter</h4>
                     <p className="mt-0.5 text-xs text-slate-600">
                       Descreva ou cole a evidência. O Modulador compara com os Critérios de Aceite
                       (DoD).

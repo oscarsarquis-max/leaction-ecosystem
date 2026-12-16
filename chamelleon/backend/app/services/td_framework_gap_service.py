@@ -44,8 +44,34 @@ def _map_domain_to_td(domain: FrameworkDomain | None) -> str:
     return TD_OFFICIAL_DOMAINS[2]  # Processos
 
 
-def compute_dimension_domain_gaps(submission: AssessmentSubmission) -> list[dict[str, Any]]:
-    """Calcula gap F−P por par (dimensão, domínio) a partir das respostas do diagnóstico."""
+def future_scale_is_urgency(framework_id: str | None) -> bool:
+    """A escala futuro é urgência quando a rubrica F fala de prazo ou previsão.
+
+    É a mesma leitura do Prompt 50: essas notas medem quando a prática precisa
+    acontecer (0–5), e não um nível desejado de maturidade.
+    """
+    if not framework_id:
+        return False
+    from app.services.assessment_conversation_service import is_futuro_horizon_rubric
+
+    checked = 0
+    horizon = 0
+    for item in AssessmentItem.query.filter_by(framework_id=framework_id).all():
+        meta = item.item_metadata or {}
+        if str(meta.get("prefu_ques") or "").upper() != "F":
+            continue
+        checked += 1
+        if is_futuro_horizon_rubric("F", list(item.rubric_grades or [])):
+            horizon += 1
+    return checked > 0 and horizon * 2 >= checked
+
+
+def compute_dimension_domain_gaps(
+    submission: AssessmentSubmission,
+    *,
+    include_non_positive: bool = False,
+) -> list[dict[str, Any]]:
+    """Calcula a distância futuro − presente por par (dimensão, domínio)."""
     responses = AssessmentResponse.query.filter_by(submission_id=submission.id).all()
     if not responses:
         return []
@@ -81,7 +107,7 @@ def compute_dimension_domain_gaps(submission: AssessmentSubmission) -> list[dict
         pres = sum(bucket["p"]) / len(bucket["p"])
         fut = sum(bucket["f"]) / len(bucket["f"])
         gap = round(fut - pres, 2)
-        if gap <= 0:
+        if gap <= 0 and not include_non_positive:
             continue
         pairs.append(
             {
@@ -170,6 +196,7 @@ def build_block_candidates(
                 "domain_name": dom.name_doma,
                 "dimension_num": dim_num,
                 "domain_key": dom.domain_key,
+                "dimension_key": dim.dimension_key,
                 "paneldx_domain": paneldx_domain,
                 "gap_fp": gap_row["gap_fp"],
                 "score_presente": gap_row["score_presente"],
@@ -186,21 +213,72 @@ def build_block_candidates(
     return candidates
 
 
-def format_block_catalog_for_prompt(candidates: list[dict[str, Any]]) -> str:
-    if not candidates:
-        return "Nenhum par dimensão×domínio com gap F−P positivo e bloco metodológico vinculado."
-    lines = [
-        "CATÁLOGO DE BLOCOS (use id_bloc exato — UUID do bloco):",
-        f"No JSON, no máximo {TD_GENESE_MAX_SPRINTS} sprints, as de maior gap. NÃO invente blocos.",
-    ]
-    for cand in candidates:
-        lines.append(
-            f"id_bloc={cand['framework_block_id']} | [DIM {cand['dimension_num']}] "
-            f"{cand['name_bloc']} | Domínio: {cand['domain_name']} | "
-            f"Dimensão: {cand['dimension_name']} | gap F−P={cand['gap_fp']:.2f}"
+def sustain_points(submission: AssessmentSubmission) -> list[dict[str, Any]]:
+    """Pares em que a prática atual já cobre a urgência. Não viram sprint."""
+    framework_id = submission.framework_id
+    dimensions = FrameworkDimension.query.filter_by(framework_id=framework_id).all()
+    domains = FrameworkDomain.query.filter_by(framework_id=framework_id).all()
+    dims_by_legacy = {
+        int(row.legacy_id_dime): row for row in dimensions if row.legacy_id_dime is not None
+    }
+    doms_by_legacy = {
+        int(row.legacy_id_doma): row for row in domains if row.legacy_id_doma is not None
+    }
+    points: list[dict[str, Any]] = []
+    for gap_row in compute_dimension_domain_gaps(submission, include_non_positive=True):
+        if gap_row["gap_fp"] > 0:
+            continue
+        dim = dims_by_legacy.get(gap_row["legacy_id_dime"])
+        dom = doms_by_legacy.get(gap_row["legacy_id_doma"])
+        points.append(
+            {
+                "dimension_name": dim.name_dime if dim else str(gap_row["legacy_id_dime"]),
+                "domain_name": dom.name_doma if dom else str(gap_row["legacy_id_doma"]),
+                "presente": gap_row["score_presente"],
+                "urgencia": gap_row["score_futuro"],
+            }
         )
-        if cand.get("name_derv"):
-            lines.append(f"  → Entregável: {cand['name_derv']}")
+    points.sort(key=lambda row: (row["dimension_name"], row["domain_name"]))
+    return points
+
+
+def format_block_catalog_for_prompt(
+    candidates: list[dict[str, Any]],
+    *,
+    urgency_scale: bool = False,
+    sustain: list[dict[str, Any]] | None = None,
+) -> str:
+    distance_label = "distância" if urgency_scale else "gap F−P"
+    future_label = "urgência" if urgency_scale else "futuro"
+    if not candidates:
+        empty = (
+            "Nenhum par dimensão × domínio com distância positiva e bloco metodológico vinculado."
+            if urgency_scale
+            else "Nenhum par dimensão×domínio com gap F−P positivo e bloco metodológico vinculado."
+        )
+        lines = [empty]
+    else:
+        lines = [
+            "CATÁLOGO DE BLOCOS (use o id_bloc exato — UUID do bloco):",
+            "A prioridade é a ordem deste catálogo: dimensão e domínio do próprio framework.",
+            f"No JSON, no máximo {TD_GENESE_MAX_SPRINTS} sprints, as de maior {distance_label}. Não invente blocos.",
+        ]
+        for cand in candidates:
+            lines.append(
+                f"id_bloc={cand['framework_block_id']} | {cand['name_bloc']} | "
+                f"Dimensão: {cand['dimension_name']} | Domínio: {cand['domain_name']} | "
+                f"presente={cand['score_presente']:.2f} | {future_label}={cand['score_futuro']:.2f} | "
+                f"{distance_label}={cand['gap_fp']:.2f}"
+            )
+            if cand.get("name_derv"):
+                lines.append(f"  → Entregável: {cand['name_derv']}")
+    if urgency_scale and sustain:
+        lines.append("PONTOS A SUSTENTAR (presente já cobre a urgência; não viram sprint):")
+        for row in sustain:
+            lines.append(
+                f"- {row['dimension_name']} × {row['domain_name']}: "
+                f"presente {row['presente']}, urgência {row['urgencia']}"
+            )
     return "\n".join(lines)
 
 

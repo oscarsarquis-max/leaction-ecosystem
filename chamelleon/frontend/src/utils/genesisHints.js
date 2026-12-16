@@ -25,7 +25,7 @@ function topGapHints(result, limit = 3) {
     .slice(0, limit)
     .map(
       (item) =>
-        `Gap prioritário em ${item.label}: ${item.gap.toFixed(2)} pontos entre presente e futuro desejado.`,
+        `Prioridade em ${item.label}: distância de ${item.gap.toFixed(2)} entre a urgência e a prática atual.`,
     );
 }
 
@@ -35,7 +35,7 @@ function gapListHints(gaps = [], limit = 3) {
     .slice(0, limit)
     .map((item) => {
       if (item.gap != null && !Number.isNaN(Number(item.gap))) {
-        return `Gap prioritário em ${item.domain}: ${Number(item.gap).toFixed(2)} pontos entre presente e futuro desejado.`;
+        return `Prioridade em ${item.domain}: distância de ${Number(item.gap).toFixed(2)} entre a urgência e a prática atual.`;
       }
       return `Domínio prioritário: ${item.domain}.`;
     });
@@ -44,7 +44,7 @@ function gapListHints(gaps = [], limit = 3) {
 function contextHints(contextValues = {}) {
   const items = [];
   if (contextValues.dados_mercado?.trim()) {
-    items.push('Mercado e concorrência informados — o Consultor usa isso na priorização.');
+    items.push('Mercado e concorrência informados — a DeXter usa isso na priorização.');
   }
   if (contextValues.dados_clientes?.trim()) {
     items.push('Perfil de clientes carregado para personalizar o plano tático.');
@@ -86,7 +86,7 @@ export function buildGenesisHints({ result, contextValues, gaps } = {}) {
 }
 
 export const GENESIS_STATUS_LABELS = {
-  PENDENTE: 'Na fila — preparando o Consultor LeAction…',
-  PROCESSANDO: 'Consultor LeAction Master analisando gaps, Bússola e contexto…',
-  CONCLUIDO: 'Plano estratégico gerado com sucesso!',
+  PENDENTE: 'A DeXter está lendo o seu diagnóstico…',
+  PROCESSANDO: 'A DeXter está montando o roadmap…',
+  CONCLUIDO: 'Roadmap organizado.',
 };

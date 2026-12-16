@@ -186,6 +186,10 @@ class TdService:
             merged["exec_notes"] = self._optional_text(payload.get("exec_notes"))
             sprint.goals_payload = merged
 
+        goals = dict(sprint.goals_payload or {})
+        goals["gestor_editou"] = True
+        sprint.goals_payload = goals
+
         db.session.commit()
         db.session.refresh(sprint)
         return sprint

@@ -6,7 +6,6 @@ import json
 import logging
 import re
 import uuid
-from datetime import date, timedelta
 from typing import Any
 
 from flask import g
@@ -30,22 +29,41 @@ from app.core.td_constants import (
 )
 from app.database.models import AssessmentSubmission, Tenant, db
 from app.agents import mark_fallback, record_outcome, run_agent
+from app.models.okr_models import OkrCheckin, OkrKeyResult, OkrObjective
 from app.models.td_models import TdKanbanStage, TdOriginType, TdPlan, TdSprint
 from app.services.client_journey_service import (
     build_journey_payload,
     set_journey_status,
 )
 from app.services.diagnostic_scoring_service import maturity_scores_snapshot
-from app.services.operational_service import OperationalService
 from app.services.td_framework_gap_service import (
     build_block_candidates,
     format_block_catalog_for_prompt,
+    future_scale_is_urgency,
     parse_block_id,
+    sustain_points,
+)
+from app.services.td_gemba_facts import (
+    EMPTY_GEMBA_NOTE,
+    choose_gemba_block,
+    collect_gemba_facts,
 )
 
 logger = logging.getLogger(__name__)
 
 _GENESIS_PHASE_KEY = "_genesis_phase"
+
+
+def _plain_sprint_title(ai_title: Any, block_name: str) -> str:
+    title = re.sub(
+        r"\[(?:TÁTICO|TATICO|DIM[^\]]*)\]\s*",
+        "",
+        str(ai_title or ""),
+        flags=re.IGNORECASE,
+    ).strip()
+    if not title:
+        title = str(block_name or "Desafio do diagnóstico").strip()
+    return title[:255]
 
 
 def _set_genesis_phase(tenant: Tenant, phase: str) -> None:
@@ -193,27 +211,60 @@ class TdGenesisService:
                 "Preencha o contexto organizacional (Meus Dados) antes de gerar o plano de TD."
             )
 
+        if not force:
+            existing = TdPlan.query.filter_by(tenant_id=tenant_id, is_active=True).first()
+            if existing:
+                return {
+                    "plan": existing.to_dict(include_sprints=True),
+                    "journey": build_journey_payload(tenant),
+                    "generated_count": 0,
+                    "reused": True,
+                    "message": "O roadmap ativo foi mantido.",
+                }
+
         set_journey_status(tenant, JOURNEY_PENDENTE)
-        _set_genesis_phase(tenant, "Preparando insumos do diagnóstico…")
+        _set_genesis_phase(tenant, "A DeXter está lendo o seu diagnóstico…")
         db.session.commit()
 
         try:
             set_journey_status(tenant, JOURNEY_PROCESSANDO)
-            _set_genesis_phase(tenant, "Cruzando Bússola Presente × Futuro com gaps…")
-            db.session.commit()
-
             survey_snapshot = self._build_survey_snapshot(tenant_id)
             submission = self._latest_completed_submission(tenant_id)
-            block_candidates = (
-                build_block_candidates(submission) if submission else []
-            )
+            framework_id = getattr(submission, "framework_id", None) if submission else None
+            urgency_scale = future_scale_is_urgency(framework_id)
+            block_candidates = build_block_candidates(submission) if submission else []
+            sustain = sustain_points(submission) if submission and urgency_scale else []
+            survey_snapshot["escala_futuro"] = "urgencia" if urgency_scale else "ambicao"
             survey_snapshot["block_candidates"] = block_candidates
             survey_snapshot["block_pairs_with_gap"] = len(block_candidates)
-            impediments = self._collect_gemba_impediments()
-            prompt = self._build_prompt(
-                tenant, survey_snapshot, impediments, block_candidates
+            survey_snapshot["pontos_a_sustentar"] = sustain
+            facts = self._gemba_facts(tenant_id)
+            survey_snapshot["gemba"] = {
+                "periodo_dias": facts.get("period_days"),
+                "perfil": facts.get("profile"),
+                "total": facts.get("total") or 0,
+                "resumo": facts.get("summary") or EMPTY_GEMBA_NOTE,
+                "causa_principal": facts.get("primary_cause"),
+                "unidade": facts.get("unit_label"),
+            }
+            if not facts.get("has_occurrences"):
+                survey_snapshot["gemba_nota"] = EMPTY_GEMBA_NOTE
+            _set_genesis_phase(
+                tenant,
+                "A DeXter está cruzando urgência e prática atual…"
+                if urgency_scale
+                else "A DeXter está cruzando o diagnóstico com a prática atual…",
             )
-            _set_genesis_phase(tenant, "Consultor LeAction analisando com Claude…")
+            db.session.commit()
+            prompt = self._build_prompt(
+                tenant,
+                survey_snapshot,
+                facts,
+                block_candidates,
+                urgency_scale=urgency_scale,
+                sustain=sustain,
+            )
+            _set_genesis_phase(tenant, "A DeXter está montando o roadmap…")
             db.session.commit()
             raw = run_agent(
                 "estrategico",
@@ -223,9 +274,11 @@ class TdGenesisService:
             )
             ai_payload = _extract_json_object(raw)
             sprints_raw = self._normalize_sprints(
-                ai_payload, survey_snapshot, impediments, block_candidates
+                ai_payload, survey_snapshot, facts, block_candidates
             )
-            _set_genesis_phase(tenant, "Materializando plano e sprints no Kanban…")
+            objectives_note = self._link_key_results(tenant_id, sprints_raw)
+            survey_snapshot["objetivos"] = objectives_note or "vinculados"
+            _set_genesis_phase(tenant, "Organizando os desafios…")
             db.session.commit()
             plan = self._materialize_plan(
                 tenant_id=tenant_id,
@@ -344,61 +397,111 @@ class TdGenesisService:
                 return ASSESSMENT_DOMAIN_TO_TD.get(canon)
         return resolve_td_domain(raw)
 
-    def _collect_gemba_impediments(self) -> list[dict[str, Any]]:
-        end = date.today()
-        start = end - timedelta(days=30)
-        try:
-            summary = OperationalService().reports_summary(
-                start_date=start, end_date=end, site_id=None
-            )
-            return list(summary.get("consolidated_impediments") or [])
-        except Exception as exc:
-            logger.warning("Não foi possível agregar impeditivos Gemba: %s", exc)
-            return []
+    def _gemba_facts(self, tenant_id: uuid.UUID) -> dict[str, Any]:
+        raw = self._collect_gemba_impediments()
+        if isinstance(raw, dict) and "has_occurrences" in raw:
+            return raw
+        if isinstance(raw, list):
+            if not raw:
+                return {
+                    "has_occurrences": False,
+                    "summary": EMPTY_GEMBA_NOTE,
+                    "occurrences": [],
+                    "total": 0,
+                    "primary_cause": None,
+                    "period_days": 30,
+                    "profile": None,
+                    "title": None,
+                }
+            return {
+                "has_occurrences": True,
+                "summary": str(raw[0].get("impediment_details") or "ocorrências do canteiro"),
+                "occurrences": raw,
+                "impediments": raw,
+                "total": len(raw),
+                "primary_cause": raw[0].get("impediment_details"),
+                "period_days": 30,
+                "profile": "canteiro",
+                "title": f"Reduzir impeditivos do canteiro — {raw[0].get('impediment_details') or 'ocorrências'}",
+            }
+        return collect_gemba_facts(tenant_id)
+
+    def _collect_gemba_impediments(self) -> dict[str, Any]:
+        return collect_gemba_facts(self._tenant_id())
 
     def _build_prompt(
         self,
         tenant: Tenant,
         survey_snapshot: dict[str, Any],
-        impediments: list[dict[str, Any]],
+        facts: dict[str, Any] | list[dict[str, Any]],
         block_candidates: list[dict[str, Any]],
+        *,
+        urgency_scale: bool = False,
+        sustain: list[dict[str, Any]] | None = None,
     ) -> str:
+        if isinstance(facts, list):
+            facts = {
+                "has_occurrences": bool(facts),
+                "summary": EMPTY_GEMBA_NOTE if not facts else "ocorrências do gemba",
+                "occurrences": facts,
+            }
         context = tenant.context_data or {}
-        priority = survey_snapshot.get("priority_domains") or []
-        catalog = format_block_catalog_for_prompt(block_candidates)
+        catalog = format_block_catalog_for_prompt(
+            block_candidates,
+            urgency_scale=urgency_scale,
+            sustain=sustain,
+        )
+        distance_word = "distância entre urgência e prática atual" if urgency_scale else "gap F−P"
+        gemba_rule = (
+            "Há ocorrências reais do gemba. Inclua uma sprint com gemba_driven=true, no bloco mais ligado à causa, citando os números do resumo."
+            if facts.get("has_occurrences")
+            else "Não há ocorrências do gemba no período. Não crie sprint de gemba e não invente impeditivo."
+        )
+        sector = self._framework_sector_label(survey_snapshot, block_candidates)
+        vocabulary = (
+            "Responda em português do Brasil, com o vocabulário da escola (turmas, professores, coordenação, aulas)."
+            if "educ" in sector.lower()
+            else f"Responda em português do Brasil, com o vocabulário do setor {sector or 'da organização'}."
+        )
+        sustain_note = ""
+        if urgency_scale and sustain:
+            sustain_note = (
+                "Os pontos a sustentar podem aparecer na justificativa. Eles não são sprint.\n"
+            )
         return f"""{TD_GENESIS_SYSTEM_CONTRACT}
 
-TENANT: {tenant.name}
-PRIORITY_DOMAINS (maior gap nos 6 domínios oficiais): {json.dumps(priority, ensure_ascii=False)}
+ORGANIZAÇÃO: {tenant.name}
+SETOR DO FRAMEWORK: {sector or "não informado"}
+{vocabulary}
+
+PRIORIDADE: siga a ordem do catálogo abaixo. Cada linha é um par dimensão × domínio do próprio framework, ordenado pela {distance_word}. O campo paneldx_domain só classifica a sprint e não define a ordem.
 
 {catalog}
 
-SURVEY_SNAPSHOT (escores agregados nos 6 domínios oficiais):
-{json.dumps(survey_snapshot.get("domains"), ensure_ascii=False, indent=2)}
+OCORRÊNCIAS DO GEMBA (últimos 30 dias):
+{json.dumps({"resumo": facts.get("summary"), "ocorrencias": (facts.get("occurrences") or [])[:25]}, ensure_ascii=False, indent=2)}
 
-IMPEDITIVOS_DO_GEMBA (últimos 30 dias — falhas de meta operacional):
-{json.dumps(impediments[:25], ensure_ascii=False, indent=2)}
-
-CONTEXTO_INSTITUCIONAL:
+CONTEXTO DA ORGANIZAÇÃO:
 {json.dumps({k: context.get(k) for k in ("dados_mercado", "dados_clientes", "clima_organizacional", "mercado_resumo", "dados_etnograficos", "clima_resumo") if context.get(k)}, ensure_ascii=False, indent=2)}
 
-INSTRUÇÃO DE PRIORIZAÇÃO: Blocos de catálogo que possuam um Gap elevado E QUE, simultaneamente, resolvam uma dor explícita listada nos [IMPEDITIVOS_DO_GEMBA] têm prioridade absoluta. Utiliza o [CONTEXTO_INSTITUCIONAL] para garantir que a justificativa reflete o momento e o jargão da nossa organização.
+COMO PRIORIZAR: Um bloco com {distance_word} alta e que, ao mesmo tempo, trate uma ocorrência real do gemba vem na frente. Use o contexto para a justificativa falar do momento desta organização, no vocabulário do setor.
 
-CHAIN OF THOUGHT (obrigatório por sprint): Ao construir a justificativa, DEVES OBRIGATORIAMENTE preencher os campos '_analise_gap', '_analise_gemba' e '_analise_contexto' primeiro. Eles servem de raciocínio lógico para construíres o parágrafo final e maduro na 'justificativa_baseada_no_relatorio'.
+RACIOCÍNIO OBRIGATÓRIO POR SPRINT: Preencha primeiro _analise_gap, _analise_gemba e _analise_contexto. Eles sustentam o parágrafo final de justificativa_baseada_no_relatorio.
 
-SCHEMA DE OUTPUT (objeto JSON único; respeite as descriptions do schema):
+SCHEMA DE SAÍDA (um único objeto JSON):
 {json.dumps(TD_GENESIS_OUTPUT_SCHEMA, ensure_ascii=False, indent=2)}
 
-CONSTRAINTS ADICIONAIS:
-- Gere enriquecimento para os blocos do catálogo com gap F−P positivo (priorize maior gap).
-- Cada sprint DEVE referenciar id_bloc existente no catálogo — NÃO invente blocos.
-- Preencha sempre _analise_gap, _analise_gemba e _analise_contexto ANTES de justificativa_baseada_no_relatorio; a justificativa deve sintetizar as três análises num único parágrafo (sem tópicos).
-- Use o contexto institucional para personalizar objetivo, DoD, atividades táticas e sobretudo a justificativa (triangulação obrigatória).
-- Pelo menos 1 sprint gemba_driven=true atacando impeditivos do Gemba (se houver), sempre com id_bloc.
-- Output: somente JSON válido, sem markdown.
-- No máximo {TD_GENESE_MAX_SPRINTS} sprints, escolhendo os blocos de maior gap. Não tente cobrir o catálogo inteiro.
+REGRAS ADICIONAIS:
+- Enriqueça os blocos do catálogo com {distance_word} positiva, começando pela maior.
+- Cada sprint precisa de um id_bloc que exista no catálogo. Não invente bloco.
+- Preencha _analise_gap, _analise_gemba e _analise_contexto antes da justificativa. A justificativa é um parágrafo só, sem tópicos.
+- {gemba_rule}
+- {sustain_note}{vocabulary}
+- Saída: somente JSON válido, sem markdown.
+- No máximo {TD_GENESE_MAX_SPRINTS} sprints. Não tente cobrir o catálogo inteiro.
 - Cada campo de texto tem no máximo 400 caracteres. criteria_dod.required tem no máximo 4 itens. atividades_taticas tem no máximo 4 itens.
-- Feche o objeto JSON. Não continue escrevendo depois do último sprint.
+- Feche o objeto JSON. Não continue escrevendo depois da última sprint.
+- O título da sprint é o nome do bloco em português simples, sem colchetes e sem siglas de dimensão.
 """
 
     def _normalize_sprints(
@@ -424,6 +527,12 @@ CONSTRAINTS ADICIONAIS:
             if block_id:
                 ai_by_block[block_id] = item
 
+        facts = impediments if isinstance(impediments, dict) else {
+            "has_occurrences": bool(impediments),
+            "summary": EMPTY_GEMBA_NOTE,
+            "title": None,
+            "primary_cause": None,
+        }
         if block_candidates:
             normalized = [
                 self._sprint_from_block_candidate(
@@ -436,17 +545,44 @@ CONSTRAINTS ADICIONAIS:
         else:
             mark_fallback()
             priority_domains = list(survey_snapshot.get("priority_domains") or [])
-            normalized = self._fallback_sprints(survey_snapshot, impediments, priority_domains)
+            normalized = self._fallback_sprints(survey_snapshot, facts, priority_domains)
 
-        # Enriquecer / inserir sprint Gemba com bloco vinculado
-        if not any(s["gemba_driven"] for s in normalized):
-            gemba = self._build_gemba_sprint(impediments, block_candidates, survey_snapshot)
+        for sprint in normalized:
+            sprint["gemba_driven"] = False
+            payload = sprint.get("goals_payload") or {}
+            payload["gemba_driven"] = False
+            sprint["goals_payload"] = payload
+            if sprint.get("origin_type") == TdOriginType.KAIZEN_EMERGENT.value:
+                sprint["origin_type"] = TdOriginType.BASELINE.value
+        if facts.get("has_occurrences"):
+            gemba, reason = self._build_gemba_sprint(facts, block_candidates, survey_snapshot)
             if gemba:
-                normalized.append(gemba)
+                block_id = str(gemba.get("framework_block_id") or "")
+                existing = next(
+                    (
+                        sprint
+                        for sprint in normalized
+                        if block_id and str(sprint.get("framework_block_id") or "") == block_id
+                    ),
+                    None,
+                )
+                if existing:
+                    existing.update(
+                        {
+                            "title": gemba["title"],
+                            "description": gemba.get("description"),
+                            "gemba_driven": True,
+                            "origin_type": gemba["origin_type"],
+                            "goals_payload": gemba["goals_payload"],
+                            "gap_fp": gemba.get("gap_fp"),
+                        }
+                    )
+                else:
+                    normalized.append(gemba)
+                survey_snapshot["gemba_bloco_escolha"] = reason
 
         normalized.sort(
             key=lambda s: (
-                0 if s.get("gemba_driven") else 1,
                 -(s.get("gap_fp") or 0),
                 s.get("priority_rank") or 999,
             )
@@ -464,16 +600,12 @@ CONSTRAINTS ADICIONAIS:
         *,
         rank: int,
     ) -> dict[str, Any]:
-        dim_num = candidate.get("dimension_num") or "?"
         block_name = candidate.get("name_bloc") or "Bloco metodológico"
-        default_title = f"[DIM {dim_num}] {block_name}"
         ai_item = ai_item or {}
-
-        title = str(
-            ai_item.get("nome_sprint") or ai_item.get("name_sprn") or default_title
-        ).strip()[:255]
-        if not title.startswith("[DIM"):
-            title = default_title[:255]
+        title = _plain_sprint_title(
+            ai_item.get("nome_sprint") or ai_item.get("name_sprn"),
+            block_name,
+        )
 
         origin = str(ai_item.get("origin_type") or TdOriginType.BASELINE.value).strip()
         gemba_driven = bool(ai_item.get("gemba_driven")) or origin == (
@@ -548,6 +680,8 @@ CONSTRAINTS ADICIONAIS:
             "name_derv": candidate.get("name_derv"),
             "dimension_name": candidate.get("dimension_name"),
             "domain_name": candidate.get("domain_name"),
+            "dimension_key": candidate.get("dimension_key"),
+            "domain_key": candidate.get("domain_key"),
             "dimension_num": candidate.get("dimension_num"),
             "gap_fp": candidate.get("gap_fp"),
             "score_presente": candidate.get("score_presente"),
@@ -595,7 +729,9 @@ CONSTRAINTS ADICIONAIS:
                         ),
                     }
                 )
-        sprints.append(self._build_gemba_sprint(impediments, priority_domains))
+        gemba, _reason = self._build_gemba_sprint(impediments if isinstance(impediments, dict) else {"has_occurrences": bool(impediments)}, [], survey_snapshot)
+        if gemba:
+            sprints.append(gemba)
         for domain in TD_OFFICIAL_DOMAINS:
             if len(sprints) >= 6:
                 break
@@ -624,53 +760,45 @@ CONSTRAINTS ADICIONAIS:
 
     def _build_gemba_sprint(
         self,
-        impediments: list[dict[str, Any]],
+        facts: dict[str, Any],
         block_candidates: list[dict[str, Any]],
         survey_snapshot: dict[str, Any],
-    ) -> dict[str, Any] | None:
-        if not impediments and not block_candidates:
-            return None
-        sample = impediments[0] if impediments else {}
-        detail = (sample.get("impediment_details") or "falhas recorrentes de meta no Gemba")[:280]
-
-        candidate = None
-        for cand in block_candidates:
-            if cand.get("paneldx_domain") == "Processos":
-                candidate = cand
-                break
-        if not candidate and block_candidates:
-            candidate = block_candidates[0]
-
+    ) -> tuple[dict[str, Any] | None, str]:
+        if not facts.get("has_occurrences"):
+            return None, ""
+        candidate, reason = choose_gemba_block(block_candidates)
+        detail = str(facts.get("summary") or "")[:400]
+        title = str(facts.get("title") or "Tratar a causa mais frequente do gemba")[:255]
         if candidate:
             sprint = self._sprint_from_block_candidate(candidate, None, rank=999)
             sprint["gemba_driven"] = True
             sprint["origin_type"] = TdOriginType.KAIZEN_EMERGENT.value
-            sprint["title"] = f"[TÁTICO] [DIM {candidate.get('dimension_num')}] Eliminar causa raiz — Gemba"
-            sprint["description"] = (
-                f"Sprint estrutural contra impeditivos recorrentes: {detail}"
-            )
+            sprint["title"] = title
+            sprint["description"] = detail
             sprint["goals_payload"]["gemba_driven"] = True
-            sprint["goals_payload"]["name_sprn"] = sprint["title"]
-            sprint["goals_payload"]["desc_sprn"] = sprint["description"]
-            sprint["goals_payload"]["objetivo"] = (
-                "Padronizar contenção e prevenção das falhas operacionais recorrentes."
-            )
+            sprint["goals_payload"]["name_sprn"] = title
+            sprint["goals_payload"]["desc_sprn"] = detail
+            sprint["goals_payload"]["objetivo"] = detail
             sprint["goals_payload"]["onda"] = "Gemba — Causa Raiz"
             sprint["goals_payload"]["swot_justification"] = detail
-            sprint["gap_fp"] = (candidate.get("gap_fp") or 0) + 0.5
+            sprint["gap_fp"] = candidate.get("gap_fp") or 0
             sprint["goals_payload"]["gap_fp"] = sprint["gap_fp"]
-            return sprint
+            survey_snapshot["gemba_bloco_escolha"] = reason
+            return sprint, reason
 
         priority_domains = list(survey_snapshot.get("priority_domains") or ["Processos"])
-        return self._build_gemba_sprint_legacy(impediments, priority_domains)
+        return self._build_gemba_sprint_legacy(facts, priority_domains), reason
 
     def _build_gemba_sprint_legacy(
-        self, impediments: list[dict[str, Any]], priority_domains: list[str]
-    ) -> dict[str, Any]:
-        domain = "Processos" if "Processos" in TD_OFFICIAL_DOMAINS_SET else priority_domains[0]
-        sample = impediments[0] if impediments else {}
-        detail = (sample.get("impediment_details") or "falhas recorrentes de meta no Gemba")[:280]
-        title = "Eliminar causa raiz dos Impeditivos do Gemba"
+        self, facts: dict[str, Any], priority_domains: list[str]
+    ) -> dict[str, Any] | None:
+        if not facts.get("has_occurrences"):
+            return None
+        domain = "Processos" if "Processos" in TD_OFFICIAL_DOMAINS_SET else (
+            priority_domains[0] if priority_domains else "Processos"
+        )
+        detail = str(facts.get("summary") or "")[:400]
+        title = str(facts.get("title") or "Tratar a causa mais frequente do gemba")[:255]
         return {
             "title": title,
             "description": f"Sprint estrutural contra impeditivos recorrentes: {detail}",
@@ -749,25 +877,38 @@ CONSTRAINTS ADICIONAIS:
             plan.is_active = False
 
         snapshot = dict(survey_snapshot)
+        kept_ids, replaced_ids, kept_blocks = self._split_previous_sprints(previous)
         ordered = sorted(sprints_raw, key=lambda s: s.get("priority_rank") or 999)
+        ordered = self._retarget_gemba_if_block_is_kept(ordered, kept_blocks, snapshot)
+        ordered = [
+            item
+            for item in ordered
+            if not item.get("framework_block_id")
+            or str(item.get("framework_block_id")) not in kept_blocks
+        ]
         kanban_slots = 0
-        exec_count = 0
+        recommended = 0
         backlog_reserve: list[dict[str, Any]] = []
 
         for item in ordered:
+            goals = item.setdefault("goals_payload", {})
             if kanban_slots < TD_GENESE_MAX_SPRINTS:
                 if item.get("gemba_driven"):
                     item["_stage"] = TdKanbanStage.KAIZEN_ENTRADA.value
+                    goals["recomendada_onda1"] = False
                     kanban_slots += 1
-                elif exec_count < TD_GENESE_ONDA1_ATIVAS:
-                    item["_stage"] = TdKanbanStage.EXECUCAO.value
-                    exec_count += 1
+                elif recommended < TD_GENESE_ONDA1_ATIVAS:
+                    item["_stage"] = TdKanbanStage.PLANEJADA.value
+                    goals["recomendada_onda1"] = True
+                    recommended += 1
                     kanban_slots += 1
                 else:
                     item["_stage"] = TdKanbanStage.PLANEJADA.value
+                    goals["recomendada_onda1"] = False
                     kanban_slots += 1
             else:
                 item["_stage"] = TdKanbanStage.BACKLOG.value
+                goals["recomendada_onda1"] = False
                 backlog_reserve.append(
                     {
                         "title": item.get("title"),
@@ -797,12 +938,16 @@ CONSTRAINTS ADICIONAIS:
         db.session.add(plan)
         db.session.flush()
 
-        # Remove sprints órfãs de planos inativos do mesmo tenant (limpeza controlada)
-        for old in previous:
-            for sprint in list(old.sprints):
-                db.session.delete(sprint)
+        for sprint_id in replaced_ids:
+            row = db.session.get(TdSprint, sprint_id)
+            if row is not None:
+                db.session.delete(row)
+        for sprint_id in kept_ids:
+            row = db.session.get(TdSprint, sprint_id)
+            if row is not None:
+                row.plan_id = plan.id
 
-        ordered = sorted(sprints_raw, key=lambda s: s.get("priority_rank") or 999)
+        ordered = sorted(ordered, key=lambda s: s.get("priority_rank") or 999)
         for index, item in enumerate(ordered):
             stage = item.pop("_stage", None) or self._stage_for_rank(index, item)
             goals = dict(item["goals_payload"])
@@ -824,6 +969,13 @@ CONSTRAINTS ADICIONAIS:
                 except (TypeError, ValueError):
                     derv_uuid = None
 
+            linked = item.get("linked_kr_id") or goals.get("linked_kr_id")
+            linked_uuid = None
+            if linked:
+                try:
+                    linked_uuid = uuid.UUID(str(linked))
+                except (TypeError, ValueError):
+                    linked_uuid = None
             sprint = TdSprint(
                 tenant_id=tenant_id,
                 plan_id=plan.id,
@@ -836,6 +988,7 @@ CONSTRAINTS ADICIONAIS:
                 framework_block_id=block_uuid,
                 framework_deliverable_id=derv_uuid,
                 gap_fp=item.get("gap_fp"),
+                linked_kr_id=linked_uuid,
             )
             db.session.add(sprint)
 
@@ -848,7 +1001,7 @@ CONSTRAINTS ADICIONAIS:
         if item.get("gemba_driven") or item.get("origin_type") == TdOriginType.KAIZEN_EMERGENT.value:
             return TdKanbanStage.KAIZEN_ENTRADA.value
         if index < TD_GENESE_ONDA1_ATIVAS:
-            return TdKanbanStage.EXECUCAO.value
+            return TdKanbanStage.PLANEJADA.value
         if index < TD_GENESE_MAX_SPRINTS:
             return TdKanbanStage.PLANEJADA.value
         return TdKanbanStage.BACKLOG.value
@@ -877,6 +1030,171 @@ CONSTRAINTS ADICIONAIS:
             )
             .first()
         )
+
+    def _framework_sector_label(
+        self,
+        survey_snapshot: dict[str, Any],
+        block_candidates: list[dict[str, Any]],
+    ) -> str:
+        del block_candidates
+        submission_id = survey_snapshot.get("submission_id")
+        if not submission_id:
+            return ""
+        try:
+            submission = db.session.get(AssessmentSubmission, uuid.UUID(str(submission_id)))
+        except (TypeError, ValueError):
+            return ""
+        if submission is None:
+            return ""
+        from app.database.models import Framework
+
+        framework = db.session.get(Framework, submission.framework_id)
+        if framework is None:
+            return ""
+        meta = framework.rules_metadata or {}
+        return str(framework.industry or meta.get("sector") or "").strip()
+
+    def _link_key_results(self, tenant_id: uuid.UUID, sprints: list[dict[str, Any]]) -> str | None:
+        objectives = OkrObjective.query.filter_by(tenant_id=tenant_id).all()
+        if not objectives:
+            return "Objetivos ainda não definidos"
+        rows: list[tuple[OkrKeyResult, str | None]] = []
+        for objective in objectives:
+            driver = objective.driver
+            dimension_key = driver.dimension_key if driver else None
+            for key_result in objective.key_results:
+                rows.append((key_result, dimension_key))
+        for sprint in sprints:
+            goals = sprint.get("goals_payload") or {}
+            block_id = str(sprint.get("framework_block_id") or goals.get("framework_block_id") or "")
+            domain_key = goals.get("domain_key")
+            dimension_key = goals.get("dimension_key")
+            match = next(
+                (
+                    key_result
+                    for key_result, _dimension in rows
+                    if key_result.framework_block_id and str(key_result.framework_block_id) == block_id
+                ),
+                None,
+            )
+            if match is None and domain_key and dimension_key:
+                match = next(
+                    (
+                        key_result
+                        for key_result, owner_dimension in rows
+                        if owner_dimension == dimension_key
+                        and key_result.domain_key
+                        and key_result.domain_key == domain_key
+                    ),
+                    None,
+                )
+            if match is None and dimension_key:
+                match = next(
+                    (
+                        key_result
+                        for key_result, owner_dimension in rows
+                        if owner_dimension == dimension_key and key_result.kr_type == "maturidade"
+                    ),
+                    None,
+                )
+            if match is not None:
+                sprint["linked_kr_id"] = str(match.id)
+                goals["linked_kr_id"] = str(match.id)
+                sprint["goals_payload"] = goals
+        return None
+
+    def _retarget_gemba_if_block_is_kept(
+        self,
+        ordered: list[dict[str, Any]],
+        kept_blocks: set[str],
+        snapshot: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """Se o bloco da sprint de gemba já está em andamento, a ocorrência vai para outro bloco livre."""
+        donors = [
+            item
+            for item in ordered
+            if item.get("gemba_driven")
+            and str(item.get("framework_block_id") or "") in kept_blocks
+        ]
+        if not donors:
+            return ordered
+        donor = donors[0]
+        host = next(
+            (
+                item
+                for item in ordered
+                if item is not donor
+                and str(item.get("framework_block_id") or "") not in kept_blocks
+                and not item.get("gemba_driven")
+            ),
+            None,
+        )
+        donor["gemba_driven"] = False
+        payload = donor.get("goals_payload") or {}
+        payload["gemba_driven"] = False
+        donor["goals_payload"] = payload
+        if host is None:
+            snapshot["gemba_bloco_escolha"] = (
+                "Havia ocorrência real do gemba, mas todos os blocos livres já estavam em andamento."
+            )
+            return ordered
+        host["gemba_driven"] = True
+        host["origin_type"] = TdOriginType.KAIZEN_EMERGENT.value
+        host["title"] = donor.get("title") or host.get("title")
+        host["description"] = donor.get("description") or host.get("description")
+        goals = dict(host.get("goals_payload") or {})
+        goals["gemba_driven"] = True
+        goals["name_sprn"] = host["title"]
+        goals["desc_sprn"] = host.get("description") or ""
+        goals["onda"] = "Gemba — Causa Raiz"
+        host["goals_payload"] = goals
+        snapshot["gemba_bloco_escolha"] = (
+            f"O bloco mais próximo da causa já está em andamento. "
+            f"A sprint de gemba ficou em «{goals.get('name_bloc') or host['title']}», "
+            f"domínio {goals.get('domain_name')}."
+        )
+        return ordered
+
+    def _split_previous_sprints(
+        self, previous: list[TdPlan]
+    ) -> tuple[list[uuid.UUID], list[uuid.UUID], set[str]]:
+        kept_ids: list[uuid.UUID] = []
+        replaced_ids: list[uuid.UUID] = []
+        kept_blocks: set[str] = set()
+        for plan in previous:
+            for sprint in TdSprint.query.filter_by(plan_id=plan.id).all():
+                if self._sprint_should_keep(sprint):
+                    kept_ids.append(sprint.id)
+                    if sprint.framework_block_id:
+                        kept_blocks.add(str(sprint.framework_block_id))
+                else:
+                    replaced_ids.append(sprint.id)
+        return kept_ids, replaced_ids, kept_blocks
+
+    @staticmethod
+    def _sprint_should_keep(sprint: TdSprint) -> bool:
+        if sprint.kanban_stage in {
+            TdKanbanStage.EXECUCAO.value,
+            TdKanbanStage.CONCLUIDA.value,
+        }:
+            return True
+        if sprint.atividades:
+            return True
+        goals = sprint.goals_payload or {}
+        if goals.get("gestor_editou") or goals.get("exec_notes"):
+            return True
+        try:
+            if float(goals.get("realv_sprn") or 0) > 0:
+                return True
+        except (TypeError, ValueError):
+            pass
+        if sprint.linked_kr_id and OkrCheckin.query.filter(
+            OkrCheckin.ref_id == sprint.linked_kr_id,
+            OkrCheckin.kind == "kr",
+            OkrCheckin.source.is_distinct_from("diagnostico"),
+        ).first():
+            return True
+        return False
 
     def _tenant_id(self) -> uuid.UUID:
         tenant_id = getattr(g, "tenant_id", None)
