@@ -1,0 +1,245 @@
+{
+ "modelo": {
+  "id": "7b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d",
+  "titulo": "Fechamento da semana",
+  "periodicidade": "semanal",
+  "campos": [
+   {
+    "id": "produzido",
+    "grafico": false
+   },
+   {
+    "id": "custo_ingredientes",
+    "grafico": true
+   },
+   {
+    "id": "vendido_valor",
+    "grafico": true
+   },
+   {
+    "id": "sobra",
+    "grafico": false
+   }
+  ],
+  "agrupar": "familia",
+  "grafico": "barras",
+  "papeis": [
+   "dono",
+   "operador"
+  ]
+ },
+ "de": "2026-12-07",
+ "ate": "2026-12-13",
+ "hoje": "2026-12-16",
+ "dia_aberto": false,
+ "grupos": [
+  {
+   "chave": "f1",
+   "nome": "Pães de sal",
+   "linhas": [
+    {
+     "data": "2026-12-07",
+     "valores": {
+      "produzido": "253",
+      "custo_ingredientes": "269.53",
+      "vendido_valor": "675.17",
+      "sobra": "17"
+     }
+    },
+    {
+     "data": "2026-12-08",
+     "valores": {
+      "produzido": "250",
+      "custo_ingredientes": "266.63",
+      "vendido_valor": "655.61",
+      "sobra": "21"
+     }
+    },
+    {
+     "data": "2026-12-09",
+     "valores": {
+      "produzido": "258",
+      "custo_ingredientes": "274.37",
+      "vendido_valor": "690.16",
+      "sobra": "15"
+     }
+    },
+    {
+     "data": "2026-12-10",
+     "valores": {
+      "produzido": "256",
+      "custo_ingredientes": "272.38",
+      "vendido_valor": "683.20",
+      "sobra": "16"
+     }
+    },
+    {
+     "data": "2026-12-11",
+     "valores": {
+      "produzido": "274",
+      "custo_ingredientes": "292.19",
+      "vendido_valor": "765.45",
+      "sobra": "12"
+     }
+    },
+    {
+     "data": "2026-12-12",
+     "valores": {
+      "produzido": "287",
+      "custo_ingredientes": "306.36",
+      "vendido_valor": "836.93",
+      "sobra": "10"
+     }
+    },
+    {
+     "data": "2026-12-13",
+     "valores": {
+      "produzido": null,
+      "custo_ingredientes": null,
+      "vendido_valor": null,
+      "sobra": null
+     }
+    }
+   ],
+   "total": {
+    "produzido": "1578",
+    "custo_ingredientes": "1681.46",
+    "vendido_valor": "4306.52",
+    "sobra": "91"
+   }
+  },
+  {
+   "chave": "f2",
+   "nome": "Doces e bolos",
+   "linhas": [
+    {
+     "data": "2026-12-07",
+     "valores": {
+      "produzido": "199",
+      "custo_ingredientes": "211.77",
+      "vendido_valor": "509.33",
+      "sobra": "14"
+     }
+    },
+    {
+     "data": "2026-12-08",
+     "valores": {
+      "produzido": "197",
+      "custo_ingredientes": "209.49",
+      "vendido_valor": "494.59",
+      "sobra": "17"
+     }
+    },
+    {
+     "data": "2026-12-09",
+     "valores": {
+      "produzido": "203",
+      "custo_ingredientes": "215.58",
+      "vendido_valor": "520.64",
+      "sobra": "12"
+     }
+    },
+    {
+     "data": "2026-12-10",
+     "valores": {
+      "produzido": "202",
+      "custo_ingredientes": "214.02",
+      "vendido_valor": "515.40",
+      "sobra": "13"
+     }
+    },
+    {
+     "data": "2026-12-11",
+     "valores": {
+      "produzido": "215",
+      "custo_ingredientes": "229.58",
+      "vendido_valor": "577.45",
+      "sobra": "10"
+     }
+    },
+    {
+     "data": "2026-12-12",
+     "valores": {
+      "produzido": "225",
+      "custo_ingredientes": "240.72",
+      "vendido_valor": "631.37",
+      "sobra": "8"
+     }
+    },
+    {
+     "data": "2026-12-13",
+     "valores": {
+      "produzido": null,
+      "custo_ingredientes": null,
+      "vendido_valor": null,
+      "sobra": null
+     }
+    }
+   ],
+   "total": {
+    "produzido": "1241",
+    "custo_ingredientes": "1321.16",
+    "vendido_valor": "3248.78",
+    "sobra": "74"
+   }
+  }
+ ],
+ "total": {
+  "produzido": "2819",
+  "custo_ingredientes": "3002.62",
+  "vendido_valor": "7555.30",
+  "sobra": "165"
+ },
+ "grafico": [
+  {
+   "data": "2026-12-07",
+   "valores": {
+    "custo_ingredientes": "481.30",
+    "vendido_valor": "1184.50"
+   }
+  },
+  {
+   "data": "2026-12-08",
+   "valores": {
+    "custo_ingredientes": "476.12",
+    "vendido_valor": "1150.20"
+   }
+  },
+  {
+   "data": "2026-12-09",
+   "valores": {
+    "custo_ingredientes": "489.95",
+    "vendido_valor": "1210.80"
+   }
+  },
+  {
+   "data": "2026-12-10",
+   "valores": {
+    "custo_ingredientes": "486.40",
+    "vendido_valor": "1198.60"
+   }
+  },
+  {
+   "data": "2026-12-11",
+   "valores": {
+    "custo_ingredientes": "521.77",
+    "vendido_valor": "1342.90"
+   }
+  },
+  {
+   "data": "2026-12-12",
+   "valores": {
+    "custo_ingredientes": "547.08",
+    "vendido_valor": "1468.30"
+   }
+  },
+  {
+   "data": "2026-12-13",
+   "valores": {
+    "custo_ingredientes": "0",
+    "vendido_valor": "0"
+   }
+  }
+ ],
+ "avisos": []
+}

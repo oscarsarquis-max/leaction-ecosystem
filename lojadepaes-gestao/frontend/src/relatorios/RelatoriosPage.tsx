@@ -50,7 +50,7 @@ export function RelatoriosPage() {
   }, [carregar]);
 
   function ir(novoDe: string, novoAte: string) {
-    navegar(`/relatorios?de=${novoDe}&ate=${novoAte}`);
+    navegar(`/relatorios/resumo?de=${novoDe}&ate=${novoAte}`);
   }
 
   const atalho = dados ? atalhoDe(dados.de, dados.ate, dados.hoje) : null;

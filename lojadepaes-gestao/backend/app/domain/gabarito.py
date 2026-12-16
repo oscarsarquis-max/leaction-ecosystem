@@ -266,6 +266,7 @@ def _andar(esquerda, direita, caminho: tuple, diferencas: list[str]) -> None:
                 "clientes",
                 "fornecedores",
                 "kit_itens",
+                "relatorios_modelos",
                 "vendas_dia",
             }:
                 continue

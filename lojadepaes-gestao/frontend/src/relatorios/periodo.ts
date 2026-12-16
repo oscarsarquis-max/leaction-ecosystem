@@ -60,3 +60,49 @@ export function tituloPeriodo(de: string, ate: string): string {
   if (a.getUTCMonth() === b.getUTCMonth() && !ano) return `${dia(a)} a ${dia(b)} de ${mes(b)}`;
   return `${dia(a)} de ${mes(a)}${ano} a ${dia(b)} de ${mes(b)}`;
 }
+
+/** Segunda-feira da semana de `iso`. */
+export function segunda(iso: string): string {
+  const d = aData(iso);
+  const dia = d.getUTCDay();
+  return somarDias(iso, dia === 0 ? -6 : 1 - dia);
+}
+
+export function ultimoDiaDoMes(iso: string): string {
+  const [a, m] = iso.split("-").map(Number);
+  return aIso(new Date(Date.UTC(a, m, 0)));
+}
+
+export function somarMeses(iso: string, meses: number): string {
+  const [a, m] = iso.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + meses, 1));
+  return aIso(d);
+}
+
+/** O último período fechado de cada periodicidade: ontem, a semana passada, o mês passado, os últimos 7 dias. */
+export function periodoPadrao(periodicidade: "diaria" | "semanal" | "mensal" | "livre", hoje: string): { de: string; ate: string } {
+  if (periodicidade === "diaria") {
+    const o = somarDias(hoje, -1);
+    return { de: o, ate: o };
+  }
+  if (periodicidade === "semanal") {
+    const s = somarDias(segunda(hoje), -7);
+    return { de: s, ate: somarDias(s, 6) };
+  }
+  if (periodicidade === "mensal") {
+    const ini = somarMeses(`${hoje.slice(0, 8)}01`, -1);
+    return { de: ini, ate: ultimoDiaDoMes(ini) };
+  }
+  return { de: somarDias(hoje, -7), ate: somarDias(hoje, -1) };
+}
+
+export function nomeMes(iso: string): string {
+  const [a, m] = iso.split("-").map(Number);
+  const nome = MESES[m - 1];
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${a}`;
+}
+
+export function diaCurto(iso: string): string {
+  const d = aData(iso);
+  return `${SEMANA[d.getUTCDay()].slice(0, 3)} ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
