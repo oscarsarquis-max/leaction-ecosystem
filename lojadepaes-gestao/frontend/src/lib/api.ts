@@ -1,3 +1,4 @@
+import type { ResumoRelatorio, VendasDia, VendasDiaEnvio } from "../relatorios/tipos";
 import type { ResumoReceita } from "./situacaoReceita";
 import { comRastro } from "./rastreio";
 export type Papel = "dono" | "operador" | "somente_leitura";
@@ -1336,6 +1337,14 @@ export const criarOrdem = (corpo: { data: string; fornada_id: string; produto_id
 export const alterarOrdem = (id: string, corpo: { unidades?: number; fornada_id?: string; observacao?: string }) =>
   pedir<OrdemProducao>("PATCH", `/producao/ordens/${id}`, corpo);
 export const cancelarOrdem = (id: string) => pedir<OrdemProducao>("POST", `/producao/ordens/${id}/cancelar`);
+// ---------------------------------------------------------------- relatórios (RECIPO-REL-01)
+
+/** Sem período: o servidor devolve ontem, no fuso da padaria. */
+export const carregarResumo = (de?: string, ate?: string) =>
+  pedir<ResumoRelatorio>("GET", de && ate ? `/relatorios/resumo?de=${de}&ate=${ate}` : "/relatorios/resumo");
+export const carregarVendasDia = (data: string) => pedir<VendasDia>("GET", `/relatorios/vendas-dia?data=${data}`);
+export const salvarVendasDia = (corpo: VendasDiaEnvio) => pedir<VendasDia>("PUT", "/relatorios/vendas-dia", corpo);
+
 /** Conclui (ou corrige) várias ordens de uma vez, numa transação só. */
 export const concluirOrdens = (ordens: ConclusaoOrdem[]) =>
   pedir<{ ordens: OrdemProducao[] }>("POST", "/producao/ordens/concluir", { ordens });

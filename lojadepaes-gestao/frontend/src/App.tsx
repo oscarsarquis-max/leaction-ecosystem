@@ -37,6 +37,7 @@ import { Itens } from "./pages/Itens";
 import { Clientes, Fornecedores } from "./pages/Cadastros";
 import { Login } from "./pages/Login";
 import { Usuarios } from "./pages/Usuarios";
+import { RelatoriosPage } from "./relatorios/RelatoriosPage";
 import { Shell } from "./shell/Shell";
 
 type Estado =
@@ -45,7 +46,7 @@ type Estado =
   | { fase: "logado"; sessao: SessaoInfo }
   | { fase: "erro" };
 
-const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingredientes", "/produtos", "/receitas", "/producao", "/producao/dia", "/producao/programacoes", "/producao/comanda", "/gestao/custos", "/gestao/padroes", "/gestao/locais", "/gestao/usuarios", "/gestao/plano"];
+const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingredientes", "/produtos", "/receitas", "/producao", "/producao/dia", "/producao/programacoes", "/producao/comanda", "/gestao/custos", "/gestao/padroes", "/gestao/locais", "/gestao/usuarios", "/gestao/plano", "/relatorios"];
 
 /** Telas só do dono (a permissão que o servidor dá só a ele). */
 const SO_DONO = ["/gestao/usuarios", "/gestao/plano"];
@@ -342,6 +343,9 @@ export function App() {
       break;
     case "/producao/programacoes":
       pagina = <Programacoes />;
+      break;
+    case "/relatorios":
+      pagina = <RelatoriosPage />;
       break;
     case "/gestao/custos":
       pagina = <Custos />;

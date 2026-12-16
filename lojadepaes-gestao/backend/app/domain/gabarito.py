@@ -1,7 +1,6 @@
 """Retrato só de leitura dos números que já existem. Boulangerie e demo, separadas.
 
-O comparar ignora a contagem da tabela nova `organizacao_funcoes`: ela nasce vazia
-nesta publicação e é a única diferença de contagem permitida.
+O comparar ignora a contagem de tabela que nasce vazia nesta publicação.
 """
 
 from __future__ import annotations
@@ -267,6 +266,7 @@ def _andar(esquerda, direita, caminho: tuple, diferencas: list[str]) -> None:
                 "clientes",
                 "fornecedores",
                 "kit_itens",
+                "vendas_dia",
             }:
                 continue
             if chave not in esquerda or chave not in direita:

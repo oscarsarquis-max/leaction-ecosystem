@@ -52,7 +52,8 @@ export function telaDoEndereco(path: string): TelaGestao {
   if (path === "/fornecedores") return "fornecedores";
   if (path.startsWith("/gestao/custos")) return "custos";
   if (path.startsWith("/gestao/plano")) return "plano";
-  if (path.startsWith("/gestao/")) return "configuracoes";
+  // Relatórios fica no grupo Gestão: conta como as outras telas de gestão até o Sponge ter uma funcionalidade própria.
+  if (path.startsWith("/gestao/") || path === "/relatorios") return "configuracoes";
   return "hoje";
 }
 
