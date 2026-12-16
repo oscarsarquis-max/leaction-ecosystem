@@ -4,6 +4,7 @@ import {
   alterarOrdem,
   cancelarOrdem,
   carregarProducao,
+  concluirOrdens,
   criarOrdem,
   listarProdutos,
   textoDoErro,
@@ -103,6 +104,18 @@ function massaDoGrupo(grupo: OrdemProducao[]): string | null {
   return textoQuantidade(grupo.reduce((soma, ordem) => soma + (ordem.massa_necessaria_g ?? 0), 0));
 }
 
+/** Ordem que ainda pode ser concluída (ou corrigida, se já foi). */
+function concluivel(ordem: OrdemProducao): boolean {
+  return ordem.situacao !== "cancelada";
+}
+
+function textoUnidades(grupo: OrdemProducao[]): string {
+  const planejado = grupo.reduce((soma, ordem) => soma + ordem.unidades, 0);
+  if (!grupo.every((ordem) => ordem.situacao === "concluida" && ordem.unidades_produzidas != null)) return String(planejado);
+  const produzido = grupo.reduce((soma, ordem) => soma + (ordem.unidades_produzidas ?? 0), 0);
+  return `${produzido} de ${planejado}`;
+}
+
 function BotaoPontos({ rotulo, aberto, onClick }: { rotulo: string; aberto: boolean; onClick: () => void }) {
   return (
     <button type="button" className="icone-remover linha-menu-botao" aria-label={rotulo} aria-haspopup="menu" aria-expanded={aberto} onClick={onClick}>
@@ -127,6 +140,7 @@ export function Producao({ dia = false }: { dia?: boolean }) {
   const [nova, setNova] = useState(false);
   const [produtos, setProdutos] = useState<ProdutoLinha[]>([]);
   const [edicao, setEdicao] = useState<OrdemProducao | null>(null);
+  const [conclusao, setConclusao] = useState<{ ordens: OrdemProducao[]; titulo: string } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [diaMovel, setDiaMovel] = useState<string | null>(dataUrl);
 
@@ -232,6 +246,8 @@ export function Producao({ dia = false }: { dia?: boolean }) {
             atualizarFluxo();
           }}
           onImprimir={(fornadaId) => navegar(`/producao/comanda?data=${foco}&fornada=${fornadaId}`)}
+          onConcluir={(ordens, titulo) => setConclusao({ ordens, titulo })}
+          podeConcluirDia={foco <= dados.hoje}
         />
       ) : null}
       {semVinculo ? (
@@ -255,6 +271,18 @@ export function Producao({ dia = false }: { dia?: boolean }) {
           onFechar={() => setNova(false)}
           onSalvou={async () => {
             setNova(false);
+            await carregar();
+            atualizarFluxo();
+          }}
+        />
+      ) : null}
+      {conclusao ? (
+        <ConcluirOrdens
+          titulo={conclusao.titulo}
+          ordens={conclusao.ordens}
+          onFechar={() => setConclusao(null)}
+          onSalvou={async () => {
+            setConclusao(null);
             await carregar();
             atualizarFluxo();
           }}
@@ -367,6 +395,8 @@ function DiaLista({
   onEditar,
   onMudou,
   onImprimir,
+  onConcluir,
+  podeConcluirDia,
 }: {
   dados: CalendarioProducao;
   data: string;
@@ -377,18 +407,27 @@ function DiaLista({
   onEditar: (ordem: OrdemProducao) => void;
   onMudou: () => Promise<void>;
   onImprimir: (fornadaId: string) => void;
+  onConcluir: (ordens: OrdemProducao[], titulo: string) => void;
+  /** Só hoje e dias anteriores: o que não foi ao forno ainda não tem o que concluir. */
+  podeConcluirDia: boolean;
 }) {
   return (
     <div className="cal-dia-lista">
       <p className="cal-data-titulo">{dataLonga(data)}</p>
       {fornadas.map((fornada) => {
         const ordens = dados.ordens.filter((ordem) => ordem.fornada_id === fornada.id);
+        const abertas = ordens.filter((ordem) => ordem.situacao !== "cancelada" && ordem.situacao !== "concluida");
         return (
           <section key={fornada.id}>
             <header className="cal-fornada-head">
               <h2>{rotuloFornada(fornada.nome, fornada.horario)}</h2>
               {podeLancar && ordens.length ? (
-                <Button variant="primary" onClick={() => onImprimir(fornada.id)}>Imprimir comanda da fornada</Button>
+                <div className="cal-fornada-acoes">
+                  {podeConcluirDia && abertas.length ? (
+                    <Button onClick={() => onConcluir(abertas, rotuloFornada(fornada.nome, fornada.horario))}>Concluir fornada</Button>
+                  ) : null}
+                  <Button variant="primary" onClick={() => onImprimir(fornada.id)}>Imprimir comanda da fornada</Button>
+                </div>
               ) : null}
             </header>
             {ordens.length === 0 ? <p className="fluxo-estado">Nada nesta fornada.</p> : null}
@@ -408,7 +447,7 @@ function DiaLista({
                   </thead>
                   <tbody>
                     {agrupar(ordens).map((grupo) => {
-                      const unidades = grupo.reduce((soma, ordem) => soma + ordem.unidades, 0);
+                      const unidades = textoUnidades(grupo);
                       const pecas = grupo.find((ordem) => ordem.pecas)?.pecas ?? "—";
                       const situacao = [...new Set(grupo.map((ordem) => ordem.situacao_rotulo))].join(" · ");
                       return (
@@ -432,9 +471,12 @@ function DiaLista({
                                     const sufixo = grupo.length > 1 ? ` · ${parteOrigem(ordem.origem, ordem.unidades)}` : "";
                                     return (
                                       <Fragment key={ordem.id}>
+                                        {podeConcluirDia ? (
+                                          <button type="button" disabled={!concluivel(ordem)} onClick={() => { setMenu(null); onConcluir([ordem], ordem.produto); }}>{ordem.situacao === "concluida" ? "Corrigir o que saiu" : "Concluir"}{sufixo}</button>
+                                        ) : null}
                                         <button type="button" disabled={ordem.situacao !== "planejada"} onClick={() => { setMenu(null); onEditar(ordem); }}>Editar unidades{sufixo}</button>
                                         <button type="button" disabled={ordem.situacao !== "planejada"} onClick={() => { setMenu(null); onEditar({ ...ordem, observacao: "fornada" }); }}>Mudar fornada{sufixo}</button>
-                                        <button type="button" className="perigo" onClick={() => { setMenu(null); void cancelarOrdem(ordem.id).then(onMudou); }}>Cancelar{sufixo}</button>
+                                        <button type="button" className="perigo" disabled={ordem.situacao === "concluida" || ordem.situacao === "cancelada"} onClick={() => { setMenu(null); void cancelarOrdem(ordem.id).then(onMudou); }}>Cancelar{sufixo}</button>
                                       </Fragment>
                                     );
                                   })}
@@ -559,6 +601,106 @@ function EditarOrdem({
           <input inputMode="numeric" value={unidades} onChange={(e) => setUnidades(e.target.value.replace(/\D/g, ""))} />
         </label>
       )}
+    </SidePanel>
+  );
+}
+
+/**
+ * Concluir: quanto de cada ordem saiu do forno. Começa com o planejado, e a pessoa corrige só o que mudou.
+ * Não mexe no estoque: a baixa dos ingredientes fica para a conciliação de estoque.
+ */
+export function ConcluirOrdens({
+  titulo,
+  ordens,
+  onFechar,
+  onSalvou,
+}: {
+  titulo: string;
+  ordens: OrdemProducao[];
+  onFechar: () => void;
+  onSalvou: () => Promise<void>;
+}) {
+  const [valores, setValores] = useState<Record<string, string>>(() =>
+    Object.fromEntries(ordens.map((ordem) => [ordem.id, String(ordem.unidades_produzidas ?? ordem.unidades)])),
+  );
+  const [motivos, setMotivos] = useState<Record<string, string>>({});
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const vazio = ordens.some((ordem) => (valores[ordem.id] ?? "") === "");
+  const corrigindo = ordens.every((ordem) => ordem.situacao === "concluida");
+
+  async function gravar() {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await concluirOrdens(
+        ordens.map((ordem) => {
+          const motivo = (motivos[ordem.id] ?? "").trim();
+          return { id: ordem.id, unidades_produzidas: Number(valores[ordem.id]), ...(motivo ? { observacao: motivo } : {}) };
+        }),
+      );
+      await onSalvou();
+    } catch (falha) {
+      setErro(textoDoErro(falha));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <SidePanel
+      titulo={titulo}
+      subtitulo={corrigindo ? "Corrigir o que saiu do forno" : "Concluir: quanto saiu do forno"}
+      onFechar={onFechar}
+      rodape={
+        <div className="painel-acoes">
+          <Button onClick={onFechar}>Cancelar</Button>
+          <Button variant="primary" disabled={ocupado || vazio} onClick={() => void gravar()}>
+            {corrigindo ? "Salvar correção" : ordens.length > 1 ? `Concluir ${ordens.length} ordens` : "Concluir"}
+          </Button>
+        </div>
+      }
+    >
+      {erro ? <p role="alert" className="form-erro">{erro}</p> : null}
+      <p className="concluir-ajuda">Já vem preenchido com o planejado. Mude só o que saiu diferente.</p>
+      <ul className="concluir-lista">
+        {ordens.map((ordem) => {
+          const valor = valores[ordem.id] ?? "";
+          const diferente = valor !== "" && Number(valor) !== ordem.unidades;
+          const id = `concluir-${ordem.id}`;
+          return (
+            <li key={ordem.id} className="concluir-item">
+              <div className="concluir-linha">
+                <label htmlFor={id} className="concluir-nome">
+                  <strong>{ordem.produto}</strong>
+                  <span>{ordem.unidades} planejadas · {ordem.origem_rotulo}</span>
+                </label>
+                <span className="concluir-campo">
+                  <input
+                    id={id}
+                    inputMode="numeric"
+                    value={valor}
+                    aria-describedby={diferente ? `${id}-dif` : undefined}
+                    onChange={(e) => setValores((atual) => ({ ...atual, [ordem.id]: e.target.value.replace(/\D/g, "") }))}
+                  />
+                  <span aria-hidden="true">un</span>
+                </span>
+              </div>
+              {diferente ? (
+                <>
+                  <p id={`${id}-dif`} className="concluir-dif">
+                    {Number(valor) < ordem.unidades ? `${ordem.unidades - Number(valor)} a menos` : `${Number(valor) - ordem.unidades} a mais`} que o planejado
+                  </p>
+                  <label className="gestao-field concluir-motivo"><span>Motivo (opcional)</span>
+                    <input value={motivos[ordem.id] ?? ""} placeholder="Ex.: 2 queimaram no forno" onChange={(e) => setMotivos((atual) => ({ ...atual, [ordem.id]: e.target.value }))} />
+                  </label>
+                </>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="concluir-nota">Concluir não tira nada do estoque. Os ingredientes saem na conciliação de estoque.</p>
     </SidePanel>
   );
 }

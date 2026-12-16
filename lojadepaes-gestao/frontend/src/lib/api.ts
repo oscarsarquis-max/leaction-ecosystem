@@ -337,6 +337,9 @@ export type IngredienteLinha = {
   lotes_codigos?: string[];
   vence_primeiro: string | null;
   vence_em_7_dias: boolean;
+  /** Estoque mínimo em uso, na unidade base, string decimal (RECIPO-07). null: sem mínimo. */
+  minimo?: string | null;
+  abaixo_minimo?: boolean;
 };
 
 export type ParecidoPar = {
@@ -436,6 +439,13 @@ export type IngredienteDetalhe = IngredienteLinha & {
   agua_sugerida?: AguaSugerida | null;
   agua_papel?: PapelAgua;
   custo_medio_base: number | null;
+  /** Reposição (RECIPO-07): prazo em dias; null = padrão da padaria. */
+  reposicao_dias?: number | null;
+  reposicao_dias_padrao?: number;
+  /** Consumo previsto por dia pela programação × ficha técnica, string decimal na unidade base. */
+  consumo_diario?: string | null;
+  minimo_calculado?: string | null;
+  minimo_manual?: string | null;
   lotes_com_custo: number;
   lotes_com_saldo: number;
   itens_detalhe: {
@@ -722,6 +732,9 @@ export const editarIngrediente = (
   pedir<IngredienteDetalhe>("PATCH", `/ingredientes/${id}`, corpo);
 export const buscarUmidade = (q: string) =>
   pedir<UmidadeReferencia[]>("GET", `/referencias/umidade?q=${encodeURIComponent(q)}`);
+/** Prazo de reposição e mínimo fixado à mão. null volta ao padrão / ao cálculo. */
+export const alterarReposicao = (id: string, corpo: { reposicao_dias: number | null; minimo_manual: string | null }) =>
+  pedir<IngredienteDetalhe>("PUT", `/ingredientes/${id}/reposicao`, corpo);
 export const ajustarSaldo = (id: string, corpo: { lote_id: string; saldo_contado_base: number; motivo: string }) =>
   pedir<IngredienteDetalhe>("POST", `/ingredientes/${id}/ajustes`, corpo);
 export const custoDoLote = (loteId: string) => pedir<CustoDoLote>("GET", `/lotes/${loteId}/custo`);
@@ -1230,7 +1243,12 @@ export type OrdemProducao = {
   observacao: string | null;
   via: number;
   comanda_numero: number | null;
+  /** Quanto saiu do forno: só existe depois de concluída (RECIPO-07). */
+  unidades_produzidas: number | null;
+  concluida_em: string | null;
 };
+
+export type ConclusaoOrdem = { id: string; unidades_produzidas: number; observacao?: string };
 
 export type CalendarioProducao = {
   hoje: string;
@@ -1318,6 +1336,9 @@ export const criarOrdem = (corpo: { data: string; fornada_id: string; produto_id
 export const alterarOrdem = (id: string, corpo: { unidades?: number; fornada_id?: string; observacao?: string }) =>
   pedir<OrdemProducao>("PATCH", `/producao/ordens/${id}`, corpo);
 export const cancelarOrdem = (id: string) => pedir<OrdemProducao>("POST", `/producao/ordens/${id}/cancelar`);
+/** Conclui (ou corrige) várias ordens de uma vez, numa transação só. */
+export const concluirOrdens = (ordens: ConclusaoOrdem[]) =>
+  pedir<{ ordens: OrdemProducao[] }>("POST", "/producao/ordens/concluir", { ordens });
 export const trazerLoja = (de: string, ate: string) =>
   pedir<{ sem_vinculo: SemVinculo[]; fornada_id: string }>("POST", "/producao/trazer-loja", { de, ate });
 export const carregarComanda = (data: string, fornada: string) =>

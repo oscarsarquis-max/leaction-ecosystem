@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } fr
 import { useGestao } from "../contexto";
 import {
   ajustarSaldo,
+  alterarReposicao,
   ApiError,
   detalheIngrediente,
   editarIngrediente,
@@ -75,6 +76,7 @@ function selosDe(i: IngredienteLinha, parecido: boolean, hoje: string): { stage:
   // O primeiro lote já venceu (antes de hoje): não é "vence em 7 dias", é vencido.
   else if (i.vence_primeiro && i.vence_primeiro < hoje) selos.push({ stage: "cancelled", rotulo: "Vencido" });
   else if (i.vence_em_7_dias) selos.push({ stage: "warning", rotulo: "Vence em 7 dias" });
+  if (i.saldo > 0 && i.abaixo_minimo) selos.push({ stage: "warning", rotulo: "Abaixo do mínimo" });
   if (parecido) selos.push({ stage: "attention", rotulo: "Parecidos" });
   return selos;
 }
@@ -100,7 +102,7 @@ function semMovimento(d: IngredienteDetalhe): boolean {
   return d.saldo === 0 && d.itens_detalhe.length === 0 && d.lotes_detalhe.length === 0 && d.movimentos.length === 0;
 }
 
-type Modo = "ver" | "ajustar" | "editar" | "juntar" | "trocar" | "custo" | "excluir";
+type Modo = "ver" | "ajustar" | "editar" | "juntar" | "trocar" | "custo" | "excluir" | "reposicao";
 
 function PainelIngrediente({
   id,
@@ -195,6 +197,17 @@ function PainelIngrediente({
             setErro(null);
           }}
           onEnviar={(corpo) => executar(() => ajustarSaldo(dados.id, corpo))}
+        />
+      ) : null}
+      {dados && modo === "reposicao" ? (
+        <FormReposicao
+          dados={dados}
+          enviando={enviando}
+          onCancelar={() => {
+            setModo("ver");
+            setErro(null);
+          }}
+          onEnviar={(corpo) => executar(() => alterarReposicao(dados.id, corpo))}
         />
       ) : null}
       {dados && modo === "editar" ? (
@@ -336,6 +349,15 @@ function PainelIngrediente({
             <div>
               <dt>Categoria</dt>
               <dd>{dados.categoria}</dd>
+            </div>
+            <div className="fato-agua">
+              <dt>Estoque mínimo</dt>
+              <dd>
+                <MinimoTexto dados={dados} />
+                {pode("lancar") ? (
+                  <div className="fato-acao"><Button onClick={() => setModo("reposicao")}>Alterar</Button></div>
+                ) : null}
+              </dd>
             </div>
             <div className="fato-agua">
               <dt>Água na hidratação</dt>
@@ -1314,7 +1336,12 @@ export function Ingredientes() {
                           </button>
                         </div>
                       </td>
-                      <td className="num col-saldo">{quantidadeBase(i.saldo, i.unidade_base)}</td>
+                      <td className="num col-saldo">
+                        {quantidadeBase(i.saldo, i.unidade_base)}
+                        {i.minimo != null && Number(i.minimo) > 0 ? (
+                          <span className="sub linha-secundaria">mín. {quantidadeBase(Number(i.minimo), i.unidade_base)}</span>
+                        ) : null}
+                      </td>
                       <td className="col-vence">
                         {i.vence_primeiro && i.saldo > 0 ? dataCurta(i.vence_primeiro) : <span className="sub">sem validade a vigiar</span>}
                       </td>
@@ -1367,5 +1394,113 @@ export function Ingredientes() {
         />
       ) : null}
     </main>
+  );
+}
+
+// ---------------------------------------------------------------- estoque mínimo (RECIPO-07)
+
+/** "2,5" em kg → "2500" em g, sem passar por número com vírgula flutuante. */
+export function paraBase(texto: string, fator: number): string | null {
+  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(limpo)) return null;
+  const casas = fator === 1000 ? 3 : 0;
+  const [inteiro, fracao = ""] = limpo.split(".");
+  const fracaoCheia = fracao.padEnd(casas, "0");
+  const novoInteiro = (inteiro + fracaoCheia.slice(0, casas)).replace(/^0+(?=\d)/, "");
+  const resto = fracaoCheia.slice(casas).replace(/0+$/, "");
+  return resto ? `${novoInteiro}.${resto}` : novoInteiro;
+}
+
+function MinimoTexto({ dados }: { dados: IngredienteDetalhe }) {
+  const dias = dados.reposicao_dias ?? dados.reposicao_dias_padrao ?? 7;
+  if (dados.minimo_manual != null) {
+    return <>{quantidadeBase(Number(dados.minimo_manual), dados.unidade_base)} <span className="sub">· fixado à mão</span></>;
+  }
+  if (dados.minimo_calculado != null && Number(dados.minimo_calculado) > 0) {
+    return (
+      <>
+        {quantidadeBase(Number(dados.minimo_calculado), dados.unidade_base)}{" "}
+        <span className="sub">· {dias} {dias === 1 ? "dia" : "dias"} de consumo pela programação</span>
+      </>
+    );
+  }
+  return <span className="sub">sem mínimo: nenhuma programação usa este ingrediente</span>;
+}
+
+function FormReposicao({
+  dados,
+  enviando,
+  onCancelar,
+  onEnviar,
+}: {
+  dados: IngredienteDetalhe;
+  enviando: boolean;
+  onCancelar: () => void;
+  onEnviar: (corpo: { reposicao_dias: number | null; minimo_manual: string | null }) => void;
+}) {
+  const padrao = dados.reposicao_dias_padrao ?? 7;
+  const unidades = unidadesDeContagem(dados.unidade_base);
+  const [dias, setDias] = useState(dados.reposicao_dias != null ? String(dados.reposicao_dias) : "");
+  const [fixar, setFixar] = useState(dados.minimo_manual != null);
+  const [unidade, setUnidade] = useState(unidades[0].valor);
+  const fatorAtual = unidades.find((u) => u.valor === unidade)?.fator ?? 1;
+  const [valor, setValor] = useState(() =>
+    dados.minimo_manual != null
+      ? new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3, useGrouping: false }).format(Number(dados.minimo_manual) / unidades[0].fator)
+      : "",
+  );
+  const diasNum = dias === "" ? null : Number(dias);
+  const diasOk = diasNum === null || (Number.isInteger(diasNum) && diasNum >= 1 && diasNum <= 90);
+  const manual = fixar ? paraBase(valor, fatorAtual) : null;
+  const pronto = diasOk && (!fixar || manual !== null);
+  const consumo = dados.consumo_diario != null ? Number(dados.consumo_diario) : null;
+  const prazo = diasNum ?? padrao;
+
+  function enviar(event: FormEvent) {
+    event.preventDefault();
+    if (!pronto) return;
+    onEnviar({ reposicao_dias: diasNum, minimo_manual: fixar ? manual : null });
+  }
+
+  return (
+    <form className="painel-form" onSubmit={enviar}>
+      <h3>Estoque mínimo</h3>
+      <p className="sub">O mínimo é o que este ingrediente gasta até a próxima compra chegar, pela programação de produção e pela ficha técnica.</p>
+      <label className="gestao-field">
+        <span>Prazo de reposição, em dias</span>
+        <input inputMode="numeric" value={dias} placeholder={`${padrao} (padrão da padaria)`} onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))} />
+      </label>
+      {!diasOk ? <p role="alert" className="form-erro">Use de 1 a 90 dias, ou deixe vazio para o padrão.</p> : null}
+      {consumo != null && consumo > 0 ? (
+        <p className="sub">Pela programação, gasta {quantidadeBase(consumo, dados.unidade_base)} por dia: em {prazo} {prazo === 1 ? "dia" : "dias"}, {quantidadeBase(consumo * prazo, dados.unidade_base)}.</p>
+      ) : (
+        <p className="sub">Nenhuma programação usa este ingrediente, então não há o que calcular. Fixe um valor se quiser o aviso.</p>
+      )}
+      <label className="campo-check">
+        <input type="checkbox" checked={fixar} onChange={(e) => setFixar(e.target.checked)} />
+        <span>Fixar o mínimo à mão</span>
+      </label>
+      {fixar ? (
+        <div className="campo-com-unidade">
+          <label className="gestao-field">
+            <span>Mínimo</span>
+            <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
+          </label>
+          {unidades.length > 1 ? (
+            <label className="gestao-field">
+              <span>Unidade</span>
+              <select value={unidade} onChange={(e) => setUnidade(e.target.value)}>
+                {unidades.map((u) => <option key={u.valor} value={u.valor}>{u.rotulo}</option>)}
+              </select>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+      {fixar && valor !== "" && manual === null ? <p role="alert" className="form-erro">Escreva só o número, por exemplo 2,5.</p> : null}
+      <div className="painel-acoes">
+        <Button type="submit" variant="primary" disabled={enviando || !pronto}>Salvar</Button>
+        <Button onClick={onCancelar}>Cancelar</Button>
+      </div>
+    </form>
   );
 }

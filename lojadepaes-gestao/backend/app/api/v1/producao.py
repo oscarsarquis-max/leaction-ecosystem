@@ -60,6 +60,16 @@ class ImprimirIn(BaseModel):
     fornada_id: UUID
 
 
+class ConclusaoItem(BaseModel):
+    id: UUID
+    unidades_produzidas: int = Field(ge=0)
+    observacao: str | None = Field(default=None, max_length=200)
+
+
+class ConclusaoIn(BaseModel):
+    ordens: list[ConclusaoItem] = Field(min_length=1, max_length=50)
+
+
 def _hoje(settings: AppSettings) -> date:
     return hoje_em(settings.bakery_timezone)
 
@@ -135,6 +145,18 @@ def patch_ordem(ordem_id: UUID, dados: OrdemPatch, ctx: Lancar) -> dict:
 @router.post("/ordens/{ordem_id}/cancelar")
 def post_cancelar(ordem_id: UUID, ctx: Lancar) -> dict:
     return prod.cancelar_ordem(ctx.db, ordem_id)
+
+
+@router.post("/ordens/concluir")
+def post_concluir(dados: ConclusaoIn, ctx: Lancar, settings: AppSettings) -> dict:
+    from uuid import UUID as _UUID
+
+    return prod.concluir_ordens(
+        ctx.db,
+        [item.model_dump(mode="json") for item in dados.ordens],
+        hoje=_hoje(settings),
+        usuario_id=_UUID(str(ctx.principal.usuario_id)),
+    )
 
 
 @router.post("/trazer-loja")

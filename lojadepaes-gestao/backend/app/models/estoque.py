@@ -93,6 +93,14 @@ class Ingrediente(OrgScoped, Base):
             "agua_pct IS NULL OR (agua_pct >= 0 AND agua_pct <= 100)",
             name="ck_ingredientes_agua_pct",
         ),
+        CheckConstraint(
+            "reposicao_dias IS NULL OR (reposicao_dias BETWEEN 1 AND 90)",
+            name="ck_ingredientes_reposicao_dias",
+        ),
+        CheckConstraint(
+            "minimo_manual IS NULL OR minimo_manual >= 0",
+            name="ck_ingredientes_minimo_manual",
+        ),
     )
 
     id: Mapped[UUID] = _pk()
@@ -124,6 +132,8 @@ class Ingrediente(OrgScoped, Base):
     densidade_g_ml: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
     peso_unidade_g: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     fator_correcao: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
+    reposicao_dias: Mapped[int | None] = mapped_column(Integer)
+    minimo_manual: Mapped[Decimal | None] = mapped_column(Numeric(18, 4))
     criado_em: Mapped[datetime] = _agora()
     atualizado_em: Mapped[datetime] = _agora()
 

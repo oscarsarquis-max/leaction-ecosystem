@@ -17,14 +17,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.domain.errors import ErroDeDominio
+from app.domain.estoque import controla_estoque
 from app.domain.perdas import massa_necessaria, peso_cru_g, resolver_receita
-from app.domain.receitas import compativel, folhas_publicadas, para_base
+from app.domain.receitas import _fator_efetivo, compativel, folhas_publicadas, para_base
 from app.loja_reader.demanda import LinhaVinculo, consultar_demanda_vinculo, referencias_da_comanda
 from app.models.estoque import Ingrediente
 from app.models.producao import Fornada, OrdemProducao, Programacao
 from app.models.produtos import Produto, Receita, ReceitaLinha, ReceitaVersao
 
 HORIZONTE_DIAS = 14
+REPOSICAO_DIAS_PADRAO = 7
 _GRAMA = Decimal("1")
 _DECIMO = Decimal("0.1")
 _MIL = Decimal(1000)
@@ -491,6 +493,224 @@ def calcular_foto(db: Session, produto_id: UUID, unidades: int) -> dict:
     return base
 
 
+def _texto_decimal(valor: Decimal | None) -> str | None:
+    if valor is None:
+        return None
+    return format(valor, "f")
+
+
+def _decimal_de(valor) -> Decimal:
+    if isinstance(valor, Decimal):
+        return valor
+    return Decimal(str(valor))
+
+
+def _funcao_da_linha(bruta: dict) -> str:
+    funcao = bruta.get("funcao") or "massa"
+    return funcao if funcao in _FUNCOES else "massa"
+
+
+def _aviso_sem_foto(produto: str) -> str:
+    return f"{produto}: sem receita ou sem peso final, fora do mínimo"
+
+
+def _aviso_conversao(nome: str, unidade: str, base: str) -> str:
+    return f"{nome}: falta a conversão de {unidade} para {base}"
+
+
+def _somar_consumo(destino: dict[UUID, Decimal], origem: dict[UUID, Decimal]) -> None:
+    for ingrediente_id, quantidade in origem.items():
+        destino[ingrediente_id] = destino.get(ingrediente_id, Decimal(0)) + quantidade
+
+
+def _folhas_base(
+    db: Session,
+    preparo_id: UUID,
+    gramas: Decimal,
+    visitando: set[UUID] | None = None,
+) -> tuple[dict[UUID, Decimal], list[str]]:
+    """Ingredientes do preparo publicado, na unidade base, na proporção de `gramas`.
+
+    A massa em gramas é a mesma de `folhas_publicadas`. Linha que não é em gramas
+    (ovo em un) entra nessa proporção, em vez de ser descartada.
+    """
+    visitando = set() if visitando is None else visitando
+    if preparo_id in visitando or gramas <= 0:
+        return {}, []
+    receita = db.scalar(select(Receita).where(Receita.produto_id == preparo_id))
+    if receita is None:
+        return {}, []
+    versao = _versao(db, receita.id)
+    if versao is None or not versao.linhas:
+        return {}, []
+    visitando.add(preparo_id)
+    massa = Decimal(0)
+    for bruta in versao.linhas:
+        unidade = str(bruta.get("unidade") or "g")
+        if not compativel(unidade, "g"):
+            continue
+        massa += para_base(_decimal_de(bruta["quantidade"]), unidade, "g")
+    totais: dict[UUID, Decimal] = {}
+    avisos: list[str] = []
+    if massa <= 0:
+        visitando.discard(preparo_id)
+        return totais, avisos
+    proporcao = gramas / massa
+    for bruta in versao.linhas:
+        _acumular_linha(db, bruta, proporcao, totais, avisos, visitando)
+    visitando.discard(preparo_id)
+    return totais, avisos
+
+
+def _acumular_linha(
+    db: Session,
+    bruta: dict,
+    fator: Decimal,
+    totais: dict[UUID, Decimal],
+    avisos: list[str],
+    visitando: set[UUID],
+) -> None:
+    if not bruta.get("ingrediente_id") or bruta.get("quantidade") is None:
+        return
+    if _funcao_da_linha(bruta) == "inoculo":
+        return
+    ing = db.get(Ingrediente, UUID(str(bruta["ingrediente_id"])))
+    if ing is None:
+        return
+    quantidade = _decimal_de(bruta["quantidade"])
+    unidade = str(bruta.get("unidade") or "g")
+    efetivo = _fator_efetivo(bruta, ing)
+    if ing.produto_id is not None:
+        try:
+            gramas = para_base(quantidade * efetivo, unidade, "g", ing) * fator
+        except ErroDeDominio:
+            avisos.append(_aviso_conversao(ing.nome, unidade, "g"))
+            return
+        filhos, filhos_avisos = _folhas_base(db, ing.produto_id, gramas, visitando)
+        _somar_consumo(totais, filhos)
+        avisos.extend(filhos_avisos)
+        return
+    if not controla_estoque(ing):
+        return
+    try:
+        na_base = para_base(quantidade * efetivo, unidade, ing.unidade_base, ing) * fator
+    except ErroDeDominio:
+        avisos.append(_aviso_conversao(ing.nome, unidade, ing.unidade_base))
+        return
+    totais[ing.id] = totais.get(ing.id, Decimal(0)) + na_base
+
+
+def consumo_base(
+    db: Session, produto_id: UUID, unidades: int
+) -> tuple[dict[UUID, Decimal], list[str]]:
+    """Consumo da ficha na unidade base de cada ingrediente, na escala da foto."""
+    foto = calcular_foto(db, produto_id, unidades)
+    if foto.get("fator") is None:
+        return {}, [_aviso_sem_foto(foto.get("produto") or "produto")]
+    receita = db.scalar(select(Receita).where(Receita.produto_id == produto_id))
+    versao = _versao(db, receita.id) if receita else None
+    if versao is None:
+        return {}, [_aviso_sem_foto(foto.get("produto") or "produto")]
+    fator = Decimal(foto["fator"])
+    totais: dict[UUID, Decimal] = {}
+    avisos: list[str] = []
+    visitando: set[UUID] = set()
+    for bruta in versao.linhas or []:
+        _acumular_linha(db, bruta, fator, totais, avisos, visitando)
+    return totais, avisos
+
+
+def _ingredientes_publicados(
+    db: Session, produto_id: UUID, visitando: set[UUID] | None = None
+) -> set[UUID]:
+    visitando = set() if visitando is None else visitando
+    if produto_id in visitando:
+        return set()
+    receita = db.scalar(select(Receita).where(Receita.produto_id == produto_id))
+    versao = _versao(db, receita.id) if receita else None
+    if versao is None:
+        return set()
+    visitando.add(produto_id)
+    ids: set[UUID] = set()
+    for bruta in versao.linhas or []:
+        if not bruta.get("ingrediente_id"):
+            continue
+        ingrediente_id = UUID(str(bruta["ingrediente_id"]))
+        ids.add(ingrediente_id)
+        ing = db.get(Ingrediente, ingrediente_id)
+        if ing is not None and ing.produto_id is not None:
+            ids |= _ingredientes_publicados(db, ing.produto_id, visitando)
+    visitando.discard(produto_id)
+    return ids
+
+
+def quadro_reposicao(db: Session, hoje: date) -> dict[UUID, dict]:
+    """Consumo previsto de amanhã até o prazo de cada ingrediente, numa passada.
+
+    Abre cada combinação de produto e unidades uma vez. Soma só as datas que
+    cabem no prazo daquele ingrediente.
+    """
+    ingredientes = list(db.scalars(select(Ingrediente)))
+    prazos = {ing.id: ing.reposicao_dias or REPOSICAO_DIAS_PADRAO for ing in ingredientes}
+    nomes = {ing.id: ing.nome for ing in ingredientes}
+    quadro = {ing.id: {"total": Decimal(0), "avisos": []} for ing in ingredientes}
+    if not prazos:
+        return quadro
+    maior = max(prazos.values())
+    desejadas = _desejadas(db, hoje + timedelta(days=1), hoje + timedelta(days=maior))
+    cache: dict[tuple, tuple[dict[UUID, Decimal], list[str]]] = {}
+    uso: dict[UUID, set[UUID]] = {}
+    vistos: dict[UUID, set[str]] = {ing.id: set() for ing in ingredientes}
+    for (dia, _fornada_id, produto_id), (unidades, _programacao_id) in desejadas.items():
+        chave = (produto_id, unidades)
+        if chave not in cache:
+            cache[chave] = consumo_base(db, produto_id, unidades)
+        consumo, avisos = cache[chave]
+        if produto_id not in uso:
+            uso[produto_id] = _ingredientes_publicados(db, produto_id)
+        for ingrediente_id, quantidade in consumo.items():
+            prazo = prazos.get(ingrediente_id)
+            if prazo is None or dia > hoje + timedelta(days=prazo):
+                continue
+            quadro[ingrediente_id]["total"] += quantidade
+        if not avisos:
+            continue
+        usados = uso[produto_id]
+        for ingrediente_id, prazo in prazos.items():
+            if dia > hoje + timedelta(days=prazo):
+                continue
+            for texto in avisos:
+                if texto in vistos[ingrediente_id]:
+                    continue
+                nome = nomes[ingrediente_id]
+                toca = texto.startswith(f"{nome}: falta a conversão") or (
+                    ingrediente_id in usados and texto.endswith("fora do mínimo")
+                )
+                if not toca:
+                    continue
+                vistos[ingrediente_id].add(texto)
+                quadro[ingrediente_id]["avisos"].append(texto)
+    return quadro
+
+
+def apresentar_minimo(ing: Ingrediente, total: Decimal, saldo: Decimal, avisos: list[str]) -> dict:
+    prazo = ing.reposicao_dias or REPOSICAO_DIAS_PADRAO
+    calculado = total if total > 0 else None
+    manual = ing.minimo_manual
+    efetivo = manual if manual is not None else calculado
+    diario = (total / Decimal(prazo)) if total > 0 else None
+    return {
+        "reposicao_dias": ing.reposicao_dias,
+        "reposicao_dias_padrao": REPOSICAO_DIAS_PADRAO,
+        "consumo_diario": _texto_decimal(diario),
+        "minimo_calculado": _texto_decimal(calculado),
+        "minimo_manual": _texto_decimal(manual),
+        "minimo": _texto_decimal(efetivo),
+        "abaixo_minimo": efetivo is not None and saldo < efetivo,
+        "minimo_avisos": avisos,
+    }
+
+
 def somar_pesagem(fotos: list[dict]) -> list[dict]:
     """Soma a folha de cada ingrediente. O cabeçalho da massa-base não entra de novo."""
     totais: dict[str, Decimal] = {}
@@ -558,6 +778,8 @@ def criar_avulsa(db: Session, organizacao_id: UUID, dados: dict) -> dict:
 
 def alterar_ordem(db: Session, ordem_id: UUID, dados: dict) -> dict:
     ordem = _ordem(db, ordem_id)
+    if ordem.situacao == "concluida":
+        raise ErroDeDominio("ordem_concluida", "Ordem concluída não pode ser editada.")
     if ordem.situacao != "planejada":
         raise ErroDeDominio("ordem_impressa", "Esta ordem já foi impressa. A comanda guardou as quantidades.")
     if "unidades" in dados and dados["unidades"] is not None:
@@ -575,6 +797,8 @@ def alterar_ordem(db: Session, ordem_id: UUID, dados: dict) -> dict:
 
 def cancelar_ordem(db: Session, ordem_id: UUID) -> dict:
     ordem = _ordem(db, ordem_id)
+    if ordem.situacao == "concluida":
+        raise ErroDeDominio("ordem_concluida", "Ordem concluída não pode ser cancelada.")
     if ordem.situacao == "cancelada":
         return _ordem_dict(db, ordem)
     ordem.situacao = "cancelada"
@@ -608,7 +832,48 @@ def _ordem_dict(db: Session, ordem: OrdemProducao) -> dict:
         "observacao": ordem.observacao,
         "via": ordem.via,
         "comanda_numero": ordem.comanda_numero,
+        "unidades_produzidas": ordem.unidades_produzidas,
+        "concluida_em": ordem.concluida_em.isoformat() if ordem.concluida_em else None,
     }
+
+
+def concluir_ordens(db: Session, itens: list[dict], *, hoje: date, usuario_id: UUID) -> dict:
+    """Grava o que saiu do forno. Não cria movimento e não altera lote.
+
+    Uma transação só: quem chama dá commit; qualquer erro desfaz o lote inteiro.
+    """
+    if not itens or len(itens) > 50:
+        raise ErroDeDominio("lote_invalido", "Conclua de 1 a 50 ordens de cada vez.")
+    gravadas = []
+    for item in itens:
+        ordem = _ordem(db, UUID(str(item["id"])))
+        if ordem.situacao == "cancelada":
+            raise ErroDeDominio("ordem_cancelada", "Ordem cancelada não pode ser concluída.")
+        if ordem.situacao not in ("planejada", "impressa", "concluida"):
+            raise ErroDeDominio(
+                "ordem_nao_concluivel",
+                "Só dá para concluir uma ordem planejada, impressa ou já concluída.",
+            )
+        if ordem.data > hoje:
+            raise ErroDeDominio(
+                "ordem_futura",
+                "Só dá para concluir ordens de hoje ou de dias anteriores.",
+            )
+        produzidas = int(item["unidades_produzidas"])
+        if produzidas < 0:
+            raise ErroDeDominio("quantidade_invalida", "As unidades que saíram não podem ser negativas.")
+        ordem.situacao = "concluida"
+        ordem.unidades_produzidas = produzidas
+        ordem.concluida_em = datetime.now(UTC)
+        ordem.concluida_por = usuario_id
+        texto = (item.get("observacao") or "").strip()
+        if texto:
+            if len(texto) > 200:
+                raise ErroDeDominio("observacao_longa", "O motivo tem no máximo 200 letras.")
+            ordem.observacao = f"{ordem.observacao} · {texto}" if ordem.observacao else texto
+        gravadas.append(ordem)
+    db.flush()
+    return {"ordens": [_ordem_dict(db, ordem) for ordem in gravadas]}
 
 
 def calendario(db: Session, organizacao_id: UUID, *, hoje: date, de: date, ate: date) -> dict:
@@ -721,12 +986,12 @@ def trazer_loja(
             ordem.unidades = demanda["unidades"]
             ordem.loja_pedido_ids = demanda["pedidos"]
             ordem.demanda_diferenca = None
-        elif ordem.situacao != "cancelada":
+        elif ordem.situacao not in ("cancelada", "concluida"):
             diferenca = demanda["unidades"] - ordem.unidades
             ordem.demanda_diferenca = diferenca or None
             ordem.loja_pedido_ids = demanda["pedidos"]
     for chave, ordem in por_chave.items():
-        if chave in demandas or ordem.situacao == "cancelada":
+        if chave in demandas or ordem.situacao in ("cancelada", "concluida"):
             continue
         if ordem.situacao == "planejada":
             db.delete(ordem)
