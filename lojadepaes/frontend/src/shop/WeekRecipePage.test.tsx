@@ -9,7 +9,7 @@ const recipe = {
   image_url: "/api/v1/catalog/media/demo",
   image_alt: "Torrada",
   image_caption: "",
-  image_focus: "50% 50%",
+  image_focus: "30% 70%",
   prep_time: "10 min",
   yield_text: "2 pessoas",
   ingredients: ["2 fatias de pão"],
@@ -40,6 +40,20 @@ describe("página da receita", () => {
     expect(screen.getByRole("link", { name: "Voltar à vitrine" })).toHaveAttribute("href", "/#paes");
     expect(screen.queryByText("Escolher meu pão")).not.toBeInTheDocument();
     expect(screen.queryByText(/R\$/)).not.toBeInTheDocument();
+  });
+
+  it("foto ocupa o quadro inteiro e respeita o enquadramento do editor", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => recipe,
+      })),
+    );
+    render(<WeekRecipePage slug="torrada-da-casa" />);
+    const img = await screen.findByRole("img", { name: "Torrada" });
+    expect(img.closest(".week-recipe-hero")).not.toBeNull();
+    expect(img.style.objectPosition).toBe("30% 70%");
   });
 
   it("volta aos resultados da busca do acervo", async () => {
