@@ -1,0 +1,199 @@
+{
+ "de": "2026-12-15",
+ "ate": "2026-12-15",
+ "hoje": "2026-12-16",
+ "dia_aberto": false,
+ "organizacao": "Padaria Demonstração",
+ "gerado_em": "2026-12-16T09:05:00-03:00",
+ "destaques": {
+  "planejado": 472,
+  "produzido": 457,
+  "ordens_concluidas": 4,
+  "ordens_pendentes": 1,
+  "custo_producao": "497.0709",
+  "custo_parcial": false,
+  "vendido": "555.00",
+  "compras": "325.00",
+  "abaixo_minimo": 1,
+  "vencendo": 1
+ },
+ "producao": {
+  "itens": [
+   {
+    "produto_id": "fr",
+    "produto": "Pão francês",
+    "planejado": 408,
+    "produzido": 406,
+    "diferenca": -2,
+    "custo": "412.3842",
+    "custo_unidade": "1.015724630541871921182266010",
+    "custo_parcial": false
+   },
+   {
+    "produto_id": "bg",
+    "produto": "Baguete",
+    "planejado": 11,
+    "produzido": 11,
+    "diferenca": 0,
+    "custo": "23.1067",
+    "custo_unidade": "2.100609090909090909090909091",
+    "custo_parcial": false
+   },
+   {
+    "produto_id": "pd",
+    "produto": "Pão doce",
+    "planejado": 41,
+    "produzido": 40,
+    "diferenca": -1,
+    "custo": "61.58",
+    "custo_unidade": "1.5395",
+    "custo_parcial": false
+   },
+   {
+    "produto_id": "fo",
+    "produto": "Focaccia",
+    "planejado": 12,
+    "produzido": null,
+    "diferenca": null,
+    "custo": null,
+    "custo_unidade": null,
+    "custo_parcial": false
+   }
+  ],
+  "pendentes": [
+   {
+    "ordem_id": "o9",
+    "data": "2026-12-15",
+    "fornada": "Tarde",
+    "produto": "Focaccia",
+    "unidades": 12,
+    "situacao_rotulo": "Planejada"
+   }
+  ]
+ },
+ "consumo": {
+  "itens": [
+   {
+    "ingrediente_id": "f1",
+    "nome": "Farinha de trigo tipo 1",
+    "unidade_base": "g",
+    "quantidade": "19840.5",
+    "custo": "385.417570"
+   },
+   {
+    "ingrediente_id": "le",
+    "nome": "Leite integral",
+    "unidade_base": "ml",
+    "quantidade": "2488.7",
+    "custo": "14.68333"
+   },
+   {
+    "ingrediente_id": "ma",
+    "nome": "Manteiga sem sal",
+    "unidade_base": "g",
+    "quantidade": "1200",
+    "custo": "57.600"
+   },
+   {
+    "ingrediente_id": "ac",
+    "nome": "Açúcar",
+    "unidade_base": "g",
+    "quantidade": "2050",
+    "custo": "10.6600"
+   },
+   {
+    "ingrediente_id": "fe",
+    "nome": "Fermento biológico seco",
+    "unidade_base": "g",
+    "quantidade": "306",
+    "custo": "27.54"
+   },
+   {
+    "ingrediente_id": "sa",
+    "nome": "Sal",
+    "unidade_base": "g",
+    "quantidade": "390",
+    "custo": "1.170"
+   }
+  ],
+  "total_custo": "497.0709",
+  "custo_parcial": false,
+  "avisos": []
+ },
+ "vendas": {
+  "dias_lancados": 1,
+  "dias_no_periodo": 1,
+  "itens": [
+   {
+    "produto_id": "fr",
+    "produto": "Pão francês",
+    "produzido": 406,
+    "vendido": "380",
+    "preco": "0.95",
+    "valor": "361.00",
+    "sobra": "26"
+   },
+   {
+    "produto_id": "bg",
+    "produto": "Baguete",
+    "produzido": 11,
+    "vendido": "11",
+    "preco": "9.00",
+    "valor": "99.00",
+    "sobra": "0"
+   },
+   {
+    "produto_id": "pd",
+    "produto": "Pão doce",
+    "produzido": 40,
+    "vendido": "38",
+    "preco": "2.50",
+    "valor": "95.00",
+    "sobra": "2"
+   }
+  ],
+  "total": "555.00"
+ },
+ "compras": {
+  "itens": [
+   {
+    "entrada_id": "e1",
+    "data": "2026-12-15",
+    "fornecedor": "Moinho do Vale",
+    "linhas": 2,
+    "valor": "325.00"
+   },
+   {
+    "entrada_id": "e2",
+    "data": "2026-12-15",
+    "fornecedor": "Laticínios Serra",
+    "linhas": 1,
+    "valor": null
+   }
+  ],
+  "total": "325.00",
+  "sem_valor": 1
+ },
+ "estoque": {
+  "abaixo_minimo": [
+   {
+    "ingrediente_id": "f1",
+    "nome": "Farinha de trigo tipo 1",
+    "unidade_base": "g",
+    "saldo": "98000",
+    "minimo": "154242.2756498616154881828722"
+   }
+  ],
+  "vencendo": [
+   {
+    "ingrediente_id": "le",
+    "nome": "Leite integral",
+    "lote": "L-22",
+    "validade": "2026-12-19",
+    "saldo": "6000",
+    "unidade_base": "ml"
+   }
+  ]
+ },
+ "avisos": []
+}

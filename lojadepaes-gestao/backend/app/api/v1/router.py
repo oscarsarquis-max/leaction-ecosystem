@@ -8,9 +8,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.deps import AppSettings, DbSession, LojaSession
 from app.api.v1 import (  # noqa: E402
-    cadastros,
     assinatura,
     auth,
+    cadastros,
     custos,
     estoque,
     fichas,
@@ -23,6 +23,7 @@ from app.api.v1 import (  # noqa: E402
     produtos,
     receitas,
     referencias,
+    relatorios,
     tracking,
     usuarios,
 )
@@ -91,6 +92,7 @@ api_router.include_router(produtos.router)
 api_router.include_router(receitas.router)
 api_router.include_router(referencias.router)
 api_router.include_router(producao.router)
+api_router.include_router(relatorios.router)
 api_router.include_router(gigio.router)
 api_router.include_router(perdas.router)
 api_router.include_router(custos.router)

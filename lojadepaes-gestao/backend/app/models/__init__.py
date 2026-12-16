@@ -20,6 +20,7 @@ from app.models.organizacao import Membro, Organizacao, OrganizacaoFuncao
 from app.models.perdas import PerdaMedicao, PerdaPadrao, PerdaReferencia
 from app.models.producao import Fornada, OrdemProducao, Programacao
 from app.models.produtos import Familia, Produto, ProdutoFoto, Receita, ReceitaLinha, ReceitaVersao
+from app.models.relatorios import VendaDia
 from app.models.usuarios import Sessao, TentativaLogin, Usuario
 
 __all__ = [
@@ -63,4 +64,5 @@ __all__ = [
     "TentativaLogin",
     "TrocaIngrediente",
     "Usuario",
+    "VendaDia",
 ]

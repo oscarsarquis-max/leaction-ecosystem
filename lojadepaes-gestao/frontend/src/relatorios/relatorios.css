@@ -1,0 +1,92 @@
+/* RECIPO-REL-01 · Relatórios. A folha é o que vai para o PDF. */
+.rel-periodo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--gestao-sp-3); }
+.rel-atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
+.rel-atalhos button {
+  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gestao-line-strong);
+  background: var(--gestao-surface); color: var(--gestao-ink-soft); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.rel-atalhos button[aria-pressed="true"] { border-color: var(--gestao-accent); background: var(--gestao-nav-on); color: var(--gestao-nav-on-ink); font-weight: 600; }
+.rel-atalhos button:focus-visible { outline: 2px solid var(--gestao-accent); outline-offset: 2px; }
+.rel-datas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gestao-sp-2); }
+.rel-datas .gestao-field { margin: 0; }
+.rel-datas input { min-height: 40px; }
+
+.rel-folha {
+  background: var(--gestao-surface); border: 1px solid var(--gestao-line); border-radius: 12px;
+  padding: var(--gestao-sp-8); display: grid; gap: var(--gestao-sp-8); min-width: 0;
+}
+.rel-cab h2 { margin: 2px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.rel-org { margin: 0; font-size: 13px; font-weight: 600; color: var(--gestao-ink-muted); }
+.rel-sub { margin: 4px 0 0; font-size: 13px; color: var(--gestao-ink-muted); }
+
+.rel-destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--gestao-sp-3); }
+.rel-destaque { background: var(--gestao-surface-soft); border: 1px solid var(--gestao-line-soft); border-radius: 10px; padding: var(--gestao-sp-4); display: grid; gap: 4px; align-content: start; }
+.rel-destaque p { margin: 0; }
+.rel-destaque .rotulo { font-size: 13px; color: var(--gestao-ink-soft); }
+.rel-destaque .valor { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.rel-destaque .valor span { font-size: 15px; font-weight: 500; color: var(--gestao-ink-soft); }
+.rel-destaque .valor.vazio { font-size: 18px; color: var(--gestao-ink-soft); }
+.rel-destaque .nota { font-size: 12px; color: var(--gestao-ink-muted); }
+.rel-destaque .gestao-btn { justify-self: start; margin-top: 6px; }
+
+.rel-avisos { margin: 0; padding: var(--gestao-sp-3) var(--gestao-sp-4); list-style: none; background: var(--gestao-stage-warn-bg); color: var(--gestao-stage-warn-ink); border-radius: 10px; font-size: 14px; display: grid; gap: 4px; }
+.rel-avisos.fracos { background: var(--gestao-surface-soft); color: var(--gestao-ink-soft); font-size: 13px; }
+
+.rel-secao { display: grid; gap: var(--gestao-sp-3); min-width: 0; }
+.rel-secao-cab h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.rel-secao-cab p { margin: 4px 0 0; font-size: 13px; color: var(--gestao-ink-muted); max-width: 70ch; }
+.rel-secao-com-acao { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--gestao-sp-3); }
+.rel-vazio { margin: 0; font-size: 14px; color: var(--gestao-ink-muted); }
+.rel-fraco { color: var(--gestao-ink-muted); font-size: 12px; }
+.rel-menos { color: var(--gestao-stage-cancelled-ink); font-weight: 600; }
+
+.rel-tabela { overflow-x: auto; border: 1px solid var(--gestao-line-soft); border-radius: 10px; }
+.rel-tabela table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rel-tabela th, .rel-tabela td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--gestao-line-soft); white-space: nowrap; }
+.rel-tabela thead th { font-size: 12px; font-weight: 600; color: var(--gestao-ink-soft); background: var(--gestao-surface-soft); }
+.rel-tabela tbody th { font-weight: 600; white-space: normal; }
+.rel-tabela tbody tr:last-child th, .rel-tabela tbody tr:last-child td { border-bottom: 0; }
+.rel-tabela tfoot th, .rel-tabela tfoot td { font-weight: 600; border-top: 1px solid var(--gestao-line-strong); border-bottom: 0; }
+.rel-tabela .num { text-align: right; }
+
+.rel-pendentes { background: var(--gestao-surface-soft); border-radius: 10px; padding: var(--gestao-sp-3) var(--gestao-sp-4); font-size: 14px; }
+.rel-pendentes p { margin: 0 0 6px; }
+.rel-pendentes ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+
+.rel-duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gestao-sp-6); }
+.rel-duas h4 { margin: 0 0 var(--gestao-sp-2); font-size: 14px; font-weight: 600; }
+.rel-lista { margin: 0; padding: 0; list-style: none; display: grid; }
+.rel-lista li { display: flex; justify-content: space-between; gap: var(--gestao-sp-3); padding: 8px 0; border-bottom: 1px solid var(--gestao-line-soft); font-size: 14px; }
+.rel-lista li:last-child { border-bottom: 0; }
+.rel-lista span { color: var(--gestao-ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
+
+.rel-vendas-lista { margin: 0; padding: 0; list-style: none; display: grid; }
+.rel-vendas-lista li { display: grid; grid-template-columns: 1fr 84px 104px; gap: var(--gestao-sp-2); align-items: end; padding: var(--gestao-sp-3) 0; border-bottom: 1px solid var(--gestao-line-soft); }
+.rel-vendas-lista li:last-child { border-bottom: 0; }
+.rel-vendas-lista .gestao-field { margin: 0; }
+.rel-vendas-lista input { width: 100%; min-height: 44px; box-sizing: border-box; text-align: right; font-variant-numeric: tabular-nums; }
+.rel-vendas-nome { display: grid; gap: 2px; align-self: center; min-width: 0; }
+.rel-vendas-nome span { font-size: 13px; color: var(--gestao-ink-muted); }
+.rel-vendas-erro { grid-column: 1 / -1; margin: 0; }
+
+@media (max-width: 640px) {
+  .rel-folha { padding: var(--gestao-sp-4); gap: var(--gestao-sp-6); }
+  .rel-destaques { grid-template-columns: 1fr 1fr; }
+  .rel-destaque .valor { font-size: 20px; }
+  .rel-vendas-lista li { grid-template-columns: 1fr 1fr; }
+  .rel-vendas-nome { grid-column: 1 / -1; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .gestao-side, .gestao-topbar, .gestao-skip, .gestao-page-header, .rel-periodo, .no-print { display: none !important; }
+  html, body, .gestao-frame, .gestao-frame-body, .gestao-frame-main, .rel-pagina { min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+  .rel-destaques { grid-template-columns: repeat(4, 1fr); }
+  .rel-destaque { padding: 10px; }
+  .rel-destaque .valor { font-size: 18px; }
+  .rel-folha { border: 0; padding: 0; gap: 18px; }
+  .rel-secao, .rel-destaques { break-inside: avoid; }
+  .rel-tabela { overflow: visible; }
+  .rel-destaque, .rel-tabela thead th, .rel-avisos { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.rel-pendentes a { color: var(--gestao-accent); font-weight: 600; }

@@ -14,6 +14,7 @@ export type GestaoItem = { id: string; label: string; href?: string; permissao?:
 
 export const GESTAO_ITENS: GestaoItem[] = [
   { id: "ficha", label: "Ficha técnica", href: "/ficha", funcao: "ficha_tecnica" },
+  { id: "relatorios", label: "Relatórios", href: "/relatorios" },
   { id: "custos", label: "Custos", href: "/gestao/custos" },
   { id: "padroes", label: "Padrões", href: "/gestao/padroes" },
   { id: "locais", label: "Locais", href: "/gestao/locais" },
@@ -32,6 +33,7 @@ export function activeNavId(path: string): string {
   if (path === "/unidades") return "unidades";
   if (path === "/clientes") return "clientes";
   if (path === "/fornecedores") return "fornecedores";
+  if (path === "/relatorios") return "relatorios";
   if (path.startsWith("/gestao/custos")) return "custos";
   if (path.startsWith("/gestao/padroes")) return "padroes";
   if (path.startsWith("/gestao/locais")) return "locais";
@@ -99,6 +101,7 @@ export const MENU_NOVO: GrupoMenu[] = [
   {
     nome: "Gestão",
     itens: [
+      { id: "relatorios", label: "Relatórios", href: "/relatorios", novo: true },
       { id: "produtos", label: "Produtos", href: "/produtos", ponto: "produtos" },
       { id: "custos", label: "Custos e preço", href: "/gestao/custos" },
       { id: "padroes", label: "Padrões", href: "/gestao/padroes" },
