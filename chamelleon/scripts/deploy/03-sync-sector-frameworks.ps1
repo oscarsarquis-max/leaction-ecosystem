@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Exporta bundles locais e importa na EC2 (telecom, construcao civil e educacao).
 
@@ -40,10 +40,5 @@ Write-Host "`n==> Importando no servidor..." -ForegroundColor Cyan
 $importCmd = 'cd /opt/chamelleon/backend && . .venv/bin/activate && export PYTHONPATH=/opt/chamelleon/backend && python scripts/import_framework_bundle.py /opt/chamelleon/infra/data/bundles/telecomunicacoes-v1.json.gz /opt/chamelleon/infra/data/bundles/construcao-civil-v1.json.gz /opt/chamelleon/infra/data/bundles/educacao-v1.json.gz'
 ssh -i $KeyFile "ubuntu@$ServerHost" $importCmd
 
-Write-Host "`n==> Seed MVP + diagnostico estagio 3..." -ForegroundColor Cyan
-curl.exe -s -X POST "https://$($cfg.Domain)/api/seed/sector-frameworks" | Write-Host
-curl.exe -s -X POST "https://$($cfg.Domain)/api/seed/mvp" | Write-Host
-curl.exe -s -X POST "https://$($cfg.Domain)/api/seed/dev-client/3" -H "Content-Type: application/json" -d '{\"sector\":\"telecom\"}' | Write-Host
-curl.exe -s -X POST "https://$($cfg.Domain)/api/seed/dev-client/3" -H "Content-Type: application/json" -d '{\"sector\":\"construcao\"}' | Write-Host
-
-Write-Host "`n==> Setores prontos em https://$($cfg.Domain)" -ForegroundColor Green
+Write-Host "`n==> Setores importados em https://$($cfg.Domain)" -ForegroundColor Green
+Write-Host "O seed HTTP não é chamado. Ele só existe no desenvolvimento local."

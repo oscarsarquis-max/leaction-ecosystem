@@ -70,9 +70,20 @@ def resend_access_code():
         return jsonify({"error": "Erro ao reenviar código."}), 500
 
 
+def _dev_seed_or_404():
+    from app.services.dev_client_seed_service import seed_environment_allowed
+
+    if seed_environment_allowed():
+        return None
+    return jsonify({"error": "nao encontrado"}), 404
+
+
 @auth_bp.post("/reset-lead")
 def reset_lead_registration():
     """Remove cadastro lead para recomeçar o fluxo (desenvolvimento)."""
+    blocked = _dev_seed_or_404()
+    if blocked:
+        return blocked
     payload = request.get_json(silent=True) or {}
     email = payload.get("email")
     try:
@@ -89,7 +100,10 @@ def reset_lead_registration():
 
 @auth_bp.get("/dev/lead-access")
 def dev_lookup_lead_access():
-    """Consulta user_id, tenant_id e código LA-* (desenvolvimento)."""
+    """Consulta user_id, tenant_id e código de acesso (desenvolvimento)."""
+    blocked = _dev_seed_or_404()
+    if blocked:
+        return blocked
     email = (request.args.get("email") or "").strip()
     try:
         service = LeadAuthService()
@@ -100,6 +114,10 @@ def dev_lookup_lead_access():
     except Exception:
         logger.exception("Falha na consulta dev de lead_access")
         return jsonify({"error": "Erro na consulta."}), 500
+
+
+reset_lead_registration._auth_gate = "dev-seed"
+dev_lookup_lead_access._auth_gate = "dev-seed"
 
 
 @auth_bp.post("/check-email")

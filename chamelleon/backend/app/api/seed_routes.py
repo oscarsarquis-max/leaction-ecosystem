@@ -7,27 +7,13 @@ from werkzeug.security import generate_password_hash
 
 from app.core.dev_users import (
     DEV_FRAMEWORK_CONSTRUCAO_ID,
-    DEV_FRAMEWORK_ID,
     DEV_FRAMEWORK_TELECOM_ID,
-    DEV_LEAD_TENANT_ID,
     DEV_TEAM_TENANT_ID,
-    DEV_USER_EXECUTOR_ID,
-    DEV_USER_LEAD_CONSTRUCAO_ID,
-    DEV_USER_LEAD_ID,
-    DEV_USER_SYSADMIN_ID,
     EMAIL_EXECUTOR_TEST,
     EMAIL_LEAD_CONSTRUCAO,
     EMAIL_LEAD_TEST,
     EMAIL_SYSADMIN,
-    EXECUTOR_PASSWORD,
-    LEAD_ACCESS_CODE,
-    LEAD_CONSTRUCAO_ACCESS_CODE,
-    MVP_TENANT_ID,
-    MVP_USER_ID,
-    SECTOR_PROFILES,
-    SYSADMIN_PASSWORD,
 )
-from app.core.rbac.constants import ROLE_EXECUTOR, ROLE_LED, ROLE_SYSADMIN
 from app.database.models import (
     AssessmentItem,
     Framework,
@@ -41,8 +27,62 @@ from app.database.models import (
 )
 
 seed_bp = Blueprint("seed", __name__)
+seed_bp._auth_gate = "dev-seed"
 
 TELECOM_FRAMEWORK_ID = "telecom-v1"
+_SECRET_RESPONSE_KEYS = {
+    "password",
+    "senha",
+    "access_code",
+    "dev_access_code",
+    "credentials_hint",
+    "codigo",
+    "credential",
+}
+_CREDENTIALS_NOTE = (
+    "A credencial de desenvolvimento fica no ambiente local, nas variáveis "
+    "CHAMELLEON_SYSADMIN_PASSWORD, CHAMELLEON_EXECUTOR_PASSWORD, "
+    "CHAMELLEON_DEV_LEAD_ACCESS_CODE e CHAMELLEON_DEV_LEAD_CONSTRUCAO_CODE."
+)
+
+
+def _seed_blocked():
+    from app.services.dev_client_seed_service import seed_environment_allowed
+
+    if seed_environment_allowed():
+        return None
+    return jsonify({"error": "nao encontrado"}), 404
+
+
+@seed_bp.before_request
+def _seed_route_requires_dev():
+    return _seed_blocked()
+
+
+def _without_secrets(value):
+    if isinstance(value, dict):
+        return {
+            key: _without_secrets(item)
+            for key, item in value.items()
+            if key not in _SECRET_RESPONSE_KEYS
+        }
+    if isinstance(value, list):
+        return [_without_secrets(item) for item in value]
+    return value
+
+
+def _account_status(emails: list[str]) -> list[dict]:
+    existing = {
+        row.email
+        for row in User.query.filter(User.email.in_([email.lower() for email in emails])).all()
+    }
+    return [
+        {
+            "email": email,
+            "status": "atualizada" if email.lower() in existing else "criada",
+        }
+        for email in emails
+    ]
 
 
 def _ensure_membership(tenant_id: uuid.UUID, user_id: uuid.UUID, role: str) -> None:
@@ -111,11 +151,15 @@ def _ensure_lead_access(tenant_id: uuid.UUID, user_id: uuid.UUID, access_code: s
 @seed_bp.post("/seed/mvp")
 def seed_mvp_context():
     """Cria tenants, utilizadores demo e vinculos com frameworks setoriais (telecom + engenharia)."""
-    from app.services.dev_client_seed_service import ensure_demo_accounts, seed_environment_allowed
+    from app.services.dev_client_seed_service import ensure_demo_accounts
 
-    if not seed_environment_allowed():
-        return jsonify({"error": "Seed disponivel apenas em localhost ou com SEED_DEV_ALLOW=1."}), 403
+    blocked = _seed_blocked()
+    if blocked:
+        return blocked
 
+    accounts = _account_status(
+        [EMAIL_SYSADMIN, EMAIL_LEAD_TEST, EMAIL_LEAD_CONSTRUCAO, EMAIL_EXECUTOR_TEST]
+    )
     try:
         construcao_fw = ensure_demo_accounts(sector="construcao")
         telecom_fw = ensure_demo_accounts(sector="telecom")
@@ -123,9 +167,6 @@ def seed_mvp_context():
         return jsonify({"error": str(exc)}), 400
 
     db.session.commit()
-
-    telecom = SECTOR_PROFILES["telecom"]
-    construcao = SECTOR_PROFILES["construcao"]
 
     return jsonify(
         {
@@ -135,51 +176,8 @@ def seed_mvp_context():
                 "telecom": telecom_fw.id,
                 "construcao": construcao_fw.id,
             },
-            "users": [
-                {
-                    "user_id": str(DEV_USER_SYSADMIN_ID),
-                    "name": "SysAdmin LeAction",
-                    "email": EMAIL_SYSADMIN,
-                    "system_role": ROLE_SYSADMIN,
-                    "tenant_id": str(DEV_TEAM_TENANT_ID),
-                    "auth": "password",
-                },
-                {
-                    "user_id": str(telecom["user_id"]),
-                    "name": telecom["user_name"],
-                    "email": telecom["email"],
-                    "system_role": ROLE_LED,
-                    "tenant_id": str(telecom["tenant_id"]),
-                    "framework_id": telecom["framework_id"],
-                    "auth": "access_code",
-                    "access_code": telecom["access_code"],
-                },
-                {
-                    "user_id": str(construcao["user_id"]),
-                    "name": construcao["user_name"],
-                    "email": construcao["email"],
-                    "system_role": ROLE_LED,
-                    "tenant_id": str(construcao["tenant_id"]),
-                    "framework_id": construcao["framework_id"],
-                    "auth": "access_code",
-                    "access_code": construcao["access_code"],
-                },
-                {
-                    "user_id": str(DEV_USER_EXECUTOR_ID),
-                    "name": "Executor Teste",
-                    "email": EMAIL_EXECUTOR_TEST,
-                    "system_role": ROLE_EXECUTOR,
-                    "tenant_id": str(DEV_TEAM_TENANT_ID),
-                    "framework_id": construcao["framework_id"],
-                    "auth": "password",
-                },
-            ],
-            "credentials_hint": {
-                "sysadmin": {"email": EMAIL_SYSADMIN, "password": SYSADMIN_PASSWORD},
-                "telecom": {"email": EMAIL_LEAD_TEST, "access_code": LEAD_ACCESS_CODE},
-                "construcao": {"email": EMAIL_LEAD_CONSTRUCAO, "access_code": LEAD_CONSTRUCAO_ACCESS_CODE},
-                "executor": {"email": EMAIL_EXECUTOR_TEST, "password": EXECUTOR_PASSWORD},
-            },
+            "accounts": accounts,
+            "credentials": _CREDENTIALS_NOTE,
             "message": "Utilizadores demo prontos (padrao: construcao civil).",
         }
     ), 200
@@ -190,11 +188,11 @@ def seed_sector_frameworks():
     """Importa bundles JSON dos frameworks telecom e construcao civil."""
     import os
 
-    from app.services.dev_client_seed_service import seed_environment_allowed
     from app.services.framework_bundle_service import import_framework_bundle, load_framework_bundle_file
 
-    if not seed_environment_allowed():
-        return jsonify({"error": "Seed disponivel apenas em localhost ou com SEED_DEV_ALLOW=1."}), 403
+    blocked = _seed_blocked()
+    if blocked:
+        return blocked
 
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
     bundle_dir = os.path.join(repo_root, "infra", "data", "bundles")
@@ -232,6 +230,10 @@ def seed_sector_frameworks():
 
 @seed_bp.post("/seed/telecom")
 def seed_telecom_framework():
+    blocked = _seed_blocked()
+    if blocked:
+        return blocked
+
     existing = Framework.query.get(TELECOM_FRAMEWORK_ID)
     if existing:
         return jsonify(
@@ -350,15 +352,11 @@ def seed_dev_client_stage(stage: int):
     from app.services.dev_client_seed_service import (
         STAGE_LABELS,
         apply_dev_client_stage,
-        seed_environment_allowed,
     )
 
-    if not seed_environment_allowed():
-        return jsonify(
-            {
-                "error": "Seed de demo disponível apenas em localhost ou com SEED_DEV_ALLOW=1.",
-            }
-        ), 403
+    blocked = _seed_blocked()
+    if blocked:
+        return blocked
 
     if stage not in STAGE_LABELS:
         return jsonify({"error": "Estágio inválido. Use 1, 2 ou 3."}), 400
@@ -380,16 +378,25 @@ def seed_dev_client_stage(stage: int):
     except RuntimeError as exc:
         return jsonify({"error": str(exc)}), 403
 
+    public = _without_secrets(payload)
+    lead_email = public.get("lead_email")
     return jsonify(
         {
             "status": "ok",
             "message": f"Lead demo posicionado no estágio {stage}.",
-            **payload,
-            "credentials_hint": {
-                "telecom": {"email": EMAIL_LEAD_TEST, "access_code": LEAD_ACCESS_CODE},
-                "construcao": {"email": EMAIL_LEAD_CONSTRUCAO, "access_code": LEAD_CONSTRUCAO_ACCESS_CODE},
-                "sysadmin": {"email": EMAIL_SYSADMIN, "password": SYSADMIN_PASSWORD},
-                "executor": {"email": EMAIL_EXECUTOR_TEST, "password": EXECUTOR_PASSWORD},
-            },
+            **public,
+            "accounts": (
+                [{"email": lead_email, "status": "atualizada"}] if lead_email else []
+            ),
+            "credentials": _CREDENTIALS_NOTE,
         }
     ), 200
+
+
+for _seed_view in (
+    seed_mvp_context,
+    seed_sector_frameworks,
+    seed_telecom_framework,
+    seed_dev_client_stage,
+):
+    _seed_view._auth_gate = "dev-seed"

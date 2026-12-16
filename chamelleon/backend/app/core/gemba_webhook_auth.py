@@ -56,4 +56,5 @@ def require_gemba_webhook_auth(view: F) -> F:
 
         return view(*args, **kwargs)
 
+    wrapper._auth_gate = "webhook"
     return wrapper  # type: ignore[return-value]

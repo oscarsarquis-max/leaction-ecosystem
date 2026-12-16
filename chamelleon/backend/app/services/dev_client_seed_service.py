@@ -7,7 +7,6 @@ import random
 import uuid
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlparse
 
 from werkzeug.security import generate_password_hash
 
@@ -82,19 +81,35 @@ Plano simulado para demonstração local — sem chamada à IA.
 """
 
 
+_DEV_ENVIRONMENTS = {"development", "dev", "local"}
+
+
+def chamelleon_environment() -> str:
+    """Ambiente explícito. Ausente vale produção."""
+    raw = (os.getenv("CHAMELLEON_ENV") or "production").strip().lower()
+    return raw or "production"
+
+
+def is_production_environment() -> bool:
+    return chamelleon_environment() not in _DEV_ENVIRONMENTS
+
+
+def dev_seed_enabled() -> bool:
+    """Seed só com as duas condições. SEED_DEV_ALLOW não libera nada."""
+    if is_production_environment():
+        return False
+    return os.getenv("CHAMELLEON_ENABLE_DEV_SEED", "").strip() == "1"
+
+
 def seed_environment_allowed() -> bool:
-    url = os.getenv("DATABASE_URL", "")
-    host = (urlparse(url).hostname or "").lower()
-    if host in ("127.0.0.1", "localhost", "::1"):
-        return True
-    return os.getenv("SEED_DEV_ALLOW", "").strip() == "1"
+    return dev_seed_enabled()
 
 
 def assert_seed_environment() -> None:
     if not seed_environment_allowed():
         raise RuntimeError(
-            "Seed de demo bloqueado fora de localhost. "
-            "Defina SEED_DEV_ALLOW=1 para ambientes remotos."
+            "Seed de demonstração desligado. "
+            "Defina CHAMELLEON_ENV=development e CHAMELLEON_ENABLE_DEV_SEED=1."
         )
 
 

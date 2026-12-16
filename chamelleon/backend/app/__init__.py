@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Blueprint, Flask, jsonify, request
 
 from app.api.admin_users_routes import admin_users_bp
 from app.api.client_journey_routes import client_journey_bp
@@ -71,7 +71,12 @@ def create_app() -> Flask:
     app.register_blueprint(td_bp, url_prefix="/api/td")
     app.register_blueprint(okr_bp, url_prefix="/api/okr")
     app.register_blueprint(users_bp, url_prefix="/api")
-    app.register_blueprint(seed_bp, url_prefix="/api")
+    from app.services.dev_client_seed_service import dev_seed_enabled
+
+    if dev_seed_enabled():
+        app.register_blueprint(seed_bp, url_prefix="/api")
+    else:
+        app.register_blueprint(_closed_seed_blueprint(), url_prefix="/api")
     app.register_blueprint(webhook_bp, url_prefix="/api/webhooks")
 
     with app.app_context():
@@ -106,6 +111,24 @@ def create_app() -> Flask:
         click.echo(" ".join(f"{key}={value}" for key, value in summary.items()))
 
     return app
+
+
+def _closed_seed_blueprint():
+    """Ocupa as URLs de seed com 404 quando o desenvolvimento não está liberado.
+
+    Sem isto, a rota genérica de CORS em /api/<path> responde 405.
+    """
+    closed = Blueprint("seed_closed", __name__)
+
+    @closed.route("/seed/mvp", methods=["GET", "POST"])
+    @closed.route("/seed/sector-frameworks", methods=["GET", "POST"])
+    @closed.route("/seed/telecom", methods=["GET", "POST"])
+    @closed.route("/seed/dev-client/<int:stage>", methods=["GET", "POST"])
+    def seed_unavailable(stage=None):
+        return jsonify({"error": "nao encontrado"}), 404
+
+    seed_unavailable._auth_gate = "dev-seed"
+    return closed
 
 
 def _enable_dev_cors(app: Flask) -> None:

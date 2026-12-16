@@ -7,7 +7,7 @@ Recria o lead demo e posiciona no funil de implementação:
 
   • Sysadmin  : sysadmin@leaction.com.br  (senha — CHAMELLEON_SYSADMIN_PASSWORD)
   • Executor  : executor@paneldx.com.br   (senha — CHAMELLEON_EXECUTOR_PASSWORD)
-  • Lead demo : sistema@paneldx.com.br    (código LA-PANEL1)
+  • Lead demo : sistema@paneldx.com.br    (código em CHAMELLEON_DEV_LEAD_ACCESS_CODE)
 
 Estágios (parâmetro 1–3):
 
@@ -19,7 +19,7 @@ Uso local:
   python scripts/seed_dev_client.py 1
   python scripts/seed_dev_client.py 3 --framework construcao-civil-v1
 
-Via API (dev):
+Via API (só com CHAMELLEON_ENV=development e CHAMELLEON_ENABLE_DEV_SEED=1):
   POST http://localhost:5010/api/seed/dev-client/3
 """
 

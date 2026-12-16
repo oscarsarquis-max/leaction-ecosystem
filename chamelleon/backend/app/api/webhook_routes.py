@@ -83,6 +83,9 @@ def inove4us_webhook():
     return jsonify({"status": "ack"}), 200
 
 
+inove4us_webhook._auth_gate = "webhook"
+
+
 def _bearer_token() -> str:
     header = (request.headers.get("Authorization") or "").strip()
     if header.lower().startswith("bearer "):

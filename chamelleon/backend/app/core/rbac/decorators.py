@@ -31,6 +31,7 @@ def require_auth(f: Callable[..., Any]) -> Callable[..., Any]:
 
         return f(*args, **kwargs)
 
+    decorated._auth_gate = "login"
     return decorated
 
 
@@ -70,6 +71,7 @@ def require_role(*roles: str) -> Callable[[Callable[..., Any]], Callable[..., An
                 }
             ), 403
 
+        wrapper._auth_gate = "login"
         return wrapper
 
     return decorator

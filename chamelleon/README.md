@@ -41,6 +41,8 @@ npm run dev
 
 Copie `.env.example` para `.env` e `backend/.env`, e ajuste `DATABASE_URL`.
 
+O seed de demonstração (`/api/seed/*`) só existe com `CHAMELLEON_ENV=development` (ou `dev` / `local`) e `CHAMELLEON_ENABLE_DEV_SEED=1`. Sem `CHAMELLEON_ENV`, o ambiente é produção e essas rotas respondem 404. `SEED_DEV_ALLOW` não libera o seed. A resposta do seed não traz senha nem código; as credenciais ficam nas variáveis de desenvolvimento do ambiente local.
+
 ## Deploy
 
 A publicação da aplicação é `scripts/deploy/02-deploy-app.ps1`. Ela envia o código e não substitui o `/opt/chamelleon/backend/.env` que já existe no servidor.

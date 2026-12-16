@@ -1,4 +1,8 @@
-"""Aplica seed dev-client por e-mail (requer SEED_DEV_ALLOW=1 em produção)."""
+"""Aplica seed dev-client por e-mail.
+
+Exige CHAMELLEON_ENV=development e CHAMELLEON_ENABLE_DEV_SEED=1.
+Não usar em produção.
+"""
 from __future__ import annotations
 
 import sys
