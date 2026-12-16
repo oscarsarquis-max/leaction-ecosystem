@@ -37,6 +37,9 @@ import { Itens } from "./pages/Itens";
 import { Clientes, Fornecedores } from "./pages/Cadastros";
 import { Login } from "./pages/Login";
 import { Usuarios } from "./pages/Usuarios";
+import { AbrirModelo } from "./relatorios/AbrirModelo";
+import { EditorModelo } from "./relatorios/EditorModelo";
+import { ListaRelatorios } from "./relatorios/ListaRelatorios";
 import { RelatoriosPage } from "./relatorios/RelatoriosPage";
 import { Shell } from "./shell/Shell";
 
@@ -46,10 +49,13 @@ type Estado =
   | { fase: "logado"; sessao: SessaoInfo }
   | { fase: "erro" };
 
-const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingredientes", "/produtos", "/receitas", "/producao", "/producao/dia", "/producao/programacoes", "/producao/comanda", "/gestao/custos", "/gestao/padroes", "/gestao/locais", "/gestao/usuarios", "/gestao/plano", "/relatorios"];
+const ROTAS = ["/", "/entradas", "/entradas/nova", "/entradas/sem-nota", "/ingredientes", "/produtos", "/receitas", "/producao", "/producao/dia", "/producao/programacoes", "/producao/comanda", "/gestao/custos", "/gestao/padroes", "/gestao/locais", "/gestao/usuarios", "/gestao/plano", "/relatorios", "/relatorios/resumo", "/relatorios/novo"];
 
 /** Telas só do dono (a permissão que o servidor dá só a ele). */
 const SO_DONO = ["/gestao/usuarios", "/gestao/plano"];
+
+/** RECIPO-09: relatório personalizado (abrir e editar). */
+const ROTA_MODELO = /^\/relatorios\/[0-9a-f-]{36}(?:\/editar)?$/;
 
 /** FICHA: telas da ficha técnica (só com a função "ficha_tecnica" ligada na padaria). */
 const ROTA_FICHA = /^\/ficha(?:\/imprimir|\/[^/]+)?$/;
@@ -174,7 +180,7 @@ export function App() {
     const novo = ROTAS_MENU_NOVO.includes(local.path);
     if ((ficha || novo) && funcoes === null) return; // espera saber se a função está ligada
     const conhecida =
-      ROTAS.includes(local.path) || /^\/receitas\/[^/]+$/.test(local.path) || (ficha && temFicha) || (novo && temMenuNovo);
+      ROTAS.includes(local.path) || ROTA_MODELO.test(local.path) || /^\/receitas\/[^/]+$/.test(local.path) || (ficha && temFicha) || (novo && temMenuNovo);
     const permitida = !SO_DONO.includes(local.path) || sessao.permissoes.includes("gerenciar_usuarios");
     if (!conhecida || !permitida) navegar("/", true);
   }, [operando, sessao, local.path, navegar, funcoes, temFicha, temMenuNovo]);
@@ -345,7 +351,13 @@ export function App() {
       pagina = <Programacoes />;
       break;
     case "/relatorios":
+      pagina = <ListaRelatorios />;
+      break;
+    case "/relatorios/resumo":
       pagina = <RelatoriosPage />;
+      break;
+    case "/relatorios/novo":
+      pagina = <EditorModelo key="novo" />;
       break;
     case "/gestao/custos":
       pagina = <Custos />;
@@ -365,6 +377,12 @@ export function App() {
     default:
       pagina = local.path.startsWith("/receitas/") ? (
         <EditorReceita produtoId={decodeURIComponent(local.path.slice("/receitas/".length))} />
+      ) : ROTA_MODELO.test(local.path) ? (
+        local.path.endsWith("/editar") ? (
+          <EditorModelo key={local.path} id={local.path.split("/")[2]} />
+        ) : (
+          <AbrirModelo key={local.path} id={local.path.split("/")[2]} />
+        )
       ) : local.path.startsWith("/ficha/") && temFicha ? (
         <FichaProduto produtoId={decodeURIComponent(local.path.slice("/ficha/".length))} />
       ) : (

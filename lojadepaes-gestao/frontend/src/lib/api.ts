@@ -1,3 +1,4 @@
+import type { DadosModelo, Modelo, ModeloSalvo } from "../relatorios/modelos";
 import type { ResumoRelatorio, VendasDia, VendasDiaEnvio } from "../relatorios/tipos";
 import type { ResumoReceita } from "./situacaoReceita";
 import { comRastro } from "./rastreio";
@@ -1344,6 +1345,18 @@ export const carregarResumo = (de?: string, ate?: string) =>
   pedir<ResumoRelatorio>("GET", de && ate ? `/relatorios/resumo?de=${de}&ate=${ate}` : "/relatorios/resumo");
 export const carregarVendasDia = (data: string) => pedir<VendasDia>("GET", `/relatorios/vendas-dia?data=${data}`);
 export const salvarVendasDia = (corpo: VendasDiaEnvio) => pedir<VendasDia>("PUT", "/relatorios/vendas-dia", corpo);
+
+// RECIPO-09 · relatórios personalizados
+export const listarModelos = () => pedir<{ modelos: ModeloSalvo[] }>("GET", "/relatorios/modelos");
+export const carregarModelo = (id: string) => pedir<ModeloSalvo>("GET", `/relatorios/modelos/${id}`);
+export const criarModelo = (modelo: Modelo) => pedir<ModeloSalvo>("POST", "/relatorios/modelos", modelo);
+export const editarModelo = (id: string, modelo: Modelo) => pedir<ModeloSalvo>("PUT", `/relatorios/modelos/${id}`, modelo);
+export const apagarModelo = (id: string) => pedir<void>("DELETE", `/relatorios/modelos/${id}`);
+/** Sem salvar: o servidor usa o último período fechado da periodicidade. */
+export const previaModelo = (modelo: Modelo) => pedir<DadosModelo>("POST", "/relatorios/modelos/previa", modelo);
+/** Sem período: o último fechado da periodicidade, no fuso da padaria. */
+export const dadosModelo = (id: string, de?: string, ate?: string) =>
+  pedir<DadosModelo>("GET", de && ate ? `/relatorios/modelos/${id}/dados?de=${de}&ate=${ate}` : `/relatorios/modelos/${id}/dados`);
 
 /** Conclui (ou corrige) várias ordens de uma vez, numa transação só. */
 export const concluirOrdens = (ordens: ConclusaoOrdem[]) =>

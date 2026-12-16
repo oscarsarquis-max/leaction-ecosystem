@@ -33,7 +33,7 @@ export function activeNavId(path: string): string {
   if (path === "/unidades") return "unidades";
   if (path === "/clientes") return "clientes";
   if (path === "/fornecedores") return "fornecedores";
-  if (path === "/relatorios") return "relatorios";
+  if (path === "/relatorios" || path.startsWith("/relatorios/")) return "relatorios";
   if (path.startsWith("/gestao/custos")) return "custos";
   if (path.startsWith("/gestao/padroes")) return "padroes";
   if (path.startsWith("/gestao/locais")) return "locais";
@@ -59,6 +59,9 @@ export function trailFor(path: string): { group: string | null; page: string; se
   if (path.startsWith("/receitas/")) return { group: "Receitas", page: "Receita", secao: "Receitas" };
   if (path.startsWith("/ficha/")) return { group: "Ficha técnica", page: "Ficha", secao: "Ficha técnica" };
   if (path.startsWith("/producao/dia")) return { group: "Produção", page: "Dia", secao: "Produção" };
+  if (path === "/relatorios/resumo") return { group: "Relatórios", page: "Resumo do dia", secao: "Relatórios" };
+  if (path === "/relatorios/novo") return { group: "Relatórios", page: "Novo relatório", secao: "Relatórios" };
+  if (path.startsWith("/relatorios/")) return { group: "Relatórios", page: path.endsWith("/editar") ? "Editar relatório" : "Relatório", secao: "Relatórios" };
   if (path.startsWith("/producao/programacoes")) return { group: "Produção", page: "Programações", secao: "Produção" };
   return { group: null, page: secao, secao };
 }
