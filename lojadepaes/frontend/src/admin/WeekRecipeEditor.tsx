@@ -4,7 +4,7 @@ import type { AdminProductList } from "./productTypes";
 import { clearRecipeDraft, persistRecipeDraft, recoverRecipeDraft, recoveryMessage } from "./recipeDraft";
 import { WeekRecipeCard } from "../shop/WeekRecipeCard";
 import { ingredientsToText, stepsToMethodText, textToIngredients } from "../shop/recipeText";
-import type { WeekRecipeAdmin, WeekRecipePublic } from "../shop/weekRecipe";
+import { recipeImagePosition, type WeekRecipeAdmin, type WeekRecipePublic } from "../shop/weekRecipe";
 import "./week-recipe-editor.css";
 
 type Draft = {
@@ -553,7 +553,15 @@ export function WeekRecipeEditor({ recipeId, onBack, onSaved }: Props) {
           <h2>Prévia da página</h2>
           {preview.image_url ? (
             <div className="week-recipe-hero">
-              <img src={preview.image_url} alt={preview.image_alt || preview.title} />
+              <img
+                src={preview.image_url}
+                alt={preview.image_alt || preview.title}
+                style={
+                  recipeImagePosition(preview.image_focus)
+                    ? { objectPosition: recipeImagePosition(preview.image_focus) }
+                    : undefined
+                }
+              />
             </div>
           ) : null}
           <p>{preview.title}</p>
