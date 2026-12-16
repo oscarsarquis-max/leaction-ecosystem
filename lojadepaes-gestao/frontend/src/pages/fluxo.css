@@ -3033,3 +3033,24 @@ button.fluxo-linha:hover {
     gap: var(--gestao-sp-1);
   }
 }
+
+/* RECIPO-07 · concluir ordens */
+.cal-fornada-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.concluir-ajuda, .concluir-nota { margin: 0 0 12px; font-size: 14px; color: var(--gestao-ink-muted); }
+.concluir-nota { margin: 16px 0 0; font-size: 13px; }
+.concluir-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.concluir-item { padding: 12px 0; border-bottom: 1px solid var(--gestao-line-soft); }
+.concluir-item:last-child { border-bottom: 0; }
+.concluir-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.concluir-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.concluir-nome span { font-size: 13px; color: var(--gestao-ink-muted); }
+.concluir-campo { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.concluir-campo input { width: 72px; min-height: 44px; box-sizing: border-box; padding: 0 10px; text-align: right; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; border: 1px solid var(--gestao-line-strong); border-radius: 8px; }
+.concluir-campo span { font-size: 14px; color: var(--gestao-ink-muted); }
+.concluir-dif { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--gestao-stage-cancelled-ink); }
+.concluir-motivo { margin-top: 8px; }
+.campo-com-unidade { display: flex; gap: 12px; align-items: flex-end; }
+.campo-com-unidade .gestao-field:first-child { flex: 1 1 auto; }
+.campo-com-unidade .gestao-field:last-child { flex: 0 0 96px; }
+.col-saldo .linha-secundaria { display: block; white-space: nowrap; }
+.painel-fatos .fato-acao { margin-top: var(--gestao-sp-2, 8px); }

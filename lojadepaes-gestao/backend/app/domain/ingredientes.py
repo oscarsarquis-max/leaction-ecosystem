@@ -128,6 +128,16 @@ def listar_ingredientes(db, hoje: date, filtro: str, categoria: str | None = Non
         linhas = [x for x in linhas if x["saldo"] <= 0]
     elif filtro == "vence7":
         linhas = [x for x in linhas if x["vence_em_7_dias"]]
+    from app.domain.producao import apresentar_minimo, quadro_reposicao
+
+    quadro = quadro_reposicao(db, hoje)
+    for linha in linhas:
+        item = quadro.get(linha["id"]) or {"total": Decimal(0), "avisos": []}
+        ingrediente = visao.ingredientes[linha["id"]]
+        saldo = visao.saldo_do_ingrediente(linha["id"])
+        campos = apresentar_minimo(ingrediente, item["total"], saldo, item["avisos"])
+        linha["minimo"] = campos["minimo"]
+        linha["abaixo_minimo"] = campos["abaixo_minimo"]
     pares = [
         {
             "a": {"id": a.id, "nome": a.nome},
@@ -279,7 +289,26 @@ def detalhe_ingrediente(db, ingrediente_id: UUID, hoje: date) -> dict:
         "movimentos": movimentos,
         "correcoes_custo": correcoes,
         "juntado_em_id": ing.juntado_em_id,
+        **_minimo_do_detalhe(db, ing, hoje, visao.saldo_do_ingrediente(ing.id)),
     }
+
+
+def _minimo_do_detalhe(db, ing: Ingrediente, hoje: date, saldo: Decimal) -> dict:
+    from app.domain.producao import apresentar_minimo, quadro_reposicao
+
+    item = quadro_reposicao(db, hoje).get(ing.id) or {"total": Decimal(0), "avisos": []}
+    return apresentar_minimo(ing, item["total"], saldo, item["avisos"])
+
+
+def salvar_reposicao(db, ingrediente_id: UUID, reposicao_dias: int | None, minimo_manual: Decimal | None) -> None:
+    ing = _ingrediente(db, ingrediente_id)
+    if reposicao_dias is not None and not 1 <= int(reposicao_dias) <= 90:
+        raise ErroDeDominio("reposicao_invalida", "O prazo de reposição fica entre 1 e 90 dias.")
+    if minimo_manual is not None and minimo_manual < 0:
+        raise ErroDeDominio("minimo_invalido", "O mínimo à mão não pode ser negativo.")
+    ing.reposicao_dias = reposicao_dias
+    ing.minimo_manual = minimo_manual
+    db.flush()
 
 
 # ---------------------------------------------------------------- escrita

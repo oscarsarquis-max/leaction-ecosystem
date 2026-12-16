@@ -78,6 +78,10 @@ class OrdemProducao(OrgScoped, Base):
             "situacao IN ('planejada','impressa','em_producao','concluida','cancelada')",
             name="ck_ordens_situacao",
         ),
+        CheckConstraint(
+            "unidades_produzidas IS NULL OR unidades_produzidas >= 0",
+            name="ck_ordens_produzidas",
+        ),
     )
 
     id: Mapped[UUID] = _pk()
@@ -96,4 +100,7 @@ class OrdemProducao(OrgScoped, Base):
     comanda_numero: Mapped[int | None] = mapped_column(Integer)
     impressa_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     impressa_por: Mapped[str | None] = mapped_column(String(120))
+    unidades_produzidas: Mapped[int | None] = mapped_column(Integer)
+    concluida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    concluida_por: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("usuarios.id"))
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

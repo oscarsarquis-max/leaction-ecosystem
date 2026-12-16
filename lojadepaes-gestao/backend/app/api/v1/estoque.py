@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.api.deps import AppSettings, erro, exigir
@@ -281,6 +281,31 @@ class IngredientePatch(BaseModel):
     peso_unidade_g: str | None = None
 
 
+class ReposicaoIn(BaseModel):
+    reposicao_dias: int | None
+    minimo_manual: str | None
+
+    @field_validator("reposicao_dias")
+    @classmethod
+    def _prazo(cls, valor: int | None) -> int | None:
+        if valor is not None and not 1 <= valor <= 90:
+            raise ValueError("O prazo de reposição fica entre 1 e 90 dias.")
+        return valor
+
+    @field_validator("minimo_manual")
+    @classmethod
+    def _manual(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        try:
+            numero = Decimal(str(valor).strip())
+        except Exception as erro:
+            raise ValueError("O mínimo à mão precisa ser um número.") from erro
+        if not numero.is_finite() or numero < 0:
+            raise ValueError("O mínimo à mão não pode ser negativo.")
+        return format(numero, "f")
+
+
 class AjusteIn(BaseModel):
     lote_id: UUID
     # Saldo contado, na unidade base do ingrediente (g, ml ou un).
@@ -405,6 +430,15 @@ def post_distintos(dados: DistintosIn, ctx: Juntar) -> Response:
 
 @router.get("/ingredientes/{ingrediente_id}")
 def get_ingrediente(ingrediente_id: UUID, ctx: Ver, settings: AppSettings) -> dict:
+    return ing.detalhe_ingrediente(ctx.db, ingrediente_id, _hoje(settings))
+
+
+@router.put("/ingredientes/{ingrediente_id}/reposicao")
+def put_reposicao(
+    ingrediente_id: UUID, dados: ReposicaoIn, ctx: Lancar, settings: AppSettings
+) -> dict:
+    manual = None if dados.minimo_manual is None else Decimal(dados.minimo_manual)
+    ing.salvar_reposicao(ctx.db, ingrediente_id, dados.reposicao_dias, manual)
     return ing.detalhe_ingrediente(ctx.db, ingrediente_id, _hoje(settings))
 
 
