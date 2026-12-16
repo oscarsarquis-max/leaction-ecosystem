@@ -1,0 +1,103 @@
+"""Glossário do setor para títulos e gemba. O framework pode sobrescrever em rules_metadata.sector_glossary."""
+
+from __future__ import annotations
+
+import copy
+import unicodedata
+from typing import Any
+
+from app.services.field_operations_profile_service import canonical_industry
+
+_DEFAULTS: dict[str, dict[str, Any]] = {
+    "Educacao": {
+        "vocabulary_instruction": (
+            "Responda em português do Brasil, com o vocabulário da escola "
+            "(turmas, professores, coordenação, aulas)."
+        ),
+        "forbidden_title_terms": [
+            "mvp",
+            "produto",
+            "cliente",
+            "mercado",
+            "modelo de negócio",
+            "modelo de negocio",
+            "receita",
+            "lead",
+        ],
+        "gemba_min_occurrences": 3,
+        "gemba_min_share": 0.05,
+        "gemba_metrics": {
+            "interrupcao": "aulas_sem_interrupcao_pct",
+            "substituicao": None,
+            "ocorrencia": "ocorrencias_resolvidas_15d_pct",
+        },
+        "generic_causes": ["Aula interrompida", "Outro"],
+        "investigation_titles": {
+            "interrupcao": "Entender por que as aulas estão sendo interrompidas",
+            "substituicao": "Entender por que as aulas estão sendo substituídas",
+            "ocorrencia": "Entender por que as aulas estão sendo interrompidas",
+        },
+    },
+    "Construcao": {
+        "vocabulary_instruction": (
+            "Responda em português do Brasil, com o vocabulário do canteiro "
+            "(equipe, frente de obra, prazo da semana)."
+        ),
+        "forbidden_title_terms": [],
+        "gemba_min_occurrences": 3,
+        "gemba_min_share": 0.05,
+        "gemba_metrics": {},
+        "generic_causes": ["Impeditivo sem detalhe"],
+        "investigation_titles": {
+            "impeditivo": "Entender o impeditivo mais frequente do canteiro",
+        },
+    },
+}
+
+_EMPTY: dict[str, Any] = {
+    "vocabulary_instruction": "Responda em português do Brasil.",
+    "forbidden_title_terms": [],
+    "gemba_min_occurrences": 3,
+    "gemba_min_share": 0.05,
+    "gemba_metrics": {},
+    "generic_causes": [],
+    "investigation_titles": {},
+}
+
+
+def glossary_for_framework(framework: Any) -> dict[str, Any]:
+    industry = None
+    override: dict[str, Any] = {}
+    if framework is not None:
+        meta = getattr(framework, "rules_metadata", None) or {}
+        industry = canonical_industry(getattr(framework, "industry", None)) or canonical_industry(
+            meta.get("sector")
+        )
+        raw = meta.get("sector_glossary")
+        if isinstance(raw, dict):
+            override = raw
+    base = copy.deepcopy(_DEFAULTS.get(industry or "", _EMPTY))
+    for key, value in override.items():
+        base[key] = value
+    return base
+
+
+def glossary_for_tenant(tenant_id: Any) -> dict[str, Any]:
+    from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+
+    return glossary_for_framework(resolve_framework_for_tenant(tenant_id))
+
+
+def fold(text: str) -> str:
+    normalized = unicodedata.normalize("NFD", text or "")
+    without = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
+    return without.lower()
+
+
+def contains_forbidden(title: str, terms: list[str] | None) -> bool:
+    folded = fold(title)
+    for term in terms or []:
+        token = fold(str(term)).strip()
+        if token and token in folded:
+            return True
+    return False

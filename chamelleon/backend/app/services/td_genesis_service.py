@@ -36,16 +36,19 @@ from app.services.client_journey_service import (
     set_journey_status,
 )
 from app.services.diagnostic_scoring_service import maturity_scores_snapshot
+from app.database.models import FrameworkBlock
+from app.services.sector_glossary import glossary_for_tenant
 from app.services.td_framework_gap_service import (
     build_block_candidates,
+    build_urgency_catalog,
     format_block_catalog_for_prompt,
     future_scale_is_urgency,
     parse_block_id,
-    sustain_points,
+    pick_recommended,
 )
+from app.services.td_genesis_language import accept_school_title, polish_justifications
 from app.services.td_gemba_facts import (
     EMPTY_GEMBA_NOTE,
-    choose_gemba_block,
     collect_gemba_facts,
 )
 
@@ -232,12 +235,27 @@ class TdGenesisService:
             submission = self._latest_completed_submission(tenant_id)
             framework_id = getattr(submission, "framework_id", None) if submission else None
             urgency_scale = future_scale_is_urgency(framework_id)
-            block_candidates = build_block_candidates(submission) if submission else []
-            sustain = sustain_points(submission) if submission and urgency_scale else []
+            glossary = glossary_for_tenant(tenant_id)
+            watch: list[dict[str, Any]] = []
+            if submission is not None and framework_id and urgency_scale:
+                catalog = build_urgency_catalog(submission)
+                block_candidates = catalog["candidates"]
+                sustain = catalog["pontos_a_sustentar"]
+                watch = catalog["sem_urgencia_agora"]
+                survey_snapshot["pares"] = catalog["pares"]
+                survey_snapshot["limiar_urgencia"] = catalog["limiar"]
+                if catalog["mensagem"]:
+                    survey_snapshot["sem_sprint_de_framework"] = catalog["mensagem"]
+            else:
+                block_candidates = build_block_candidates(submission) if submission else []
+                sustain = []
             survey_snapshot["escala_futuro"] = "urgencia" if urgency_scale else "ambicao"
+            survey_snapshot["termos_proibidos"] = list(glossary.get("forbidden_title_terms") or [])
+            survey_snapshot["instrucao_vocabulario"] = glossary.get("vocabulary_instruction")
             survey_snapshot["block_candidates"] = block_candidates
             survey_snapshot["block_pairs_with_gap"] = len(block_candidates)
             survey_snapshot["pontos_a_sustentar"] = sustain
+            survey_snapshot["sem_urgencia_agora"] = watch
             facts = self._gemba_facts(tenant_id)
             survey_snapshot["gemba"] = {
                 "periodo_dias": facts.get("period_days"),
@@ -249,6 +267,10 @@ class TdGenesisService:
             }
             if not facts.get("has_occurrences"):
                 survey_snapshot["gemba_nota"] = EMPTY_GEMBA_NOTE
+            elif not facts.get("recurrent"):
+                survey_snapshot["gemba_nota"] = (
+                    "Há ocorrências do gemba no período, abaixo do limiar para virar desafio."
+                )
             _set_genesis_phase(
                 tenant,
                 "A DeXter está cruzando urgência e prática atual…"
@@ -263,6 +285,7 @@ class TdGenesisService:
                 block_candidates,
                 urgency_scale=urgency_scale,
                 sustain=sustain,
+                watch=watch,
             )
             _set_genesis_phase(tenant, "A DeXter está montando o roadmap…")
             db.session.commit()
@@ -438,6 +461,7 @@ class TdGenesisService:
         *,
         urgency_scale: bool = False,
         sustain: list[dict[str, Any]] | None = None,
+        watch: list[dict[str, Any]] | None = None,
     ) -> str:
         if isinstance(facts, list):
             facts = {
@@ -450,18 +474,30 @@ class TdGenesisService:
             block_candidates,
             urgency_scale=urgency_scale,
             sustain=sustain,
+            watch=watch,
         )
-        distance_word = "distância entre urgência e prática atual" if urgency_scale else "gap F−P"
-        gemba_rule = (
-            "Há ocorrências reais do gemba. Inclua uma sprint com gemba_driven=true, no bloco mais ligado à causa, citando os números do resumo."
-            if facts.get("has_occurrences")
-            else "Não há ocorrências do gemba no período. Não crie sprint de gemba e não invente impeditivo."
-        )
+        distance_word = "quadrante urgência × prática" if urgency_scale else "gap F−P"
+        if facts.get("recurrent"):
+            gemba_rule = (
+                "Há ocorrência recorrente do gemba. A sprint de gemba já será montada pelo sistema; "
+                "não invente outra e não troque o bloco."
+            )
+        elif facts.get("has_occurrences"):
+            gemba_rule = (
+                "Há ocorrência isolada do gemba, abaixo do limiar. Não crie sprint de gemba."
+            )
+        else:
+            gemba_rule = "Não há ocorrências do gemba no período. Não crie sprint de gemba e não invente impeditivo."
         sector = self._framework_sector_label(survey_snapshot, block_candidates)
-        vocabulary = (
-            "Responda em português do Brasil, com o vocabulário da escola (turmas, professores, coordenação, aulas)."
-            if "educ" in sector.lower()
-            else f"Responda em português do Brasil, com o vocabulário do setor {sector or 'da organização'}."
+        vocabulary = str(
+            survey_snapshot.get("instrucao_vocabulario")
+            or "Responda em português do Brasil."
+        )
+        forbidden = survey_snapshot.get("termos_proibidos") or []
+        forbidden_note = (
+            "Não use no título estas palavras: " + ", ".join(str(term) for term in forbidden) + "."
+            if forbidden
+            else ""
         )
         sustain_note = ""
         if urgency_scale and sustain:
@@ -484,7 +520,7 @@ OCORRÊNCIAS DO GEMBA (últimos 30 dias):
 CONTEXTO DA ORGANIZAÇÃO:
 {json.dumps({k: context.get(k) for k in ("dados_mercado", "dados_clientes", "clima_organizacional", "mercado_resumo", "dados_etnograficos", "clima_resumo") if context.get(k)}, ensure_ascii=False, indent=2)}
 
-COMO PRIORIZAR: Um bloco com {distance_word} alta e que, ao mesmo tempo, trate uma ocorrência real do gemba vem na frente. Use o contexto para a justificativa falar do momento desta organização, no vocabulário do setor.
+COMO PRIORIZAR: Siga a ordem do catálogo ({distance_word}). Use o contexto e, quando houver, uma fala da escola. A justificativa cita no máximo uma fala, entre aspas. Não repita a mesma abertura entre desafios. Não escreva nota com casa decimal: diga "a prática ainda é inicial" ou "a escola marcou como urgente".
 
 RACIOCÍNIO OBRIGATÓRIO POR SPRINT: Preencha primeiro _analise_gap, _analise_gemba e _analise_contexto. Eles sustentam o parágrafo final de justificativa_baseada_no_relatorio.
 
@@ -497,11 +533,13 @@ REGRAS ADICIONAIS:
 - Preencha _analise_gap, _analise_gemba e _analise_contexto antes da justificativa. A justificativa é um parágrafo só, sem tópicos.
 - {gemba_rule}
 - {sustain_note}{vocabulary}
+- {forbidden_note}
 - Saída: somente JSON válido, sem markdown.
 - No máximo {TD_GENESE_MAX_SPRINTS} sprints. Não tente cobrir o catálogo inteiro.
 - Cada campo de texto tem no máximo 400 caracteres. criteria_dod.required tem no máximo 4 itens. atividades_taticas tem no máximo 4 itens.
 - Feche o objeto JSON. Não continue escrevendo depois da última sprint.
-- O título da sprint é o nome do bloco em português simples, sem colchetes e sem siglas de dimensão.
+- O título do desafio tem até 70 caracteres, verbo no infinitivo e a língua de quem vive o setor. O nome do bloco não é o título; ele fica como método.
+- A justificativa não começa com o mesmo molde dos outros desafios e não traz número com casa decimal.
 """
 
     def _normalize_sprints(
@@ -539,9 +577,12 @@ REGRAS ADICIONAIS:
                     candidate,
                     ai_by_block.get(candidate["framework_block_id"]),
                     rank=index + 1,
+                    forbidden=list(survey_snapshot.get("termos_proibidos") or []),
                 )
                 for index, candidate in enumerate(block_candidates)
             ]
+        elif survey_snapshot.get("sem_sprint_de_framework"):
+            normalized = []
         else:
             mark_fallback()
             priority_domains = list(survey_snapshot.get("priority_domains") or [])
@@ -554,7 +595,7 @@ REGRAS ADICIONAIS:
             sprint["goals_payload"] = payload
             if sprint.get("origin_type") == TdOriginType.KAIZEN_EMERGENT.value:
                 sprint["origin_type"] = TdOriginType.BASELINE.value
-        if facts.get("has_occurrences"):
+        if facts.get("recurrent"):
             gemba, reason = self._build_gemba_sprint(facts, block_candidates, survey_snapshot)
             if gemba:
                 block_id = str(gemba.get("framework_block_id") or "")
@@ -581,16 +622,28 @@ REGRAS ADICIONAIS:
                     normalized.append(gemba)
                 survey_snapshot["gemba_bloco_escolha"] = reason
 
-        normalized.sort(
-            key=lambda s: (
-                -(s.get("gap_fp") or 0),
-                s.get("priority_rank") or 999,
+        urgency_scale = survey_snapshot.get("escala_futuro") == "urgencia"
+        if urgency_scale:
+            normalized.sort(
+                key=lambda sprint: (
+                    0 if (sprint.get("goals_payload") or {}).get("quadrante") == "agir_agora" else 1
+                    if (sprint.get("goals_payload") or {}).get("quadrante") == "fortalecer" else 2,
+                    -((sprint.get("goals_payload") or {}).get("score_futuro") or 0),
+                    (sprint.get("goals_payload") or {}).get("score_presente") or 0,
+                    sprint.get("priority_rank") or 999,
+                )
             )
-        )
+        else:
+            normalized.sort(
+                key=lambda sprint: (
+                    -(sprint.get("gap_fp") or 0),
+                    sprint.get("priority_rank") or 999,
+                )
+            )
         for index, sprint in enumerate(normalized, start=1):
             sprint["priority_rank"] = index
             sprint["goals_payload"]["priority_rank"] = index
-
+        polish_justifications(normalized)
         return normalized
 
     def _sprint_from_block_candidate(
@@ -599,12 +652,14 @@ REGRAS ADICIONAIS:
         ai_item: dict[str, Any] | None,
         *,
         rank: int,
+        forbidden: list[str] | None = None,
     ) -> dict[str, Any]:
         block_name = candidate.get("name_bloc") or "Bloco metodológico"
         ai_item = ai_item or {}
-        title = _plain_sprint_title(
+        title = accept_school_title(
             ai_item.get("nome_sprint") or ai_item.get("name_sprn"),
             block_name,
+            forbidden,
         )
 
         origin = str(ai_item.get("origin_type") or TdOriginType.BASELINE.value).strip()
@@ -686,6 +741,10 @@ REGRAS ADICIONAIS:
             "gap_fp": candidate.get("gap_fp"),
             "score_presente": candidate.get("score_presente"),
             "score_futuro": candidate.get("score_futuro"),
+            "quadrante": candidate.get("quadrante"),
+            "motivo": candidate.get("motivo"),
+            "metodo": block_name,
+            "falas": candidate.get("falas") or [],
         }
 
         return {
@@ -696,6 +755,9 @@ REGRAS ADICIONAIS:
             "gemba_driven": gemba_driven,
             "priority_rank": rank,
             "gap_fp": candidate.get("gap_fp"),
+            "quadrante": candidate.get("quadrante"),
+            "dimension_key": candidate.get("dimension_key"),
+            "dimension_name": candidate.get("dimension_name"),
             "framework_block_id": candidate["framework_block_id"],
             "framework_deliverable_id": candidate.get("framework_deliverable_id"),
             "goals_payload": goals_payload,
@@ -764,11 +826,25 @@ REGRAS ADICIONAIS:
         block_candidates: list[dict[str, Any]],
         survey_snapshot: dict[str, Any],
     ) -> tuple[dict[str, Any] | None, str]:
-        if not facts.get("has_occurrences"):
+        if not facts.get("recurrent"):
             return None, ""
-        candidate, reason = choose_gemba_block(block_candidates)
         detail = str(facts.get("summary") or "")[:400]
-        title = str(facts.get("title") or "Tratar a causa mais frequente do gemba")[:255]
+        title = str(facts.get("title") or "Entender a ocorrência recorrente do gemba")[:255]
+        key_result, block = self._gemba_kr_and_block(facts)
+        candidate = None
+        reason = "A sprint de gemba ficou sem bloco do framework: o resultado-chave operacional não aponta um bloco."
+        if block is not None:
+            block_id = str(block.id)
+            candidate = next(
+                (item for item in block_candidates if item.get("framework_block_id") == block_id),
+                None,
+            )
+            if candidate is None:
+                candidate = self._candidate_from_block(block)
+            reason = (
+                f"Bloco «{block.name_bloc}» veio do resultado-chave operacional "
+                f"({facts.get('metric_key') or 'sem métrica'})."
+            )
         if candidate:
             sprint = self._sprint_from_block_candidate(candidate, None, rank=999)
             sprint["gemba_driven"] = True
@@ -783,16 +859,63 @@ REGRAS ADICIONAIS:
             sprint["goals_payload"]["swot_justification"] = detail
             sprint["gap_fp"] = candidate.get("gap_fp") or 0
             sprint["goals_payload"]["gap_fp"] = sprint["gap_fp"]
+            sprint["goals_payload"]["metric_key"] = facts.get("metric_key")
+            sprint["goals_payload"]["metodo"] = candidate.get("name_bloc")
+            if key_result is not None:
+                sprint["linked_kr_id"] = str(key_result.id)
+                sprint["goals_payload"]["linked_kr_id"] = str(key_result.id)
             survey_snapshot["gemba_bloco_escolha"] = reason
             return sprint, reason
 
         priority_domains = list(survey_snapshot.get("priority_domains") or ["Processos"])
-        return self._build_gemba_sprint_legacy(facts, priority_domains), reason
+        legacy = self._build_gemba_sprint_legacy(facts, priority_domains)
+        if legacy is None:
+            return None, reason
+        legacy["goals_payload"]["metric_key"] = facts.get("metric_key")
+        if key_result is not None:
+            legacy["linked_kr_id"] = str(key_result.id)
+            legacy["goals_payload"]["linked_kr_id"] = str(key_result.id)
+        survey_snapshot["gemba_bloco_escolha"] = reason
+        return legacy, reason
+
+    def _gemba_kr_and_block(self, facts: dict[str, Any]) -> tuple[Any, Any]:
+        metric = facts.get("metric_key")
+        if not metric:
+            return None, None
+        key_result = OkrKeyResult.query.filter_by(
+            tenant_id=self._tenant_id(), metric_key=str(metric)
+        ).first()
+        if key_result is None or key_result.framework_block_id is None:
+            return key_result, None
+        return key_result, db.session.get(FrameworkBlock, key_result.framework_block_id)
+
+    def _candidate_from_block(self, block: FrameworkBlock) -> dict[str, Any]:
+        from app.database.models import FrameworkDimension, FrameworkDomain
+
+        dimension = (
+            db.session.get(FrameworkDimension, block.dimension_id) if block.dimension_id else None
+        )
+        domain = db.session.get(FrameworkDomain, block.domain_id) if block.domain_id else None
+        return {
+            "framework_block_id": str(block.id),
+            "name_bloc": block.name_bloc,
+            "desc_bloc": block.desc_bloc,
+            "dimension_name": dimension.name_dime if dimension else None,
+            "domain_name": domain.name_doma if domain else None,
+            "dimension_key": dimension.dimension_key if dimension else None,
+            "domain_key": domain.domain_key if domain else None,
+            "dimension_num": dimension.legacy_id_dime if dimension else 0,
+            "paneldx_domain": "Processos",
+            "gap_fp": 0,
+            "score_presente": None,
+            "score_futuro": None,
+            "criteria_dod": {},
+        }
 
     def _build_gemba_sprint_legacy(
         self, facts: dict[str, Any], priority_domains: list[str]
     ) -> dict[str, Any] | None:
-        if not facts.get("has_occurrences"):
+        if not facts.get("recurrent"):
             return None
         domain = "Processos" if "Processos" in TD_OFFICIAL_DOMAINS_SET else (
             priority_domains[0] if priority_domains else "Processos"
@@ -879,13 +1002,24 @@ REGRAS ADICIONAIS:
         snapshot = dict(survey_snapshot)
         kept_ids, replaced_ids, kept_blocks = self._split_previous_sprints(previous)
         ordered = sorted(sprints_raw, key=lambda s: s.get("priority_rank") or 999)
-        ordered = self._retarget_gemba_if_block_is_kept(ordered, kept_blocks, snapshot)
+        had_gemba = any(item.get("gemba_driven") for item in ordered)
         ordered = [
             item
             for item in ordered
             if not item.get("framework_block_id")
             or str(item.get("framework_block_id")) not in kept_blocks
         ]
+        if had_gemba and not any(item.get("gemba_driven") for item in ordered):
+            snapshot["gemba_bloco_escolha"] = (
+                "O resultado-chave deste gemba já tem um desafio em andamento."
+            )
+        use_matrix = snapshot.get("escala_futuro") == "urgencia"
+        recommended_ids = {
+            id(item)
+            for item in pick_recommended(
+                [item for item in ordered if not item.get("gemba_driven")]
+            )
+        } if use_matrix else set()
         kanban_slots = 0
         recommended = 0
         backlog_reserve: list[dict[str, Any]] = []
@@ -896,6 +1030,10 @@ REGRAS ADICIONAIS:
                 if item.get("gemba_driven"):
                     item["_stage"] = TdKanbanStage.KAIZEN_ENTRADA.value
                     goals["recomendada_onda1"] = False
+                    kanban_slots += 1
+                elif use_matrix:
+                    item["_stage"] = TdKanbanStage.PLANEJADA.value
+                    goals["recomendada_onda1"] = id(item) in recommended_ids
                     kanban_slots += 1
                 elif recommended < TD_GENESE_ONDA1_ATIVAS:
                     item["_stage"] = TdKanbanStage.PLANEJADA.value
@@ -946,6 +1084,7 @@ REGRAS ADICIONAIS:
             row = db.session.get(TdSprint, sprint_id)
             if row is not None:
                 row.plan_id = plan.id
+        self._refresh_kept_sprints(kept_ids, snapshot)
 
         ordered = sorted(ordered, key=lambda s: s.get("priority_rank") or 999)
         for index, item in enumerate(ordered):
@@ -1066,6 +1205,17 @@ REGRAS ADICIONAIS:
                 rows.append((key_result, dimension_key))
         for sprint in sprints:
             goals = sprint.get("goals_payload") or {}
+            if sprint.get("gemba_driven"):
+                metric = goals.get("metric_key")
+                match = next(
+                    (key_result for key_result, _dimension in rows if metric and key_result.metric_key == metric),
+                    None,
+                )
+                if match is not None:
+                    sprint["linked_kr_id"] = str(match.id)
+                    goals["linked_kr_id"] = str(match.id)
+                    sprint["goals_payload"] = goals
+                continue
             block_id = str(sprint.get("framework_block_id") or goals.get("framework_block_id") or "")
             domain_key = goals.get("domain_key")
             dimension_key = goals.get("dimension_key")
@@ -1102,58 +1252,6 @@ REGRAS ADICIONAIS:
                 goals["linked_kr_id"] = str(match.id)
                 sprint["goals_payload"] = goals
         return None
-
-    def _retarget_gemba_if_block_is_kept(
-        self,
-        ordered: list[dict[str, Any]],
-        kept_blocks: set[str],
-        snapshot: dict[str, Any],
-    ) -> list[dict[str, Any]]:
-        """Se o bloco da sprint de gemba já está em andamento, a ocorrência vai para outro bloco livre."""
-        donors = [
-            item
-            for item in ordered
-            if item.get("gemba_driven")
-            and str(item.get("framework_block_id") or "") in kept_blocks
-        ]
-        if not donors:
-            return ordered
-        donor = donors[0]
-        host = next(
-            (
-                item
-                for item in ordered
-                if item is not donor
-                and str(item.get("framework_block_id") or "") not in kept_blocks
-                and not item.get("gemba_driven")
-            ),
-            None,
-        )
-        donor["gemba_driven"] = False
-        payload = donor.get("goals_payload") or {}
-        payload["gemba_driven"] = False
-        donor["goals_payload"] = payload
-        if host is None:
-            snapshot["gemba_bloco_escolha"] = (
-                "Havia ocorrência real do gemba, mas todos os blocos livres já estavam em andamento."
-            )
-            return ordered
-        host["gemba_driven"] = True
-        host["origin_type"] = TdOriginType.KAIZEN_EMERGENT.value
-        host["title"] = donor.get("title") or host.get("title")
-        host["description"] = donor.get("description") or host.get("description")
-        goals = dict(host.get("goals_payload") or {})
-        goals["gemba_driven"] = True
-        goals["name_sprn"] = host["title"]
-        goals["desc_sprn"] = host.get("description") or ""
-        goals["onda"] = "Gemba — Causa Raiz"
-        host["goals_payload"] = goals
-        snapshot["gemba_bloco_escolha"] = (
-            f"O bloco mais próximo da causa já está em andamento. "
-            f"A sprint de gemba ficou em «{goals.get('name_bloc') or host['title']}», "
-            f"domínio {goals.get('domain_name')}."
-        )
-        return ordered
 
     def _split_previous_sprints(
         self, previous: list[TdPlan]
@@ -1195,6 +1293,77 @@ REGRAS ADICIONAIS:
         ).first():
             return True
         return False
+
+    def _keys_from_block(self, sprint: TdSprint, goals: dict[str, Any]) -> dict[str, Any]:
+        if not sprint.framework_block_id:
+            return goals
+        if goals.get("dimension_key") and goals.get("domain_key") and goals.get("metodo"):
+            return goals
+        block = db.session.get(FrameworkBlock, sprint.framework_block_id)
+        if block is None:
+            return goals
+        from app.database.models import FrameworkDimension, FrameworkDomain
+
+        dimension = db.session.get(FrameworkDimension, block.dimension_id) if block.dimension_id else None
+        domain = db.session.get(FrameworkDomain, block.domain_id) if block.domain_id else None
+        if dimension is not None and not goals.get("dimension_key"):
+            goals["dimension_key"] = dimension.dimension_key
+        if domain is not None and not goals.get("domain_key"):
+            goals["domain_key"] = domain.domain_key
+        if block.name_bloc:
+            goals["metodo"] = goals.get("metodo") or block.name_bloc
+            goals["name_bloc"] = goals.get("name_bloc") or block.name_bloc
+        return goals
+
+    def _refresh_kept_sprints(self, kept_ids: list[uuid.UUID], snapshot: dict[str, Any]) -> None:
+        """Título e KR das sprints já em andamento, sem mexer na etapa nem no trabalho feito."""
+        forbidden = list(snapshot.get("termos_proibidos") or [])
+        pares = list(snapshot.get("pares") or [])
+        for sprint_id in kept_ids:
+            sprint = db.session.get(TdSprint, sprint_id)
+            if sprint is None:
+                continue
+            goals = dict(sprint.goals_payload or {})
+            goals = self._keys_from_block(sprint, goals)
+            pair = next(
+                (
+                    row
+                    for row in pares
+                    if row.get("dimension_key") == goals.get("dimension_key")
+                    and row.get("domain_key") == goals.get("domain_key")
+                ),
+                None,
+            )
+            if pair is not None and not goals.get("quadrante"):
+                goals["quadrante"] = pair.get("quadrante")
+                goals["motivo"] = pair.get("motivo")
+                goals["score_presente"] = goals.get("score_presente") if goals.get("score_presente") is not None else pair.get("presente")
+                goals["score_futuro"] = goals.get("score_futuro") if goals.get("score_futuro") is not None else pair.get("urgencia")
+            title = sprint.title or ""
+            technical = "[DIM" in title.upper() or "[TÁTICO" in title.upper() or "[TATICO" in title.upper()
+            block_name = str(goals.get("name_bloc") or goals.get("metodo") or "")
+            if technical:
+                proposed = _plain_sprint_title(title, block_name or "Desafio")
+                sprint.title = accept_school_title(proposed, block_name or proposed, forbidden)
+                goals["name_sprn"] = sprint.title
+                if block_name:
+                    goals["metodo"] = block_name
+            sprint.goals_payload = goals
+            if sprint.linked_kr_id is None:
+                payload = {
+                    "framework_block_id": str(sprint.framework_block_id) if sprint.framework_block_id else "",
+                    "goals_payload": goals,
+                    "gemba_driven": bool(goals.get("gemba_driven")),
+                }
+                self._link_key_results(sprint.tenant_id, [payload])
+                linked = payload.get("linked_kr_id")
+                if linked:
+                    try:
+                        sprint.linked_kr_id = uuid.UUID(str(linked))
+                    except (TypeError, ValueError):
+                        sprint.linked_kr_id = None
+                    goals["linked_kr_id"] = str(linked)
+                    sprint.goals_payload = goals
 
     def _tenant_id(self) -> uuid.UUID:
         tenant_id = getattr(g, "tenant_id", None)

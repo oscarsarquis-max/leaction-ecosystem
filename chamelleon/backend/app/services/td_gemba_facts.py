@@ -8,6 +8,8 @@ from collections import Counter
 from datetime import date, timedelta
 from typing import Any
 
+from flask import g as flask_g
+
 from app.database.models import db
 from app.models.inove_sync_models import GembaLesson
 from app.models.kaizen_models import (
@@ -18,6 +20,7 @@ from app.models.kaizen_models import (
 from app.services.field_operations_profile_service import gemba_for_tenant
 from app.services.operational_service import OperationalService
 from app.services.school_week_service import _cause_of_lesson, _is_interrupted, _is_substitution
+from app.services.sector_glossary import fold, glossary_for_tenant
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +77,9 @@ def _empty(*, profile: str | None) -> dict[str, Any]:
         "primary_count": 0,
         "unit_label": None,
         "title": None,
+        "recurrent": False,
+        "metric_key": None,
+        "registered_lessons": 0,
     }
 
 
@@ -112,6 +118,8 @@ def _turma_facts(tenant_id: uuid.UUID, profile: dict[str, Any]) -> dict[str, Any
     total = len(signaled) + (events if not interrupted else 0)
     if total <= 0:
         return _empty(profile="turma")
+    glossary = glossary_for_tenant(tenant_id)
+    recurrent = _is_recurrent(total, len(lessons), glossary)
 
     pieces = []
     if interrupted:
@@ -129,7 +137,9 @@ def _turma_facts(tenant_id: uuid.UUID, profile: dict[str, Any]) -> dict[str, Any
     if primary_cause:
         summary += f"; causa mais frequente: {primary_cause} ({primary_count})"
     unit = _most_common_point_name([*interrupted, *substitutions])
-    title_cause = primary_cause or "ocorrências das aulas"
+    kind = _turma_kind(interrupted, substitutions, events)
+    title = _turma_title(primary_cause, kind, glossary)
+    metric = (glossary.get("gemba_metrics") or {}).get(kind)
     return {
         "profile": "turma",
         "planning_view": profile.get("planning_view"),
@@ -145,7 +155,11 @@ def _turma_facts(tenant_id: uuid.UUID, profile: dict[str, Any]) -> dict[str, Any
         "primary_cause": primary_cause,
         "primary_count": primary_count,
         "unit_label": unit,
-        "title": f"Reduzir aulas interrompidas — {title_cause}",
+        "title": title,
+        "recurrent": recurrent,
+        "metric_key": metric,
+        "registered_lessons": len(lessons),
+        "abaixo_do_limiar": not recurrent,
     }
 
 
@@ -162,6 +176,8 @@ def _canteiro_facts(profile: dict[str, Any]) -> dict[str, Any]:
         facts = _empty(profile="canteiro")
         facts["planning_view"] = profile.get("planning_view")
         return facts
+    glossary = glossary_for_tenant(getattr(flask_g, "tenant_id", None))
+    recurrent = _is_recurrent(len(impediments), 0, glossary)
     causes: Counter[str] = Counter()
     units: Counter[str] = Counter()
     for row in impediments:
@@ -195,9 +211,48 @@ def _canteiro_facts(profile: dict[str, Any]) -> dict[str, Any]:
         "primary_cause": primary_cause,
         "primary_count": primary_count,
         "unit_label": unit,
-        "title": f"Reduzir impeditivos do canteiro — {primary_cause}",
+        "title": _canteiro_title(primary_cause, glossary),
         "impediments": impediments,
+        "recurrent": recurrent,
+        "metric_key": None,
+        "registered_lessons": 0,
+        "abaixo_do_limiar": not recurrent,
     }
+
+
+def _is_recurrent(total: int, registered: int, glossary: dict[str, Any]) -> bool:
+    """3 ocorrências no período, ou uma parcela das aulas. Uma ocorrência sozinha fica na semana."""
+    minimum = int(glossary.get("gemba_min_occurrences") or 3)
+    share = float(glossary.get("gemba_min_share") or 0.05)
+    if total >= minimum:
+        return True
+    if total < 2 or registered <= 0:
+        return False
+    return (total / registered) >= share
+
+
+def _turma_kind(interrupted: list, substitutions: list, events: int) -> str:
+    if interrupted or (events and not substitutions):
+        return "interrupcao"
+    if substitutions:
+        return "substituicao"
+    return "ocorrencia"
+
+
+def _turma_title(cause: str | None, kind: str, glossary: dict[str, Any]) -> str:
+    generic = {fold(str(item)) for item in glossary.get("generic_causes") or []}
+    titles = glossary.get("investigation_titles") or {}
+    if not cause or fold(cause) in generic:
+        return str(titles.get(kind) or "Entender por que as aulas estão sendo interrompidas")
+    return f"Reduzir aulas interrompidas — {cause}"
+
+
+def _canteiro_title(cause: str | None, glossary: dict[str, Any]) -> str:
+    generic = {fold(str(item)) for item in glossary.get("generic_causes") or []}
+    titles = glossary.get("investigation_titles") or {}
+    if not cause or fold(cause) in generic:
+        return str(titles.get("impeditivo") or "Entender o impeditivo mais frequente do canteiro")
+    return f"Reduzir impeditivos do canteiro — {cause}"
 
 
 def _most_common_point_name(lessons: list[GembaLesson]) -> str | None:

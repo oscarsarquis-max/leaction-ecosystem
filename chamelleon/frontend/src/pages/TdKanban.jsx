@@ -77,6 +77,11 @@ function SprintCard({
       <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
         {block?.pair || sprint.paneldx_domain}
       </p>
+      {sprint.goals_payload?.metodo &&
+        String(sprint.goals_payload.metodo).trim().toLowerCase() !==
+          String(title).trim().toLowerCase() && (
+          <p className="mt-1 text-xs text-slate-600">Método: {sprint.goals_payload.metodo}</p>
+        )}
       {showBlock && (
         <p className="mt-1 text-xs font-medium text-chameleon-dark">{block.dimBlock}</p>
       )}

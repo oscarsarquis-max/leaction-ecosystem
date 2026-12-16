@@ -16,10 +16,17 @@ from app.database.models import (
     AssessmentItem,
     AssessmentResponse,
     AssessmentSubmission,
+    Framework,
     FrameworkBlock,
     FrameworkDeliverable,
     FrameworkDimension,
     FrameworkDomain,
+    db,
+)
+from app.services.td_genesis_language import (
+    QUADRANT_LABELS,
+    practice_phrase,
+    urgency_phrase,
 )
 from app.services.diagnostic_scoring_service import _item_legacy_ids, _safe_float
 
@@ -213,6 +220,212 @@ def build_block_candidates(
     return candidates
 
 
+DEFAULT_URGENCY_THRESHOLD = 3.0
+QUADRANT_RANK = {"agir_agora": 0, "fortalecer": 1, "sustentar": 2, "acompanhar": 3}
+
+
+def urgency_threshold_for(framework_id: str | None) -> float:
+    if not framework_id:
+        return DEFAULT_URGENCY_THRESHOLD
+    framework = db.session.get(Framework, framework_id)
+    raw = ((framework.rules_metadata or {}) if framework else {}).get("urgency_threshold")
+    try:
+        return float(raw) if raw is not None else DEFAULT_URGENCY_THRESHOLD
+    except (TypeError, ValueError):
+        return DEFAULT_URGENCY_THRESHOLD
+
+
+def classify_quadrant(present: float, urgency: float, *, threshold: float = DEFAULT_URGENCY_THRESHOLD) -> tuple[str, str]:
+    """Matriz urgência × prática. A ordem dos testes resolve o encontro das duas últimas linhas."""
+    if urgency >= threshold and present < threshold:
+        return "agir_agora", "A urgência é alta e a prática ainda não chegou nesse nível."
+    if urgency >= threshold and present >= threshold and urgency > present:
+        return "fortalecer", "A prática já existe e a urgência pede que ela avance."
+    if present >= threshold and urgency <= present:
+        return "sustentar", "A prática atual já cobre a urgência."
+    return "acompanhar", "A urgência ainda não pede um desafio."
+
+
+def sort_urgency_pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(
+        rows,
+        key=lambda row: (
+            QUADRANT_RANK.get(row.get("quadrante"), 9),
+            -(row.get("score_futuro") if row.get("score_futuro") is not None else row.get("urgencia") or 0),
+            row.get("score_presente") if row.get("score_presente") is not None else row.get("presente") or 0,
+            row.get("dimension_num") or 0,
+            row.get("domain_name") or "",
+        ),
+    )
+
+
+def pick_recommended(rows: list[dict[str, Any]], *, limit: int = 3) -> list[dict[str, Any]]:
+    """As primeiras de Agir agora, em dimensões diferentes quando der. O resto vem de Fortalecer."""
+    agir = [row for row in rows if row.get("quadrante") == "agir_agora"]
+    fortalecer = [row for row in rows if row.get("quadrante") == "fortalecer"]
+    chosen: list[dict[str, Any]] = []
+    used: set[str] = set()
+
+    def dimension_of(row: dict[str, Any]) -> str:
+        return str(row.get("dimension_key") or row.get("dimension_name") or "")
+
+    for row in agir:
+        if len(chosen) >= limit:
+            return chosen
+        dimension = dimension_of(row)
+        if dimension and dimension in used:
+            continue
+        chosen.append(row)
+        if dimension:
+            used.add(dimension)
+    for row in agir:
+        if len(chosen) >= limit:
+            return chosen
+        if row in chosen:
+            continue
+        chosen.append(row)
+    for row in fortalecer:
+        if len(chosen) >= limit:
+            return chosen
+        chosen.append(row)
+    return chosen
+
+
+def _pair_record(gap_row: dict[str, Any], dim: Any, dom: Any, *, threshold: float) -> dict[str, Any]:
+    present = gap_row["score_presente"]
+    urgency = gap_row["score_futuro"]
+    quadrant, reason = classify_quadrant(present, urgency, threshold=threshold)
+    return {
+        "dimension_name": dim.name_dime if dim else str(gap_row["legacy_id_dime"]),
+        "domain_name": dom.name_doma if dom else str(gap_row["legacy_id_doma"]),
+        "dimension_key": getattr(dim, "dimension_key", None),
+        "domain_key": getattr(dom, "domain_key", None),
+        "dimension_num": getattr(dim, "legacy_id_dime", None) or 0,
+        "presente": present,
+        "urgencia": urgency,
+        "score_presente": present,
+        "score_futuro": urgency,
+        "quadrante": quadrant,
+        "quadrante_nome": QUADRANT_LABELS.get(quadrant, quadrant),
+        "motivo": reason,
+        "legacy_id_dime": gap_row["legacy_id_dime"],
+        "legacy_id_doma": gap_row["legacy_id_doma"],
+    }
+
+
+def _justifications_by_pair(submission: AssessmentSubmission, *, limit: int = 3) -> dict[tuple[int, int], list[str]]:
+    items = {
+        item.id: item
+        for item in AssessmentItem.query.filter_by(framework_id=submission.framework_id).all()
+    }
+    found: dict[tuple[int, int], list[str]] = defaultdict(list)
+    for response in AssessmentResponse.query.filter_by(submission_id=submission.id).all():
+        item = items.get(response.assessment_item_id)
+        raw = response.raw_response if isinstance(response.raw_response, dict) else {}
+        text = str(raw.get("justification") or "").strip()
+        if not item or not text:
+            continue
+        legacy_dimension, legacy_domain, _prefu = _item_legacy_ids(item)
+        if legacy_dimension is None or legacy_domain is None:
+            continue
+        key = (int(legacy_dimension), int(legacy_domain))
+        if text in found[key] or len(found[key]) >= limit:
+            continue
+        found[key].append(text[:180])
+    return found
+
+
+def build_urgency_catalog(submission: AssessmentSubmission) -> dict[str, Any]:
+    """Pares classificados. Só Agir agora e Fortalecer, com bloco, viram sprint."""
+    threshold = urgency_threshold_for(submission.framework_id)
+    framework_id = submission.framework_id
+    dimensions = FrameworkDimension.query.filter_by(framework_id=framework_id).all()
+    domains = FrameworkDomain.query.filter_by(framework_id=framework_id).all()
+    dims_by_legacy = {
+        int(row.legacy_id_dime): row for row in dimensions if row.legacy_id_dime is not None
+    }
+    doms_by_legacy = {
+        int(row.legacy_id_doma): row for row in domains if row.legacy_id_doma is not None
+    }
+    blocks = (
+        FrameworkBlock.query.filter_by(framework_id=framework_id)
+        .order_by(FrameworkBlock.level_bloc.asc().nullslast(), FrameworkBlock.legacy_id_bloc.asc().nullslast())
+        .all()
+    )
+    blocks_by_pair: dict[tuple[str, str], list[FrameworkBlock]] = defaultdict(list)
+    for block in blocks:
+        if block.dimension_id and block.domain_id:
+            blocks_by_pair[(str(block.dimension_id), str(block.domain_id))].append(block)
+    deliverables = FrameworkDeliverable.query.filter_by(framework_id=framework_id).all()
+    derv_by_block: dict[str, list] = defaultdict(list)
+    for deliverable in deliverables:
+        derv_by_block[str(deliverable.block_id)].append(deliverable)
+    voices = _justifications_by_pair(submission)
+    pares: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for gap_row in compute_dimension_domain_gaps(submission, include_non_positive=True):
+        dim = dims_by_legacy.get(gap_row["legacy_id_dime"])
+        dom = doms_by_legacy.get(gap_row["legacy_id_doma"])
+        record = _pair_record(gap_row, dim, dom, threshold=threshold)
+        record["falas"] = voices.get((gap_row["legacy_id_dime"], gap_row["legacy_id_doma"]), [])
+        pares.append(record)
+        if not dim or not dom:
+            continue
+        pair_key = (str(dim.id), str(dom.id))
+        if pair_key in seen or record["quadrante"] not in {"agir_agora", "fortalecer"}:
+            continue
+        pair_blocks = blocks_by_pair.get(pair_key) or []
+        if not pair_blocks:
+            continue
+        seen.add(pair_key)
+        block = pair_blocks[0]
+        derv_list = derv_by_block.get(str(block.id)) or []
+        derv = derv_list[0] if derv_list else None
+        candidates.append(
+            {
+                "framework_block_id": str(block.id),
+                "framework_deliverable_id": str(derv.id) if derv else None,
+                "legacy_id_bloc": block.legacy_id_bloc,
+                "name_bloc": block.name_bloc,
+                "desc_bloc": block.desc_bloc,
+                "dimension_id": str(dim.id),
+                "domain_id": str(dom.id),
+                "dimension_name": record["dimension_name"],
+                "domain_name": record["domain_name"],
+                "dimension_num": record["dimension_num"],
+                "domain_key": record["domain_key"],
+                "dimension_key": record["dimension_key"],
+                "paneldx_domain": _map_domain_to_td(dom),
+                "gap_fp": gap_row["gap_fp"],
+                "score_presente": record["presente"],
+                "score_futuro": record["urgencia"],
+                "quadrante": record["quadrante"],
+                "motivo": record["motivo"],
+                "falas": record["falas"],
+                "name_derv": derv.name_derv if derv else None,
+                "derv_defi": derv.derv_defi if derv else None,
+                "derv_comp": derv.derv_comp if derv else None,
+                "derv_metr": derv.derv_metr if derv else None,
+                "criteria_dod": dict(derv.criteria_dod or {}) if derv else {},
+            }
+        )
+    pares = sort_urgency_pairs(pares)
+    candidates = sort_urgency_pairs(candidates)
+    return {
+        "limiar": threshold,
+        "pares": pares,
+        "candidates": candidates,
+        "pontos_a_sustentar": [row for row in pares if row["quadrante"] == "sustentar"],
+        "sem_urgencia_agora": [row for row in pares if row["quadrante"] == "acompanhar"],
+        "mensagem": (
+            "A escola não indicou urgência alta em nenhum tema"
+            if not candidates
+            else None
+        ),
+    }
+
+
 def sustain_points(submission: AssessmentSubmission) -> list[dict[str, Any]]:
     """Pares em que a prática atual já cobre a urgência. Não viram sprint."""
     framework_id = submission.framework_id
@@ -247,12 +460,13 @@ def format_block_catalog_for_prompt(
     *,
     urgency_scale: bool = False,
     sustain: list[dict[str, Any]] | None = None,
+    watch: list[dict[str, Any]] | None = None,
 ) -> str:
-    distance_label = "distância" if urgency_scale else "gap F−P"
+    distance_label = "quadrante" if urgency_scale else "gap F−P"
     future_label = "urgência" if urgency_scale else "futuro"
     if not candidates:
         empty = (
-            "Nenhum par dimensão × domínio com distância positiva e bloco metodológico vinculado."
+            "Nenhum par em Agir agora ou Fortalecer com bloco metodológico."
             if urgency_scale
             else "Nenhum par dimensão×domínio com gap F−P positivo e bloco metodológico vinculado."
         )
@@ -261,24 +475,39 @@ def format_block_catalog_for_prompt(
         lines = [
             "CATÁLOGO DE BLOCOS (use o id_bloc exato — UUID do bloco):",
             "A prioridade é a ordem deste catálogo: dimensão e domínio do próprio framework.",
-            f"No JSON, no máximo {TD_GENESE_MAX_SPRINTS} sprints, as de maior {distance_label}. Não invente blocos.",
+            (
+                "A ordem é Agir agora, depois Fortalecer. Não invente blocos."
+                if urgency_scale
+                else f"No JSON, no máximo {TD_GENESE_MAX_SPRINTS} sprints, as de maior {distance_label}. Não invente blocos."
+            ),
         ]
         for cand in candidates:
-            lines.append(
-                f"id_bloc={cand['framework_block_id']} | {cand['name_bloc']} | "
-                f"Dimensão: {cand['dimension_name']} | Domínio: {cand['domain_name']} | "
-                f"presente={cand['score_presente']:.2f} | {future_label}={cand['score_futuro']:.2f} | "
-                f"{distance_label}={cand['gap_fp']:.2f}"
-            )
+            if urgency_scale:
+                lines.append(
+                    f"id_bloc={cand['framework_block_id']} | Método: {cand['name_bloc']} | "
+                    f"Dimensão: {cand['dimension_name']} | Domínio: {cand['domain_name']} | "
+                    f"Quadrante: {QUADRANT_LABELS.get(cand.get('quadrante'), '')} | "
+                    f"{practice_phrase(cand['score_presente'])} | {urgency_phrase(cand['score_futuro'])}"
+                )
+            else:
+                lines.append(
+                    f"id_bloc={cand['framework_block_id']} | {cand['name_bloc']} | "
+                    f"Dimensão: {cand['dimension_name']} | Domínio: {cand['domain_name']} | "
+                    f"presente={cand['score_presente']:.2f} | {future_label}={cand['score_futuro']:.2f} | "
+                    f"{distance_label}={cand['gap_fp']:.2f}"
+                )
+            for voice in cand.get("falas") or []:
+                lines.append(f"  fala da escola: \"{voice}\"")
             if cand.get("name_derv"):
                 lines.append(f"  → Entregável: {cand['name_derv']}")
     if urgency_scale and sustain:
-        lines.append("PONTOS A SUSTENTAR (presente já cobre a urgência; não viram sprint):")
+        lines.append("PONTOS A SUSTENTAR (não viram sprint):")
         for row in sustain:
-            lines.append(
-                f"- {row['dimension_name']} × {row['domain_name']}: "
-                f"presente {row['presente']}, urgência {row['urgencia']}"
-            )
+            lines.append(f"- {row['dimension_name']} × {row['domain_name']}: {row.get('motivo')}")
+    if urgency_scale and watch:
+        lines.append("SEM URGÊNCIA AGORA (não viram sprint):")
+        for row in watch[:12]:
+            lines.append(f"- {row['dimension_name']} × {row['domain_name']}: {row.get('motivo')}")
     return "\n".join(lines)
 
 

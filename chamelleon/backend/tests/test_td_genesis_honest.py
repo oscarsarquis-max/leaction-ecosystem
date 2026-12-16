@@ -33,6 +33,8 @@ from app.models.okr_models import OkrDriver, OkrKeyResult, OkrObjective
 from app.models.operational_models import OperationalSite
 from app.models.td_models import TdKanbanStage, TdPlan, TdSprint
 from app.services.operational_service import OperationalService
+from app.services.td_framework_gap_service import classify_quadrant, pick_recommended, sort_urgency_pairs
+from app.services.td_genesis_language import accept_school_title, polish_justifications
 from app.services.td_genesis_service import TdGenesisService
 from app.services.td_gemba_facts import EMPTY_GEMBA_NOTE
 
@@ -208,6 +210,7 @@ class HonestGenesisTests(unittest.TestCase):
         )
         db.session.add(objective)
         db.session.flush()
+        cls.objective_id = objective.id
         cls.kr_block = OkrKeyResult(
             tenant_id=cls.linked,
             objective_id=objective.id,
@@ -357,10 +360,12 @@ class HonestGenesisTests(unittest.TestCase):
                 Framework.query.filter_by(id=framework_id).delete(synchronize_session=False)
             db.session.commit()
 
-    def _generate(self, tenant_id, prompts):
+    def _generate(self, tenant_id, prompts, body=None):
+        payload = {"sprints": []} if body is None else body
+
         def _run(*_args, **kwargs):
             prompts.append(kwargs.get("prompt") or "")
-            return json.dumps({"sprints": []})
+            return json.dumps(payload)
 
         service = TdGenesisService()
         with self.app.test_request_context():
@@ -430,16 +435,19 @@ class HonestGenesisTests(unittest.TestCase):
             self._generate(self.linked, prompts)
             plan, sprints = self._sprints(self.linked)
             gemba = next(row for row in sprints if (row.goals_payload or {}).get("gemba_driven"))
-            self.assertEqual(gemba.title, "Reduzir aulas interrompidas — Aula interrompida")
+            self.assertEqual(gemba.title, "Entender por que as aulas estão sendo interrompidas")
             self.assertIn("3 aulas interrompidas", gemba.description)
             self.assertEqual(gemba.kanban_stage, TdKanbanStage.KAIZEN_ENTRADA.value)
-            self.assertIn("Rotina de aula", plan.survey_snapshot.get("gemba_bloco_escolha") or "")
+            self.assertIsNone(gemba.framework_block_id)
+            self.assertIsNone(gemba.linked_kr_id)
             by_domain = {(row.goals_payload or {}).get("domain_key"): row for row in sprints}
             self.assertEqual(by_domain["ic"].linked_kr_id, self.kr_block_id)
             self.assertEqual(by_domain["dc"].linked_kr_id, self.kr_domain_id)
             self.assertEqual(by_domain["cap"].linked_kr_id, self.kr_maturity_id)
             kept = by_domain["ic"]
             kept.kanban_stage = TdKanbanStage.EXECUCAO.value
+            kept.title = "[DIM 1] Validação de Problemas"
+            kept.linked_kr_id = None
             db.session.commit()
             kept_id = kept.id
             replaced_id = by_domain["cap"].id
@@ -449,6 +457,8 @@ class HonestGenesisTests(unittest.TestCase):
             self.assertIsNotNone(migrated)
             self.assertEqual(migrated.plan_id, plan.id)
             self.assertEqual(migrated.kanban_stage, TdKanbanStage.EXECUCAO.value)
+            self.assertFalse(migrated.title.startswith("[DIM"))
+            self.assertEqual(migrated.linked_kr_id, self.kr_block_id)
             self.assertIsNone(db.session.get(TdSprint, replaced_id))
             self.assertEqual(sum(1 for row in sprints if row.framework_block_id == self.blocks["ic"]["id"]), 1)
 
@@ -469,6 +479,19 @@ class HonestGenesisTests(unittest.TestCase):
                 return_value={
                     "consolidated_impediments": [
                         {"impediment_details": "chuva na laje", "site_name": "Obra Norte"},
+                    ]
+                },
+            ):
+                self._generate(self.work, prompts)
+            _plan, isolated = self._sprints(self.work)
+            self.assertFalse(any((row.goals_payload or {}).get("gemba_driven") for row in isolated))
+            with patch.object(
+                OperationalService,
+                "reports_summary",
+                return_value={
+                    "consolidated_impediments": [
+                        {"impediment_details": "chuva na laje", "site_name": "Obra Norte"},
+                        {"impediment_details": "chuva na laje", "site_name": "Obra Norte"},
                         {"impediment_details": "chuva na laje", "site_name": "Obra Norte"},
                     ]
                 },
@@ -477,7 +500,7 @@ class HonestGenesisTests(unittest.TestCase):
             _plan, sprints = self._sprints(self.work)
             gemba = next(row for row in sprints if (row.goals_payload or {}).get("gemba_driven"))
             self.assertIn("chuva na laje", gemba.title)
-            self.assertIn("2 metas não cumpridas", gemba.description)
+            self.assertIn("3 metas não cumpridas", gemba.description)
 
     def test_force_false_keeps_the_active_plan(self):
         with self.app.app_context():
@@ -490,3 +513,180 @@ class HonestGenesisTests(unittest.TestCase):
             agent.assert_not_called()
             self.assertTrue(result["reused"])
             self.assertEqual(result["plan"]["id"], str(plan.id))
+
+    def test_quadrant_order_recommended_dimensions_and_low_pair(self):
+        self.assertEqual(classify_quadrant(2.5, 4.5)[0], "agir_agora")
+        self.assertEqual(classify_quadrant(2, 4)[0], "agir_agora")
+        self.assertEqual(classify_quadrant(1, 3)[0], "agir_agora")
+        self.assertEqual(classify_quadrant(3, 5)[0], "fortalecer")
+        self.assertEqual(classify_quadrant(3, 4.5)[0], "fortalecer")
+        self.assertEqual(classify_quadrant(4, 2)[0], "sustentar")
+        self.assertEqual(classify_quadrant(1, 1)[0], "acompanhar")
+        ordered = sort_urgency_pairs(
+            [
+                {
+                    "quadrante": "agir_agora",
+                    "score_futuro": 3,
+                    "score_presente": 1,
+                    "dimension_num": 2,
+                    "domain_name": "Cultura e Clima",
+                },
+                {
+                    "quadrante": "agir_agora",
+                    "score_futuro": 3,
+                    "score_presente": 1,
+                    "dimension_num": 1,
+                    "domain_name": "MVPs Ilustrativos e Funcionais",
+                },
+            ]
+        )
+        self.assertEqual(ordered[0]["domain_name"], "MVPs Ilustrativos e Funcionais")
+        recommended = pick_recommended(
+            [
+                {"quadrante": "agir_agora", "dimension_key": "sv", "domain_name": "Governança"},
+                {"quadrante": "agir_agora", "dimension_key": "sv", "domain_name": "Portal"},
+                {"quadrante": "agir_agora", "dimension_key": "hc", "domain_name": "MVPs"},
+                {"quadrante": "fortalecer", "dimension_key": "da", "domain_name": "Seleção"},
+            ]
+        )
+        self.assertEqual([row["domain_name"] for row in recommended], ["Governança", "MVPs", "Portal"])
+        self.assertEqual(pick_recommended([{"quadrante": "acompanhar", "dimension_key": "sv"}]), [])
+        self.assertEqual(
+            [row["domain_name"] for row in pick_recommended([
+                {"quadrante": "fortalecer", "dimension_key": "sv", "domain_name": "Seleção"},
+                {"quadrante": "fortalecer", "dimension_key": "hc", "domain_name": "Caminhos"},
+            ])],
+            ["Seleção", "Caminhos"],
+        )
+        self.assertEqual(accept_school_title("Lançar um MVP com o cliente", "Bloco Rotina de aula", ["mvp"]), "Bloco Rotina de aula")
+        rows = [
+            {"goals_payload": {"justificativa_baseada_no_relatorio": "A prática ainda é inicial neste tema agora 1,50."}},
+            {"goals_payload": {"justificativa_baseada_no_relatorio": "A prática ainda é inicial neste tema agora também."}},
+        ]
+        polish_justifications(rows)
+        first = rows[0]["goals_payload"]["justificativa_baseada_no_relatorio"]
+        second = rows[1]["goals_payload"]["justificativa_baseada_no_relatorio"]
+        self.assertNotIn("1,50", first)
+        self.assertNotEqual(tuple(first.split()[:6]), tuple(second.split()[:6]))
+
+    def test_one_interruption_stays_off_the_roadmap(self):
+        with self.app.app_context():
+            self._add_lessons(self.school, 1)
+            self._generate(self.school, [])
+            plan, sprints = self._sprints(self.school)
+            self.assertFalse(any((row.goals_payload or {}).get("gemba_driven") for row in sprints))
+            self.assertIn("abaixo do limiar", plan.survey_snapshot.get("gemba_nota") or "")
+
+    def test_recurrent_interruption_links_the_operational_kr(self):
+        with self.app.app_context():
+            dimension = FrameworkDimension.query.filter_by(framework_id=self.edu_fw).one()
+            domain = FrameworkDomain.query.filter_by(framework_id=self.edu_fw, domain_key="ds").one()
+            block = FrameworkBlock(
+                framework_id=self.edu_fw,
+                dimension_id=dimension.id,
+                domain_id=domain.id,
+                name_bloc="Conectividade e Nuvem",
+                legacy_id_bloc=90,
+            )
+            db.session.add(block)
+            db.session.flush()
+            metric = OkrKeyResult(
+                tenant_id=self.linked,
+                objective_id=self.objective_id,
+                description="Aulas sem interrupção",
+                kr_type="entrega",
+                metric_key="aulas_sem_interrupcao_pct",
+                framework_block_id=block.id,
+            )
+            db.session.add(metric)
+            db.session.flush()
+            metric_id = metric.id
+            block_id = block.id
+            self._add_lessons(self.linked, 3)
+            self._generate(self.linked, [])
+            _plan, sprints = self._sprints(self.linked)
+            gemba = next(row for row in sprints if (row.goals_payload or {}).get("gemba_driven"))
+            self.assertEqual(gemba.title, "Entender por que as aulas estão sendo interrompidas")
+            self.assertEqual(gemba.linked_kr_id, metric_id)
+            self.assertEqual(gemba.framework_block_id, block_id)
+
+    def test_forbidden_title_and_decimal_justification_are_normalized(self):
+        with self.app.app_context():
+            mold = "A prática ainda é inicial neste tema agora com nota 1,00."
+            body = {
+                "sprints": [
+                    {
+                        "framework_block_id": str(self.blocks["bm"]["id"]),
+                        "nome_sprint": "Lançar um MVP com o cliente",
+                        "justificativa_baseada_no_relatorio": mold,
+                    },
+                    {
+                        "framework_block_id": str(self.blocks["ic"]["id"]),
+                        "nome_sprint": "Organizar a rotina das turmas",
+                        "justificativa_baseada_no_relatorio": mold,
+                    },
+                ]
+            }
+            self._generate(self.school, [], body)
+            _plan, sprints = self._sprints(self.school)
+            by_block = {row.framework_block_id: row for row in sprints}
+            mvp = by_block[self.blocks["bm"]["id"]]
+            self.assertEqual(mvp.title, "Bloco Rotina de aula")
+            self.assertEqual((mvp.goals_payload or {}).get("metodo"), "Bloco Rotina de aula")
+            texts = [
+                (row.goals_payload or {}).get("justificativa_baseada_no_relatorio") or ""
+                for row in sprints
+                if (row.goals_payload or {}).get("justificativa_baseada_no_relatorio")
+            ]
+            self.assertTrue(texts)
+            self.assertFalse(any("1,00" in text or "1.00" in text for text in texts))
+            openings = [tuple(text.split()[:6]) for text in texts if len(text.split()) >= 6]
+            self.assertEqual(len(openings), len(set(openings)))
+
+    def test_no_framework_sprint_when_urgency_is_low(self):
+        with self.app.app_context():
+            future_ids = [
+                item.id
+                for item in AssessmentItem.query.filter_by(framework_id=self.edu_fw).all()
+                if (item.item_metadata or {}).get("prefu_ques") == "F"
+            ]
+            AssessmentResponse.query.filter(
+                AssessmentResponse.tenant_id == self.school,
+                AssessmentResponse.assessment_item_id.in_(future_ids),
+            ).update({AssessmentResponse.selected_value: 1}, synchronize_session=False)
+            db.session.commit()
+            self._generate(self.school, [])
+            plan, sprints = self._sprints(self.school)
+            self.assertIn("não indicou urgência alta", plan.survey_snapshot.get("sem_sprint_de_framework") or "")
+            self.assertEqual(sprints, [])
+            watch = plan.survey_snapshot.get("sem_urgencia_agora") or []
+            sustain = plan.survey_snapshot.get("pontos_a_sustentar") or []
+            self.assertTrue(any(row["domain_name"] == "Rotina de aula" for row in watch))
+            self.assertFalse(any(row["domain_name"] == "Rotina de aula" for row in sustain))
+
+    def _add_lessons(self, tenant_id, count):
+        site = OperationalSite(tenant_id=tenant_id, name=f"Escola {count}", industry_type="Educacao")
+        db.session.add(site)
+        db.session.flush()
+        point = GembaPoint(
+            tenant_id=tenant_id,
+            operational_site_id=site.id,
+            kind="turma",
+            name="Turma",
+            external_key=f"turma-{self.suffix}-{count}",
+        )
+        db.session.add(point)
+        db.session.flush()
+        today = date.today()
+        for index in range(count):
+            db.session.add(
+                GembaLesson(
+                    tenant_id=tenant_id,
+                    gemba_point_id=point.id,
+                    external_lesson_id=f"{self.suffix}-extra-{tenant_id.hex[:6]}-{index}",
+                    lesson_date=today - timedelta(days=index + 1),
+                    occurrence_type="interrompida",
+                    status="registrado",
+                )
+            )
+        db.session.commit()
