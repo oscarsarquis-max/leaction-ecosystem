@@ -69,7 +69,7 @@ describe("editor de produtos", () => {
     expect(screen.getByRole("button", { name: "Subir Farinha de trigo" })).toBeEnabled();
   });
 
-  it("KIT1: o tipo vem primeiro e, para kit, só os campos do kit aparecem", async () => {
+  it("KIT1: o tipo vem primeiro e, para kit, as opções já vêm prontas; só falta o preço", async () => {
     const user = userEvent.setup();
     render(<ProductEditor productId={null} onBack={() => undefined} onSaved={() => undefined} onDeleted={() => undefined} />);
     const tipo = screen.getByLabelText("Tipo de item");
@@ -83,14 +83,17 @@ describe("editor de produtos", () => {
     expect(screen.queryByRole("heading", { name: "Ingredientes básicos" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Tipo de pão" })).not.toBeInTheDocument();
     expect(screen.queryByText("Pode entrar como sabor nos kits")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Adicionar 2 pães de 250 g" }));
-    await user.click(screen.getByRole("button", { name: "Adicionar 1 pão de 250 g" }));
+    // A opção vazia de 500 g sai; "2 pães" e "1 pão" entram prontas, sem "Tipo" nem "Pães físicos".
+    expect(screen.queryByDisplayValue("500 g")).not.toBeInTheDocument();
     expect(screen.getByDisplayValue("2 pães de 250 g")).toBeInTheDocument();
     expect(screen.getByDisplayValue("1 pão de 250 g")).toBeInTheDocument();
-    // A opção de 500 g vazia do início sai quando o kit ganha os pacotes.
-    expect(screen.queryByDisplayValue("500 g")).not.toBeInTheDocument();
-    expect(screen.getAllByLabelText("Unidades nesta embalagem").map((el) => (el as HTMLInputElement).value)).toEqual(["2", "1"]);
+    expect(screen.getAllByLabelText("Quantos pães o kit leva").map((el) => (el as HTMLInputElement).value)).toEqual(["2", "1"]);
+    expect(screen.queryByLabelText("Pães físicos por unidade comercial")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tipo")).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText("Preço do kit (ex.: 65,00)")).toHaveLength(2);
+    // Os dois tamanhos já existem: os botões de acrescentar somem.
+    expect(screen.queryByRole("button", { name: "Adicionar 2 pães de 250 g" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remover opção 2" }));
+    expect(screen.getByRole("button", { name: "Adicionar 1 pão de 250 g" })).toBeInTheDocument();
   });
 });
-

@@ -99,6 +99,21 @@ type EditorProps = {
   onDeleted: () => void;
 };
 
+/** Nome que o cliente vê na opção do kit: "1 pão de 250 g" / "2 pães de 250 g". */
+export function kitOptionName(units: number): string {
+  return units === 1 ? "1 pão de 250 g" : `${units} pães de 250 g`;
+}
+
+function kitOption(units: number): VariantDraft {
+  return emptyVariant({
+    presentation_type: "pack",
+    display_name: kitOptionName(units),
+    net_weight_grams: "",
+    units_per_pack: String(units),
+    physical_units: String(units),
+  });
+}
+
 export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorProps) {
   const [draft, setDraft] = useState<ProductDraft>({
     name: "",
@@ -129,6 +144,8 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
   const [dirty, setDirty] = useState(false);
   const [bases, setBases] = useState<Array<{ id: string; name: string; code: string }>>([]);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** Produto novo já criado nesta tela: as próximas tentativas atualizam ele, em vez de criar outro. */
+  const createdId = useRef<string | null>(null);
 
   useEffect(() => {
     adminRequest<Array<{ id: string; name: string; code: string; is_active?: boolean }>>(
@@ -178,6 +195,22 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [dirty]);
+
+  /** Kit: as opções de peso ainda sem preço e sem cadastro saem, e entram "2 pães" e "1 pão" prontos. */
+  function chooseKind(kind: ProductDraft["kind"]) {
+    if (kind === "kit") {
+      setDraft((current) => {
+        const kept = current.variants.filter(
+          (row) => row.id || row.price_text.trim() || row.presentation_type === "pack",
+        );
+        const variants = kept.some((row) => row.presentation_type === "pack") ? kept : [...kept, kitOption(2), kitOption(1)];
+        return { ...current, kind, promo_theme: current.promo_theme, variants };
+      });
+      setDirty(true);
+      return;
+    }
+    update("kind", kind);
+  }
 
   function update<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -236,14 +269,18 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
       variants: draft.variants.map((variant) => ({
         id: variant.id,
         display_name: variant.display_name.trim() || suggestName(variant),
-        presentation_type: variant.presentation_type,
+        presentation_type: isKit ? "pack" : variant.presentation_type,
         net_weight_grams:
           variant.presentation_type === "weight" ? Number.parseInt(variant.net_weight_grams, 10) : null,
         units_per_pack:
           variant.presentation_type === "pack" ? Number.parseInt(variant.units_per_pack, 10) : null,
         price_text: variant.price_text,
         is_active: variant.is_active,
-        physical_units: variant.physical_units.trim() ? Number.parseInt(variant.physical_units, 10) : null,
+        physical_units: isKit
+          ? Number.parseInt(variant.units_per_pack, 10) || null
+          : variant.physical_units.trim()
+            ? Number.parseInt(variant.physical_units, 10)
+            : null,
       })),
     };
   }
@@ -277,8 +314,9 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
     setSuccess(null);
     try {
       let current = detail;
-      if (productId) {
-        current = await adminRequest<AdminProductDetail>(`/api/v1/admin/products/${productId}`, {
+      const savedId = productId ?? createdId.current;
+      if (savedId) {
+        current = await adminRequest<AdminProductDetail>(`/api/v1/admin/products/${savedId}`, {
           method: "PUT",
           body: JSON.stringify(payload()),
         });
@@ -287,6 +325,8 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           method: "POST",
           body: JSON.stringify(payload()),
         });
+        createdId.current = current.id;
+        setDetail(current);
       }
       const afterImage = await uploadIfNeeded(current.id);
       current = afterImage ?? current;
@@ -317,10 +357,16 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
       setPreview(current.featured_image?.url ?? preview);
       setDirty(false);
       if (!productId) {
+        createdId.current = null;
         onSaved(current.id);
       }
     } catch (reason) {
-      setError(reason instanceof AdminApiError ? reason.message : "Não foi possível salvar.");
+      const message = reason instanceof AdminApiError ? reason.message : "Não foi possível salvar.";
+      setError(
+        createdId.current && !productId
+          ? `O rascunho foi salvo (com a foto, se você escolheu uma), mas ainda falta: ${message}. Corrija e clique de novo.`
+          : message,
+      );
     } finally {
       setSaving(null);
     }
@@ -380,7 +426,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           Tipo de item
           <select
             value={draft.kind}
-            onChange={(event) => update("kind", event.target.value === "kit" ? "kit" : "bread")}
+            onChange={(event) => chooseKind(event.target.value === "kit" ? "kit" : "bread")}
           >
             <option value="bread">Pão da vitrine</option>
             <option value="kit">Kit promocional (topo da página)</option>
@@ -572,9 +618,8 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
         <h2>Variações</h2>
         {isKit ? (
           <p className="admin-muted">
-            Cada opção do kit é um pacote: “Unidades nesta embalagem” é quantos pães o kit leva, e o preço é o do kit
-            inteiro. Use os botões abaixo para criar “1 pão de 250 g” e “2 pães de 250 g” já preenchidos e só ajuste
-            o preço.
+            Cada opção é um tamanho do kit. Preencha só o preço de cada uma; o nome e a quantidade de pães já vêm
+            prontos. Para tirar um tamanho, use “Remover opção”.
           </p>
         ) : (
           <p className="admin-muted">
@@ -603,6 +648,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
                 </span>
               ) : null}
             </label>
+            {isKit ? null : (
             <label>
               Tipo
               <select
@@ -626,6 +672,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
                 <option value="pack">Unidade ou pacote</option>
               </select>
             </label>
+            )}
             {variant.presentation_type === "weight" ? (
               <label>
                 Peso de cada pão (gramas)
@@ -650,7 +697,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
               </label>
             ) : (
               <label>
-                Unidades nesta embalagem
+                {isKit ? "Quantos pães o kit leva" : "Unidades nesta embalagem"}
                 <input
                   inputMode="numeric"
                   value={variant.units_per_pack}
@@ -659,7 +706,17 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
                   onChange={(event) => {
                     const next = [...draft.variants];
                     const updated = { ...variant, units_per_pack: event.target.value };
-                    updated.display_name = suggestName(updated);
+                    if (isKit) {
+                      const before = Number.parseInt(variant.units_per_pack, 10);
+                      const after = Number.parseInt(event.target.value, 10);
+                      // O nome acompanha a quantidade só enquanto ainda é o nome automático.
+                      if (variant.display_name === kitOptionName(before) && after > 0) {
+                        updated.display_name = kitOptionName(after);
+                      }
+                      updated.physical_units = event.target.value;
+                    } else {
+                      updated.display_name = suggestName(updated);
+                    }
                     next[index] = updated;
                     update("variants", next);
                   }}
@@ -671,6 +728,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
                 ) : null}
               </label>
             )}
+            {isKit ? null : (
             <label>
               Pães físicos por unidade comercial
               <input
@@ -683,8 +741,9 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
                 }}
               />
             </label>
+            )}
             <label>
-              Preço (ex.: 24,90)
+              {isKit ? "Preço do kit (ex.: 65,00)" : "Preço (ex.: 24,90)"}
               <input
                 value={variant.price_text}
                 aria-invalid={Boolean(fieldErrors[`variant-${index}-price`])}
@@ -745,7 +804,14 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
         ))}
         {isKit ? (
         <div className="admin-actions">
-          {[1, 2].map((units) => (
+          {[1, 2]
+            .filter(
+              (units) =>
+                !draft.variants.some(
+                  (row) => row.presentation_type === "pack" && row.units_per_pack.trim() === String(units),
+                ),
+            )
+            .map((units) => (
             <button
               key={units}
               type="button"
@@ -755,13 +821,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
                   ...draft.variants.filter(
                     (row) => row.id || row.price_text.trim() || row.presentation_type === "pack",
                   ),
-                  emptyVariant({
-                    presentation_type: "pack",
-                    display_name: units === 1 ? "1 pão de 250 g" : "2 pães de 250 g",
-                    net_weight_grams: "",
-                    units_per_pack: String(units),
-                    physical_units: String(units),
-                  }),
+                  kitOption(units),
                 ])
               }
             >
