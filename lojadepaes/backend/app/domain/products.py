@@ -140,6 +140,19 @@ def publication_ready(product: Product, ingredients: list[ProductIngredient], va
         missing.append("foto destacada")
     if not product.featured_image_alt.strip():
         missing.append("texto alternativo da imagem")
+    if product.kind == "kit":
+        packs = [
+            row
+            for row in sellable_variants(variants)
+            if row.presentation_type == PresentationType.PACK.value
+            and row.units_per_pack is not None
+            and 1 <= row.units_per_pack <= 6
+        ]
+        if not packs:
+            missing.append("uma variação de pacote à venda, com preço e de 1 a 6 pães")
+        if any(row.is_active and row.presentation_type != PresentationType.PACK.value for row in variants):
+            missing.append("somente opções do tipo pacote")
+        return missing
     if not ingredients:
         missing.append("ingredientes básicos")
     if not sellable_variants(variants):
@@ -185,6 +198,13 @@ def _replace_variants(session: Session, product: Product, items: list[VariantIn]
         row.net_weight_grams = item.net_weight_grams
         row.units_per_pack = item.units_per_pack
         row.physical_units = item.physical_units
+        if (
+            product.kind == "kit"
+            and row.presentation_type == PresentationType.PACK.value
+            and row.units_per_pack
+            and row.physical_units is None
+        ):
+            row.physical_units = row.units_per_pack
         row.price_cents = item.price_cents
         row.currency = "BRL"
         row.is_active = item.is_active
@@ -221,6 +241,9 @@ def create_product(session: Session, actor_ref: str, payload: ProductSaveIn) -> 
         featured_image_caption=payload.featured_image_caption.strip(),
         is_available=payload.is_available,
         fidelity_eligible=payload.fidelity_eligible,
+        kind=payload.kind,
+        promo_theme=payload.promo_theme,
+        kit_eligible=payload.kit_eligible,
         sort_order=payload.sort_order,
         editorial_status=EditorialStatus.DRAFT.value,
         recipe_base_id=_optional_recipe_base(session, payload.recipe_base_id),
@@ -254,11 +277,16 @@ def update_product(session: Session, product_id: UUID, actor_ref: str, payload: 
     product.featured_image_caption = payload.featured_image_caption.strip()
     product.is_available = payload.is_available
     product.fidelity_eligible = payload.fidelity_eligible
+    product.kind = payload.kind
+    product.promo_theme = payload.promo_theme
+    product.kit_eligible = payload.kit_eligible
     product.sort_order = payload.sort_order
     product.recipe_base_id = _optional_recipe_base(session, payload.recipe_base_id)
     product.updated_by_ref = actor_ref
     _replace_composition(session, product, payload.ingredients)
     _replace_variants(session, product, payload.variants)
+    if product.kind == "kit":
+        _clear_kit_from_showcase(session, product.id)
     session.flush()
     if product.editorial_status == EditorialStatus.PUBLISHED.value:
         gaps = publication_ready(product, _ingredients(session, product.id), _variants(session, product.id))
@@ -402,6 +430,9 @@ def product_detail(session: Session, product: Product) -> AdminProductDetail:
         editorial_status=product.editorial_status,
         is_available=product.is_available,
         fidelity_eligible=product.fidelity_eligible,
+        kind=product.kind,
+        promo_theme=product.promo_theme,
+        kit_eligible=product.kit_eligible,
         sort_order=product.sort_order,
         recipe_base_id=product.recipe_base_id,
         created_at=product.created_at,
@@ -521,6 +552,8 @@ def public_list_item(
         image_alt=product.featured_image_alt,
         image_caption=(product.featured_image_caption or "").strip(),
         is_available=product.is_available and bool(variants),
+        kind=product.kind,
+        promo_theme=product.promo_theme,
         from_price=MoneyOut(cents=lowest),
         price_is_from=bool(prices) and not same,
         variants=[_public_variant(row) for row in variants],
@@ -529,7 +562,10 @@ def public_list_item(
 
 
 def public_list(session: Session, page: int, page_size: int) -> PublicProductList:
-    published = select(Product).where(Product.editorial_status == EditorialStatus.PUBLISHED.value)
+    published = select(Product).where(
+        Product.editorial_status == EditorialStatus.PUBLISHED.value,
+        Product.kind != "kit",
+    )
     total = int(session.scalar(select(func.count()).select_from(published.subquery())) or 0)
     rows = session.scalars(
         published.options(
@@ -546,6 +582,57 @@ def public_list(session: Session, page: int, page_size: int) -> PublicProductLis
         page=page,
         page_size=page_size,
         total=total,
+    )
+
+
+def _clear_kit_from_showcase(session: Session, product_id: UUID) -> None:
+    rows = list(session.scalars(select(ShowcaseSlot).where(ShowcaseSlot.product_id == product_id)))
+    for row in rows:
+        row.product_id = None
+    if rows:
+        session.flush()
+
+
+def public_kits(session: Session):
+    from app.schemas.catalog_public import KitFlavorOut, PublicKitList
+
+    rows = session.scalars(
+        select(Product)
+        .where(
+            Product.editorial_status == EditorialStatus.PUBLISHED.value,
+            Product.is_available.is_(True),
+            Product.kind == "kit",
+        )
+        .options(
+            selectinload(Product.variants),
+            selectinload(Product.featured_image),
+            selectinload(Product.composition),
+        )
+        .order_by(Product.sort_order, Product.published_at.asc(), Product.name, Product.id)
+    ).all()
+    occupied = list(
+        session.execute(
+            select(ShowcaseSlot.product_id, ShowcaseSlot.position).where(
+                ShowcaseSlot.product_id.is_not(None)
+            )
+        )
+    )
+    slot_of = {product_id: int(position) for product_id, position in occupied if product_id is not None}
+    flavors = session.scalars(
+        select(Product).where(
+            Product.editorial_status == EditorialStatus.PUBLISHED.value,
+            Product.is_available.is_(True),
+            Product.kind == "bread",
+            Product.kit_eligible.is_(True),
+        )
+    ).all()
+    ordered = sorted(
+        flavors,
+        key=lambda product: (slot_of.get(product.id, 10_000), product.sort_order, product.name, str(product.id)),
+    )
+    return PublicKitList(
+        items=[public_detail(session, product.slug) for product in rows],
+        flavors=[KitFlavorOut(slug=product.slug, name=product.name) for product in ordered],
     )
 
 

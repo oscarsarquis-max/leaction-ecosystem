@@ -32,6 +32,8 @@ class PublicProductListItem(BaseModel):
     price_is_from: bool
     variants: list[PublicVariantOut]
     ingredients: list[PublicIngredientOut] = []
+    kind: str = "bread"
+    promo_theme: str | None = None
 
 
 class PublicProductList(BaseModel):
@@ -44,3 +46,13 @@ class PublicProductList(BaseModel):
 class PublicProductDetail(PublicProductListItem):
     long_description: str | None
     allergen_note: str
+
+
+class KitFlavorOut(BaseModel):
+    slug: str
+    name: str
+
+
+class PublicKitList(BaseModel):
+    items: list[PublicProductDetail]
+    flavors: list[KitFlavorOut]

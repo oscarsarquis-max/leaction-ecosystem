@@ -114,6 +114,10 @@ def lines_qualify_for_stamp(session: Session, quoted: list[dict]) -> bool:
         product = session.get(Product, UUID(str(product_id)))
         if product is None:
             continue
+        if getattr(product, "kind", "bread") == "kit":
+            if product_is_fidelity_eligible(product) and int(line.get("line_cents") or 0) > 0:
+                return True
+            continue
         if product.id not in showcase_ids:
             continue
         if int(line.get("line_cents") or 0) <= 0:

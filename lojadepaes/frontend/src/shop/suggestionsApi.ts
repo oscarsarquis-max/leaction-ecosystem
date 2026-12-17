@@ -59,7 +59,7 @@ export function submitDateRequest(payload: {
   intended_quantity?: number;
   message?: string;
   idempotency_key: string;
-  lines: Array<{ variant_id: string; quantity: number }>;
+  lines: Array<{ variant_id: string; quantity: number; kit_choices?: string[] }>;
 }): Promise<DateRequestResult> {
   return requestJson<DateRequestResult>("/api/v1/schedule/date-requests", {
     method: "POST",

@@ -36,6 +36,9 @@ function fromDetail(detail: AdminProductDetail): ProductDraft {
     featured_image_caption: detail.featured_image_caption ?? "",
     is_available: detail.is_available,
     fidelity_eligible: detail.fidelity_eligible ?? true,
+    kind: detail.kind === "kit" ? "kit" : "bread",
+    promo_theme: detail.promo_theme === "natal" ? "natal" : "padrao",
+    kit_eligible: detail.kit_eligible ?? true,
     sort_order: String(detail.sort_order),
     recipe_base_id: detail.recipe_base_id ?? "",
     ingredients: detail.ingredients.length ? detail.ingredients.map((row) => row.name) : [""],
@@ -106,6 +109,9 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
     featured_image_caption: "",
     is_available: true,
     fidelity_eligible: true,
+    kind: "bread",
+    promo_theme: "padrao",
+    kit_eligible: true,
     sort_order: "0",
     recipe_base_id: "",
     ingredients: ["Farinha de trigo", "Água", "Levain", "Sal"],
@@ -219,6 +225,9 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
       featured_image_caption: draft.featured_image_caption,
       is_available: draft.is_available,
       fidelity_eligible: draft.fidelity_eligible,
+      kind: draft.kind,
+      promo_theme: draft.kind === "kit" ? draft.promo_theme : null,
+      kit_eligible: draft.kind === "kit" ? false : draft.kit_eligible,
       sort_order: Number.parseInt(draft.sort_order, 10) || 0,
       recipe_base_id: draft.recipe_base_id || null,
       expected_updated_at: detail?.updated_at,
@@ -784,6 +793,44 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           />
           Participa da fidelidade (acúmulo e resgate)
         </label>
+        <label>
+          Tipo de item
+          <select
+            value={draft.kind}
+            onChange={(event) => update("kind", event.target.value === "kit" ? "kit" : "bread")}
+          >
+            <option value="bread">Pão da vitrine</option>
+            <option value="kit">Kit promocional (topo da página)</option>
+          </select>
+        </label>
+        {draft.kind === "kit" ? (
+          <>
+            <label>
+              Moldura do kit
+              <select
+                value={draft.promo_theme}
+                onChange={(event) => update("promo_theme", event.target.value === "natal" ? "natal" : "padrao")}
+              >
+                <option value="natal">Natal (guirlanda e laço)</option>
+                <option value="padrao">Padrão da Loja</option>
+              </select>
+            </label>
+            <p className="admin-muted">
+              O kit aparece no topo da página principal. Cada opção de compra é um pacote: use “Pacote” com 1 ou 2
+              unidades (por exemplo, “1 pão de 250 g” e “2 pães de 250 g”), com o preço do kit. O cliente escolhe um
+              sabor da vitrine para cada pão. Pães marcados como fora de kits (a Focaccia) não aparecem na escolha.
+            </p>
+          </>
+        ) : (
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              checked={draft.kit_eligible}
+              onChange={(event) => update("kit_eligible", event.target.checked)}
+            />
+            Pode entrar como sabor nos kits
+          </label>
+        )}
         <div className="admin-actions">
           <button type="button" className="admin-secondary" disabled={Boolean(saving)} onClick={() => void persist("draft")}>
             {saving === "draft" ? "Salvando…" : "Salvar rascunho"}

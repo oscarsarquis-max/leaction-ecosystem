@@ -72,7 +72,12 @@ export function CheckoutPage() {
       cart.lines.map((line) =>
         line.custom
           ? { kind: "custom" as const, dough_type_id: line.custom.doughTypeId, quantity: line.quantity }
-          : { kind: "product" as const, variant_id: line.variantId, quantity: line.quantity },
+          : {
+              kind: "product" as const,
+              variant_id: line.variantId,
+              quantity: line.quantity,
+              kit_choices: line.kitChoices?.map((choice) => choice.slug),
+            },
       ),
     [cart.lines],
   );
@@ -211,7 +216,7 @@ export function CheckoutPage() {
                     {line.variantName}
                     {line.packLabel ? ` · ${line.packLabel}` : ""}
                   </span>
-                  <AdaptationLineEditor line={line} />
+                  {line.kitChoices?.length ? null : <AdaptationLineEditor line={line} />}
                 </div>
                 <QuantityField
                   value={line.quantity}

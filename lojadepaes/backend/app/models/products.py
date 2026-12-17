@@ -58,6 +58,11 @@ class Product(UuidPkMixin, TimestampMixin, Base):
         ),
         CheckConstraint("char_length(name) BETWEEN 1 AND 120", name="ck_products_name"),
         CheckConstraint("char_length(slug) BETWEEN 1 AND 80", name="ck_products_slug"),
+        CheckConstraint("kind IN ('bread', 'kit')", name="ck_products_kind"),
+        CheckConstraint(
+            "promo_theme IS NULL OR promo_theme IN ('natal', 'padrao')",
+            name="ck_products_promo_theme",
+        ),
         Index("ix_products_status_available", "editorial_status", "is_available"),
         Index("ix_products_sort_published", "sort_order", "published_at"),
     )
@@ -77,6 +82,11 @@ class Product(UuidPkMixin, TimestampMixin, Base):
     editorial_status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
     is_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     fidelity_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="bread", server_default="bread")
+    promo_theme: Mapped[str | None] = mapped_column(String(20))
+    kit_eligible: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

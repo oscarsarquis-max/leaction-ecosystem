@@ -49,6 +49,7 @@ QUANTITY_REQUIRED_MESSAGE = "Informe a quantidade de pães: 1 ou mais."
 class DateRequestLineIn(BaseModel):
     variant_id: UUID
     quantity: int = Field(ge=1)
+    kit_choices: list[str] = Field(default_factory=list)
 
 
 class DateRequestCreateIn(BaseModel):

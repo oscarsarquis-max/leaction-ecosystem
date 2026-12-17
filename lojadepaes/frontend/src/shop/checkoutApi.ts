@@ -164,6 +164,8 @@ export type StorefrontItemPayload = {
   quantity: number;
   adaptation_text?: string;
   adaptation_reason?: "preference" | "dietary_restriction";
+  /** KIT1: slugs dos sabores, um por pão do kit. */
+  kit_choices?: string[];
 };
 
 export function quoteOrder(payload: {

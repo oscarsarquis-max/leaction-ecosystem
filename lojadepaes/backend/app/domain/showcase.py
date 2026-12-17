@@ -83,7 +83,7 @@ def fill_empty_showcase_slots(session: Session) -> None:
         product = row.product
         if product is None:
             continue
-        if product.editorial_status != EditorialStatus.PUBLISHED.value:
+        if product.editorial_status != EditorialStatus.PUBLISHED.value or product.kind == "kit":
             row.product_id = None
             released = True
     if released:
@@ -108,7 +108,10 @@ def fill_empty_showcase_slots(session: Session) -> None:
         product
         for product in session.scalars(
             select(Product)
-            .where(Product.editorial_status == EditorialStatus.PUBLISHED.value)
+            .where(
+                Product.editorial_status == EditorialStatus.PUBLISHED.value,
+                Product.kind != "kit",
+            )
             .order_by(
                 Product.sort_order.asc(),
                 Product.published_at.asc(),
@@ -128,7 +131,11 @@ def fill_empty_showcase_slots(session: Session) -> None:
 
 def place_published_on_showcase(session: Session, product_id: UUID) -> int | None:
     product = session.get(Product, product_id)
-    if product is None or product.editorial_status != EditorialStatus.PUBLISHED.value:
+    if (
+        product is None
+        or product.editorial_status != EditorialStatus.PUBLISHED.value
+        or product.kind == "kit"
+    ):
         return None
     ensure_slots(session)
     existing = session.scalar(select(ShowcaseSlot).where(ShowcaseSlot.product_id == product_id))
@@ -172,7 +179,7 @@ def public_showcase(session: Session) -> PublicProductList:
         product = row.product
         if product is None:
             continue
-        if product.editorial_status != EditorialStatus.PUBLISHED.value:
+        if product.editorial_status != EditorialStatus.PUBLISHED.value or product.kind == "kit":
             continue
         items.append(public_list_item(product))
     return PublicProductList(items=items, page=1, page_size=SLOT_COUNT, total=len(items))
@@ -184,6 +191,8 @@ def _require_product(session: Session, product_id: UUID) -> Product:
         raise NotFoundError("produto não encontrado")
     if product.editorial_status == EditorialStatus.ARCHIVED.value:
         raise ProductError("produto arquivado não entra na vitrine")
+    if product.kind == "kit":
+        raise ProductError("kit promocional fica no topo da página e não entra na vitrine")
     return product
 
 

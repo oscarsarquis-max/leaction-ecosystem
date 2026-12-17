@@ -6,6 +6,7 @@ import { InspirationWall } from "../features/inspiration/InspirationWall";
 import { HolidayGarland } from "../components/HolidayGarland";
 import { HomeContact } from "../components/HomeContact";
 import { StorefrontLayout } from "../components/StorefrontLayout";
+import { KitPromo } from "../shop/KitPromo";
 import { ProductShelf } from "../shop/ProductShelf";
 import { scrollToLocationHash } from "./homeHash";
 
@@ -30,6 +31,8 @@ export function App() {
       {/* Natal: some sozinha depois de 06/01. Para tirar antes, apague esta linha. */}
       <HolidayGarland />
       <main id="inicio">
+        {/* KIT1: kit promocional no topo; some sozinho sem kit publicado. */}
+        <KitPromo />
         <section className="intro">
           <div className="intro-copy">
             <p className="eyebrow">O DESPERTAR DO LEVAIN</p>

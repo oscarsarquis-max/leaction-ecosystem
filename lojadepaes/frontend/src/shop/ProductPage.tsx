@@ -10,6 +10,7 @@ import { packDescription, type AdaptationDraft } from "./selection";
 import { trackEvent } from "./tracking";
 import { BreadAccompaniments } from "../features/marketplace/BreadAccompaniments";
 import type { PublicProduct } from "./types";
+import { KitProductView } from "./KitPromo";
 
 type ProductPageProps = {
   slug: string;
@@ -74,6 +75,17 @@ export function ProductPage({ slug }: ProductPageProps) {
     trackEvent("fornada_escolher", {
       dados: { produto_id: variant.id, quantidade: quantity },
     });
+  }
+
+  if (product?.kind === "kit") {
+    return (
+      <main className="product-page">
+        <p className="eyebrow">
+          <a href="/#paes">Nossos pães</a>
+        </p>
+        <KitProductView product={product} />
+      </main>
+    );
   }
 
   return (

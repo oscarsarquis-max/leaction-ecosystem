@@ -7,7 +7,7 @@ from app.api.deps import AppSettings, DbSession, PreviewGate
 from app.domain.builder_proposal import resolve_proposal
 from app.domain.custom_loaf import public_builder_catalog
 from app.domain.media import open_media
-from app.domain.products import public_detail, public_list, published_media
+from app.domain.products import public_detail, public_kits, public_list, published_media
 from app.domain.showcase import public_showcase
 from app.domain.week_recipes import (
     featured_published,
@@ -15,7 +15,7 @@ from app.domain.week_recipes import (
     published_by_slug,
     search_published,
 )
-from app.schemas.catalog_public import PublicProductDetail, PublicProductList
+from app.schemas.catalog_public import PublicKitList, PublicProductDetail, PublicProductList
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -24,6 +24,12 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 def catalog_showcase(db: DbSession, response: Response, _: PreviewGate) -> PublicProductList:
     response.headers["Cache-Control"] = "no-store"
     return public_showcase(db)
+
+
+@router.get("/kits", response_model=PublicKitList)
+def catalog_kits(db: DbSession, response: Response, _: PreviewGate) -> PublicKitList:
+    response.headers["Cache-Control"] = "no-store"
+    return public_kits(db)
 
 
 @router.get("/products", response_model=PublicProductList)

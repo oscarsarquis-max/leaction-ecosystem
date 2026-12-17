@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.domain.bakery_time import bakery_today
 from app.domain.capacity import utc_now
 from app.domain.email_outbox import enqueue_admin_date_request_email, enqueue_date_request_email
+from app.domain.kits import apply_kit_choices, line_payload
 from app.domain.errors import ConfirmationError, ConflictError, NotFoundError, RateLimitError
 from app.models.date_requests import DateRequest, DateRequestEvent
 from app.models.products import Product, ProductVariant
@@ -81,17 +82,23 @@ def _cart_snapshot(session: Session, lines: list) -> tuple[list[dict], int]:
         product = session.get(Product, variant.product_id)
         if product is None:
             raise ConfirmationError("um pão da seleção não existe mais")
-        units = variant.physical_units if variant.physical_units is not None else 1
-        physical += units * line.quantity
-        snapshot.append(
+        raw = {"kit_choices": list(getattr(line, "kit_choices", None) or [])}
+        label, kit_units = apply_kit_choices(session, product, variant, raw, line.quantity)
+        if kit_units is not None:
+            units = kit_units
+        else:
+            each = variant.physical_units if variant.physical_units is not None else 1
+            units = each * line.quantity
+        physical += units
+        entry = line_payload(variant.id, line.quantity, raw["kit_choices"])
+        entry.update(
             {
                 "product_id": str(product.id),
-                "variant_id": str(variant.id),
                 "product_name": product.name,
-                "variant_name": variant.display_name,
-                "quantity": line.quantity,
+                "variant_name": label or variant.display_name,
             }
         )
+        snapshot.append(entry)
     return snapshot, physical
 
 

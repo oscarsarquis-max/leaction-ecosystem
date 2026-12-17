@@ -87,7 +87,7 @@ export function SelectionDrawer({ ordersEnabled = true }: { ordersEnabled?: bool
                   Revisar esta escolha
                 </button>
               ) : null}
-              <AdaptationLineEditor line={line} />
+              {line.kitChoices?.length ? null : <AdaptationLineEditor line={line} />}
             </div>
             <QuantityField
               value={line.quantity}

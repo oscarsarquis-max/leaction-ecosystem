@@ -1,7 +1,7 @@
 import { fetchBuilderCatalog } from "../features/bread-builder/builderApi";
 import { lineTotalCents, sumCents } from "../lib/money";
 import { fetchProduct } from "./catalogApi";
-import type { AdaptationDraft, PublicProduct, ResolvedLine, SelectionLine } from "./types";
+import type { AdaptationDraft, KitFlavor, PublicProduct, ResolvedLine, SelectionLine } from "./types";
 
 export type { AdaptationDraft };
 
@@ -106,13 +106,60 @@ function asLine(row: Record<string, unknown>): SelectionLine | null {
       reason: item.reason === "dietary_restriction" || item.reason === "preference" ? item.reason : "",
     });
   }
+  const kitChoices = asKitChoices(row.kitChoices);
   return {
     key: typeof row.key === "string" && row.key ? row.key : newLineKey(),
     slug: row.slug,
     variantId: row.variantId,
     quantity,
     adaptation,
+    ...(kitChoices ? { kitChoices } : {}),
   };
+}
+
+function asKitChoices(value: unknown): KitFlavor[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const choices = value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .filter((item) => typeof item.slug === "string" && item.slug && typeof item.name === "string")
+    .map((item) => ({ slug: item.slug as string, name: item.name as string }));
+  return choices.length ? choices : null;
+}
+
+/** "Limão e Azeitona" / "Limão" — rótulo dos sabores do kit no carrinho e no pedido. */
+export function kitFlavorsLabel(choices: KitFlavor[]): string {
+  const names = choices.map((choice) => choice.name);
+  if (names.length <= 1) {
+    return names.join("");
+  }
+  return `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
+}
+
+/** KIT1: mesmo kit com os mesmos sabores na mesma ordem soma quantidade; outra escolha vira outra linha. */
+export function applyKitAddition(
+  lines: SelectionLine[],
+  slug: string,
+  variantId: string,
+  choices: KitFlavor[],
+  quantity: number,
+): { lines: SelectionLine[]; message: string } {
+  const print = choices.map((choice) => choice.slug).join("|");
+  const next = lines.map((line) => ({ ...line }));
+  const existing = next.find(
+    (line) =>
+      !line.custom &&
+      line.variantId === variantId &&
+      (line.kitChoices ?? []).map((choice) => choice.slug).join("|") === print,
+  );
+  const verb = quantity === 1 ? "Kit adicionado" : `${quantity} kits adicionados`;
+  if (existing) {
+    existing.quantity = Math.min(LINE_QUANTITY_MAX, existing.quantity + quantity);
+    return { lines: next, message: `${verb}. Você tem ${existing.quantity} deste kit no carrinho.` };
+  }
+  next.push({ key: newLineKey(), slug, variantId, quantity, adaptation: null, kitChoices: choices.map((c) => ({ ...c })) });
+  return { lines: next, message: `${verb}.` };
 }
 
 export function readSelection(): SelectionLine[] {
@@ -374,6 +421,7 @@ export async function resolveSelection(lines: SelectionLine[]): Promise<{ lines:
       continue;
     }
     const available = product.is_available;
+    const kitChoices = line.kitChoices?.length ? line.kitChoices : null;
     resolved.push({
       key: line.key,
       slug: line.slug,
@@ -381,12 +429,13 @@ export async function resolveSelection(lines: SelectionLine[]): Promise<{ lines:
       quantity: line.quantity,
       productName: product.name,
       variantName: variant.display_name,
-      packLabel: packDescription(product, variant.id),
+      packLabel: kitChoices ? `Sabores: ${kitFlavorsLabel(kitChoices)}` : packDescription(product, variant.id),
       unitCents: unit,
       lineCents: available ? lineTotalCents(unit, line.quantity) : 0,
       available,
       notice: available ? null : "Temporariamente indisponível — não entra no total.",
       adaptation: line.adaptation ?? null,
+      ...(kitChoices ? { kitChoices } : {}),
     });
   }
   const totalCents = sumCents(resolved.filter((line) => line.available).map((line) => line.lineCents));
@@ -399,6 +448,7 @@ export function storefrontItemsFromLines(
     quantity: number;
     adaptation?: AdaptationDraft | null;
     custom?: SelectionLine["custom"];
+    kitChoices?: KitFlavor[] | null;
   }>,
 ) {
   return lines.map((line) => {
@@ -421,6 +471,7 @@ export function storefrontItemsFromLines(
       quantity: line.quantity,
       adaptation_text: adaptation?.text,
       adaptation_reason: adaptation?.reason || undefined,
+      ...(line.kitChoices?.length ? { kit_choices: line.kitChoices.map((choice) => choice.slug) } : {}),
     };
   });
 }

@@ -31,6 +31,21 @@ export type PublicProduct = {
   variants: PublicVariant[];
   ingredients?: PublicIngredient[];
   allergen_note?: string;
+  /** KIT1: "kit" = kit promocional (escolha de sabores); ausente = pão da vitrine. */
+  kind?: "bread" | "kit";
+  /** Moldura do kit na vitrine: "natal" ou "padrao". */
+  promo_theme?: string | null;
+};
+
+/** Sabor da vitrine que pode entrar num kit (a Focaccia não entra). */
+export type KitFlavor = {
+  slug: string;
+  name: string;
+};
+
+export type PublicKitList = {
+  items: PublicProduct[];
+  flavors: KitFlavor[];
 };
 
 export type PublicProductList = {
@@ -60,6 +75,8 @@ export type SelectionLine = {
   quantity: number;
   adaptation?: AdaptationDraft | null;
   custom?: CustomSelection | null;
+  /** KIT1: um sabor por pão do kit, na ordem escolhida. */
+  kitChoices?: KitFlavor[] | null;
 };
 
 export type AdaptationDraft = {
@@ -82,4 +99,5 @@ export type ResolvedLine = {
   reviewTarget?: "flour" | "preparation" | null;
   adaptation?: AdaptationDraft | null;
   custom?: CustomSelection | null;
+  kitChoices?: KitFlavor[] | null;
 };

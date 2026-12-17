@@ -18,6 +18,7 @@ class StorefrontItemIn(BaseModel):
     quantity: int = Field(ge=1, le=20)
     adaptation_text: str | None = Field(default=None, max_length=500)
     adaptation_reason: Literal["preference", "dietary_restriction"] | None = None
+    kit_choices: list[str] = Field(default_factory=list)
 
 
 class StorefrontQuoteIn(BaseModel):

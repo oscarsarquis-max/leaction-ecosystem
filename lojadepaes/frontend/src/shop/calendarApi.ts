@@ -5,6 +5,7 @@ export type CalendarLine = {
   quantity: number;
   variant_id?: string;
   dough_type_id?: string;
+  kit_choices?: string[];
 };
 
 export type CalendarDay = {

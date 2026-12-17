@@ -59,6 +59,10 @@ export type AdminProductDetail = {
   editorial_status: string;
   is_available: boolean;
   fidelity_eligible: boolean;
+  /** KIT1 */
+  kind?: "bread" | "kit";
+  promo_theme?: string | null;
+  kit_eligible?: boolean;
   sort_order: number;
   recipe_base_id: string | null;
   created_at: string;
@@ -92,6 +96,9 @@ export type ProductDraft = {
   featured_image_caption: string;
   is_available: boolean;
   fidelity_eligible: boolean;
+  kind: "bread" | "kit";
+  promo_theme: "natal" | "padrao";
+  kit_eligible: boolean;
   sort_order: string;
   recipe_base_id: string;
   ingredients: string[];

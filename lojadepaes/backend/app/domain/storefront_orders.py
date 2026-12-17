@@ -154,6 +154,12 @@ def _quote_product(session: Session, raw: dict, quantity: int) -> tuple[dict, Pr
         "ingredients": [],
         "adaptation": _adaptation_from_raw(raw),
     }
+    from app.domain.kits import apply_kit_choices
+
+    label, units = apply_kit_choices(session, product, variant, raw, quantity)
+    if label is not None:
+        quoted["variant_name"] = label
+        quoted["physical_units"] = units
     return quoted, ProposedLine(kind="product", quantity=quantity, variant_id=variant.id)
 
 

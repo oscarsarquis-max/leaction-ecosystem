@@ -1,5 +1,5 @@
 import { ApiError, requestJson } from "../services/http";
-import type { PublicProduct, PublicProductList } from "./types";
+import type { PublicKitList, PublicProduct, PublicProductList } from "./types";
 
 export async function fetchShowcase(): Promise<PublicProductList> {
   return requestJson<PublicProductList>("/api/v1/catalog/showcase");
@@ -7,6 +7,11 @@ export async function fetchShowcase(): Promise<PublicProductList> {
 
 export async function fetchCatalog(page = 1): Promise<PublicProductList> {
   return requestJson<PublicProductList>(`/api/v1/catalog/products?page=${page}&page_size=24`);
+}
+
+/** KIT1: kits promocionais publicados e os sabores que podem entrar neles. */
+export async function fetchKits(): Promise<PublicKitList> {
+  return requestJson<PublicKitList>("/api/v1/catalog/kits");
 }
 
 export async function fetchProduct(slug: string): Promise<PublicProduct> {

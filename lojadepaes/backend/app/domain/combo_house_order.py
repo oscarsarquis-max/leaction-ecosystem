@@ -126,6 +126,7 @@ def bread_variants(session: Session, slug: str) -> tuple[Product, list[ProductVa
         product is None
         or product.editorial_status != EditorialStatus.PUBLISHED.value
         or not product.is_available
+        or product.kind == "kit"
     ):
         return None
     variants = [
@@ -226,6 +227,8 @@ def create_combo_house_order(
     requested = date.fromisoformat(str(payload["requested_date"]))
 
     product, variant = _load_variant(session, UUID(str(payload["variant_id"])))
+    if product.kind == "kit":
+        raise ConfirmationError("kit promocional não entra em combinação")
     if product.slug != bread_slug:
         raise ConfirmationError("a opção escolhida não é do pão desta combinação")
     if product.editorial_status != EditorialStatus.PUBLISHED.value or not product.is_available:

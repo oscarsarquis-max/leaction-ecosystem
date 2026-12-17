@@ -76,7 +76,9 @@ def _cart_lines(request: DateRequest) -> list[dict]:
             continue
         if parsed < 1:
             continue
-        lines.append({"variant_id": str(line["variant_id"]), "quantity": parsed})
+        from app.domain.kits import line_payload
+
+        lines.append(line_payload(line["variant_id"], parsed, line.get("kit_choices")))
     return lines
 
 
@@ -132,7 +134,9 @@ def resolve_acceptance_lines(
             return [], ["informe a quantidade de cada pão escolhido"]
         if parsed < 1:
             return [], ["cada pão precisa de quantidade 1 ou mais"]
-        cleaned.append({"variant_id": str(variant_id), "quantity": parsed})
+        from app.domain.kits import line_payload
+
+        cleaned.append(line_payload(variant_id, parsed, raw.get("kit_choices")))
     if informed is not None and len(cleaned) > 1:
         distributed = sum(row["quantity"] for row in cleaned)
         if distributed != informed:
@@ -163,7 +167,7 @@ def sellable_catalog(session: Session) -> list[dict]:
     ).all()
     choices = []
     for product, variant in rows:
-        if variant.price_cents is None or variant.price_cents <= 0:
+        if variant.price_cents is None or variant.price_cents <= 0 or product.kind == "kit":
             continue
         choices.append(
             {

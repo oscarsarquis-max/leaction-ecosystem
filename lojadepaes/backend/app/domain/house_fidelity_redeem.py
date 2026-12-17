@@ -53,7 +53,7 @@ def eligible_500g_variants(session: Session) -> list[dict]:
         if not is_500g_unit(variant):
             continue
         product = session.get(Product, variant.product_id)
-        if product is None or not product_is_fidelity_eligible(product):
+        if product is None or product.kind == "kit" or not product_is_fidelity_eligible(product):
             continue
         if product.id not in showcase_ids:
             continue
@@ -95,6 +95,7 @@ def redeem_loaf(
         or product is None
         or not variant.is_active
         or product.editorial_status != EditorialStatus.PUBLISHED.value
+        or product.kind == "kit"
         or not is_500g_unit(variant)
         or not product_is_fidelity_eligible(product)
         or product.id not in {item.id for item in vitrine_products(session)}

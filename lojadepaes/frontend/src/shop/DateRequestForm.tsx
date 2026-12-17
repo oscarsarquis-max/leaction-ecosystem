@@ -165,7 +165,11 @@ export function DateRequestForm({
         idempotency_key: idempotency,
         lines: lines
           .filter((line) => line.kind === "product" && line.variant_id)
-          .map((line) => ({ variant_id: line.variant_id as string, quantity: line.quantity })),
+          .map((line) => ({
+            variant_id: line.variant_id as string,
+            quantity: line.quantity,
+            ...(line.kit_choices?.length ? { kit_choices: line.kit_choices } : {}),
+          })),
       });
       writeStoredContact(name, email);
       trackEvent("data_solicitar", {

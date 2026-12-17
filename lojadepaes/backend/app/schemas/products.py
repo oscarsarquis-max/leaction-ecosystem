@@ -101,6 +101,9 @@ class ProductSaveIn(BaseModel):
     featured_image_caption: str = Field(default="", max_length=200)
     is_available: bool = True
     fidelity_eligible: bool = True
+    kind: Literal["bread", "kit"] = "bread"
+    promo_theme: Literal["natal", "padrao"] | None = None
+    kit_eligible: bool = True
     sort_order: int = 0
     expected_updated_at: datetime | None = None
     recipe_base_id: UUID | None = None
@@ -129,6 +132,14 @@ class ProductSaveIn(BaseModel):
     @classmethod
     def strip_text(cls, value: str) -> str:
         return value.strip()
+
+    @model_validator(mode="after")
+    def kit_theme(self) -> "ProductSaveIn":
+        if self.kind != "kit":
+            object.__setattr__(self, "promo_theme", None)
+        elif self.promo_theme not in {"natal", "padrao"}:
+            object.__setattr__(self, "promo_theme", "padrao")
+        return self
 
 
 class ProductListQuery(BaseModel):
@@ -171,6 +182,9 @@ class AdminProductDetail(BaseModel):
     editorial_status: str
     is_available: bool
     fidelity_eligible: bool = True
+    kind: Literal["bread", "kit"] = "bread"
+    promo_theme: Literal["natal", "padrao"] | None = None
+    kit_eligible: bool = True
     sort_order: int
     created_at: datetime
     updated_at: datetime

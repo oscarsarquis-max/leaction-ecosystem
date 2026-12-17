@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { trackEvent } from "./tracking";
 import {
   addCustomToSelection,
+  applyKitAddition,
   applyProductAddition,
   countItems,
   readSelection,
@@ -11,7 +12,7 @@ import {
   setLineQuantity,
   writeSelection,
 } from "./selection";
-import type { AdaptationDraft, CustomSelection, ResolvedLine, SelectionLine } from "./types";
+import type { AdaptationDraft, CustomSelection, KitFlavor, ResolvedLine, SelectionLine } from "./types";
 
 type CartContextValue = {
   lines: SelectionLine[];
@@ -22,6 +23,8 @@ type CartContextValue = {
   setOpen: (open: boolean) => void;
   add: (slug: string, variantId: string, quantity: number, adaptation?: AdaptationDraft | null) => void;
   addCustom: (custom: CustomSelection, quantity: number, adaptation?: AdaptationDraft | null) => void;
+  /** KIT1: kit promocional com um sabor por pão. */
+  addKit: (slug: string, variantId: string, choices: KitFlavor[], quantity: number) => void;
   changeQuantity: (lineKey: string, quantity: number) => void;
   changeAdaptation: (lineKey: string, adaptation: AdaptationDraft | null) => void;
   remove: (lineKey: string) => void;
@@ -77,6 +80,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [setOpen],
   );
 
+  const addKit = useCallback(
+    (slug: string, variantId: string, choices: KitFlavor[], quantity: number) => {
+      const applied = applyKitAddition(linesRef.current, slug, variantId, choices, quantity);
+      linesRef.current = applied.lines;
+      setLines(applied.lines);
+      setNotice(applied.message);
+      setOpen(true);
+      trackEvent("carrinho_adicionar", { dados: { produto_id: slug, quantidade: quantity } });
+    },
+    [setOpen],
+  );
+
   const addCustom = useCallback((custom: CustomSelection, quantity: number, adaptation?: AdaptationDraft | null) => {
     setLines((current) => addCustomToSelection(current, custom, quantity, adaptation));
     setOpen(false);
@@ -115,6 +130,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setOpen,
       add,
       addCustom,
+      addKit,
       changeQuantity,
       changeAdaptation,
       remove,
@@ -122,7 +138,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       refresh,
       notice,
     }),
-    [add, addCustom, changeAdaptation, changeQuantity, clear, lines, notice, open, refresh, remove, resolved, setOpen, totalCents],
+    [add, addCustom, addKit, changeAdaptation, changeQuantity, clear, lines, notice, open, refresh, remove, resolved, setOpen, totalCents],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
