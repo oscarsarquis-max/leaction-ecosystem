@@ -270,6 +270,7 @@ def _apply_schema_patches() -> None:
             "matrix_meta": "JSONB",
             "diagnostic_status": "VARCHAR(32)",
             "evaluated_at": "TIMESTAMP WITH TIME ZONE",
+            "conversation_script": "JSONB",
         }
         cols = {c["name"] for c in inspector.get_columns("assessment_submissions")}
         for col_name, col_type in maturity_columns.items():

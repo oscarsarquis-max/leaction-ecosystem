@@ -182,15 +182,15 @@ class AgentInvocationTests(unittest.TestCase):
                 "app.infrastructure.ai_client.get_bedrock_client",
                 return_value=_client(json.dumps({"reply": "Vamos olhar o indicador.", "proposals": []})),
             ):
-                reply, proposals = AssessmentConversationService()._converse(
+                turn = AssessmentConversationService()._converse(
                     message="O indicador está no mural.",
                     history=[],
                     theme_items=[item],
                     pending=[item],
                     coverage={"answered": 0, "total": 1},
                 )
-            self.assertIn("indicador", reply)
-            self.assertEqual(proposals, [])
+            self.assertIn("indicador", turn["reply"])
+            self.assertEqual(turn["proposals"], [])
             conversation = self._track("conversa_avaliacao")
             self.assertEqual(conversation.agent_key, "estrategico")
             self.assertEqual(conversation.status, "ok")
@@ -199,15 +199,15 @@ class AgentInvocationTests(unittest.TestCase):
                 "app.infrastructure.ai_client.get_bedrock_client",
                 return_value=_client("", error=RuntimeError("bedrock")),
             ):
-                fallback, empty = AssessmentConversationService()._converse(
+                fallback = AssessmentConversationService()._converse(
                     message="de novo",
                     history=[],
                     theme_items=[item],
                     pending=[item],
                     coverage={"answered": 0, "total": 1},
                 )
-            self.assertTrue(fallback)
-            self.assertEqual(empty, [])
+            self.assertTrue(fallback["reply"])
+            self.assertEqual(fallback["proposals"], [])
             failed = self._track("conversa_avaliacao")
             self.assertEqual(failed.status, "fallback")
             self.assertNotEqual(failed.id, conversation.id)

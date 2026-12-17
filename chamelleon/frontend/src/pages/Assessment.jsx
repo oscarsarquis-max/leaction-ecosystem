@@ -48,7 +48,7 @@ function isPresentItem(item) {
   return !String(item?.axis || '').includes('(Futuro)');
 }
 
-function buildAnswersPayload(answers, itemsById, { presentOnly = false } = {}) {
+function buildAnswersPayload(answers, itemsById, { presentOnly = false, notes = {}, origins = {} } = {}) {
   return Object.entries(answers)
     .filter(([assessmentItemId]) => {
       if (!presentOnly) return true;
@@ -57,11 +57,14 @@ function buildAnswersPayload(answers, itemsById, { presentOnly = false } = {}) {
     .map(([assessmentItemId, optionIndex]) => {
     const item = itemsById[assessmentItemId];
     const option = item?.options?.[optionIndex];
-    return {
+    const row = {
       assessment_item_id: assessmentItemId,
       selected_value: resolveOptionWeight(option),
       option_index: optionIndex,
     };
+    if (notes[assessmentItemId]) row.justification = notes[assessmentItemId];
+    if (origins[assessmentItemId]) row.origem = origins[assessmentItemId];
+    return row;
   });
 }
 
@@ -108,6 +111,7 @@ export default function Assessment() {
   const [dimensions, setDimensions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [notes, setNotes] = useState({});
+  const [origins, setOrigins] = useState({});
   const [revisedScale, setRevisedScale] = useState({});
   const [isCompleted, setIsCompleted] = useState(false);
   const [submissionId, setSubmissionId] = useState(null);
@@ -115,6 +119,8 @@ export default function Assessment() {
   const [maturityResult, setMaturityResult] = useState(null);
   const saveTimerRef = useRef(null);
   const answersRef = useRef(answers);
+  const notesRef = useRef(notes);
+  const originsRef = useRef(origins);
   const itemsByIdRef = useRef({});
   const retriedFrameworkRef = useRef(false);
 
@@ -131,6 +137,14 @@ export default function Assessment() {
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+
+  useEffect(() => {
+    notesRef.current = notes;
+  }, [notes]);
+
+  useEffect(() => {
+    originsRef.current = origins;
+  }, [origins]);
 
   useEffect(() => {
     itemsByIdRef.current = itemsById;
@@ -197,10 +211,13 @@ export default function Assessment() {
           if (payload.answers?.length) {
             setAnswers(restoreAnswersFromDraft(payload.answers, map));
             const savedNotes = {};
+            const savedOrigins = {};
             for (const entry of payload.answers) {
               if (entry.justification) savedNotes[entry.assessment_item_id] = entry.justification;
+              if (entry.origem) savedOrigins[entry.assessment_item_id] = entry.origem;
             }
             setNotes(savedNotes);
+            setOrigins(savedOrigins);
             const revised = {};
             for (const entry of payload.answers) {
               if (entry.escala_revisada) revised[entry.assessment_item_id] = true;
@@ -209,6 +226,7 @@ export default function Assessment() {
           } else {
             setAnswers({});
             setNotes({});
+            setOrigins({});
             setRevisedScale({});
           }
           setIsCompleted(payload.status === 'completed');
@@ -217,6 +235,7 @@ export default function Assessment() {
         } else {
           setAnswers({});
           setNotes({});
+          setOrigins({});
           setRevisedScale({});
           setIsCompleted(false);
           setSubmissionId(null);
@@ -274,9 +293,11 @@ export default function Assessment() {
     if (entries.length === 0) return;
 
     const itemsMap = itemsByIdRef.current;
-    const respostas = isCompleted
-      ? buildAnswersPayload(currentAnswers, itemsMap, { presentOnly: true })
-      : buildAnswersPayload(currentAnswers, itemsMap);
+    const respostas = buildAnswersPayload(currentAnswers, itemsMap, {
+      presentOnly: isCompleted,
+      notes: notesRef.current,
+      origins: originsRef.current,
+    });
 
     if (isCompleted && respostas.length === 0) return;
 
@@ -303,6 +324,9 @@ export default function Assessment() {
       const next = { ...prev, [itemId]: optionIndex };
       return next;
     });
+    const nextOrigins = { ...originsRef.current, [itemId]: 'manual' };
+    originsRef.current = nextOrigins;
+    setOrigins(nextOrigins);
     setRevisedScale((prev) => {
       if (!prev[itemId]) return prev;
       const next = { ...prev };
@@ -334,9 +358,11 @@ export default function Assessment() {
       const session = getSession();
       if (!session?.userId || !session?.tenantId) return;
 
-      const respostas = isCompleted
-        ? buildAnswersPayload(currentAnswers, itemsByIdRef.current, { presentOnly: true })
-        : buildAnswersPayload(currentAnswers, itemsByIdRef.current);
+      const respostas = buildAnswersPayload(currentAnswers, itemsByIdRef.current, {
+        presentOnly: isCompleted,
+        notes: notesRef.current,
+        origins: originsRef.current,
+      });
       if (respostas.length === 0) return;
 
       const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
@@ -396,7 +422,11 @@ export default function Assessment() {
       const needsContext = !contextIsComplete(contextValues);
 
       if (isCompleted) {
-        const respostas = buildAnswersPayload(answers, itemsById, { presentOnly: true });
+        const respostas = buildAnswersPayload(answers, itemsById, {
+          presentOnly: true,
+          notes,
+          origins,
+        });
         if (!respostas.length) {
           setError('Nenhuma resposta de Realidade (Presente) para atualizar.');
           return;
@@ -415,7 +445,7 @@ export default function Assessment() {
         return;
       }
 
-      await submitAssessment({ respostas: buildAnswersPayload(answers, itemsById) });
+      await submitAssessment({ respostas: buildAnswersPayload(answers, itemsById, { notes, origins }) });
       await refreshProfile({ background: true });
       const latest = await getMyLatestResult();
       const result = latest.result;
@@ -464,7 +494,7 @@ export default function Assessment() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 pb-44">
+    <div className="mx-auto max-w-6xl space-y-8 pb-44">
       {cycleNotice && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Este ciclo começou no framework {cycleNotice.cycle} e será concluído nele. O próximo ciclo usará {cycleNotice.current}.
@@ -564,7 +594,6 @@ export default function Assessment() {
       {isMyAssessment && !isCompleted && (
         <AssessmentConversation
           dimensions={dimensions}
-          answers={answers}
           onApplied={(updated) => {
             setAnswers((prev) => {
               const next = { ...prev };
@@ -573,6 +602,7 @@ export default function Assessment() {
                   next[row.assessment_item_id] = row.option_index;
                 }
               }
+              answersRef.current = next;
               return next;
             });
             setNotes((prev) => {
@@ -580,9 +610,45 @@ export default function Assessment() {
               for (const row of updated) {
                 if (row.justification) next[row.assessment_item_id] = row.justification;
               }
+              notesRef.current = next;
+              return next;
+            });
+            setOrigins((prev) => {
+              const next = { ...prev };
+              for (const row of updated) {
+                if (row.origem) next[row.assessment_item_id] = row.origem;
+              }
+              originsRef.current = next;
               return next;
             });
           }}
+          onThemeState={(rows) => {
+            setOrigins((prev) => {
+              const next = { ...prev };
+              for (const row of rows) {
+                if (row.origem) next[row.id] = row.origem;
+              }
+              originsRef.current = next;
+              return next;
+            });
+            setNotes((prev) => {
+              const next = { ...prev };
+              for (const row of rows) {
+                if (row.justification) next[row.id] = row.justification;
+              }
+              notesRef.current = next;
+              return next;
+            });
+            setAnswers((prev) => {
+              const next = { ...prev };
+              for (const row of rows) {
+                if (typeof row.option_index === 'number') next[row.id] = row.option_index;
+              }
+              answersRef.current = next;
+              return next;
+            });
+          }}
+          onAdjust={handleSelect}
         />
       )}
 
@@ -611,7 +677,7 @@ export default function Assessment() {
                   Pergunta {index + 1}
                 </p>
                 <h4 className="mt-1 text-base font-medium text-slate-800">{item.question_text}</h4>
-                <p className="mt-1 text-xs text-slate-400">{item.axis}</p>
+                <p className="mt-1 text-xs text-slate-400">{item.axis_label || item.theme_label || item.axis}</p>
                 {item.is_presurvey_item && (
                   <p className="mt-1 text-xs font-medium text-chameleon-dark">Amostra rápida</p>
                 )}
@@ -696,7 +762,7 @@ export default function Assessment() {
       ))}
 
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:left-64">
-        <div className="mx-auto max-w-4xl space-y-3 px-4 py-4 sm:px-8">
+        <div className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-8">
           <div>
             <div className="mb-2 flex justify-between text-xs font-medium text-slate-600">
               <span>

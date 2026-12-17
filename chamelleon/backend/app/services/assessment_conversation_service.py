@@ -1,4 +1,4 @@
-"""Conversa por tema do diagnóstico. A nota de cada pergunta continua individual."""
+"""Entrevista do diagnóstico. A DeXter conduz; a nota de cada pergunta continua individual."""
 
 from __future__ import annotations
 
@@ -11,10 +11,21 @@ from typing import Any
 from flask import g
 
 from app.agents import mark_fallback, run_agent
-from app.database.models import AssessmentItem, AssessmentResponse, db
+from app.database.models import AssessmentItem, AssessmentResponse, Framework, db
+from app.services.assessment_language import catalog_for, describe_item
 from app.services.assessment_service import AssessmentService
+from app.services.sector_glossary import glossary_for_framework
 
 logger = logging.getLogger(__name__)
+
+OPENING = (
+    "Vou te fazer algumas perguntas sobre a escola. "
+    "Responda com as suas palavras, falando ou escrevendo."
+)
+URGENCY_QUESTION = "Isso é urgente para a escola nos próximos meses? Já tem prazo ou verba?"
+MARK_INFERRED = "inferida"
+MARK_CONFIRMED = "confirmada"
+MARK_MANUAL = "manual"
 
 _FUTURO_NEG_QUALI = re.compile(
     r"(sem\s+verba|sem\s+previs[aã]o|sem\s+recurso|n[aã]o\s+dispon[ií]vel|n[aã]o\s+tem\s+recurso|"
@@ -32,6 +43,12 @@ _FUTURO_RAPIDA = re.compile(
     r"(or[cç]amentad|90\s+dias|imediata|curto\s+prazo\s+\(t\))",
     re.IGNORECASE,
 )
+_COMMAND = {
+    "parar": re.compile(r"^(por favor,? )?(parar por hoje|parar|chega por hoje|paro por hoje)$"),
+    "pular": re.compile(r"^(por favor,? )?(pular este tema|pular|pula este tema|pula)$"),
+    "voltar": re.compile(r"^(por favor,? )?(voltar ao tema anterior|voltar ao tema|voltar|volta)$"),
+    "confere": re.compile(r"^(sim,? )?(confere|confiro|esta certo|está certo|pode confirmar)$"),
+}
 
 
 def is_futuro_horizon_rubric(prefu: str | None, rubric_grades: list[dict[str, Any]] | None) -> bool:
@@ -91,9 +108,28 @@ def futuro_coherence_issue(
     return None
 
 
+def interpret_command(message: str) -> str | None:
+    text = re.sub(r"\s+", " ", (message or "").strip().lower()).strip(" .!?")
+    if not text or len(text) > 40:
+        return None
+    if "não" in text or "nao" in text:
+        return None
+    for name, pattern in _COMMAND.items():
+        if pattern.fullmatch(text):
+            return name
+    return None
+
+
 def _theme_of(item: AssessmentItem) -> tuple[str, str]:
     meta = item.item_metadata or {}
     return (str(meta.get("dimension_key") or ""), str(meta.get("domain_key") or ""))
+
+
+def _is_future(item: AssessmentItem) -> bool:
+    meta = getattr(item, "item_metadata", None) or {}
+    if str(meta.get("prefu_ques") or "").upper() == "F":
+        return True
+    return "(Futuro)" in (getattr(item, "axis", None) or "")
 
 
 def _grades_of(item: AssessmentItem) -> list[dict[str, Any]]:
@@ -116,6 +152,18 @@ def _grades_of(item: AssessmentItem) -> list[dict[str, Any]]:
     return grades
 
 
+def _grade_label(item: AssessmentItem, grade: int | None) -> str | None:
+    if grade is None:
+        return None
+    for entry in _grades_of(item):
+        try:
+            if int(entry.get("grade")) == int(grade):
+                return str(entry.get("label") or "")
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
 def _option_index_for_grade(item: AssessmentItem, grade: int) -> int | None:
     grades = _grades_of(item)
     for index, entry in enumerate(grades):
@@ -125,6 +173,26 @@ def _option_index_for_grade(item: AssessmentItem, grade: int) -> int | None:
     if 0 <= grade < len(options):
         return grade
     return None
+
+
+def _norm(text: str) -> str:
+    cleaned = (text or "").replace("“", '"').replace("”", '"').replace("’", "'")
+    cleaned = cleaned.strip().strip('"').strip("'")
+    return re.sub(r"\s+", " ", cleaned).strip().lower()
+
+
+def speech_excerpt_ok(justification: str, message: str) -> bool:
+    excerpt = _norm(justification)
+    if len(excerpt) < 8:
+        return False
+    return excerpt in _norm(message)
+
+
+def _soften(text: str) -> str:
+    cleaned = re.sub(r"\bTD\b", "tecnologia", text or "")
+    cleaned = re.sub(r"\borganiza[cç][aã]o\b", "escola", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\bcolaboradores\b", "equipe", cleaned, flags=re.IGNORECASE)
+    return cleaned.strip()
 
 
 def _extract_payload(text: str) -> dict[str, Any]:
@@ -140,6 +208,19 @@ def _extract_payload(text: str) -> dict[str, Any]:
         if start != -1 and end > start:
             return json.loads(cleaned[start : end + 1])
         return {"reply": text, "proposals": []}
+
+
+def _blank_script() -> dict[str, Any]:
+    return {
+        "started": False,
+        "paused": False,
+        "awaiting_confirm": False,
+        "current": None,
+        "skipped": [],
+        "confirmed": [],
+        "visited": [],
+        "last_question": None,
+    }
 
 
 class AssessmentConversationService:
@@ -194,89 +275,453 @@ class AssessmentConversationService:
             .order_by(AssessmentItem.axis.asc(), AssessmentItem.legacy_id_ques.asc())
             .all()
         )
-        theme_items = self._select_theme(items, dimension_key, domain_key, submission.id)
-        if not theme_items and items:
-            theme_items = items
-        dim_key, dom_key = _theme_of(theme_items[0]) if theme_items else ("", "")
-        theme_coverage = self._theme_coverage(submission.id, theme_items)
-        pending = theme_coverage["pending_items"]
+        catalog = catalog_for(framework_id)
+        themes = self._ordered_themes(items, catalog)
+        state = dict(submission.conversation_script or _blank_script())
+        for key in ("skipped", "confirmed", "visited"):
+            state[key] = list(state.get(key) or [])
+        history = history or []
+        speech = message or ""
+        command = interpret_command(speech)
+        previously_started = bool(state.get("started"))
+        state["started"] = True
+        choosing = bool(dimension_key or domain_key)
 
-        reply, proposals = self._converse(
-            message=message or "",
-            history=history or [],
-            theme_items=theme_items,
+        if choosing:
+            chosen = self._find_theme(themes, dimension_key, domain_key)
+            if chosen is not None:
+                state["current"] = chosen["key"]
+                state["paused"] = False
+                state["awaiting_confirm"] = False
+                state["skipped"] = [key for key in state["skipped"] if key != chosen["key"]]
+                state["last_question"] = None
+                speech = ""
+                command = None
+
+        if command == "parar":
+            state["paused"] = True
+            theme = self._find_theme_by_key(themes, state.get("current"))
+            label = theme["label"] if theme else "o tema em que paramos"
+            return self._finish(
+                submission,
+                state,
+                themes,
+                items,
+                reply=f"Paramos por hoje. Quando você voltar, seguimos de {label}.",
+                updated=[],
+                rejected=[],
+                focus_item_id=None,
+                catalog=catalog,
+            )
+
+        if command == "voltar":
+            visited = list(state["visited"])
+            if len(visited) >= 2:
+                visited.pop()
+                state["current"] = visited[-1]
+            elif visited:
+                state["current"] = visited[-1]
+            state["visited"] = visited
+            if state.get("current") in state["skipped"]:
+                state["skipped"] = [key for key in state["skipped"] if key != state["current"]]
+            state["paused"] = False
+            state["awaiting_confirm"] = False
+            state["last_question"] = None
+            speech = ""
+
+        if command == "pular":
+            current_key = state.get("current")
+            if current_key and current_key not in state["skipped"]:
+                state["skipped"].append(current_key)
+            state["current"] = None
+            state["paused"] = False
+            state["awaiting_confirm"] = False
+            state["last_question"] = None
+            speech = ""
+
+        if command == "confere":
+            theme = self._find_theme_by_key(themes, state.get("current"))
+            answered_ids = self._answered_ids(submission.id)
+            if theme is not None and not self._pending(theme, answered_ids):
+                self._confirm_theme(submission, theme)
+                if theme["key"] not in state["confirmed"]:
+                    state["confirmed"].append(theme["key"])
+                state["awaiting_confirm"] = False
+                state["paused"] = False
+                state["current"] = None
+                state["last_question"] = None
+                speech = ""
+            else:
+                speech = ""
+
+        answered_ids = self._answered_ids(submission.id)
+        theme = self._find_theme_by_key(themes, state.get("current"))
+        if theme is None or (command == "pular"):
+            theme = self._next_pending(themes, state, answered_ids)
+            state["current"] = theme["key"] if theme else None
+        if theme is not None and (not state["visited"] or state["visited"][-1] != theme["key"]):
+            state["visited"].append(theme["key"])
+
+        if theme is None:
+            return self._finish(
+                submission,
+                state,
+                themes,
+                items,
+                reply=(
+                    "Por hoje, os temas pendentes ficaram cobertos. "
+                    "O formulário completo continua abaixo, se quiser revisar."
+                ),
+                updated=[],
+                rejected=[],
+                focus_item_id=None,
+                catalog=catalog,
+            )
+
+        pending = self._pending(theme, answered_ids)
+        disagreement = bool(re.search(r"\bn[aã]o\b", _norm(message or ""))) and "confere" in _norm(message or "")
+        if not pending:
+            if speech.strip() and command is None:
+                state["paused"] = False
+            state["awaiting_confirm"] = True
+            reply = self._summary(theme, submission.id)
+            if disagreement:
+                reply = (
+                    "Ajuste a nota no formulário ao lado. "
+                    "O trecho da sua fala continua na justificativa. "
+                    "Quando fechar, diga confere.\n\n" + reply
+                )
+            return self._finish(
+                submission,
+                state,
+                themes,
+                items,
+                reply=reply,
+                updated=[],
+                rejected=[],
+                focus_item_id=None,
+                catalog=catalog,
+            )
+
+        if state.get("paused") and speech.strip():
+            state["paused"] = False
+        if state.get("paused") and not speech.strip():
+            return self._finish(
+                submission,
+                state,
+                themes,
+                items,
+                reply=f"Paramos por hoje. Quando você voltar, seguimos de {theme['label']}.",
+                updated=[],
+                rejected=[],
+                focus_item_id=None,
+                catalog=catalog,
+            )
+
+        only_future = all(_is_future(item) for item in pending)
+        if only_future and not speech.strip():
+            reply = URGENCY_QUESTION
+            if not previously_started:
+                reply = f"{OPENING}\n\n{reply}"
+            state["last_question"] = reply
+            state["awaiting_confirm"] = False
+            return self._finish(
+                submission,
+                state,
+                themes,
+                items,
+                reply=reply,
+                updated=[],
+                rejected=[],
+                focus_item_id=str(pending[0].id),
+                catalog=catalog,
+            )
+
+        if not speech.strip() and state.get("last_question") and not choosing and command is None:
+            return self._finish(
+                submission,
+                state,
+                themes,
+                items,
+                reply=str(state["last_question"]),
+                updated=[],
+                rejected=[],
+                focus_item_id=str(pending[0].id),
+                catalog=catalog,
+            )
+
+        framework = db.session.get(Framework, framework_id)
+        glossary = glossary_for_framework(framework)
+        present_left = [item for item in pending if not _is_future(item)]
+        phase = "hoje" if present_left else "urgencia"
+        turn = self._converse(
+            message=speech,
+            history=history,
+            theme_items=theme["items"],
             pending=pending,
-            coverage=theme_coverage,
+            coverage={"answered": len(theme["items"]) - len(pending), "total": len(theme["items"])},
+            theme_label=theme["label"],
+            vocabulary=str(glossary.get("vocabulary_instruction") or "Responda em português do Brasil."),
+            phase=phase,
         )
+        reply = str(turn["reply"])
+        if not previously_started and not speech.strip():
+            reply = f"{OPENING}\n\n{reply}"
 
         updated, rejected, clarifications = self._persist_proposals(
             submission=submission,
             user_uuid=user_uuid,
             tenant_id=tenant_id,
-            theme_items=theme_items,
-            proposals=proposals,
+            theme_items=theme["items"],
+            proposals=turn["proposals"],
+            speech=speech,
+            history=history,
         )
         if clarifications:
             reply = reply.rstrip() + "\n\n" + " ".join(clarifications)
-        db.session.commit()
 
-        fresh = self._theme_coverage(submission.id, theme_items)
+        answered_ids = self._answered_ids(submission.id)
+        pending_after = self._pending(theme, answered_ids)
+        present_after = [item for item in pending_after if not _is_future(item)]
+        touched = {row["assessment_item_id"] for row in updated + rejected}
+        attempted_future = any(
+            _is_future(item) for item in theme["items"] if str(item.id) in touched
+        )
+        focus = turn.get("focus_item_id")
+        if focus not in {str(item.id) for item in theme["items"]}:
+            focus = str(pending_after[0].id) if pending_after else None
+        if not pending_after:
+            reply = self._summary(theme, submission.id)
+            state["awaiting_confirm"] = True
+            focus = None
+        elif not present_after and not attempted_future:
+            reply = URGENCY_QUESTION
+            focus = str(pending_after[0].id)
+            state["awaiting_confirm"] = False
+        else:
+            state["awaiting_confirm"] = False
+        state["last_question"] = reply
+        return self._finish(
+            submission,
+            state,
+            themes,
+            items,
+            reply=reply,
+            updated=updated,
+            rejected=rejected,
+            focus_item_id=focus,
+            catalog=catalog,
+        )
+
+    def _ordered_themes(self, items: list[AssessmentItem], catalog) -> list[dict[str, Any]]:
+        buckets: dict[str, dict[str, Any]] = {}
+        for item in items:
+            info = describe_item(item, catalog)
+            key = f"{info['dimension_key']}|{info['domain_key']}"
+            bucket = buckets.get(key)
+            if bucket is None:
+                bucket = {
+                    "key": key,
+                    "dimension_key": info["dimension_key"],
+                    "domain_key": info["domain_key"],
+                    "label": info["theme_label"],
+                    "items": [],
+                }
+                buckets[key] = bucket
+            bucket["items"].append(item)
+        themes = list(buckets.values())
+        for theme in themes:
+            theme["items"].sort(
+                key=lambda item: (
+                    1 if _is_future(item) else 0,
+                    item.legacy_id_ques if item.legacy_id_ques is not None else 10**9,
+                    str(item.id),
+                )
+            )
+        themes.sort(
+            key=lambda theme: (
+                catalog.dim_rank(theme["dimension_key"]),
+                catalog.dom_rank(theme["domain_key"]),
+                theme["key"],
+            )
+        )
+        return themes
+
+    def _find_theme(
+        self,
+        themes: list[dict[str, Any]],
+        dimension_key: str | None,
+        domain_key: str | None,
+    ) -> dict[str, Any] | None:
+        for theme in themes:
+            if dimension_key and theme["dimension_key"] != dimension_key:
+                continue
+            if domain_key and theme["domain_key"] != domain_key:
+                continue
+            return theme
+        return None
+
+    def _find_theme_by_key(self, themes: list[dict[str, Any]], key: str | None) -> dict[str, Any] | None:
+        if not key:
+            return None
+        for theme in themes:
+            if theme["key"] == key:
+                return theme
+        return None
+
+    def _answered_ids(self, submission_id) -> set:
+        return {
+            row.assessment_item_id
+            for row in AssessmentResponse.query.filter_by(submission_id=submission_id).all()
+        }
+
+    def _pending(self, theme: dict[str, Any], answered_ids: set) -> list[AssessmentItem]:
+        return [item for item in theme["items"] if item.id not in answered_ids]
+
+    def _next_pending(
+        self,
+        themes: list[dict[str, Any]],
+        state: dict[str, Any],
+        answered_ids: set,
+    ) -> dict[str, Any] | None:
+        skipped = set(state.get("skipped") or [])
+        confirmed = set(state.get("confirmed") or [])
+        for theme in themes:
+            if theme["key"] in skipped or theme["key"] in confirmed:
+                continue
+            if self._pending(theme, answered_ids):
+                return theme
+        for theme in themes:
+            if theme["key"] in skipped and self._pending(theme, answered_ids):
+                state["skipped"] = [key for key in state["skipped"] if key != theme["key"]]
+                return theme
+        return None
+
+    def _summary(self, theme: dict[str, Any], submission_id) -> str:
+        rows = {
+            row.assessment_item_id: row
+            for row in AssessmentResponse.query.filter_by(submission_id=submission_id).all()
+        }
+        lines = ["Entendi assim:"]
+        for item in theme["items"]:
+            row = rows.get(item.id)
+            if row is None or row.selected_value is None:
+                continue
+            temporal = "Urgência" if _is_future(item) else "Hoje"
+            label = _grade_label(item, int(row.selected_value)) or "sem rótulo"
+            excerpt = ""
+            if isinstance(row.raw_response, dict):
+                excerpt = str(row.raw_response.get("justification") or "").strip()
+            quote = f' "{excerpt}"' if excerpt else ""
+            lines.append(f"{temporal}: {item.question_text} — nível {int(row.selected_value)} · {label}.{quote}")
+        lines.append("Confere?")
+        return "\n".join(lines)
+
+    def _confirm_theme(self, submission, theme: dict[str, Any]) -> None:
+        item_ids = [item.id for item in theme["items"]]
+        rows = AssessmentResponse.query.filter(
+            AssessmentResponse.submission_id == submission.id,
+            AssessmentResponse.assessment_item_id.in_(item_ids),
+        ).all()
+        for row in rows:
+            raw = dict(row.raw_response) if isinstance(row.raw_response, dict) else {}
+            raw["origem"] = MARK_CONFIRMED
+            row.raw_response = raw
+
+    def _finish(
+        self,
+        submission,
+        state: dict[str, Any],
+        themes: list[dict[str, Any]],
+        items: list[AssessmentItem],
+        *,
+        reply: str,
+        updated: list[dict[str, Any]],
+        rejected: list[dict[str, Any]],
+        focus_item_id: str | None,
+        catalog,
+    ) -> dict[str, Any]:
+        submission.conversation_script = {
+            "started": bool(state.get("started")),
+            "paused": bool(state.get("paused")),
+            "awaiting_confirm": bool(state.get("awaiting_confirm")),
+            "current": state.get("current"),
+            "skipped": list(state.get("skipped") or []),
+            "confirmed": list(state.get("confirmed") or []),
+            "visited": list(state.get("visited") or []),
+            "last_question": state.get("last_question"),
+        }
+        db.session.commit()
+        theme = self._find_theme_by_key(themes, state.get("current"))
+        answered_ids = self._answered_ids(submission.id)
+        theme_index = 0
+        if theme is not None:
+            theme_index = next(
+                (index + 1 for index, candidate in enumerate(themes) if candidate["key"] == theme["key"]),
+                0,
+            )
         return {
             "reply": reply,
             "updated_items": updated,
             "rejected": rejected,
+            "focus_item_id": focus_item_id,
+            "theme_done": bool(state.get("awaiting_confirm")),
+            "awaiting_confirm": bool(state.get("awaiting_confirm")),
+            "paused": bool(state.get("paused")),
             "coverage": {
-                "dimension_key": dim_key,
-                "domain_key": dom_key,
-                "answered": fresh["answered"],
-                "total": fresh["total"],
-                "pending": fresh["total"] - fresh["answered"],
+                "theme_index": theme_index,
+                "theme_count": len(themes),
+                "answered": sum(1 for item in items if item.id in answered_ids),
+                "total": len(items),
+                "theme_label": theme["label"] if theme else "",
+                "dimension_key": theme["dimension_key"] if theme else "",
+                "domain_key": theme["domain_key"] if theme else "",
             },
+            "theme_form": self._theme_form(theme, submission.id, focus_item_id, catalog) if theme else [],
             "submission_id": str(submission.id),
         }
 
-    def _select_theme(
-        self,
-        items: list[AssessmentItem],
-        dimension_key: str | None,
-        domain_key: str | None,
-        submission_id,
-    ) -> list[AssessmentItem]:
-        if dimension_key or domain_key:
-            chosen = []
-            for item in items:
-                dim, dom = _theme_of(item)
-                if dimension_key and dim != dimension_key:
-                    continue
-                if domain_key and dom != domain_key:
-                    continue
-                chosen.append(item)
-            return chosen
-
-        answered = {
-            row.assessment_item_id
+    def _theme_form(self, theme: dict[str, Any], submission_id, focus_item_id: str | None, catalog) -> list[dict[str, Any]]:
+        rows = {
+            row.assessment_item_id: row
             for row in AssessmentResponse.query.filter_by(submission_id=submission_id).all()
         }
-        pending_by_theme: dict[tuple[str, str], list[AssessmentItem]] = {}
-        for item in items:
-            if item.id in answered:
-                continue
-            pending_by_theme.setdefault(_theme_of(item), []).append(item)
-        if not pending_by_theme:
-            return items[:1]
-        return max(pending_by_theme.values(), key=len)
-
-    def _theme_coverage(self, submission_id, theme_items: list[AssessmentItem]) -> dict[str, Any]:
-        answered = {
-            row.assessment_item_id
-            for row in AssessmentResponse.query.filter_by(submission_id=submission_id).all()
-        }
-        pending = [item for item in theme_items if item.id not in answered]
-        return {
-            "answered": len(theme_items) - len(pending),
-            "total": len(theme_items),
-            "pending_items": pending,
-        }
+        form = []
+        for item in theme["items"]:
+            info = describe_item(item, catalog)
+            row = rows.get(item.id)
+            raw = row.raw_response if row is not None and isinstance(row.raw_response, dict) else {}
+            origem = raw.get("origem")
+            justification = raw.get("justification")
+            selected = row.selected_value if row is not None else None
+            grade = int(selected) if selected is not None else None
+            if selected is None:
+                state_name = "aguardando"
+            elif origem == MARK_CONFIRMED:
+                state_name = "confirmada"
+            elif origem == MARK_INFERRED:
+                state_name = "inferida"
+            else:
+                state_name = "manual"
+            form.append(
+                {
+                    "id": str(item.id),
+                    "question_text": item.question_text,
+                    "temporal_label": info["temporal_label"],
+                    "state": state_name,
+                    "selected_value": selected,
+                    "option_index": raw.get("option_index"),
+                    "grade_label": _grade_label(item, grade),
+                    "justification": justification,
+                    "origem": origem,
+                    "focused": str(item.id) == focus_item_id,
+                    "options": [
+                        {"grade": entry.get("grade"), "label": entry.get("label") or ""}
+                        for entry in _grades_of(item)
+                    ],
+                }
+            )
+        return form
 
     def _converse(
         self,
@@ -286,11 +731,14 @@ class AssessmentConversationService:
         theme_items: list[AssessmentItem],
         pending: list[AssessmentItem],
         coverage: dict[str, Any],
-    ) -> tuple[str, list[dict[str, Any]]]:
+        theme_label: str = "",
+        vocabulary: str = "Responda em português do Brasil.",
+        phase: str = "hoje",
+    ) -> dict[str, Any]:
         if not theme_items:
-            return "Este tema não tem perguntas no catálogo.", []
+            return {"reply": "Este tema não tem perguntas no catálogo.", "proposals": [], "focus_item_id": None, "theme_done": False}
 
-        system = self._system_prompt(theme_items, pending, coverage)
+        system = self._system_prompt(theme_items, pending, coverage, theme_label, vocabulary, phase)
         messages = []
         for turn in history[-12:]:
             role = "assistant" if turn.get("role") == "assistant" else "user"
@@ -299,11 +747,11 @@ class AssessmentConversationService:
                 messages.append({"role": role, "content": content})
         if message.strip():
             messages.append({"role": "user", "content": message.strip()})
-        elif not messages:
+        if not messages or messages[-1]["role"] != "user":
             messages.append(
                 {
                     "role": "user",
-                    "content": "Vamos começar este tema. Faça uma pergunta de ancoragem.",
+                    "content": "Faça uma pergunta aberta sobre este tema. Uma pergunta só.",
                 }
             )
 
@@ -321,42 +769,78 @@ class AssessmentConversationService:
         except Exception as exc:
             logger.warning("Conversa do diagnóstico sem modelo: %s", exc)
             mark_fallback()
-            return self._fallback_reply(pending, coverage), []
+            return {
+                "reply": self._fallback_reply(pending, coverage),
+                "proposals": [],
+                "focus_item_id": str(pending[0].id) if pending else None,
+                "theme_done": False,
+            }
 
         reply = str(payload.get("reply") or "").strip() or self._fallback_reply(pending, coverage)
         proposals = payload.get("proposals") or []
         if not isinstance(proposals, list):
             proposals = []
-        return reply, proposals
+        focus = payload.get("focus_item_id")
+        return {
+            "reply": reply,
+            "proposals": proposals,
+            "focus_item_id": str(focus) if focus else None,
+            "theme_done": bool(payload.get("theme_done")),
+        }
 
     def _system_prompt(
         self,
         theme_items: list[AssessmentItem],
         pending: list[AssessmentItem],
         coverage: dict[str, Any],
+        theme_label: str,
+        vocabulary: str,
+        phase: str,
     ) -> str:
-        dim, dom = _theme_of(theme_items[0])
+        catalog = catalog_for(getattr(theme_items[0], "framework_id", None) if theme_items else None)
         pending_payload = []
         for item in pending:
+            info = describe_item(item, catalog)
             pending_payload.append(
                 {
                     "assessment_item_id": str(item.id),
                     "pergunta": item.question_text,
-                    "tempo": (item.item_metadata or {}).get("prefu_ques"),
+                    "tempo": info["temporal_label"],
                     "rubrica": _grades_of(item),
                 }
             )
+        phase_rule = (
+            "Pergunte como isso é hoje. Ainda não pergunte urgência, prazo nem verba."
+            if phase == "hoje"
+            else (
+                "As perguntas que faltam são de urgência. "
+                f"Se ainda não perguntou, a reply deve ser exatamente: {URGENCY_QUESTION}"
+            )
+        )
+        label = theme_label or "este tema"
         return (
-            "Você é o consultor do diagnóstico de maturidade. Converse por tema, "
-            "em português, como uma pessoa — não leia o formulário em voz alta. "
-            f"Tema atual: dimensão {dim or 'geral'}, domínio {dom or 'geral'}. "
-            f"Cobertura deste tema: {coverage['answered']} de {coverage['total']} respondidas. "
-            "Pergunte só o que ainda falta. Ao final de cada turno devolva um único JSON "
-            "com a chave reply (texto para o gestor) e proposals "
-            "(lista de {assessment_item_id, selected_value, justification}). "
+            "Você é a DeXter e conduz uma entrevista com o gestor. "
+            f"{vocabulary} "
+            "Uma pergunta por vez, em português do Brasil, com as palavras do dia a dia do setor. "
+            "Não leia a rubrica em voz alta. Não use sigla nem código (DA, FS, SV, HC, LA, Capacidades). "
+            "Não repita a saudação inicial. "
+            f"Tema, só para você: {label}. "
+            f"Cobertura deste tema: {coverage['answered']} de {coverage['total']}. "
+            f"{phase_rule} "
+            "Cubra as perguntas pendentes com uma ou duas perguntas abertas ao longo do tema, "
+            "mas faça só uma neste turno. "
+            "Depois, uma pergunta curta só para o que ficou ambíguo. "
+            "Devolva um único JSON com reply, proposals, focus_item_id e theme_done. "
+            "proposals é uma lista de {assessment_item_id, selected_value, justification}. "
             "selected_value é o grau inteiro da rubrica, de 0 a 5. "
-            "Inclua em proposals somente o que a conversa já deixou claro. "
-            "Não invente nota para pergunta ainda ambígua. "
+            "justification é um trecho literal da mensagem mais recente do gestor, copiado sem reescrever. "
+            "Não use uma fala de tema anterior. "
+            "Exemplo: se o gestor disse 'a matrícula continua presencial', "
+            "justification é exatamente esse trecho, não um resumo. "
+            "Sem esse trecho, não inclua a proposta. "
+            "Não invente nota para o que ainda está ambíguo. "
+            "focus_item_id é a pergunta que este turno está cobrindo. "
+            "theme_done é true só quando cada pergunta pendente deste tema está em proposals. "
             "Não inclua texto fora do JSON.\n\n"
             f"Perguntas deste tema ainda sem resposta:\n"
             f"{json.dumps(pending_payload, ensure_ascii=False)}"
@@ -366,14 +850,11 @@ class AssessmentConversationService:
         if not pending:
             return (
                 f"Este tema está coberto ({coverage['answered']} de {coverage['total']}). "
-                "O que ainda não entrou na conversa continua no formulário."
+                "Confere?"
             )
-        nxt = pending[0]
-        tempo = "futuro" if str((nxt.item_metadata or {}).get("prefu_ques")).upper() == "F" else "presente"
-        return (
-            f"Neste tema, {coverage['answered']} de {coverage['total']} já têm nota. "
-            f"Me conta, no {tempo}, como está isto: {nxt.question_text}"
-        )
+        if all(_is_future(item) for item in pending):
+            return URGENCY_QUESTION
+        return f"Me conta, com as suas palavras: {_soften(pending[0].question_text)}"
 
     def _persist_proposals(
         self,
@@ -383,17 +864,20 @@ class AssessmentConversationService:
         tenant_id: uuid.UUID,
         theme_items: list[AssessmentItem],
         proposals: list[dict[str, Any]],
+        speech: str = "",
+        history: list[dict[str, Any]] | None = None,
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
         by_id = {str(item.id): item for item in theme_items}
         updated: list[dict[str, Any]] = []
         rejected: list[dict[str, Any]] = []
         clarifications: list[str] = []
         to_save: list[dict[str, Any]] = []
+        seen: set[str] = set()
 
         for proposal in proposals:
             item_id = str(proposal.get("assessment_item_id") or "")
             item = by_id.get(item_id)
-            if item is None:
+            if item is None or item_id in seen:
                 continue
             try:
                 grade = int(proposal.get("selected_value"))
@@ -404,28 +888,38 @@ class AssessmentConversationService:
             if valid and grade not in valid:
                 continue
             justification = str(proposal.get("justification") or "").strip()
+            if not speech_excerpt_ok(justification, speech):
+                rejected.append({"assessment_item_id": item_id, "reason": "sem trecho da fala"})
+                if not any("trecho" in line for line in clarifications):
+                    clarifications.append(
+                        "Não anotei essa nota: falta um trecho da sua fala que a sustente."
+                    )
+                continue
             meta = item.item_metadata or {}
             issue = futuro_coherence_issue(
                 grade=grade,
                 justification=justification,
                 prefu=meta.get("prefu_ques"),
                 rubric_grades=grades,
-                question_label="A nota de Futuro",
+                question_label="A nota de urgência",
             )
             if issue:
                 rejected.append({"assessment_item_id": item_id, "reason": issue})
-                clarifications.append(
-                    "Não registrei essa nota de Futuro: a justificativa não combina com o grau. "
-                    "Há verba e prazo previstos, ou a adoção ainda está sem recurso?"
-                )
+                if not any("urgência" in line for line in clarifications):
+                    clarifications.append(
+                        "Não registrei essa nota de urgência: a justificativa não combina com o grau. "
+                        "Há verba e prazo previstos, ou a adoção ainda está sem recurso?"
+                    )
                 continue
+            seen.add(item_id)
             option_index = _option_index_for_grade(item, grade)
             to_save.append(
                 {
                     "assessment_item_id": item_id,
                     "selected_value": grade,
                     "option_index": option_index,
-                    "justification": justification or None,
+                    "justification": justification,
+                    "origem": MARK_INFERRED,
                 }
             )
             updated.append(
@@ -433,7 +927,9 @@ class AssessmentConversationService:
                     "assessment_item_id": item_id,
                     "selected_value": grade,
                     "option_index": option_index,
-                    "justification": justification or None,
+                    "justification": justification,
+                    "origem": MARK_INFERRED,
+                    "grade_label": _grade_label(item, grade),
                 }
             )
 

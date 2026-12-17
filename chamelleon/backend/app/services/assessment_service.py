@@ -421,9 +421,11 @@ class AssessmentService:
             .all()
         )
 
-        grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        from app.services.assessment_language import catalog_for, describe_item
+
+        catalog = catalog_for(framework_id)
+        rows: list[tuple[dict[str, str], dict[str, Any]]] = []
         for item in items:
-            dimension = self._dimension_from_axis(item.axis)
             meta = item.item_metadata or {}
             prefu = str(meta.get("prefu_ques") or "").upper()
             temporal_key = "future" if prefu == "F" else "present"
@@ -444,26 +446,49 @@ class AssessmentService:
                 ]
             else:
                 options = repair_rubric_options(item.options or [], temporal_key=temporal_key)
-            grouped[dimension].append(
-                {
-                    "id": str(item.id),
-                    "axis": item.axis,
-                    "question_text": item.question_text,
-                    "question_type": item.question_type,
-                    "prefu_ques": prefu if prefu in ("P", "F") else ("F" if temporal_key == "future" else "P"),
-                    "options": options,
-                    "rubric_grades": grades,
-                    "legacy_id_ques": item.legacy_id_ques,
-                    "is_presurvey_item": bool(item.is_presurvey_item),
-                    "dimension_key": meta.get("dimension_key"),
-                    "domain_key": meta.get("domain_key"),
-                    "domain_name": meta.get("domain_name"),
-                }
+            info = describe_item(item, catalog)
+            rows.append(
+                (
+                    info,
+                    {
+                        "id": str(item.id),
+                        "axis": item.axis,
+                        "axis_label": info["axis_label"],
+                        "theme_label": info["theme_label"],
+                        "dimension_label": info["dimension_label"],
+                        "domain_label": info["domain_label"],
+                        "temporal_label": info["temporal_label"],
+                        "question_text": item.question_text,
+                        "question_type": item.question_type,
+                        "prefu_ques": prefu if prefu in ("P", "F") else ("F" if temporal_key == "future" else "P"),
+                        "options": options,
+                        "rubric_grades": grades,
+                        "legacy_id_ques": item.legacy_id_ques,
+                        "is_presurvey_item": bool(item.is_presurvey_item),
+                        "dimension_key": meta.get("dimension_key"),
+                        "domain_key": meta.get("domain_key"),
+                        "domain_name": meta.get("domain_name"),
+                    },
+                )
             )
+        rows.sort(
+            key=lambda pair: (
+                catalog.dim_rank(pair[0]["dimension_key"]),
+                catalog.dom_rank(pair[0]["domain_key"]),
+                0 if pair[0]["temporal_label"] == "Hoje" else 1,
+                pair[1]["legacy_id_ques"] if pair[1]["legacy_id_ques"] is not None else 10**9,
+            )
+        )
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        order: list[str] = []
+        for info, payload in rows:
+            name = info["dimension_label"]
+            if name not in grouped:
+                order.append(name)
+                grouped[name] = []
+            grouped[name].append(payload)
 
-        dimensions = [
-            {"name": name, "items": grouped[name]} for name in sorted(grouped.keys())
-        ]
+        dimensions = [{"name": name, "items": grouped[name]} for name in order]
 
         items_by_id = {item.id: item for item in items}
         draft = self._find_draft_submission(g.user_id) if getattr(g, "user_id", None) else None
@@ -961,10 +986,12 @@ class AssessmentService:
             option_index = None
             justification = None
             escala_revisada = None
+            origem = None
             if isinstance(resp.raw_response, dict):
                 option_index = resp.raw_response.get("option_index")
                 justification = resp.raw_response.get("justification")
                 escala_revisada = resp.raw_response.get("escala_revisada")
+                origem = resp.raw_response.get("origem")
             answers.append(
                 {
                     "assessment_item_id": str(resp.assessment_item_id),
@@ -972,6 +999,7 @@ class AssessmentService:
                     "option_index": option_index,
                     "justification": justification,
                     "escala_revisada": escala_revisada,
+                    "origem": origem,
                 }
             )
         return answers
@@ -1086,6 +1114,9 @@ class AssessmentService:
             option_index = answer.get("option_index")
             justification = answer.get("justification")
             justification_text = str(justification).strip() if justification else ""
+            origem = answer.get("origem")
+            if origem not in ("inferida", "confirmada", "manual"):
+                origem = None
 
             existing = AssessmentResponse.query.filter_by(
                 submission_id=submission.id,
@@ -1098,6 +1129,8 @@ class AssessmentService:
                     previous["option_index"] = option_index
                 if justification_text:
                     previous["justification"] = justification_text
+                if origem:
+                    previous["origem"] = origem
                 if answer.get("confirmar_escala") or not self._same_score(existing, answer):
                     previous.pop("escala_revisada", None)
                 existing.selected_value = float(selected_value)
@@ -1108,6 +1141,8 @@ class AssessmentService:
                     raw_response["option_index"] = option_index
                 if justification_text:
                     raw_response["justification"] = justification_text
+                if origem:
+                    raw_response["origem"] = origem
                 db.session.add(
                     AssessmentResponse(
                         tenant_id=tenant_id,
