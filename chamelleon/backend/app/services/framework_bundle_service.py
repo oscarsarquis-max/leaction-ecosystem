@@ -285,6 +285,9 @@ def import_framework_bundle(
             )
         )
 
+    from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+
+    apply_and_check(framework_ids=[framework_id])
     db.session.commit()
     counts = bundle.get("counts") or {}
     return {

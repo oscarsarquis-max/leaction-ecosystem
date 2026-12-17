@@ -39,6 +39,9 @@ def resync(framework_id: str) -> int:
         item.options = options
         updated += 1
 
+    from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+
+    apply_and_check(framework_ids=[framework_id])
     db.session.commit()
     return updated
 

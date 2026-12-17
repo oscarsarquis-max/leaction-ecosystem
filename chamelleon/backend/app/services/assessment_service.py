@@ -202,19 +202,38 @@ class AssessmentService:
         items_by_id = {item.id: item for item in catalog_items}
 
         present_answers: list[dict[str, Any]] = []
+        confirmations: list[dict[str, Any]] = []
         for answer in answers_list:
             self._assert_answer_is_response_only(answer)
             item_id = self._as_uuid(answer.get("assessment_item_id"), "assessment_item_id")
             item = items_by_id.get(item_id)
             if not item:
                 raise ValueError(f"Item de assessment inválido: {item_id}")
+            existing = AssessmentResponse.query.filter_by(
+                submission_id=submission.id,
+                assessment_item_id=item_id,
+            ).first()
+            if self._is_scale_confirmation(answer, existing):
+                confirmations.append(answer)
+                continue
             if _prefu_for_item(item) != "P":
                 raise ValueError(
                     "Somente respostas de Realidade (Presente) podem ser atualizadas após a conclusão."
                 )
             present_answers.append(answer)
 
-        self._upsert_responses(submission, user_uuid, submission.tenant_id, present_answers)
+        self._upsert_responses(
+            submission, user_uuid, submission.tenant_id, confirmations + present_answers
+        )
+        if not present_answers:
+            db.session.commit()
+            return {
+                "submission_id": str(submission.id),
+                "status": "completed",
+                "updated": len(confirmations),
+                "score_global": submission.score_global,
+                "has_diagnostic_report": bool(submission.report_data),
+            }
 
         responses = AssessmentResponse.query.filter_by(submission_id=submission.id).all()
         scoring_result = self._score_submission(submission, responses, catalog_items, items_by_id)
@@ -849,6 +868,28 @@ class AssessmentService:
         return {"message": "Questão removida."}
 
     @staticmethod
+    def _same_score(existing: AssessmentResponse, answer: dict[str, Any]) -> bool:
+        try:
+            same_value = float(existing.selected_value) == float(answer.get("selected_value"))
+        except (TypeError, ValueError):
+            return False
+        option_index = answer.get("option_index")
+        if option_index is None:
+            return same_value
+        previous = existing.raw_response if isinstance(existing.raw_response, dict) else {}
+        stored_index = previous.get("option_index")
+        if stored_index is None:
+            return same_value
+        try:
+            return same_value and int(stored_index) == int(option_index)
+        except (TypeError, ValueError):
+            return False
+
+    @classmethod
+    def _is_scale_confirmation(cls, answer: dict[str, Any], existing: AssessmentResponse | None) -> bool:
+        return bool(answer.get("confirmar_escala")) and existing is not None and cls._same_score(existing, answer)
+
+    @staticmethod
     def _assert_answer_is_response_only(answer: dict[str, Any]) -> None:
         if any(key in answer for key in ("question_text", "axis", "options", "question_type")):
             raise ValueError(
@@ -919,15 +960,18 @@ class AssessmentService:
         for resp in responses:
             option_index = None
             justification = None
+            escala_revisada = None
             if isinstance(resp.raw_response, dict):
                 option_index = resp.raw_response.get("option_index")
                 justification = resp.raw_response.get("justification")
+                escala_revisada = resp.raw_response.get("escala_revisada")
             answers.append(
                 {
                     "assessment_item_id": str(resp.assessment_item_id),
                     "selected_value": resp.selected_value,
                     "option_index": option_index,
                     "justification": justification,
+                    "escala_revisada": escala_revisada,
                 }
             )
         return answers
@@ -1054,6 +1098,8 @@ class AssessmentService:
                     previous["option_index"] = option_index
                 if justification_text:
                     previous["justification"] = justification_text
+                if answer.get("confirmar_escala") or not self._same_score(existing, answer):
+                    previous.pop("escala_revisada", None)
                 existing.selected_value = float(selected_value)
                 existing.raw_response = previous or None
             else:

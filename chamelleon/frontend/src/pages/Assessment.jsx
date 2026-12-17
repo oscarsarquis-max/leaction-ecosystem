@@ -108,6 +108,7 @@ export default function Assessment() {
   const [dimensions, setDimensions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [notes, setNotes] = useState({});
+  const [revisedScale, setRevisedScale] = useState({});
   const [isCompleted, setIsCompleted] = useState(false);
   const [submissionId, setSubmissionId] = useState(null);
   const [completedAt, setCompletedAt] = useState(null);
@@ -200,9 +201,15 @@ export default function Assessment() {
               if (entry.justification) savedNotes[entry.assessment_item_id] = entry.justification;
             }
             setNotes(savedNotes);
+            const revised = {};
+            for (const entry of payload.answers) {
+              if (entry.escala_revisada) revised[entry.assessment_item_id] = true;
+            }
+            setRevisedScale(revised);
           } else {
             setAnswers({});
             setNotes({});
+            setRevisedScale({});
           }
           setIsCompleted(payload.status === 'completed');
           setSubmissionId(payload.submission_id || null);
@@ -210,6 +217,7 @@ export default function Assessment() {
         } else {
           setAnswers({});
           setNotes({});
+          setRevisedScale({});
           setIsCompleted(false);
           setSubmissionId(null);
           setCompletedAt(null);
@@ -295,6 +303,12 @@ export default function Assessment() {
       const next = { ...prev, [itemId]: optionIndex };
       return next;
     });
+    setRevisedScale((prev) => {
+      if (!prev[itemId]) return prev;
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
 
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
@@ -343,6 +357,30 @@ export default function Assessment() {
     window.addEventListener('beforeunload', flushOnLeave);
     return () => window.removeEventListener('beforeunload', flushOnLeave);
   }, [isCompleted]);
+
+  const confirmRevisedScale = async (item) => {
+    const optionIndex = answersRef.current[item.id];
+    const option = item.options?.[optionIndex];
+    if (optionIndex === undefined || !option) return;
+    const respostas = [
+      {
+        assessment_item_id: item.id,
+        selected_value: resolveOptionWeight(option),
+        option_index: optionIndex,
+        confirmar_escala: true,
+      },
+    ];
+    if (isCompleted) {
+      await updatePresentAssessment({ respostas });
+    } else {
+      await saveAssessmentDraft({ respostas });
+    }
+    setRevisedScale((prev) => {
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+  };
 
   const handleSubmit = async () => {
     if (answeredCount === 0) {
@@ -568,7 +606,7 @@ export default function Assessment() {
 
           <div className="divide-y divide-slate-100 px-6">
             {(dimension.items || []).map((item, index) => (
-              <article key={item.id} className="py-6">
+              <article key={item.id} data-legacy={item.legacy_id_ques ?? ''} className="py-6">
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
                   Pergunta {index + 1}
                 </p>
@@ -579,6 +617,24 @@ export default function Assessment() {
                 )}
                 {notes[item.id] && (
                   <p className="mt-2 text-xs text-slate-500">Justificativa: {notes[item.id]}</p>
+                )}
+                {revisedScale[item.id] && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                    <p className="text-sm text-amber-900">
+                      As alternativas desta pergunta foram corrigidas. Confira a sua resposta.
+                    </p>
+                    <button
+                      type="button"
+                      className="rounded-md border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                      onClick={() => {
+                        confirmRevisedScale(item).catch((err) => {
+                          setError(err.message || 'Não foi possível confirmar a resposta.');
+                        });
+                      }}
+                    >
+                      Confirmar
+                    </button>
+                  </div>
                 )}
 
                 <div

@@ -360,6 +360,9 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
     total = _upsert_assessment_items(framework_id, catalog_meta_items)
     if catalog_source == "legacy":
         _drop_items_outside_catalog(framework_id, catalog_meta_items)
+    from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+
+    apply_and_check(framework_ids=[framework_id])
     db.session.commit()
 
     try:

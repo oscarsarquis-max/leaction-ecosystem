@@ -439,6 +439,10 @@ class FrameworkBuilderService:
             )
             universal_inserted += 1
 
+        from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+
+        apply_and_check(framework_ids=[framework_id])
+
         # PASSO 3 — Pesquisa web + 5ª dimensão setorial via Claude
         search_results = search_sector_references(sector)
         sector_payload = self._generate_sector_dimension(
@@ -945,6 +949,9 @@ class FrameworkBuilderService:
             sector_slug=sector,
         )
 
+        from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+
+        apply_and_check(framework_ids=[framework_id])
         db.session.commit()
 
         self._import_framework_taxonomy(framework_id, framework.rules_metadata)
