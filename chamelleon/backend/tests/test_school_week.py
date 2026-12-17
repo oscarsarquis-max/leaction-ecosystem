@@ -413,7 +413,11 @@ class SchoolWeekTests(unittest.TestCase):
             headers=self._headers(),
         )
         self.assertEqual(challenge.status_code, 201)
-        self.assertEqual(challenge.get_json()["sprint"]["title"], "Reduzir: Equipamento")
+        sprint = challenge.get_json()["sprint"]
+        self.assertEqual(sprint["title"], "Reduzir aulas interrompidas — Equipamento")
+        self.assertEqual(sprint["origin_type"], "kaizen_emergent")
+        self.assertEqual(sprint["kanban_stage"], "Kaizen_Entrada")
+        self.assertIsNone(sprint["framework_block_id"])
 
     def test_construcao_continua_com_o_planejamento_semanal(self):
         with self.app.app_context():

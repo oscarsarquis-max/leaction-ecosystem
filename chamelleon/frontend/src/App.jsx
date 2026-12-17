@@ -29,6 +29,7 @@ import OrganizationPortfolio from './pages/OrganizationPortfolio';
 import OperationalSitesManager from './pages/OperationalSitesManager';
 import OperationalPlanning from './pages/OperationalPlanning';
 import OperationalReports from './pages/OperationalReports';
+import Desafios from './pages/Desafios';
 import TdPlanManager from './pages/TdPlanManager';
 import TdKanban from './pages/TdKanban';
 import ProfessionalsManager from './pages/ProfessionalsManager';
@@ -300,6 +301,16 @@ export default function App() {
             <ProtectedRoute roles={ROUTE_PERMISSIONS['/strategic-planning']}>
               <RequireActiveCompany>
                 <OkrDashboard />
+              </RequireActiveCompany>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="desafios"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/desafios']}>
+              <RequireActiveCompany>
+                <Desafios />
               </RequireActiveCompany>
             </ProtectedRoute>
           }

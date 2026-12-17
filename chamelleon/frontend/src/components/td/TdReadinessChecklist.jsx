@@ -22,17 +22,13 @@ export default function TdReadinessChecklist({ readiness, loading }) {
 
   return (
     <section className="rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50/80 p-5 shadow-sm">
-      <h2 className="text-base font-semibold text-amber-950">Calibração da IA incompleta</h2>
-      <p className="mt-1 text-sm text-amber-900/90">
-        Antes de gerar o Plano Diretor, complete os dados-base abaixo. A IA precisa de contexto
-        real e diagnóstico fechado para priorizar as sprints corretamente.
-      </p>
+      <h2 className="text-base font-semibold text-amber-950">Para a DeXter montar o roadmap, falta:</h2>
 
       <ul className="mt-4 space-y-3">
         <li className="flex items-start gap-3 rounded-xl border border-white/80 bg-white/70 px-4 py-3">
           <CheckIcon done={readiness.context_filled} />
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-slate-900">Contexto organizacional</p>
+            <p className="font-medium text-slate-900">Preencher o contexto da escola</p>
             <p className="mt-0.5 text-xs text-slate-600">
               Mercado, clientes e clima institucional (mín. 40 caracteres cada).
             </p>
@@ -50,11 +46,11 @@ export default function TdReadinessChecklist({ readiness, loading }) {
         <li className="flex items-start gap-3 rounded-xl border border-white/80 bg-white/70 px-4 py-3">
           <CheckIcon done={readiness.survey_completed} />
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-slate-900">Diagnóstico</p>
+            <p className="font-medium text-slate-900">Concluir o diagnóstico — {surveyPct}%</p>
             <p className="mt-0.5 text-xs text-slate-600">
               {readiness.survey_completed
                 ? 'Questionário concluído.'
-                : `${surveyPct}% concluído — responda todas as dimensões (Presente e Futuro).`}
+                : 'Responda todas as dimensões (Presente e Futuro).'}
             </p>
             {!readiness.survey_completed && (
               <Link

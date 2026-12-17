@@ -12,6 +12,16 @@ from app.core.rbac import (
     require_auth,
     require_role,
 )
+from app.services.desafios_service import (
+    assert_drag,
+    board_for_tenant,
+    conclude_challenge,
+    create_challenge,
+    discard_suggestion,
+    move_challenge,
+    start_challenge,
+    transform_suggestion,
+)
 from app.services.td_service import TdService
 
 td_bp = Blueprint("td", __name__)
@@ -568,3 +578,115 @@ def list_kr_atividades(kr_id: str):
         return jsonify({"error": str(exc)}), 403
     except Exception:
         return jsonify({"error": "Erro ao listar atividades do Key Result."}), 500
+
+
+@td_bp.get("/desafios")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def get_desafios():
+    try:
+        return jsonify({"status": "ok", **board_for_tenant()}), 200
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao abrir os desafios."}), 500
+
+
+@td_bp.get("/desafios/badge")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def get_desafios_badge():
+    try:
+        board = board_for_tenant()
+        return jsonify({"status": "ok", "count": board["badge"]}), 200
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"status": "ok", "count": 0}), 200
+
+
+@td_bp.post("/desafios")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_desafio():
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **create_challenge(payload)}), 201
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/sugestoes/<suggestion_id>/transformar")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_transformar_sugestao(suggestion_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **transform_suggestion(suggestion_id, payload)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/sugestoes/<suggestion_id>/descartar")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_descartar_sugestao(suggestion_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **discard_suggestion(suggestion_id, payload)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<sprint_id>/mover")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_mover_desafio(sprint_id: str):
+    payload = request.get_json(silent=True) or {}
+    target = str(payload.get("target") or "").strip()
+    try:
+        if payload.get("kind") == "suggestion":
+            assert_drag("suggestion", "sugestoes", target)
+        return jsonify({"status": "ok", **move_challenge(sprint_id, target, confirm=bool(payload.get("confirm")))}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<sprint_id>/comecar")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_comecar_desafio(sprint_id: str):
+    try:
+        return jsonify({"status": "ok", **start_challenge(sprint_id)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<sprint_id>/concluir")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_concluir_desafio(sprint_id: str):
+    try:
+        return jsonify({"status": "ok", **conclude_challenge(sprint_id)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403

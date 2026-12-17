@@ -81,6 +81,12 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
       roles: ROUTE_PERMISSIONS['/'],
     },
     {
+      label: 'Desafios',
+      to: '/desafios',
+      icon: 'desafios',
+      roles: ROUTE_PERMISSIONS['/desafios'],
+    },
+    {
       label: 'Diagnóstico',
       icon: 'diagnostico',
       children: [
@@ -189,6 +195,9 @@ export function leadHeaderPath(pathname, items, tenantName) {
     leaf = match.label;
   } else if (pathname === '/') {
     parent = parents.find((item) => item.to === '/')?.label || 'Painel';
+  } else {
+    const top = parents.find((item) => item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`)));
+    if (top) leaf = top.label;
   }
   return [tenantName, parent, leaf].filter(Boolean).join(' · ');
 }

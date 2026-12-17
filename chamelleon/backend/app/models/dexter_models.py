@@ -12,14 +12,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.models import db
 
-SUGGESTION_STATUSES = ("nova", "analisada", "virou_desafio", "descartada")
+SUGGESTION_STATUSES = ("nova", "analisada", "virou_desafio", "transformada", "descartada")
 
 
 class DexterSuggestion(db.Model):
     __tablename__ = "dexter_suggestions"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('nova', 'analisada', 'virou_desafio', 'descartada')",
+            "status IN ('nova', 'analisada', 'virou_desafio', 'transformada', 'descartada')",
             name="ck_dexter_suggestions_status",
         ),
     )
@@ -41,6 +41,10 @@ class DexterSuggestion(db.Model):
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="nova")
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    discard_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sprint_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
@@ -52,5 +56,9 @@ class DexterSuggestion(db.Model):
             "user_id": str(self.user_id),
             "text": self.text,
             "status": self.status,
+            "decided_by": str(self.decided_by) if self.decided_by else None,
+            "decided_at": self.decided_at.isoformat() if self.decided_at else None,
+            "discard_reason": self.discard_reason,
+            "sprint_id": str(self.sprint_id) if self.sprint_id else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

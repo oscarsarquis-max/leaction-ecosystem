@@ -11,6 +11,17 @@
       rel="stylesheet"
     />
     <title>Chamelleon</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('chamelleon_session');
+          var session = raw ? JSON.parse(raw) : null;
+          var signed = session && session.userId && (session.tenantId || session.systemRole === 'sysadmin');
+          var path = location.pathname || '/';
+          if (!signed && (path === '/' || path === '')) location.replace('/inicio/');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="antialiased">
     <div id="root"></div>

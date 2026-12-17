@@ -11,12 +11,14 @@ import {
 import DexterLauncher from './DexterLauncher';
 import { GearIcon } from './icons/GearIcon';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/api';
 import { useOperationalSites } from '../hooks/useOperationalSites';
 import { operationalSectionTitles } from '../utils/industryLabels';
 import { buildLeadNavGroups, leadHeaderPath, resolveJourneyFlags, usesEducationNav } from '../utils/journeyState';
 
 const NAV_ICON = {
   painel: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
+  desafios: 'M5 6h14M5 12h14M5 18h8',
   diagnostico: 'M9 4h6M8 8h8M7 12h10M9 16h6M12 4v16',
   estrategia: 'M12 3.5 14 9h5.5L15 12.8l1.6 5.7L12 15.6 7.4 18.5 9 12.8 4.5 9H10z',
   roadmap: 'M5 7h9M5 12h14M5 17h7',
@@ -195,6 +197,9 @@ function SidebarNav({ items, groups, accordion = false }) {
               {item.icon && <NavGlyph name={item.icon} />}
               {item.icon === 'gear' && <GearIcon className="h-4 w-4 shrink-0" />}
               {item.label}
+              {item.badge ? (
+                <span className="ml-auto rounded-full bg-[#15803d] px-1.5 text-[10px] font-bold text-white">{item.badge}</span>
+              ) : null}
             </span>
           </NavLink>
         );
@@ -278,12 +283,32 @@ export default function Layout() {
     ? gembaView === 'semana_escola'
     : usesEducationNav(frameworkId, isSysadmin ? activeTenant?.industry : sector);
   const navGroups = isSysadmin ? applyLabelsToGroups(SYSADMIN_NAV_GROUPS, labelOptions) : null;
-  const leadItems = isClientUser || !systemRole
+  const [pendingSuggestions, setPendingSuggestions] = useState(0);
+  useEffect(() => {
+    if (!isClientUser) return undefined;
+    let alive = true;
+    apiRequest('/td/desafios/badge')
+      .then((data) => {
+        if (alive) setPendingSuggestions(Number(data.count) || 0);
+      })
+      .catch(() => {
+        if (alive) setPendingSuggestions(0);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isClientUser, location.pathname]);
+  const rawLead = isClientUser || !systemRole
     ? buildLeadNavGroups(journey, systemRole || ROLE_LED, {
         education: educationNav,
         gemba: sitesLoading ? null : gembaProfile,
       })
     : null;
+  const leadItems = rawLead?.map((item) => (
+    item.to === '/desafios' && pendingSuggestions > 0
+      ? { ...item, badge: pendingSuggestions }
+      : item
+  )) || null;
   const visibleNav = isSysadmin
     ? navGroups.flatMap((group) => group.items)
     : leadItems

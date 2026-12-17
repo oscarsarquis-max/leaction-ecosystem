@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from app.database.models import FrameworkBlock, FrameworkDomain, db
+from app.database.models import db
 from app.models.inove_sync_models import GembaLesson
 from app.models.kaizen_models import GembaPoint
 from app.models.okr_models import OkrKeyResult
@@ -124,36 +124,83 @@ def build_school_week(
 def challenge_from_cause(tenant_id: uuid.UUID, cause: str) -> dict[str, Any]:
     from flask import g
 
-    from app.core.tenant_framework_resolver import resolve_framework_for_tenant
+    from app.models.okr_models import OkrKeyResult
+    from app.models.td_models import TdKanbanStage, TdOriginType, TdSprint
+    from app.services.sector_glossary import glossary_for_tenant
+    from app.services.td_gemba_facts import _canteiro_title, _turma_title
     from app.services.td_service import TdService
 
     label = str(cause or "").strip()
     if label not in NON_COMPLETION_CAUSES:
         raise ValueError("Escolha uma causa da lista.")
-    framework = resolve_framework_for_tenant(tenant_id)
-    if framework is None:
-        raise ValueError("A escola ainda não tem framework para abrir um desafio.")
-    block = (
-        FrameworkBlock.query.filter_by(framework_id=framework.id)
-        .order_by(FrameworkBlock.name_bloc.asc())
-        .first()
-    )
-    if block is None:
-        raise ValueError("O framework da escola ainda não tem um bloco para o desafio.")
-    domain = db.session.get(FrameworkDomain, block.domain_id) if block.domain_id else None
-    domain_key = (domain.domain_key if domain and domain.domain_key else "") or "cap"
+    glossary = glossary_for_tenant(tenant_id)
+    metric_key = _metric_key_for_cause(label, glossary)
+    kr = None
+    if metric_key:
+        kr = (
+            OkrKeyResult.query.filter_by(tenant_id=tenant_id, metric_key=metric_key)
+            .order_by(OkrKeyResult.created_at.asc())
+            .first()
+        )
+    block_id = kr.framework_block_id if kr is not None and kr.framework_block_id else None
+    domain = (kr.domain_key if kr is not None and kr.domain_key else "") or "gemba"
+    titles = glossary.get("investigation_titles") or {}
+    kind = _kind_for_cause(label, glossary) or ("impeditivo" if "impeditivo" in titles else "interrupcao")
+    title = _canteiro_title(label, glossary) if "impeditivo" in titles and "interrupcao" not in titles else _turma_title(label, kind, glossary)
+    total = _cause_count(tenant_id, label)
+    description = f"{label}: {total} registro(s) na janela recente da operação."
     g.tenant_id = tenant_id
-    sprint = TdService().create_sprint(
-        {
-            "title": f"Reduzir: {label}",
-            "description": f"Causa mais frequente na semana da escola: {label}.",
-            "paneldx_domain": domain_key,
-            "origin_type": "baseline",
-            "kanban_stage": "Backlog",
-            "framework_block_id": str(block.id),
-        }
+    plan = TdService()._resolve_plan_for_write(None)
+    sprint = TdSprint(
+        tenant_id=tenant_id,
+        plan_id=plan.id,
+        title=title,
+        description=description,
+        paneldx_domain=domain,
+        origin_type=TdOriginType.KAIZEN_EMERGENT.value,
+        kanban_stage=TdKanbanStage.KAIZEN_ENTRADA.value,
+        framework_block_id=block_id,
+        linked_kr_id=kr.id if kr is not None else None,
+        current_state_gap=description,
+        goals_payload={"cause": label, "count": total},
     )
+    db.session.add(sprint)
+    db.session.commit()
     return {"status": "ok", "sprint": sprint.to_dict()}
+
+
+def _kind_for_cause(cause: str, glossary: dict[str, Any]) -> str | None:
+    from app.services.sector_glossary import fold
+
+    folded = fold(cause)
+    metrics = glossary.get("gemba_metrics") or {}
+    found = None
+    found_len = 0
+    for kind in metrics:
+        stem = fold(str(kind))[:6]
+        if stem and stem in folded and len(stem) > found_len:
+            found = str(kind)
+            found_len = len(stem)
+    return found
+
+
+def _metric_key_for_cause(cause: str, glossary: dict[str, Any]) -> str | None:
+    kind = _kind_for_cause(cause, glossary)
+    if not kind:
+        return None
+    metric = (glossary.get("gemba_metrics") or {}).get(kind)
+    return str(metric) if metric else None
+
+
+def _cause_count(tenant_id: uuid.UUID, label: str) -> int:
+    site = _site(tenant_id, None)
+    if site is None:
+        return 0
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    points = _point_ids(site.id)
+    commitments = _commitments(tenant_id, site.id, monday - timedelta(weeks=3), monday + timedelta(days=4))
+    return next((item["count"] for item in _causes(tenant_id, points, commitments, monday) if item["label"] == label), 0)
 
 
 def _site(tenant_id: uuid.UUID, site_id: str | None) -> OperationalSite | None:

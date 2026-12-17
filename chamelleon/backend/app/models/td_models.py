@@ -26,6 +26,8 @@ class TdKanbanStage(str, enum.Enum):
 class TdOriginType(str, enum.Enum):
     BASELINE = "baseline"
     KAIZEN_EMERGENT = "kaizen_emergent"
+    SUGESTAO = "sugestao"
+    GESTAO = "gestao"
 
 
 class TdAtividadeStatus(str, enum.Enum):
@@ -134,9 +136,9 @@ class TdSprint(db.Model):
         index=True,
     )
     goals_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # UUID solto: ticket de kaizen ou sugestão. A aplicação decide pelo origin_type.
     origin_ref_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("kaizen_tickets.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )

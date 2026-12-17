@@ -513,6 +513,35 @@ def _apply_schema_patches() -> None:
                     "ON td_sprints (linked_kr_id)"
                 )
             )
+        db.session.execute(
+            text("ALTER TABLE td_sprints DROP CONSTRAINT IF EXISTS td_sprints_origin_ref_id_fkey")
+        )
+        db.session.commit()
+
+    if "dexter_suggestions" in tables:
+        cols = {c["name"] for c in inspector.get_columns("dexter_suggestions")}
+        suggestion_patches = {
+            "decided_by": "UUID",
+            "decided_at": "TIMESTAMPTZ",
+            "discard_reason": "TEXT",
+            "sprint_id": "UUID",
+        }
+        for col_name, col_def in suggestion_patches.items():
+            if col_name not in cols:
+                db.session.execute(
+                    text(f"ALTER TABLE dexter_suggestions ADD COLUMN {col_name} {col_def}")
+                )
+        db.session.execute(
+            text(
+                "ALTER TABLE dexter_suggestions DROP CONSTRAINT IF EXISTS ck_dexter_suggestions_status"
+            )
+        )
+        db.session.execute(
+            text(
+                "ALTER TABLE dexter_suggestions ADD CONSTRAINT ck_dexter_suggestions_status "
+                "CHECK (status IN ('nova', 'analisada', 'virou_desafio', 'transformada', 'descartada'))"
+            )
+        )
         db.session.commit()
 
     if "professionals" in tables:
