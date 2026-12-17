@@ -68,4 +68,29 @@ describe("editor de produtos", () => {
     expect(water.compareDocumentPosition(flour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Subir Farinha de trigo" })).toBeEnabled();
   });
+
+  it("KIT1: o tipo vem primeiro e, para kit, só os campos do kit aparecem", async () => {
+    const user = userEvent.setup();
+    render(<ProductEditor productId={null} onBack={() => undefined} onSaved={() => undefined} onDeleted={() => undefined} />);
+    const tipo = screen.getByLabelText("Tipo de item");
+    const nome = screen.getByRole("textbox", { name: "Nome do pão" });
+    expect(tipo.compareDocumentPosition(nome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Ingredientes básicos" })).toBeInTheDocument();
+
+    await user.selectOptions(tipo, "kit");
+    expect(screen.getByLabelText("Moldura do kit")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Nome do kit" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Ingredientes básicos" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tipo de pão" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Pode entrar como sabor nos kits")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Adicionar 2 pães de 250 g" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar 1 pão de 250 g" }));
+    expect(screen.getByDisplayValue("2 pães de 250 g")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("1 pão de 250 g")).toBeInTheDocument();
+    // A opção de 500 g vazia do início sai quando o kit ganha os pacotes.
+    expect(screen.queryByDisplayValue("500 g")).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText("Unidades nesta embalagem").map((el) => (el as HTMLInputElement).value)).toEqual(["2", "1"]);
+  });
 });
+

@@ -122,6 +122,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(productId));
   const [saving, setSaving] = useState<string | null>(null);
+  const isKit = draft.kind === "kit";
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -372,10 +373,43 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
         </p>
       ) : null}
 
+      <article className="admin-kind">
+        <h2>O que você está cadastrando</h2>
+        <p className="admin-muted">Escolha primeiro: os campos abaixo mudam conforme o tipo.</p>
+        <label>
+          Tipo de item
+          <select
+            value={draft.kind}
+            onChange={(event) => update("kind", event.target.value === "kit" ? "kit" : "bread")}
+          >
+            <option value="bread">Pão da vitrine</option>
+            <option value="kit">Kit promocional (topo da página)</option>
+          </select>
+        </label>
+        {isKit ? (
+          <>
+            <label>
+              Moldura do kit
+              <select
+                value={draft.promo_theme}
+                onChange={(event) => update("promo_theme", event.target.value === "natal" ? "natal" : "padrao")}
+              >
+                <option value="natal">Natal (guirlanda e laço)</option>
+                <option value="padrao">Padrão da Loja</option>
+              </select>
+            </label>
+            <p className="admin-muted">
+              O kit aparece no topo da página principal. O cliente escolhe um sabor da vitrine para cada pão; pães
+              marcados como fora de kits (a Focaccia) não aparecem na escolha.
+            </p>
+          </>
+        ) : null}
+      </article>
+
       <article>
         <h2>Apresentação na vitrine</h2>
         <label>
-          Nome do pão
+          {isKit ? "Nome do kit" : "Nome do pão"}
           <input
             value={draft.name}
             aria-invalid={Boolean(fieldErrors.name)}
@@ -389,7 +423,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           ) : null}
         </label>
         <label>
-          Descrição curta da vitrine
+          {isKit ? "Descrição curta do kit" : "Descrição curta da vitrine"}
           <textarea
             rows={3}
             maxLength={280}
@@ -398,8 +432,9 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
             onChange={(event) => update("short_description", event.target.value)}
           />
           <span id="short-vitrine-help" className="admin-muted">
-            Apresente o sabor, a textura e as características do seu pão. Este texto aparece abaixo do nome
-            na vitrine.
+            {isKit
+              ? "Conte o que vem no kit e como ele chega (embalagem, laço, caixa). Aparece no cartão do topo da página."
+              : "Apresente o sabor, a textura e as características do seu pão. Este texto aparece abaixo do nome na vitrine."}
           </span>
           <span id="short-vitrine-count" className="admin-char-count">
             {draft.short_description.length}/280
@@ -483,6 +518,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
         ) : null}
       </article>
 
+      {isKit ? null : (
       <article>
         <h2>Ingredientes básicos</h2>
         <p className="admin-muted">
@@ -530,13 +566,22 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           Adicionar ingrediente
         </button>
       </article>
+      )}
 
       <article>
         <h2>Variações</h2>
-        <p className="admin-muted">
-          O preço é da opção inteira. A quantidade de pães físicos só entra na capacidade quando estiver
-          cadastrada abaixo; o nome ou o pacote não definem essa conta.
-        </p>
+        {isKit ? (
+          <p className="admin-muted">
+            Cada opção do kit é um pacote: “Unidades nesta embalagem” é quantos pães o kit leva, e o preço é o do kit
+            inteiro. Use os botões abaixo para criar “1 pão de 250 g” e “2 pães de 250 g” já preenchidos e só ajuste
+            o preço.
+          </p>
+        ) : (
+          <p className="admin-muted">
+            O preço é da opção inteira. A quantidade de pães físicos só entra na capacidade quando estiver
+            cadastrada abaixo; o nome ou o pacote não definem essa conta.
+          </p>
+        )}
         {draft.variants.map((variant, index) => (
           <fieldset key={variant.key} className="admin-variant">
             <legend>Opção {index + 1}</legend>
@@ -698,6 +743,33 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
             </div>
           </fieldset>
         ))}
+        {isKit ? (
+        <div className="admin-actions">
+          {[1, 2].map((units) => (
+            <button
+              key={units}
+              type="button"
+              className="admin-secondary"
+              onClick={() =>
+                update("variants", [
+                  ...draft.variants.filter(
+                    (row) => row.id || row.price_text.trim() || row.presentation_type === "pack",
+                  ),
+                  emptyVariant({
+                    presentation_type: "pack",
+                    display_name: units === 1 ? "1 pão de 250 g" : "2 pães de 250 g",
+                    net_weight_grams: "",
+                    units_per_pack: String(units),
+                    physical_units: String(units),
+                  }),
+                ])
+              }
+            >
+              {units === 1 ? "Adicionar 1 pão de 250 g" : "Adicionar 2 pães de 250 g"}
+            </button>
+          ))}
+        </div>
+        ) : (
         <div className="admin-actions">
           <button type="button" className="admin-secondary" onClick={() => update("variants", [...draft.variants, emptyVariant()])}>
             Adicionar 500 g
@@ -749,8 +821,10 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
             Adicionar pacote com 6
           </button>
         </div>
+        )}
       </article>
 
+      {isKit ? null : (
       <article>
         <h2>Tipo de pão</h2>
         <p className="admin-muted">
@@ -774,6 +848,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           </select>
         </label>
       </article>
+      )}
 
       <article className="admin-publish">
         <h2>Publicação</h2>
@@ -793,35 +868,7 @@ export function ProductEditor({ productId, onBack, onSaved, onDeleted }: EditorP
           />
           Participa da fidelidade (acúmulo e resgate)
         </label>
-        <label>
-          Tipo de item
-          <select
-            value={draft.kind}
-            onChange={(event) => update("kind", event.target.value === "kit" ? "kit" : "bread")}
-          >
-            <option value="bread">Pão da vitrine</option>
-            <option value="kit">Kit promocional (topo da página)</option>
-          </select>
-        </label>
-        {draft.kind === "kit" ? (
-          <>
-            <label>
-              Moldura do kit
-              <select
-                value={draft.promo_theme}
-                onChange={(event) => update("promo_theme", event.target.value === "natal" ? "natal" : "padrao")}
-              >
-                <option value="natal">Natal (guirlanda e laço)</option>
-                <option value="padrao">Padrão da Loja</option>
-              </select>
-            </label>
-            <p className="admin-muted">
-              O kit aparece no topo da página principal. Cada opção de compra é um pacote: use “Pacote” com 1 ou 2
-              unidades (por exemplo, “1 pão de 250 g” e “2 pães de 250 g”), com o preço do kit. O cliente escolhe um
-              sabor da vitrine para cada pão. Pães marcados como fora de kits (a Focaccia) não aparecem na escolha.
-            </p>
-          </>
-        ) : (
+        {isKit ? null : (
           <label className="admin-check">
             <input
               type="checkbox"
