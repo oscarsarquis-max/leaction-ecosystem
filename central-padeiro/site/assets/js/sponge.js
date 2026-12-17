@@ -92,6 +92,8 @@
     var host = (a.hostname || "").replace(/^www\./, "");
     if (!host || host === location.hostname.replace(/^www\./, "")) { return null; }
     if (host === "gestao.lojadepaes.com.br") { return "cta_recipes"; }
+    // O Recipo (recipo.com.br) segue no mesmo tipo: o Hub já classifica cta_recipes como Recipes.
+    if (host === "recipo.com.br") { return "cta_recipes"; }
     if (host === "lepain.lojadepaes.com.br") { return "cta_lepain"; }
     if (host === "lojadepaes.com.br") { return a.pathname.indexOf("/b2b") === 0 ? "cta_parceiro" : "cta_loja"; }
     if (host === "centraldopadeiro.com.br") { return "cta_central"; }
