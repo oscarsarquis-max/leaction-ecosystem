@@ -4,3 +4,4 @@
 - 2026-12-06 — links do site. WhatsApp `https://wa.me/5585999831861`, o link público da home da Loja (`HomeContact.tsx`). A assinatura de R$ 19 não tem rota própria na Loja; o botão abre `https://lojadepaes.com.br/`. O checkout desse plano abre no Hub, em `/loja`.
 - 2026-12-06 — logo verde do padeiro no cabeçalho e a versão clara no rodapé. Invalidação `IE3TZ4XPQXW8ZQQDTP06ZN5GAA` de `/` e `/index.html`. HTML servido com md5 `e0ea6196`.
 - 2026-12-06 — a TACO aparece como sugestão para qualquer ingrediente, que a pessoa confirma. Invalidação `I1BWVM9RX07PU1AQTWF1CMTO26` de `/` e `/index.html`. HTML servido com md5 `90b21827`.
+- 2026-12-17 — o portal aponta para o Recipo. Invalidação `I2F3UN2JXNNUW2H8Y7PKN5ZMBT` de `/`, `/index.html` e `/GIT_SHA`. HTML servido com md5 `a9330068`. O servido passou de CRLF (md5 `124309f4`) para LF. Rollback: `index.html` versão `CCr03_0kczKZRxF5ASP2PbKm3cINQ3Do`; `assets/js/sponge.js` versão `7X12P99DkmI5P6BIIIOqWfUnBH1o2utt`.
