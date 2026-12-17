@@ -46,7 +46,12 @@ from app.services.td_framework_gap_service import (
     parse_block_id,
     pick_recommended,
 )
-from app.services.td_genesis_language import accept_school_title, polish_justifications
+from app.services.td_genesis_language import (
+    accept_school_title,
+    format_preferred_swaps,
+    polish_justifications,
+    scrub_manager_text,
+)
 from app.services.td_gemba_facts import (
     EMPTY_GEMBA_NOTE,
     collect_gemba_facts,
@@ -252,6 +257,9 @@ class TdGenesisService:
             survey_snapshot["escala_futuro"] = "urgencia" if urgency_scale else "ambicao"
             survey_snapshot["termos_proibidos"] = list(glossary.get("forbidden_title_terms") or [])
             survey_snapshot["instrucao_vocabulario"] = glossary.get("vocabulary_instruction")
+            survey_snapshot["trocas_preferidas"] = list(glossary.get("preferred_swaps") or [])
+            survey_snapshot["trocas_seguras"] = list(glossary.get("safe_swaps") or [])
+            survey_snapshot["termos_do_gestor"] = list(glossary.get("manager_text_terms") or [])
             survey_snapshot["block_candidates"] = block_candidates
             survey_snapshot["block_pairs_with_gap"] = len(block_candidates)
             survey_snapshot["pontos_a_sustentar"] = sustain
@@ -499,6 +507,7 @@ class TdGenesisService:
             if forbidden
             else ""
         )
+        swaps_note = format_preferred_swaps(survey_snapshot.get("trocas_preferidas"))
         sustain_note = ""
         if urgency_scale and sustain:
             sustain_note = (
@@ -534,6 +543,7 @@ REGRAS ADICIONAIS:
 - {gemba_rule}
 - {sustain_note}{vocabulary}
 - {forbidden_note}
+- {swaps_note}
 - Saída: somente JSON válido, sem markdown.
 - No máximo {TD_GENESE_MAX_SPRINTS} sprints. Não tente cobrir o catálogo inteiro.
 - Cada campo de texto tem no máximo 400 caracteres. criteria_dod.required tem no máximo 4 itens. atividades_taticas tem no máximo 4 itens.
@@ -644,6 +654,15 @@ REGRAS ADICIONAIS:
             sprint["priority_rank"] = index
             sprint["goals_payload"]["priority_rank"] = index
         polish_justifications(normalized)
+        report = scrub_manager_text(
+            normalized,
+            {
+                "safe_swaps": survey_snapshot.get("trocas_seguras") or [],
+                "manager_text_terms": survey_snapshot.get("termos_do_gestor") or [],
+            },
+        )
+        survey_snapshot["trocas_de_jargao"] = report["trocas"]
+        survey_snapshot["jargao_sem_troca"] = report["sem_troca"]
         return normalized
 
     def _sprint_from_block_candidate(

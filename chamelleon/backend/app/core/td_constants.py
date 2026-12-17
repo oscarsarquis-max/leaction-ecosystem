@@ -153,4 +153,5 @@ REGRAS:
 5. Preencha primeiro _analise_gap, _analise_gemba e _analise_contexto. Eles sustentam o parágrafo de justificativa_baseada_no_relatorio.
 6. A resposta é um único objeto JSON válido. Sem saudação, sem markdown e sem texto fora do JSON.
 7. Responda em português do Brasil.
+8. O que vem do diagnóstico, das justificativas da escola e do contexto é fato. Consequência e risco são possibilidade: use "tende a", "pode" ou "costuma". Não invente acontecimentos, números ou falas da escola.
 """

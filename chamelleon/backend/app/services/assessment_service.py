@@ -1040,13 +1040,8 @@ class AssessmentService:
                 raise ValueError(f"selected_value ausente para o item {item_id}.")
 
             option_index = answer.get("option_index")
-            raw_response: dict[str, Any] = {}
-            if option_index is not None:
-                raw_response["option_index"] = option_index
             justification = answer.get("justification")
-            if justification:
-                raw_response["justification"] = str(justification)
-            raw_response = raw_response or None
+            justification_text = str(justification).strip() if justification else ""
 
             existing = AssessmentResponse.query.filter_by(
                 submission_id=submission.id,
@@ -1054,9 +1049,19 @@ class AssessmentService:
             ).first()
 
             if existing:
+                previous = dict(existing.raw_response) if isinstance(existing.raw_response, dict) else {}
+                if option_index is not None:
+                    previous["option_index"] = option_index
+                if justification_text:
+                    previous["justification"] = justification_text
                 existing.selected_value = float(selected_value)
-                existing.raw_response = raw_response
+                existing.raw_response = previous or None
             else:
+                raw_response: dict[str, Any] = {}
+                if option_index is not None:
+                    raw_response["option_index"] = option_index
+                if justification_text:
+                    raw_response["justification"] = justification_text
                 db.session.add(
                     AssessmentResponse(
                         tenant_id=tenant_id,
@@ -1064,7 +1069,7 @@ class AssessmentService:
                         assessment_item_id=item_id,
                         user_id=user_uuid,
                         selected_value=float(selected_value),
-                        raw_response=raw_response,
+                        raw_response=raw_response or None,
                     )
                 )
 

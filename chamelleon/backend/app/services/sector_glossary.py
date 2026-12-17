@@ -37,6 +37,39 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
             "substituicao": "Entender por que as aulas estão sendo substituídas",
             "ocorrencia": "Entender por que as aulas estão sendo interrompidas",
         },
+        "manager_text_terms": [
+            "framework",
+            "onboarding",
+            "bloco",
+            "sprint",
+            "mvp",
+            "big data",
+            "produto",
+            "cliente",
+            "mercado",
+            "lead",
+            "modelo de negócio",
+            "modelo de negocio",
+        ],
+        "preferred_swaps": [
+            {"from": "framework", "to": "estrutura ou método"},
+            {"from": "onboarding", "to": "acolhimento"},
+            {"from": "sprint", "to": "desafio"},
+            {"from": "bloco", "to": "desafio"},
+            {"from": "MVP", "to": "protótipo"},
+            {"from": "big data", "to": "volume de dados da escola"},
+            {"from": "produto", "to": "prática pedagógica"},
+            {"from": "cliente", "to": "estudantes e famílias"},
+            {"from": "mercado", "to": "realidade da escola"},
+            {"from": "lead", "to": "família interessada"},
+            {"from": "modelo de negócio", "to": "jeito da escola se organizar"},
+        ],
+        "safe_swaps": [
+            {"from": "este bloco", "to": "este desafio"},
+            {"from": "framework", "to": "estrutura"},
+            {"from": "onboarding", "to": "acolhimento"},
+            {"from": "sprint", "to": "desafio"},
+        ],
     },
     "Construcao": {
         "vocabulary_instruction": (
@@ -51,6 +84,9 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
         "investigation_titles": {
             "impeditivo": "Entender o impeditivo mais frequente do canteiro",
         },
+        "manager_text_terms": [],
+        "preferred_swaps": [],
+        "safe_swaps": [],
     },
 }
 
@@ -62,6 +98,9 @@ _EMPTY: dict[str, Any] = {
     "gemba_metrics": {},
     "generic_causes": [],
     "investigation_titles": {},
+    "manager_text_terms": [],
+    "preferred_swaps": [],
+    "safe_swaps": [],
 }
 
 

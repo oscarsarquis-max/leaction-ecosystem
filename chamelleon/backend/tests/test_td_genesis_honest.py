@@ -33,8 +33,14 @@ from app.models.okr_models import OkrDriver, OkrKeyResult, OkrObjective
 from app.models.operational_models import OperationalSite
 from app.models.td_models import TdKanbanStage, TdPlan, TdSprint
 from app.services.operational_service import OperationalService
-from app.services.td_framework_gap_service import classify_quadrant, pick_recommended, sort_urgency_pairs
-from app.services.td_genesis_language import accept_school_title, polish_justifications
+from app.services.assessment_service import AssessmentService
+from app.services.td_framework_gap_service import (
+    build_urgency_catalog,
+    classify_quadrant,
+    pick_recommended,
+    sort_urgency_pairs,
+)
+from app.services.td_genesis_language import accept_school_title, polish_justifications, scrub_manager_text
 from app.services.td_genesis_service import TdGenesisService
 from app.services.td_gemba_facts import EMPTY_GEMBA_NOTE
 
@@ -402,6 +408,11 @@ class HonestGenesisTests(unittest.TestCase):
             self.assertIn("urgência", prompt)
             self.assertIn("vocabulário da escola", prompt)
             self.assertIn("PONTOS A SUSTENTAR", prompt)
+            self.assertIn("Não invente acontecimentos, números ou falas da escola", prompt)
+            self.assertIn("tende a", prompt)
+            self.assertIn("framework → estrutura ou método", prompt)
+            self.assertIn("onboarding → acolhimento", prompt)
+            self.assertIn("cliente → estudantes e famílias", prompt)
             self.assertNotIn("pelo menos 1 sprint gemba", prompt.lower())
 
     def test_education_links_occurrences_and_preserves_work(self):
@@ -513,6 +524,117 @@ class HonestGenesisTests(unittest.TestCase):
             agent.assert_not_called()
             self.assertTrue(result["reused"])
             self.assertEqual(result["plan"]["id"], str(plan.id))
+
+    def test_safe_swaps_leave_the_method_name_and_count_the_rest(self):
+        sprints = [
+            {
+                "title": "Criar um framework de onboarding",
+                "description": "Este bloco vira uma sprint.",
+                "goals_payload": {
+                    "objetivo": "Este bloco vira uma sprint.",
+                    "desc_sprn": "Este bloco vira uma sprint.",
+                    "justificativa_baseada_no_relatorio": "Lançar um MVP para o cliente com big data.",
+                    "criteria_dod": {"required": ["Fechar o onboarding"], "context_education": []},
+                    "atividades_taticas": ["Rodar a sprint piloto"],
+                    "metodo": "MVPs Ilustrativos e Funcionais",
+                },
+            }
+        ]
+        report = scrub_manager_text(
+            sprints,
+            {
+                "safe_swaps": [
+                    {"from": "este bloco", "to": "este desafio"},
+                    {"from": "framework", "to": "estrutura"},
+                    {"from": "onboarding", "to": "acolhimento"},
+                    {"from": "sprint", "to": "desafio"},
+                ],
+                "manager_text_terms": [
+                    "framework",
+                    "onboarding",
+                    "bloco",
+                    "sprint",
+                    "mvp",
+                    "big data",
+                    "produto",
+                    "cliente",
+                    "mercado",
+                    "lead",
+                    "modelo de negócio",
+                ],
+            },
+        )
+        self.assertEqual(sprints[0]["title"], "Criar um estrutura de acolhimento")
+        self.assertEqual(sprints[0]["description"], "Este desafio vira uma desafio.")
+        self.assertEqual(sprints[0]["goals_payload"]["name_sprn"], sprints[0]["title"])
+        self.assertEqual(sprints[0]["goals_payload"]["metodo"], "MVPs Ilustrativos e Funcionais")
+        self.assertNotIn("framework", sprints[0]["goals_payload"]["justificativa_baseada_no_relatorio"].lower())
+        self.assertEqual(report["trocas"], 6)
+        self.assertEqual(report["sem_troca"].get("mvp"), 1)
+        self.assertEqual(report["sem_troca"].get("cliente"), 1)
+        self.assertEqual(report["sem_troca"].get("big data"), 1)
+        self.assertNotIn("framework", report["sem_troca"])
+        self.assertNotIn("onboarding", report["sem_troca"])
+        self.assertNotIn("sprint", report["sem_troca"])
+
+    def test_form_keeps_the_school_justification_for_genesis(self):
+        phrase = "As aulas ainda dependem de um único professor da turma."
+        with self.app.app_context():
+            submission = AssessmentSubmission.query.filter_by(
+                tenant_id=self.school, status="completed"
+            ).one()
+            item = AssessmentItem.query.filter_by(framework_id=self.edu_fw).first()
+            original = AssessmentResponse.query.filter_by(
+                submission_id=submission.id, assessment_item_id=item.id
+            ).one()
+            original_value = original.selected_value
+            original_raw = dict(original.raw_response) if isinstance(original.raw_response, dict) else None
+            service = AssessmentService()
+            service._upsert_responses(
+                submission,
+                self.school_user,
+                self.school,
+                [
+                    {
+                        "assessment_item_id": str(item.id),
+                        "selected_value": 2,
+                        "option_index": 2,
+                        "justification": phrase,
+                    }
+                ],
+            )
+            saved = AssessmentResponse.query.filter_by(
+                submission_id=submission.id, assessment_item_id=item.id
+            ).one()
+            saved.raw_response = {**saved.raw_response, "fonte": "conversa"}
+            db.session.commit()
+            service._upsert_responses(
+                submission,
+                self.school_user,
+                self.school,
+                [
+                    {
+                        "assessment_item_id": str(item.id),
+                        "selected_value": 3,
+                        "option_index": 3,
+                        "justification": "   ",
+                    }
+                ],
+            )
+            db.session.commit()
+            kept = AssessmentResponse.query.filter_by(
+                submission_id=submission.id, assessment_item_id=item.id
+            ).one()
+            self.assertEqual(kept.selected_value, 3.0)
+            self.assertEqual(kept.raw_response["justification"], phrase)
+            self.assertEqual(kept.raw_response["option_index"], 3)
+            self.assertEqual(kept.raw_response["fonte"], "conversa")
+            catalog = build_urgency_catalog(submission)
+            voices = [voice for pair in catalog["pares"] for voice in pair.get("falas") or []]
+            self.assertIn(phrase, voices)
+            kept.selected_value = original_value
+            kept.raw_response = original_raw
+            db.session.commit()
 
     def test_quadrant_order_recommended_dimensions_and_low_pair(self):
         self.assertEqual(classify_quadrant(2.5, 4.5)[0], "agir_agora")
