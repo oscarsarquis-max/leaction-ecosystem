@@ -473,6 +473,7 @@ class AssessmentSubmission(db.Model):
     evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     report_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     conversation_script: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    catalog_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     action_plan_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("action_plans.id", ondelete="SET NULL"), nullable=True
     )

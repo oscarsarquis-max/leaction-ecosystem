@@ -79,14 +79,18 @@ def compute_dimension_domain_gaps(
     include_non_positive: bool = False,
 ) -> list[dict[str, Any]]:
     """Calcula a distância futuro − presente por par (dimensão, domínio)."""
+    from app.services.education_pairs import items_for_submission, responses_for_catalog
+
     responses = AssessmentResponse.query.filter_by(submission_id=submission.id).all()
     if not responses:
         return []
 
-    items = {
-        item.id: item
-        for item in AssessmentItem.query.filter_by(framework_id=submission.framework_id).all()
-    }
+    catalog = items_for_submission(
+        submission,
+        AssessmentItem.query.filter_by(framework_id=submission.framework_id).all(),
+    )
+    items = {item.id: item for item in catalog}
+    responses = responses_for_catalog(responses, catalog)
     buckets: dict[tuple[int, int], dict[str, list[float]]] = defaultdict(
         lambda: {"p": [], "f": []}
     )
@@ -314,9 +318,14 @@ def _pair_record(gap_row: dict[str, Any], dim: Any, dom: Any, *, threshold: floa
 
 
 def _justifications_by_pair(submission: AssessmentSubmission, *, limit: int = 3) -> dict[tuple[int, int], list[str]]:
+    from app.services.education_pairs import items_for_submission
+
     items = {
         item.id: item
-        for item in AssessmentItem.query.filter_by(framework_id=submission.framework_id).all()
+        for item in items_for_submission(
+            submission,
+            AssessmentItem.query.filter_by(framework_id=submission.framework_id).all(),
+        )
     }
     found: dict[tuple[int, int], list[str]] = defaultdict(list)
     for response in AssessmentResponse.query.filter_by(submission_id=submission.id).all():

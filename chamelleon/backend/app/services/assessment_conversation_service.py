@@ -270,10 +270,13 @@ class AssessmentConversationService:
         submission = self.assessment._get_or_create_draft_submission(
             user_uuid, tenant_id, framework_id
         )
-        items = (
+        from app.services.education_pairs import items_for_submission
+
+        items = items_for_submission(
+            submission,
             AssessmentItem.query.filter_by(framework_id=framework_id)
             .order_by(AssessmentItem.axis.asc(), AssessmentItem.legacy_id_ques.asc())
-            .all()
+            .all(),
         )
         catalog = catalog_for(framework_id)
         themes = self._ordered_themes(items, catalog)

@@ -977,7 +977,12 @@ def _cell_questions(tenant_id, latest, dimension, domain) -> dict[str, list[dict
     framework = resolve_framework_for_tenant(tenant_id)
     if framework is None or latest is None:
         return {"present": present, "future": future}
-    items = AssessmentItem.query.filter_by(framework_id=framework.id).all()
+    from app.services.education_pairs import items_for_submission
+
+    items = items_for_submission(
+        latest,
+        AssessmentItem.query.filter_by(framework_id=framework.id).all(),
+    )
     responses = {
         row.assessment_item_id: row
         for row in AssessmentResponse.query.filter_by(submission_id=latest.id).all()

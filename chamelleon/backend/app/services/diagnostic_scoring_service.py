@@ -149,7 +149,10 @@ def build_scoring_payload(
     catalog_items: list[AssessmentItem] | None = None,
 ) -> dict[str, Any]:
     """Calcula matriz completa via rotinas PanelDX (ctdi_matu)."""
-    if catalog_items:
+    if catalog_items is not None:
+        allowed = {item.id for item in catalog_items}
+        responses = [row for row in responses if row.assessment_item_id in allowed]
+        items_by_id = {item_id: item for item_id, item in items_by_id.items() if item_id in allowed}
         validate_diagnostic_completeness(catalog_items, responses, items_by_id)
 
     all_answers = responses_to_paneldx_answers(responses, items_by_id)

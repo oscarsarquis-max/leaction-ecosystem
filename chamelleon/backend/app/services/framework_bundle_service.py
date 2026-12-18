@@ -286,8 +286,11 @@ def import_framework_bundle(
         )
 
     from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+    from app.services.education_pairs import EDUCATION_FRAMEWORK_ID, apply_education_pairs
 
     apply_and_check(framework_ids=[framework_id])
+    if framework_id == EDUCATION_FRAMEWORK_ID:
+        apply_education_pairs()
     db.session.commit()
     counts = bundle.get("counts") or {}
     return {

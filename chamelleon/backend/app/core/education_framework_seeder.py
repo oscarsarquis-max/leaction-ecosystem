@@ -256,6 +256,9 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
                 ensure_framework_taxonomy(framework_id)
             except Exception as exc:
                 logger.warning("Taxonomia Educação não carregada: %s", exc)
+            from app.services.education_pairs import apply_education_pairs
+
+            apply_education_pairs()
             return framework_id
 
     if existing and not force_refresh:
@@ -278,6 +281,9 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
                 ensure_framework_taxonomy(framework_id)
             except Exception as exc:
                 logger.warning("Taxonomia Educação não carregada: %s", exc)
+            from app.services.education_pairs import apply_education_pairs
+
+            apply_education_pairs()
             return framework_id
 
     if existing and force_refresh:
@@ -383,4 +389,7 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
         counts.get("deliverables", 0),
         taxonomy_counts,
     )
+    from app.services.education_pairs import apply_education_pairs
+
+    apply_education_pairs()
     return framework_id

@@ -271,6 +271,7 @@ def _apply_schema_patches() -> None:
             "diagnostic_status": "VARCHAR(32)",
             "evaluated_at": "TIMESTAMP WITH TIME ZONE",
             "conversation_script": "JSONB",
+            "catalog_version": "INTEGER",
         }
         cols = {c["name"] for c in inspector.get_columns("assessment_submissions")}
         for col_name, col_type in maturity_columns.items():
@@ -766,3 +767,7 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
                 )
             )
             db.session.commit()
+
+    from app.services.education_pairs import apply_education_pairs
+
+    apply_education_pairs()

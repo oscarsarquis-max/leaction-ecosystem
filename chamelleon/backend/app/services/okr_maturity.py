@@ -71,7 +71,12 @@ def answers_for_submission(submission: AssessmentSubmission) -> list[dict[str, A
     if not responses:
         return []
     item_ids = [row.assessment_item_id for row in responses]
-    items = AssessmentItem.query.filter(AssessmentItem.id.in_(item_ids)).all()
+    from app.services.education_pairs import items_for_submission
+
+    items = items_for_submission(
+        submission,
+        AssessmentItem.query.filter(AssessmentItem.id.in_(item_ids)).all(),
+    )
     by_id = {item.id: item for item in items}
     answers: list[dict[str, Any]] = []
     for response in responses:

@@ -412,7 +412,12 @@ def build_diagnostic_report(
     item_ids = [r.assessment_item_id for r in responses]
     items = AssessmentItem.query.filter(AssessmentItem.id.in_(item_ids)).all() if item_ids else []
     items_by_id = {i.id: i for i in items}
-    catalog_items = AssessmentItem.query.filter_by(framework_id=submission.framework_id).all()
+    from app.services.education_pairs import items_for_submission
+
+    catalog_items = items_for_submission(
+        submission,
+        AssessmentItem.query.filter_by(framework_id=submission.framework_id).all(),
+    )
 
     scoring = build_scoring_payload(
         responses, items_by_id, catalog_items=catalog_items

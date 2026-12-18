@@ -629,11 +629,22 @@ def apply_dev_client_stage(
         db.session.commit()
         return result
 
-    items = (
+    from app.services.education_pairs import (
+        EDUCATION_FRAMEWORK_ID,
+        apply_education_pairs,
+        items_for_submission,
+        stamp_new_submission,
+    )
+
+    if framework.id == EDUCATION_FRAMEWORK_ID:
+        apply_education_pairs()
+    stored_items = (
         AssessmentItem.query.filter_by(framework_id=framework.id)
         .order_by(AssessmentItem.axis.asc(), AssessmentItem.id.asc())
         .all()
     )
+    paired = framework.id == EDUCATION_FRAMEWORK_ID
+    items = items_for_submission(None, stored_items) if paired else stored_items
     if not items:
         raise ValueError(f"Framework '{framework.id}' não possui questões publicadas.")
 
@@ -646,6 +657,8 @@ def apply_dev_client_stage(
         framework_id=framework.id,
         status="in_progress",
     )
+    if paired:
+        stamp_new_submission(submission)
     db.session.add(submission)
     db.session.flush()
     _upsert_submission_responses(submission, user_id, tenant_id, answers)

@@ -84,10 +84,18 @@ class AssessmentService:
         if not submission:
             return None
 
+        from app.services.education_pairs import items_for_submission, responses_for_catalog
+
         answers = self._submission_answers_payload(submission)
-        catalog_items = AssessmentItem.query.filter_by(framework_id=submission.framework_id).all()
+        stored_items = AssessmentItem.query.filter_by(framework_id=submission.framework_id).all()
+        catalog_items = items_for_submission(submission, stored_items)
+        allowed_ids = {str(item.id) for item in catalog_items}
+        answers = [row for row in answers if row["assessment_item_id"] in allowed_ids]
         items_by_id = {item.id: item for item in catalog_items}
-        responses = AssessmentResponse.query.filter_by(submission_id=submission.id).all()
+        responses = responses_for_catalog(
+            AssessmentResponse.query.filter_by(submission_id=submission.id).all(),
+            catalog_items,
+        )
         completeness = completeness_summary(catalog_items, responses, items_by_id)
 
         completed_at = None
@@ -161,11 +169,17 @@ class AssessmentService:
         if not submission:
             return 0.0
 
-        catalog_items = AssessmentItem.query.filter_by(framework_id=framework_id).all()
+        from app.services.education_pairs import items_for_submission, responses_for_catalog
+
+        stored_items = AssessmentItem.query.filter_by(framework_id=framework_id).all()
+        catalog_items = items_for_submission(submission, stored_items)
         if not catalog_items:
             return 0.0
         items_by_id = {item.id: item for item in catalog_items}
-        responses = AssessmentResponse.query.filter_by(submission_id=submission.id).all()
+        responses = responses_for_catalog(
+            AssessmentResponse.query.filter_by(submission_id=submission.id).all(),
+            catalog_items,
+        )
         summary = completeness_summary(catalog_items, responses, items_by_id)
         total_expected = summary.get("total_expected") or 0
         total_answered = summary.get("total_answered") or 0
@@ -197,9 +211,12 @@ class AssessmentService:
         if submission.user_id != user_uuid:
             raise PermissionError("Diagnóstico não pertence a este utilizador.")
 
+        from app.services.education_pairs import items_for_submission
+
         framework_id = submission.framework_id
-        catalog_items = AssessmentItem.query.filter_by(framework_id=framework_id).all()
-        items_by_id = {item.id: item for item in catalog_items}
+        stored_items = AssessmentItem.query.filter_by(framework_id=framework_id).all()
+        catalog_items = items_for_submission(submission, stored_items)
+        items_by_id = {item.id: item for item in stored_items}
 
         present_answers: list[dict[str, Any]] = []
         confirmations: list[dict[str, Any]] = []
@@ -294,12 +311,15 @@ class AssessmentService:
                 framework_id = submission.framework_id
 
         if not submission:
+            from app.services.education_pairs import stamp_new_submission
+
             submission = AssessmentSubmission(
                 tenant_id=tenant_id,
                 user_id=user_uuid,
                 framework_id=framework_id,
                 status="in_progress",
             )
+            stamp_new_submission(submission)
             db.session.add(submission)
             db.session.flush()
 
@@ -317,8 +337,11 @@ class AssessmentService:
             ).all()
         )
 
-        catalog_items = (
-            AssessmentItem.query.filter_by(framework_id=framework_id).all()
+        from app.services.education_pairs import items_for_submission
+
+        catalog_items = items_for_submission(
+            submission,
+            AssessmentItem.query.filter_by(framework_id=framework_id).all(),
         )
 
         if len(items) != len(set(item_ids)):
@@ -412,14 +435,21 @@ class AssessmentService:
 
     def get_questionnaire(self) -> dict[str, Any]:
         """Catálogo do ciclo em andamento, ou do framework vigente se o ciclo ainda não existe."""
+        from app.services.education_pairs import items_for_submission, responses_for_catalog
+
         user_id = getattr(g, "user_id", None)
         framework_id = self._cycle_framework_id(user_id) if user_id else g.framework_id
         current_id = g.framework_id
-        items = (
+        stored_items = (
             AssessmentItem.query.filter_by(framework_id=framework_id)
             .order_by(AssessmentItem.axis.asc(), AssessmentItem.id.asc())
             .all()
         )
+        draft = self._find_draft_submission(g.user_id) if getattr(g, "user_id", None) else None
+        completed = None
+        if draft is None and getattr(g, "user_id", None):
+            completed = self._find_latest_completed_submission(g.user_id)
+        items = items_for_submission(draft or completed, stored_items)
 
         from app.services.assessment_language import catalog_for, describe_item
 
@@ -491,18 +521,19 @@ class AssessmentService:
         dimensions = [{"name": name, "items": grouped[name]} for name in order]
 
         items_by_id = {item.id: item for item in items}
-        draft = self._find_draft_submission(g.user_id) if getattr(g, "user_id", None) else None
         completeness = None
         if draft:
-            draft_responses = AssessmentResponse.query.filter_by(submission_id=draft.id).all()
+            draft_responses = responses_for_catalog(
+                AssessmentResponse.query.filter_by(submission_id=draft.id).all(),
+                items,
+            )
             completeness = completeness_summary(items, draft_responses, items_by_id)
-        elif getattr(g, "user_id", None):
-            completed = self._find_latest_completed_submission(g.user_id)
-            if completed:
-                completed_responses = AssessmentResponse.query.filter_by(
-                    submission_id=completed.id
-                ).all()
-                completeness = completeness_summary(items, completed_responses, items_by_id)
+        elif completed:
+            completed_responses = responses_for_catalog(
+                AssessmentResponse.query.filter_by(submission_id=completed.id).all(),
+                items,
+            )
+            completeness = completeness_summary(items, completed_responses, items_by_id)
 
         cycle_framework = db.session.get(Framework, framework_id)
         current_framework = db.session.get(Framework, current_id)
@@ -1086,12 +1117,15 @@ class AssessmentService:
         if submission:
             return submission
 
+        from app.services.education_pairs import stamp_new_submission
+
         submission = AssessmentSubmission(
             tenant_id=tenant_id,
             user_id=user_uuid,
             framework_id=framework_id,
             status="in_progress",
         )
+        stamp_new_submission(submission)
         db.session.add(submission)
         db.session.flush()
         return submission
