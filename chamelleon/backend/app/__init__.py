@@ -768,6 +768,6 @@ def _patch_okr_framework_columns(tables: list[str]) -> None:
             )
             db.session.commit()
 
-    from app.services.education_pairs import apply_education_pairs
+    from app.data.catalog_fixes.sv_domains_2026_12 import lock_education_catalog
 
-    apply_education_pairs()
+    lock_education_catalog()

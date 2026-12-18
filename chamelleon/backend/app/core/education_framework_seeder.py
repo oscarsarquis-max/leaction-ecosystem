@@ -256,9 +256,9 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
                 ensure_framework_taxonomy(framework_id)
             except Exception as exc:
                 logger.warning("Taxonomia Educação não carregada: %s", exc)
-            from app.services.education_pairs import apply_education_pairs
+            from app.data.catalog_fixes.sv_domains_2026_12 import lock_education_catalog
 
-            apply_education_pairs()
+            lock_education_catalog()
             return framework_id
 
     if existing and not force_refresh:
@@ -281,9 +281,9 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
                 ensure_framework_taxonomy(framework_id)
             except Exception as exc:
                 logger.warning("Taxonomia Educação não carregada: %s", exc)
-            from app.services.education_pairs import apply_education_pairs
+            from app.data.catalog_fixes.sv_domains_2026_12 import lock_education_catalog
 
-            apply_education_pairs()
+            lock_education_catalog()
             return framework_id
 
     if existing and force_refresh:
@@ -367,8 +367,10 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
     if catalog_source == "legacy":
         _drop_items_outside_catalog(framework_id, catalog_meta_items)
     from app.data.catalog_fixes.rubrics_2026_12 import apply_and_check
+    from app.data.catalog_fixes.sv_domains_2026_12 import apply_sv_domain_fix
 
     apply_and_check(framework_ids=[framework_id])
+    apply_sv_domain_fix(commit=False)
     db.session.commit()
 
     try:

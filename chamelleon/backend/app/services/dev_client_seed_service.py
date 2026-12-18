@@ -629,15 +629,15 @@ def apply_dev_client_stage(
         db.session.commit()
         return result
 
+    from app.data.catalog_fixes.sv_domains_2026_12 import lock_education_catalog
     from app.services.education_pairs import (
         EDUCATION_FRAMEWORK_ID,
-        apply_education_pairs,
         items_for_submission,
         stamp_new_submission,
     )
 
     if framework.id == EDUCATION_FRAMEWORK_ID:
-        apply_education_pairs()
+        lock_education_catalog()
     stored_items = (
         AssessmentItem.query.filter_by(framework_id=framework.id)
         .order_by(AssessmentItem.axis.asc(), AssessmentItem.id.asc())

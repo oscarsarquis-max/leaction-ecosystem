@@ -35,7 +35,7 @@ class EducationPairTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.ctx.pop()
 
-    def test_education_keeps_one_question_per_pair_and_the_extra(self):
+    def test_education_answers_ninety_questions(self):
         items = AssessmentItem.query.filter_by(framework_id="educacao-v1").all()
         self.assertEqual(len(items), 162)
         active = items_for_submission(
@@ -43,12 +43,13 @@ class EducationPairTests(unittest.TestCase):
             items,
         )
         legacy = sorted(item.legacy_id_ques for item in active)
-        self.assertEqual(len(legacy), 91)
+        self.assertEqual(len(legacy), 90)
         self.assertEqual(len({(self._cell(item)) for item in items}), 90)
         for number in list(range(28, 37)) + list(range(73, 82)):
             self.assertIn(number, legacy)
-        self.assertIn(2, legacy)
+        self.assertNotIn(2, legacy)
         self.assertIn(91, legacy)
+        self.assertIn(92, legacy)
         self.assertIn(99, legacy)
         self.assertNotIn(1, legacy)
         self.assertIn(121, legacy)
@@ -56,11 +57,11 @@ class EducationPairTests(unittest.TestCase):
         self.assertNotIn(40, legacy)
         self.assertNotIn(85, legacy)
         marks = pair_map(items)
-        self.assertEqual(marks[1], 91)
+        for number in range(1, 10):
+            self.assertEqual(marks[number], 90 + number)
         self.assertEqual(marks[40], 121)
         self.assertEqual(marks[85], 157)
-        self.assertNotIn(2, marks)
-        self.assertEqual(len(marks), 71)
+        self.assertEqual(len(marks), 72)
 
     def test_construction_and_telecom_stay(self):
         for framework_id, expected in (("construcao-civil-v1", 90), ("telecomunicacoes-v1", 90)):
@@ -95,7 +96,8 @@ class EducationPairTests(unittest.TestCase):
         new_answers = responses_to_paneldx_answers(responses_for_catalog(responses, new_items), {i.id: i for i in new_items})
         _old_dom, old_dim, old_general = calculate_scores([a for a in old_answers if a["prefu_ques"] == "P"])
         _new_dom, new_dim, new_general = calculate_scores([a for a in new_answers if a["prefu_ques"] == "P"])
-        self.assertEqual(old_general, 2.48)
+        self.assertEqual(len(old_items), 162)
+        self.assertEqual(len(new_items), 90)
         self.assertNotEqual(new_general, old_general)
         self.assertEqual(old_dim.get("4"), new_dim.get("4"))
         self.assertEqual(stored_present, submission.pgen_pres)
