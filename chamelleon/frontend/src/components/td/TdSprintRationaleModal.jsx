@@ -217,7 +217,7 @@ export function TdSprintRationaleLink({ sprint, onOpen, className = '' }) {
       }}
       className={`mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-chameleon/40 bg-chameleon/10 px-2.5 py-1.5 text-[11px] font-bold text-chameleon-dark hover:bg-chameleon/20 ${className}`}
     >
-      Por que esta sprint?
+      Por que este desafio?
     </button>
   );
 }

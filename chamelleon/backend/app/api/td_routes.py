@@ -114,6 +114,7 @@ def genesis_status():
         status_ia = (journey.get("status_ia") or "").strip().upper()
         ctx = tenant.context_data or {}
         fase_atual = str(ctx.get("_genesis_phase") or "").strip()
+        achados = ctx.get("_genesis_findings") if isinstance(ctx.get("_genesis_findings"), list) else []
 
         service = TdService()
         plan = service.get_active_plan(include_sprints=True)
@@ -128,6 +129,7 @@ def genesis_status():
                 {
                     "status_ia": status_ia,
                     "fase_atual": fase_atual,
+                    "achados": achados,
                     "tem_sprints": tem_sprints,
                     "total_sprints": total_sprints,
                     "plano_pronto": plano_pronto,

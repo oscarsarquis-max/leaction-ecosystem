@@ -1,51 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getTdGenesisStatus } from '../services/tdApi';
-import { GENESIS_STATUS_LABELS } from '../utils/genesisHints';
+import { genesisPhaseIndex } from '../utils/managerText';
 
 const POLL_MS = 2500;
-const PROGRESS_MS = 400;
-const HINT_MS = 4500;
+const PHASE_PROGRESS = [18, 42, 66, 88, 100];
 
-function buildStatusMessage(statusIa, faseAtual) {
-  const key = (statusIa || '').toUpperCase();
-  let msg = GENESIS_STATUS_LABELS[key] || 'Processando seu plano de transformação…';
-  if (faseAtual && key !== 'CONCLUIDO') {
-    msg += ` (${faseAtual})`;
-  }
-  return msg;
-}
-
-export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
+export function useGenesisProgress({ onComplete, onError } = {}) {
   const [active, setActive] = useState(false);
-  const [progress, setProgress] = useState(8);
-  const [statusMessage, setStatusMessage] = useState('');
-  const [hintIndex, setHintIndex] = useState(0);
-  const [subtitle, setSubtitle] = useState(
-    'Aguardando conclusão do processamento. Os insights abaixo vêm do seu relatório de maturidade.',
-  );
+  const [hidden, setHidden] = useState(false);
+  const [progress, setProgress] = useState(PHASE_PROGRESS[0]);
+  const [phaseIndex, setPhaseIndex] = useState(0);
+  const [findings, setFindings] = useState([]);
 
   const pollTimerRef = useRef(null);
-  const progressTimerRef = useRef(null);
-  const hintTimerRef = useRef(null);
-  const startTimeRef = useRef(null);
-  const generateRef = useRef(null);
   const finishedRef = useRef(false);
-
-  const hintPool = hints.length > 0 ? hints : ['A DeXter está cruzando urgência e prática atual…'];
-  const currentHint = hintPool[hintIndex % hintPool.length];
 
   const stopTimers = useCallback(() => {
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
-    }
-    if (progressTimerRef.current) {
-      clearInterval(progressTimerRef.current);
-      progressTimerRef.current = null;
-    }
-    if (hintTimerRef.current) {
-      clearInterval(hintTimerRef.current);
-      hintTimerRef.current = null;
     }
   }, []);
 
@@ -53,9 +26,8 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
     if (finishedRef.current) return;
     finishedRef.current = true;
     stopTimers();
+    setPhaseIndex(4);
     setProgress(100);
-    setStatusMessage(GENESIS_STATUS_LABELS.CONCLUIDO);
-    setSubtitle('Redirecionando para o Plano Diretor…');
     setTimeout(() => {
       setActive(false);
       onComplete?.();
@@ -73,11 +45,20 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
     [onError, stopTimers],
   );
 
+  const applyStatus = useCallback((data) => {
+    const index = genesisPhaseIndex(data?.fase_atual, data?.status_ia);
+    setPhaseIndex(index);
+    setProgress(PHASE_PROGRESS[Math.min(index, PHASE_PROGRESS.length - 1)]);
+    if (Array.isArray(data?.achados) && data.achados.length) {
+      setFindings(data.achados);
+    }
+  }, []);
+
   const pollOnce = useCallback(async () => {
     try {
       const data = await getTdGenesisStatus();
       if (!data) return;
-      setStatusMessage(buildStatusMessage(data.status_ia, data.fase_atual));
+      applyStatus(data);
       if (data.erro) {
         finishError('A DeXter não conseguiu montar o roadmap. Tente novamente.');
         return;
@@ -86,22 +67,11 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
         await finishSuccess();
       }
     } catch {
-      // Poll silencioso — POST principal ainda pode estar em andamento.
+      // O pedido principal ainda pode estar em andamento.
     }
-  }, [finishError, finishSuccess]);
+  }, [applyStatus, finishError, finishSuccess]);
 
   const startTimers = useCallback(() => {
-    startTimeRef.current = Date.now();
-    progressTimerRef.current = setInterval(() => {
-      const elapsed = (Date.now() - startTimeRef.current) / 1000;
-      const target = Math.min(88, 12 + elapsed * 1.8);
-      setProgress(target);
-    }, PROGRESS_MS);
-
-    hintTimerRef.current = setInterval(() => {
-      setHintIndex((prev) => prev + 1);
-    }, HINT_MS);
-
     pollOnce();
     pollTimerRef.current = setInterval(pollOnce, POLL_MS);
   }, [pollOnce]);
@@ -109,14 +79,11 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
   const start = useCallback(
     (runGenerate) => {
       finishedRef.current = false;
-      generateRef.current = runGenerate;
+      setHidden(false);
       setActive(true);
-      setProgress(8);
-      setHintIndex(0);
-      setStatusMessage(buildStatusMessage('PENDENTE', ''));
-      setSubtitle(
-        'Aguardando conclusão do processamento. Os insights abaixo vêm do seu relatório de maturidade.',
-      );
+      setPhaseIndex(0);
+      setProgress(PHASE_PROGRESS[0]);
+      setFindings([]);
       startTimers();
 
       Promise.resolve()
@@ -132,9 +99,10 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
   const resume = useCallback(() => {
     if (active || finishedRef.current) return;
     finishedRef.current = false;
+    setHidden(false);
     setActive(true);
-    setProgress(12);
-    setStatusMessage(buildStatusMessage('PROCESSANDO', ''));
+    setPhaseIndex(1);
+    setProgress(PHASE_PROGRESS[1]);
     startTimers();
   }, [active, startTimers]);
 
@@ -142,14 +110,13 @@ export function useGenesisProgress({ hints = [], onComplete, onError } = {}) {
 
   return {
     active,
+    visible: active && !hidden,
     progress,
-    statusMessage,
-    subtitle,
-    currentHint,
-    hintCount: hintPool.length,
-    hintIndex: hintIndex % hintPool.length,
+    phaseIndex,
+    findings,
     start,
     resume,
+    dismiss: () => setHidden(true),
     stop: () => {
       finishedRef.current = true;
       stopTimers();

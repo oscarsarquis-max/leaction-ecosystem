@@ -5,7 +5,6 @@ import DiagnosticScoreCharts from '../components/DiagnosticScoreCharts';
 import JourneyStepper from '../components/JourneyStepper';
 import ClientContextModal from '../components/ClientContextModal';
 import GenesisProgressOverlay from '../components/td/GenesisProgressOverlay';
-import { buildGenesisHints } from '../utils/genesisHints';
 import { useGenesisProgress } from '../hooks/useGenesisProgress';
 import { buildSectorLegendLabel, extractSetorialPresente } from '../utils/diagnosticScores';
 import { resolveJourneyFlags } from '../utils/journeyState';
@@ -172,13 +171,7 @@ export default function Dashboard() {
   const contextValues = readContextFromJourney(journey?.context_data);
   const hasContextData = journey?.context_filled ?? contextIsComplete(contextValues);
 
-  const genesisHints = useMemo(
-    () => buildGenesisHints({ result, contextValues }),
-    [result, contextValues],
-  );
-
   const genesis = useGenesisProgress({
-    hints: genesisHints,
     onComplete: async () => {
       setGeneratingPlan(false);
       await refreshProfile({ background: true });
@@ -495,13 +488,11 @@ export default function Dashboard() {
       />
 
       <GenesisProgressOverlay
-        visible={genesis.active}
+        visible={genesis.visible}
         progress={genesis.progress}
-        statusMessage={genesis.statusMessage}
-        subtitle={genesis.subtitle}
-        currentHint={genesis.currentHint}
-        hintIndex={genesis.hintIndex}
-        hintCount={genesis.hintCount}
+        phaseIndex={genesis.phaseIndex}
+        findings={genesis.findings}
+        onDismiss={genesis.dismiss}
       />
     </div>
   );

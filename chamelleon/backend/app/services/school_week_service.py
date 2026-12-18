@@ -147,8 +147,10 @@ def challenge_from_cause(tenant_id: uuid.UUID, cause: str) -> dict[str, Any]:
     titles = glossary.get("investigation_titles") or {}
     kind = _kind_for_cause(label, glossary) or ("impeditivo" if "impeditivo" in titles else "interrupcao")
     title = _canteiro_title(label, glossary) if "impeditivo" in titles and "interrupcao" not in titles else _turma_title(label, kind, glossary)
-    total = _cause_count(tenant_id, label)
-    description = f"{label}: {total} registro(s) na janela recente da operação."
+    total, period_days = _cause_count(tenant_id, label)
+    from app.services.manager_language import occurrence_sentence
+
+    description = occurrence_sentence(label, total, period_days)
     g.tenant_id = tenant_id
     plan = TdService()._resolve_plan_for_write(None)
     sprint = TdSprint(
@@ -192,15 +194,19 @@ def _metric_key_for_cause(cause: str, glossary: dict[str, Any]) -> str | None:
     return str(metric) if metric else None
 
 
-def _cause_count(tenant_id: uuid.UUID, label: str) -> int:
-    site = _site(tenant_id, None)
-    if site is None:
-        return 0
+def _cause_count(tenant_id: uuid.UUID, label: str) -> tuple[int, int]:
     today = date.today()
     monday = today - timedelta(days=today.weekday())
+    start = monday - timedelta(weeks=3)
+    end = monday + timedelta(days=4)
+    period_days = max(1, (end - start).days)
+    site = _site(tenant_id, None)
+    if site is None:
+        return 0, period_days
     points = _point_ids(site.id)
-    commitments = _commitments(tenant_id, site.id, monday - timedelta(weeks=3), monday + timedelta(days=4))
-    return next((item["count"] for item in _causes(tenant_id, points, commitments, monday) if item["label"] == label), 0)
+    commitments = _commitments(tenant_id, site.id, start, end)
+    total = next((item["count"] for item in _causes(tenant_id, points, commitments, monday) if item["label"] == label), 0)
+    return total, period_days
 
 
 def _site(tenant_id: uuid.UUID, site_id: str | None) -> OperationalSite | None:

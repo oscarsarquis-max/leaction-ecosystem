@@ -7,14 +7,17 @@ import ContextDictationField from '../components/ContextDictationField';
 import { useVoiceDictation } from '../hooks/useVoiceDictation';
 import {
   buildContextPayload,
-  CONTEXT_FIELDS,
+  contextFieldsFor,
   contextIsComplete,
   readContextFromJourney,
+  sectorContext,
 } from '../utils/businessContext';
 import { resolveJourneyFlags } from '../utils/journeyState';
 
 export default function MeusDados() {
-  const { journey, refreshProfile } = useAuth();
+  const { journey, refreshProfile, isAdmin, sector, frameworkId } = useAuth();
+  const copy = sectorContext(sector, frameworkId);
+  const fields = contextFieldsFor(sector, frameworkId);
   const flags = resolveJourneyFlags(journey);
   const ctx = journey?.context_data || {};
 
@@ -50,9 +53,7 @@ export default function MeusDados() {
     setMessage('');
 
     if (!contextIsComplete(values)) {
-      setError(
-        'Preencha os três domínios com pelo menos 40 caracteres cada (digite ou use Ditado).',
-      );
+      setError(copy.incomplete);
       setSaving(false);
       return;
     }
@@ -61,7 +62,7 @@ export default function MeusDados() {
       if (isListening) stopDictation();
       await saveClientContext(buildContextPayload(values));
       await refreshProfile({ background: true });
-      setMessage('Contexto empresarial salvo. Status avançado para CONTEXTO OK.');
+      setMessage(copy.saved);
     } catch (err) {
       setError(err.message || 'Erro ao salvar contexto.');
     } finally {
@@ -75,7 +76,7 @@ export default function MeusDados() {
     try {
       await activateClientProject();
       await refreshProfile({ background: true });
-      setMessage('Projeto ativado (PROJETO OK).');
+      setMessage('Projeto ativado.');
     } catch (err) {
       setError(err.message || 'Erro ao ativar projeto.');
     } finally {
@@ -89,8 +90,9 @@ export default function MeusDados() {
         <Link to="/" className="text-sm font-medium text-chameleon-dark hover:underline">
           ← Voltar ao painel
         </Link>
-        <h1 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">Contexto Empresarial</h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">{helpText}</p>
+        <h1 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{copy.title}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">{copy.intro}</p>
+        <p className="mt-1 text-sm leading-relaxed text-slate-600">{helpText}</p>
         {speechSupported && speechEnv.isMobile && (
           <p className="mt-1 text-xs text-slate-500">
             {speechEnv.platformLabel} · diga <strong>fim</strong> ou toque em Parar para encerrar
@@ -116,7 +118,7 @@ export default function MeusDados() {
         onSubmit={handleSave}
         className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
       >
-        {CONTEXT_FIELDS.map((field) => (
+        {fields.map((field) => (
           <ContextDictationField
             key={field.id}
             id={field.id}
@@ -155,14 +157,14 @@ export default function MeusDados() {
           >
             {saving ? 'Salvando...' : 'Salvar contexto'}
           </button>
-          {!flags.isProjetoOk && (
+          {isAdmin && !flags.isProjetoOk && (
             <button
               type="button"
               disabled={saving}
               onClick={handleActivateProject}
               className="min-h-[48px] w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 hover:bg-amber-100 sm:w-auto sm:min-h-0 sm:rounded-lg sm:py-2 touch-manipulation"
             >
-              Simular contratação (PROJETO OK)
+              Ativar projeto (administração)
             </button>
           )}
         </div>
@@ -170,12 +172,12 @@ export default function MeusDados() {
 
       {isListening && (
         <div
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-red-200 bg-gradient-to-r from-red-50 to-violet-50 px-4 py-3 shadow-lg sm:static sm:rounded-xl sm:border sm:shadow-none"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-red-200 bg-gradient-to-r from-red-50 to-emerald-50 px-4 py-3 shadow-lg sm:static sm:rounded-xl sm:border sm:shadow-none"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           role="status"
         >
           <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-semibold text-[#4A2E80]">
+            <p className="text-sm font-semibold text-[#0f5132]">
               Gravando… Toque em <strong>Parar</strong> ou diga <strong>fim</strong>
             </p>
             <button

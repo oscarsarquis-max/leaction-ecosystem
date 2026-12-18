@@ -60,6 +60,7 @@ from app.services.td_gemba_facts import (
 logger = logging.getLogger(__name__)
 
 _GENESIS_PHASE_KEY = "_genesis_phase"
+_GENESIS_FINDINGS_KEY = "_genesis_findings"
 
 
 def _plain_sprint_title(ai_title: Any, block_name: str) -> str:
@@ -80,10 +81,22 @@ def _set_genesis_phase(tenant: Tenant, phase: str) -> None:
     tenant.context_data = ctx
 
 
+def _remember_genesis_findings(tenant: Tenant, snapshot: dict) -> None:
+    from app.services.genesis_findings import build_genesis_findings
+
+    ctx = dict(tenant.context_data or {})
+    ctx[_GENESIS_FINDINGS_KEY] = build_genesis_findings(snapshot)
+    tenant.context_data = ctx
+
+
 def _clear_genesis_phase(tenant: Tenant) -> None:
     ctx = dict(tenant.context_data or {})
-    if _GENESIS_PHASE_KEY in ctx:
-        del ctx[_GENESIS_PHASE_KEY]
+    changed = False
+    for key in (_GENESIS_PHASE_KEY, _GENESIS_FINDINGS_KEY):
+        if key in ctx:
+            del ctx[key]
+            changed = True
+    if changed:
         tenant.context_data = ctx
 
 
@@ -279,6 +292,7 @@ class TdGenesisService:
                 survey_snapshot["gemba_nota"] = (
                     "Há ocorrências do gemba no período, abaixo do limiar para virar desafio."
                 )
+            _remember_genesis_findings(tenant, survey_snapshot)
             _set_genesis_phase(
                 tenant,
                 "A DeXter está cruzando urgência e prática atual…"

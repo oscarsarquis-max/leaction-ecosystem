@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import GenesisProgressOverlay from '../components/td/GenesisProgressOverlay';
 import TdReadinessChecklist from '../components/td/TdReadinessChecklist';
 import TdSprintModal, { TdToast } from '../components/td/TdSprintModal';
@@ -15,12 +16,15 @@ import {
 } from '../constants/td';
 import { useAuth } from '../context/AuthContext';
 import { useGenesisProgress } from '../hooks/useGenesisProgress';
-import { readContextFromJourney } from '../utils/businessContext';
-import { buildGenesisHints } from '../utils/genesisHints';
+import { findingsFromSnapshot } from '../utils/managerText';
 import { generateTdPlan, getTdPlan, getTdReadinessStatus, listTdSprints, promoteTdSprintToPlanning } from '../services/tdApi';
 
 export default function TdPlanManager() {
   const { journey, refreshProfile } = useAuth();
+  const location = useLocation();
+  const [showPreview, setShowPreview] = useState(
+    () => import.meta.env.DEV && new URLSearchParams(location.search).get('preview') === 'geracao',
+  );
   const [plan, setPlan] = useState(null);
   const [backlog, setBacklog] = useState([]);
   const [allSprints, setAllSprints] = useState([]);
@@ -36,8 +40,6 @@ export default function TdPlanManager() {
   const statusIa = (journey?.status_ia || '').toUpperCase();
   const isProcessing = statusIa === 'PENDENTE' || statusIa === 'PROCESSANDO';
   const iaReady = readiness?.is_ready === true;
-  const contextValues = readContextFromJourney(journey?.context_data);
-
   const loadReadiness = useCallback(async () => {
     setReadinessLoading(true);
     try {
@@ -74,15 +76,7 @@ export default function TdPlanManager() {
     }
   }, []);
 
-  const snapshotGaps = useMemo(() => extractTopGaps(plan?.survey_snapshot), [plan?.survey_snapshot]);
-
-  const genesisHints = useMemo(
-    () => buildGenesisHints({ contextValues, gaps: snapshotGaps }),
-    [contextValues, snapshotGaps],
-  );
-
   const genesis = useGenesisProgress({
-    hints: genesisHints,
     onComplete: async () => {
       setGenerating(false);
       if (typeof refreshProfile === 'function') {
@@ -380,13 +374,11 @@ export default function TdPlanManager() {
         onClose={() => setToast({ message: '', tone: 'dark' })}
       />
       <GenesisProgressOverlay
-        visible={genesis.active}
-        progress={genesis.progress}
-        statusMessage={genesis.statusMessage}
-        subtitle={genesis.subtitle}
-        currentHint={genesis.currentHint}
-        hintIndex={genesis.hintIndex}
-        hintCount={genesis.hintCount}
+        visible={genesis.visible || showPreview}
+        progress={showPreview && !genesis.visible ? 66 : genesis.progress}
+        phaseIndex={showPreview && !genesis.visible ? 2 : genesis.phaseIndex}
+        findings={showPreview && !genesis.visible ? findingsFromSnapshot(plan?.survey_snapshot) : genesis.findings}
+        onDismiss={showPreview && !genesis.visible ? () => setShowPreview(false) : genesis.dismiss}
       />
     </div>
   );

@@ -56,7 +56,7 @@ def update_context():
 @client_journey_bp.post("/activate-project")
 @require_tenant_membership
 @require_auth
-@require_role(ROLE_LED, ROLE_SYSADMIN)
+@require_role(ROLE_SYSADMIN)
 def post_activate_project():
     """Ativa o projeto (contratação) — equivalente ActionHub / hasActiveProject."""
     try:

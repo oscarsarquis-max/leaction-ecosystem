@@ -13,6 +13,8 @@ from app.models.capacity_models import SprintSquad
 from app.models.dexter_models import DexterSuggestion
 from app.models.okr_models import OkrKeyResult, OkrObjective
 from app.models.td_models import TdAtividade, TdKanbanStage, TdOriginType, TdPlan, TdSprint
+from app.services.manager_language import apply_swaps, plain_label, plain_pair, squad_wait_hint
+from app.services.sector_glossary import glossary_for_tenant
 from app.services.td_service import TdService
 
 ORIGIN_LABEL = {
@@ -122,8 +124,8 @@ def _kr_label(sprint: TdSprint) -> str | None:
     kr = db.session.get(OkrKeyResult, kr_id)
     if kr is None or kr.tenant_id != sprint.tenant_id:
         return None
-    prefix = f"{kr.domain_key} · " if kr.domain_key else ""
-    return f"{prefix}{kr.description}"
+    glossary = glossary_for_tenant(sprint.tenant_id)
+    return apply_swaps(kr.description, glossary)
 
 
 def _origin_label(origin: str | None) -> str:
@@ -146,33 +148,38 @@ def _column(sprint: TdSprint, now: datetime) -> str | None:
 
 def _from_text(sprint: TdSprint) -> str:
     goals = sprint.goals_payload or {}
+    glossary = glossary_for_tenant(sprint.tenant_id)
     origin = sprint.origin_type
     if origin == TdOriginType.SUGESTAO.value:
-        return str(goals.get("from_text") or sprint.description or "Sugestão da equipe.")
+        return apply_swaps(str(goals.get("from_text") or sprint.description or "Sugestão da equipe."), glossary)
     if origin == TdOriginType.KAIZEN_EMERGENT.value:
-        return str(sprint.current_state_gap or sprint.description or "Subiu do Gemba.")
+        return apply_swaps(
+            str(sprint.current_state_gap or sprint.description or "Subiu do Gemba."),
+            glossary,
+        )
     if origin == TdOriginType.GESTAO.value:
         return "Criado pela gestão, direto no quadro de Desafios."
-    dimension = goals.get("dimension_name") or "dimensão"
-    domain = goals.get("domain_name") or sprint.paneldx_domain or "domínio"
-    block = goals.get("name_bloc")
-    group = f", grupo {block}" if block else ""
-    why = sprint.current_state_gap or sprint.description or "Nasceu do diagnóstico."
-    return f"Nasceu do diagnóstico: {dimension} × {domain}{group}. {why}"
+    dimension = goals.get("dimension_name") or ""
+    domain = goals.get("domain_name") or ""
+    pair = plain_pair(dimension, domain) or plain_label(sprint.paneldx_domain) or "o diagnóstico"
+    block = plain_label(apply_swaps(goals.get("name_bloc"), glossary)) if goals.get("name_bloc") else ""
+    group = f" Grupo: {block}." if block else ""
+    why = apply_swaps(sprint.current_state_gap or sprint.description or "Nasceu do diagnóstico.", glossary)
+    return f"Nasceu do diagnóstico: {pair}.{group} {why}"
 
 
 def _flag(sprint: TdSprint, column: str, squad: list[str]) -> str:
     if sprint.origin_type == TdOriginType.KAIZEN_EMERGENT.value and column == "planejado":
-        return "Recomendada pela DeXter para começar"
+        return "Subiu do Gemba"
     if column == "planejado" and not squad:
-        return "Sem squad"
+        return "Sem quem conduza"
     return ""
 
 
 def _card_from_sprint(sprint: TdSprint, column: str) -> dict[str, Any]:
     squad = _squad_names(sprint)
     goals = sprint.goals_payload or {}
-    owner = str(goals.get("owner_name") or (squad[0] if squad else "—"))
+    owner = str(goals.get("owner_name") or (squad[0] if squad else "")).strip() or "Sem dono"
     pct = _progress(sprint)
     kr = _kr_label(sprint)
     origin = _origin_label(sprint.origin_type)
@@ -182,7 +189,7 @@ def _card_from_sprint(sprint: TdSprint, column: str) -> dict[str, Any]:
         "column": column,
         "origin": origin,
         "origin_type": sprint.origin_type,
-        "title": sprint.title,
+        "title": apply_swaps(sprint.title, glossary_for_tenant(sprint.tenant_id)),
         "kr": kr or "Sem KR ainda",
         "kr_missing": kr is None,
         "kr_id": str(sprint.linked_kr_id) if sprint.linked_kr_id else None,
@@ -319,11 +326,7 @@ def board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
             "execution": {"value": len(execution), "hint": origin_hint},
             "planned": {
                 "value": len(planned),
-                "hint": (
-                    f"{len(without_squad)} sem squad há {oldest_days} dias"
-                    if without_squad
-                    else "Todos com squad"
-                ),
+                "hint": squad_wait_hint(len(without_squad), oldest_days),
             },
             "suggestions_week": {"value": week_new, "hint": "Enviadas à DeXter esta semana"},
             "concluded_month": {"value": concluded_month, "hint": "Fechados no mês"},
@@ -348,8 +351,7 @@ def _kr_groups(tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         if bucket is None:
             bucket = {"id": key, "label": objective.description, "items": []}
             groups[key] = bucket
-        prefix = f"{kr.domain_key} · " if kr.domain_key else ""
-        bucket["items"].append({"id": str(kr.id), "label": f"{prefix}{kr.description}"})
+        bucket["items"].append({"id": str(kr.id), "label": kr.description})
     return list(groups.values())
 
 

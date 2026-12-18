@@ -6,8 +6,8 @@ import { usesEducationNav } from '../utils/journeyState';
 
 const COLUMNS = [
   { key: 'sugestoes', name: 'Sugestões', dot: '#16a34a', hint: 'Ideias da equipe enviadas à DeXter. A gestão decide o que vira desafio.' },
-  { key: 'planejado', name: 'Planejado', dot: '#1d4ed8', hint: 'Com dono e resultado-chave, esperando squad ou início.' },
-  { key: 'execucao', name: 'Em execução', dot: '#0f766e', hint: 'Com squad e atividades nas sprints.' },
+  { key: 'planejado', name: 'Planejado', dot: '#1d4ed8', hint: 'Com dono e resultado-chave, esperando quem conduz ou o início.' },
+  { key: 'execucao', name: 'Em execução', dot: '#0f766e', hint: 'Quem conduz já está definido e o trabalho anda.' },
   { key: 'concluido', name: 'Concluído', dot: '#64748b', hint: 'Fechados no mês.' },
 ];
 
@@ -125,12 +125,12 @@ export default function Desafios() {
 
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid grid-cols-2 gap-2 xl:grid-cols-5 xl:gap-3">
         {tiles.map((tile) => (
-          <article key={tile.label} className="rounded-[18px] border border-[#e2e7e1] bg-white px-4 py-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5d6b63]">{tile.label}</p>
-            <p className="font-display text-3xl font-bold" style={{ color: tile.color }}>{tile.value}</p>
-            <p className="text-[12.5px] leading-snug text-[#4b5a52]">{tile.hint}</p>
+          <article key={tile.label} className="rounded-2xl border border-[#e2e7e1] bg-white px-3 py-3 xl:px-4 xl:py-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#5d6b63] xl:text-[11px]">{tile.label}</p>
+            <p className="font-display text-2xl font-bold xl:text-3xl" style={{ color: tile.color }}>{tile.value}</p>
+            <p className="text-[11.5px] leading-snug text-[#4b5a52] xl:text-[12.5px]">{tile.hint}</p>
           </article>
         ))}
       </section>
@@ -159,9 +159,9 @@ export default function Desafios() {
         ))}
       </div>
 
-      <section className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-1 overflow-x-auto">
-          <div className="grid min-w-0 gap-3 md:min-w-[840px] md:grid-cols-4">
+      <section>
+        <div className="min-w-0 overflow-x-auto">
+          <div className="grid gap-3 md:min-w-[720px] md:grid-cols-4">
             {COLUMNS.map((column) => (
               <Column
                 key={column.key}
@@ -175,19 +175,19 @@ export default function Desafios() {
             ))}
           </div>
         </div>
-        {selected && (
-          <div className="fixed inset-0 z-30 overflow-auto bg-white p-4 md:static md:z-auto md:w-[380px] md:shrink-0 md:overflow-visible md:bg-transparent md:p-0">
-            <button type="button" className="mb-2 text-sm font-bold text-[#0f5132] md:hidden" onClick={() => setSelectedId(null)}>Fechar</button>
-            <Detail
-              card={selected}
-              onTransform={() => setDialog({ type: 'transform', card: selected })}
-              onDiscard={() => setDialog({ type: 'discard', card: selected })}
-              onStart={() => run(() => apiRequest(`/td/desafios/${selected.id}/comecar`, { method: 'POST' }))}
-              onConclude={() => setDialog({ type: 'confirm-move', card: selected, target: 'concluido' })}
-            />
-          </div>
-        )}
       </section>
+      {selected && (
+        <div className="fixed inset-y-0 right-0 z-40 w-full overflow-auto border-l border-[#e2e7e1] bg-white p-5 shadow-[-18px_0_50px_rgba(12,59,34,0.16)] sm:max-w-[400px]">
+          <button type="button" className="mb-2 text-sm font-bold text-[#0f5132]" onClick={() => setSelectedId(null)}>Fechar</button>
+          <Detail
+            card={selected}
+            onTransform={() => setDialog({ type: 'transform', card: selected })}
+            onDiscard={() => setDialog({ type: 'discard', card: selected })}
+            onStart={() => run(() => apiRequest(`/td/desafios/${selected.id}/comecar`, { method: 'POST' }))}
+            onConclude={() => setDialog({ type: 'confirm-move', card: selected, target: 'concluido' })}
+          />
+        </div>
+      )}
 
       {(board?.backlog_count || 0) > 0 && (
         <Link to="/td/plan" className="text-sm font-semibold text-[#15803d]">
@@ -256,11 +256,11 @@ function CardButton({ card, selected, onSelect }) {
       className="flex flex-col gap-1.5 rounded-xl bg-white p-3 text-left"
       style={{ border: selected ? '2px solid #15803d' : '1px solid #e2e7e1' }}
     >
-      <div className="flex items-center justify-between gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: bg, color: fg }}>{card.origin}</span>
-        {card.flag && <span className="text-[11px] font-bold" style={{ color: card.flag === 'Sem squad' ? '#dc2626' : card.flag === 'Nova' ? '#15803d' : '#5d6b63' }}>{card.flag}</span>}
+        {card.flag && <span className="text-[11px] font-bold" style={{ color: card.flag === 'Sem quem conduza' ? '#dc2626' : card.flag === 'Nova' ? '#15803d' : '#5d6b63' }}>{card.flag}</span>}
       </div>
-      <strong className="text-[13.5px] leading-snug">{card.title}</strong>
+      <strong className="break-words text-[13.5px] leading-snug">{card.title}</strong>
       <span className={`text-[11.5px] leading-snug ${card.kr_missing ? 'text-amber-700' : 'text-[#4b5a52]'}`}>{card.kr}</span>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[11.5px]">
@@ -297,13 +297,13 @@ function Detail({ card, onTransform, onDiscard, onStart, onConclude }) {
         <p className={`mt-1 text-[13px] ${card.kr_missing ? 'text-amber-700' : ''}`}>{card.kr}</p>
       </div>
       <div className="mt-3 border-t border-[#eef1ed] pt-3">
-        <p className="text-xs font-bold text-[#33433a]">Squad</p>
+        <p className="text-xs font-bold text-[#33433a]">Quem conduz</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {card.squad.map((name) => (
             <span key={name} className="rounded-full bg-[#e7f3ea] px-2.5 py-1 text-xs font-semibold text-[#0f5132]">{name}</span>
           ))}
         </div>
-        {noSquad && <p className="mt-1 text-[12.5px] font-semibold text-[#991b1b]">Sem squad.</p>}
+        {noSquad && <p className="mt-1 text-[12.5px] font-semibold text-[#991b1b]">Ainda sem quem conduza.</p>}
       </div>
       {card.activities.length > 0 && (
         <div className="mt-3 border-t border-[#eef1ed] pt-3">
@@ -325,13 +325,13 @@ function Detail({ card, onTransform, onDiscard, onStart, onConclude }) {
         )}
         {card.kind === 'sprint' && card.column === 'planejado' && (
           noSquad ? (
-            <Link to="/professionals-manager" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white">Formar squad</Link>
+            <Link to="/professionals-manager" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white">Definir quem conduz</Link>
           ) : (
             <button type="button" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={onStart}>Começar</button>
           )
         )}
         {card.kind === 'sprint' && (
-          <Link to={`/td/kanban?sprint=${card.id}`} className="rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]">Abrir na sprint</Link>
+          <Link to={`/td/kanban?sprint=${card.id}`} className="rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]">Abrir na execução</Link>
         )}
         {card.kr_id && (
           <Link to={`/strategic-planning?kr=${card.kr_id}`} className="rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]">Ver resultado-chave</Link>
@@ -374,7 +374,7 @@ function Dialog({ dialog, krs, busy, onClose, onSubmit }) {
             </label>
             <label className="mt-3 block text-sm font-semibold">Resultado-chave
               <select className="mt-1 w-full rounded-lg border px-3 py-2" value={krId} onChange={(event) => setKrId(event.target.value)}>
-                <option value="">Sem KR ainda</option>
+                <option value="">Sem resultado-chave ainda</option>
                 {krs.map((group) => (
                   <optgroup key={group.id} label={group.label}>
                     {group.items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}

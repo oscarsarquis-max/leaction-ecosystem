@@ -14,6 +14,7 @@ import {
   TD_STAGE,
 } from '../constants/td';
 import { fetchTdKanban, updateTdSprint } from '../services/tdApi';
+import { plainLabel } from '../utils/managerText';
 
 function SprintCard({
   sprint,
@@ -27,8 +28,12 @@ function SprintCard({
   const emergent = isEmergentSprint(sprint);
   const block = formatSprintBlockLabel(sprint);
   const title = humanSprintTitle(sprint.title) || sprint.title;
+  const method = String(sprint.goals_payload?.metodo || '').trim();
+  const showMethod = method && method.toLowerCase() !== String(title).trim().toLowerCase();
   const showBlock =
-    block?.dimBlock && block.dimBlock.toLowerCase() !== String(title).trim().toLowerCase();
+    block?.dimBlock &&
+    block.dimBlock.toLowerCase() !== String(title).trim().toLowerCase() &&
+    block.dimBlock.toLowerCase() !== method.toLowerCase();
   const showOriginLink =
     sprint.origin_ref_id &&
     (sprint.kanban_stage === TD_STAGE.KAIZEN_ENTRADA || emergent);
@@ -52,10 +57,20 @@ function SprintCard({
             : 'border-slate-200'
       } ${isDragging ? 'opacity-50' : ''}`}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col items-start gap-1.5">
+        {emergent && (
+          <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            Emergente
+          </span>
+        )}
+        {sprint.goals_payload?.recomendada_onda1 && inPlanning && (
+          <span className="max-w-full whitespace-normal rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold leading-snug text-amber-900">
+            Recomendada pela DeXter para começar
+          </span>
+        )}
         <button
           type="button"
-          className="text-left text-sm font-semibold text-slate-900 hover:underline"
+          className="w-full break-words text-left text-sm font-semibold text-slate-900 hover:underline"
           onClick={(e) => {
             e.stopPropagation();
             onOpen(sprint);
@@ -63,33 +78,21 @@ function SprintCard({
         >
           {title}
         </button>
-        {emergent && (
-          <span className="shrink-0 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-            Emergente
-          </span>
-        )}
-        {sprint.goals_payload?.recomendada_onda1 && inPlanning && (
-          <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-            Recomendada pela DeXter para começar
-          </span>
-        )}
       </div>
-      <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
-        {block?.pair || sprint.paneldx_domain}
-      </p>
-      {sprint.goals_payload?.metodo &&
-        String(sprint.goals_payload.metodo).trim().toLowerCase() !==
-          String(title).trim().toLowerCase() && (
-          <p className="mt-1 text-xs text-slate-600">Método: {sprint.goals_payload.metodo}</p>
+      {block?.pair && (
+        <p className="mt-1 break-words text-[12px] font-medium text-slate-500">{block.pair}</p>
+      )}
+      {showMethod && (
+          <p className="mt-1 break-words text-xs text-slate-600">Método: {method}</p>
         )}
       {showBlock && (
         <p className="mt-1 text-xs font-medium text-chameleon-dark">{block.dimBlock}</p>
       )}
       {block?.meta?.deliverableName &&
-        humanSprintTitle(block.meta.deliverableName).toLowerCase() !==
+        plainLabel(humanSprintTitle(block.meta.deliverableName)).toLowerCase() !==
           String(title).trim().toLowerCase() && (
-        <p className="mt-0.5 text-[11px] text-slate-500">
-          Entregável: {humanSprintTitle(block.meta.deliverableName)}
+        <p className="mt-0.5 break-words text-[11px] text-slate-500">
+          Entregável: {plainLabel(humanSprintTitle(block.meta.deliverableName))}
         </p>
       )}
       {sprint.description && (
@@ -98,11 +101,11 @@ function SprintCard({
       <TdSprintRationaleLink sprint={sprint} onOpen={onOpenRationale} />
       {(inPlanning || inExecution) && (
         <p
-          className={`mt-2 text-[10px] font-bold uppercase tracking-wide ${
+          className={`mt-2 text-[11px] font-semibold ${
             squadOk ? 'text-chameleon-dark' : 'text-amber-700'
           }`}
         >
-          Squad: {squadOk ? 'formada' : 'pendente (PO + SM)'}
+          Time: {squadOk ? 'definido' : 'ainda falta quem conduz'}
         </p>
       )}
       {showSquadButton && !showExecButton && (
@@ -114,7 +117,7 @@ function SprintCard({
             onOpen(sprint);
           }}
         >
-          {squadOk ? 'Ajustar Squad' : 'Formar Squad'}
+          {squadOk ? 'Ajustar o time' : 'Definir quem conduz'}
         </button>
       )}
       {showExecButton && (
@@ -126,7 +129,7 @@ function SprintCard({
             onOpen(sprint);
           }}
         >
-          Gerenciar Execução
+          Acompanhar o desafio
         </button>
       )}
       {showOriginLink && (
@@ -142,7 +145,7 @@ function SprintCard({
         </button>
       )}
       {!emergent && sprint.origin_type === 'baseline' && !showExecButton && !showSquadButton && (
-        <p className="mt-2 text-[10px] font-medium text-slate-400">Baseline</p>
+        <p className="mt-2 text-[10px] font-medium text-slate-400">Do diagnóstico</p>
       )}
     </article>
   );
@@ -252,7 +255,7 @@ export default function TdKanban() {
         (board[fromStage] || []).find((item) => item.id === sprintId) || null;
       if (!hasValidSquad(sprint)) {
         setError(
-          'Monte a Squad (PO + Scrum Master) na sprint antes de movê-la para Em Execução.',
+          'Antes de começar, defina quem conduz o desafio e quem acompanha o ritmo.',
         );
         return;
       }
@@ -263,7 +266,7 @@ export default function TdKanban() {
     try {
       await updateTdSprint(sprintId, { kanban_stage: targetStage });
     } catch (err) {
-      setError(err.message || 'Falha ao atualizar o estágio da sprint.');
+      setError(err.message || 'Não foi possível mover o desafio.');
       moveSprintLocally(sprintId, targetStage, fromStage);
     }
   }
@@ -286,7 +289,7 @@ export default function TdKanban() {
         return next;
       });
     } catch (err) {
-      setError(err.message || 'Falha ao salvar a sprint.');
+      setError(err.message || 'Não foi possível salvar o desafio.');
     } finally {
       setSavingModal(false);
     }
@@ -295,16 +298,9 @@ export default function TdKanban() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Transformação Digital
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Kanban de Implementação</h1>
-        <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Arraste sprints entre colunas. Para entrar em <strong>Em Execução</strong>, a sprint
-          precisa de Squad completa (PO + Scrum Master). Use{' '}
-          <strong>Formar Squad</strong> no planejamento (obrigatória para entrar em Execução). A
-          composição pode ser ajustada a qualquer momento durante a execução. Em Execução, use{' '}
-          <strong>Gerenciar Execução</strong> para evidências, DoD, atividades, Squad e Modulador IA.
+        <h1 className="text-2xl font-bold text-slate-900">Execução</h1>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+          Arraste o desafio de uma coluna para outra. Para começar, defina quem conduz e quem acompanha o ritmo. No cartão, registre o que foi feito e marque quando o resultado está pronto.
         </p>
       </header>
 
@@ -343,7 +339,7 @@ export default function TdKanban() {
                 <div className="flex flex-1 flex-col gap-3 p-3">
                   {items.length === 0 && (
                     <p className="px-1 py-6 text-center text-xs text-slate-400">
-                      Solte sprints aqui
+                      Solte o desafio aqui
                     </p>
                   )}
                   {items.map((sprint) => (

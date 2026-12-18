@@ -363,7 +363,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden h-screen w-64 flex-col overflow-hidden border-r border-slate-200 bg-white lg:flex">
         <div className="border-b border-slate-100 px-4 py-4">
           <div className="flex flex-col items-center">
             <img

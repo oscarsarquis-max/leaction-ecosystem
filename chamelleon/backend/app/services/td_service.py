@@ -91,7 +91,11 @@ class TdService:
             TdSprint.paneldx_domain.asc(),
             TdSprint.updated_at.desc(),
         ).all()
-        return [sprint.to_dict() for sprint in sprints]
+        from app.services.manager_language import present_sprint
+        from app.services.sector_glossary import glossary_for_tenant
+
+        glossary = glossary_for_tenant(tenant_id)
+        return [present_sprint(sprint.to_dict(), glossary) for sprint in sprints]
 
     def list_kanban(self) -> dict[str, list[dict[str, Any]]]:
         board: dict[str, list[dict[str, Any]]] = {

@@ -1,3 +1,5 @@
+import { plainLabel, plainPair, readableLabel } from '../utils/managerText';
+
 /** Estágios e rótulos do módulo Transformação Digital (PanelDX). */
 
 export const TD_STAGE = {
@@ -27,18 +29,18 @@ export const TD_OFFICIAL_DOMAINS = [
 export const TD_KANBAN_COLUMNS = [
   {
     id: TD_STAGE.KAIZEN_ENTRADA,
-    label: 'Entradas Kaizen',
-    hint: 'Emergentes do Gemba',
+    label: 'Chegou do Gemba',
+    hint: 'O que a operação trouxe para decidir',
   },
   {
     id: TD_STAGE.PLANEJADA,
     label: 'Planejadas',
-    hint: 'Formar Squad 1:1 da sprint',
+    hint: 'Defina quem conduz antes de começar',
   },
   {
     id: TD_STAGE.EXECUCAO,
-    label: 'Em Execução',
-    hint: 'Squad ajustável · execução',
+    label: 'Em execução',
+    hint: 'O trabalho em andamento',
   },
   {
     id: TD_STAGE.CONCLUIDA,
@@ -164,12 +166,9 @@ export function formatKanbanStage(stage) {
 
 export function formatSprintBlockLabel(sprint) {
   const meta = getSprintBlockMeta(sprint);
-  if (!meta.blockName && !meta.dimensionName) return null;
-  const pair =
-    meta.dimensionName && meta.domainName
-      ? `${meta.dimensionName} × ${meta.domainName}`
-      : meta.domainName || meta.dimensionName || '';
-  const blockName = humanSprintTitle(meta.blockName);
+  const pair = plainPair(meta.dimensionName, meta.domainName) || readableLabel(meta.domainName) || readableLabel(sprint?.paneldx_domain);
+  if (!meta.blockName && !pair) return null;
+  const blockName = plainLabel(humanSprintTitle(meta.blockName)) || humanSprintTitle(meta.blockName);
   return { dimBlock: blockName, pair, meta };
 }
 
