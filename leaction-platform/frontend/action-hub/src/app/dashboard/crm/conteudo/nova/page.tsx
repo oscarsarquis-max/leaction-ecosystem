@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import { useAuthGate } from '@/lib/require-hub-login';
 import { crmFetch } from '@/lib/crm-fetch';
+import { normalizarUrl } from '@/lib/url-destino';
 
 const CANAIS = ['instagram', 'blog', 'email', 'whatsapp', 'qr', 'impresso', 'parceiro', 'outro'];
 const FORMATOS = ['reel', 'carrossel', 'story', 'post', 'artigo', 'receita', 'anuncio'];
@@ -66,7 +67,9 @@ export default function NovaPecaPage() {
   const slugSugerido = useMemo(() => sugerirSlug(titulo, canal), [titulo, canal]);
   const idFinal = (contentId || slugSugerido).trim();
 
-  const podeSalvar = Boolean(titulo.trim() && destinoUrl.trim() && idFinal && !salvando);
+  const destinoFinal = normalizarUrl(destinoUrl);
+  const destinoInvalido = destinoUrl.trim() !== '' && destinoFinal === null;
+  const podeSalvar = Boolean(titulo.trim() && destinoFinal && idFinal && !salvando);
 
   const salvar = useCallback(async () => {
     if (!podeSalvar) return;
@@ -85,7 +88,7 @@ export default function NovaPecaPage() {
           gancho: gancho.trim() || null,
           tema: tema.trim() || null,
           hipotese: hipotese.trim() || null,
-          destino_url: destinoUrl.trim(),
+          destino_url: destinoFinal,
           organico_ou_pago: pago,
           estado: 'rascunho',
           criar_link: criarLink,
@@ -102,7 +105,7 @@ export default function NovaPecaPage() {
     } finally {
       setSalvando(false);
     }
-  }, [podeSalvar, idFinal, sistema, canal, formato, titulo, gancho, tema, hipotese, destinoUrl, pago, criarLink, router]);
+  }, [podeSalvar, idFinal, sistema, canal, formato, titulo, gancho, tema, hipotese, destinoFinal, pago, criarLink, router]);
 
   if (!hydrated) {
     return (
@@ -299,13 +302,27 @@ export default function NovaPecaPage() {
                   Destino do link
                 </span>
                 <input
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoComplete="url"
                   value={destinoUrl}
                   onChange={(e) => setDestinoUrl(e.target.value)}
+                  onBlur={() => {
+                    const n = normalizarUrl(destinoUrl);
+                    if (n) setDestinoUrl(n);
+                  }}
                   required
-                  placeholder="https://lepain.lojadepaes.com.br/insights/massa-inverno"
-                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400"
+                  aria-invalid={destinoInvalido}
+                  placeholder="lepain.lojadepaes.com.br/insights/massa-inverno"
+                  className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 ${
+                    destinoInvalido ? 'border-rose-400' : 'border-stone-300'
+                  }`}
                 />
+                <span className={`mt-1 block text-[11px] ${destinoInvalido ? 'text-rose-700' : 'text-stone-400'}`}>
+                  {destinoInvalido
+                    ? 'Isso não parece um endereço de site. Exemplo: inove4us.com.br/treinamento'
+                    : 'Pode digitar sem https:// — ele é completado sozinho.'}
+                </span>
               </label>
 
               <label className="block">

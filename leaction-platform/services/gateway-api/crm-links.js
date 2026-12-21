@@ -247,21 +247,40 @@ function lerLink(body, { exigido }) {
   };
 }
 
-async function registrarClique(pool, link) {
-  await pool.query(
-    `UPDATE crm_tracking_links
-        SET cliques = cliques + 1,
-            primeiro_clique_em = COALESCE(primeiro_clique_em, NOW()),
-            ultimo_clique_em = NOW(),
-            atualizado_em = NOW()
-      WHERE slug = $1`,
-    [link.slug]
-  );
+const RE_ROBO_PREVIA = /facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|skypeuripreview|googlebot|bingbot|applebot|pinterest|redditbot|embedly|iframely|bot\b|crawler|spider|preview/i;
+
+function classificarPedidoClique(req) {
+  const metodo = String((req && req.method) || '').toUpperCase();
+  const ua = String((req && typeof req.get === 'function' && req.get('user-agent')) || (req && req.headers && req.headers['user-agent']) || '');
+  const achado = ua.match(RE_ROBO_PREVIA);
+  if (metodo === 'HEAD' || achado) {
+    return { robo: true, ua_familia: achado ? String(achado[0]).toLowerCase() : 'head' };
+  }
+  return { robo: false, ua_familia: null };
+}
+
+async function registrarClique(pool, link, req) {
+  const classe = classificarPedidoClique(req);
+  if (!classe.robo) {
+    await pool.query(
+      `UPDATE crm_tracking_links
+          SET cliques = cliques + 1,
+              primeiro_clique_em = COALESCE(primeiro_clique_em, NOW()),
+              ultimo_clique_em = NOW(),
+              atualizado_em = NOW()
+        WHERE slug = $1`,
+      [link.slug]
+    );
+  }
   const dados = {
     slug: link.slug,
     content_id: link.content_id || null,
     campaign_id: link.campaign_id || null,
   };
+  if (classe.robo) {
+    dados.robo = true;
+    dados.ua_familia = classe.ua_familia;
+  }
   await pool.query(
     `INSERT INTO crm_eventos (id_sessao, tipo_evento, url_pagina, tempo_gasto_segundos, dados)
      VALUES (NULL, 'link_clicado', NULL, 0, $1::jsonb)`,
@@ -269,8 +288,8 @@ async function registrarClique(pool, link) {
   );
 }
 
-function agendarClique(pool, link) {
-  registrarClique(pool, link).catch((err) => {
+function agendarClique(pool, link, req) {
+  registrarClique(pool, link, req).catch((err) => {
     console.error('❌ [crm/r] clique não gravado:', err.message);
   });
 }
@@ -338,7 +357,7 @@ function registerCrmLinksRoutes(app, pool) {
       return res.redirect(302, link ? homeDoDestino(link.destino_url) : homePadrao());
     }
     const destino = anexarUtms(link.destino_url, link) || homeDoDestino(link.destino_url);
-    agendarClique(pool, link);
+    agendarClique(pool, link, req);
     return res.redirect(302, destino);
   });
 
@@ -372,12 +391,20 @@ function registerCrmLinksRoutes(app, pool) {
               WHERE e.tipo_evento = 'link_clicado'
                 AND e.dados->>'content_id' = p.content_id
                 AND e.criado_em >= NOW() - INTERVAL '7 days'
+                AND COALESCE(e.dados->>'robo', '') <> 'true'
            ) cl ON TRUE
            LEFT JOIN LATERAL (
              SELECT COUNT(*)::int AS n
                FROM crm_sessoes s
               WHERE s.content_id = p.content_id
-                AND s.criado_em >= NOW() - INTERVAL '7 days'
+                AND (
+                  COALESCE(s.sessao_iniciada_em, s.criado_em) >= NOW() - INTERVAL '7 days'
+                  OR EXISTS (
+                    SELECT 1 FROM crm_eventos ev
+                     WHERE ev.id_sessao = s.id_sessao
+                       AND ev.criado_em >= NOW() - INTERVAL '7 days'
+                  )
+                )
            ) ss ON TRUE
            LEFT JOIN LATERAL (
              SELECT COUNT(*)::int AS n
@@ -627,16 +654,25 @@ function registerCrmLinksRoutes(app, pool) {
             WHERE tipo_evento = 'link_clicado'
               AND dados->>'content_id' = $1
               AND criado_em >= $2
-              AND criado_em < $3`,
+              AND criado_em < $3
+              AND COALESCE(dados->>'robo', '') <> 'true'`,
           params
         ),
         contar(
           pool,
           `SELECT COUNT(*)::int AS n
-             FROM crm_sessoes
-            WHERE content_id = $1
-              AND criado_em >= $2
-              AND criado_em < $3`,
+             FROM crm_sessoes s
+            WHERE s.content_id = $1
+              AND (
+                (COALESCE(s.sessao_iniciada_em, s.criado_em) >= $2
+                  AND COALESCE(s.sessao_iniciada_em, s.criado_em) < $3)
+                OR EXISTS (
+                  SELECT 1 FROM crm_eventos ev
+                   WHERE ev.id_sessao = s.id_sessao
+                     AND ev.criado_em >= $2
+                     AND ev.criado_em < $3
+                )
+              )`,
           params
         ),
         contar(

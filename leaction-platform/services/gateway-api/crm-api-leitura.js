@@ -445,14 +445,29 @@ function atribuicao(temLink) {
   return { nivel: 'forte', metodo: 'link', modelo: 'primeiro_toque', janela_horas: null, cobertura: 'sessao_com_content_id' };
 }
 
-function excluidosMeta() {
+function excluidosMeta(roboPrevia) {
   return {
     interno: 'fora_da_producao',
     teste: 'fora_da_producao',
     robo_provavel: 'fora_da_producao',
     monitoramento: 'fora_da_producao',
     muse: 'sem_marcador',
+    robo_previa: Number(roboPrevia) || 0,
   };
+}
+
+async function contarRobosPrevia(pool, desde, ate) {
+  const found = await pool.query(
+    `SELECT COUNT(*)::int AS n
+       FROM crm_eventos e
+      WHERE e.tipo_evento = 'link_clicado'
+        AND e.dados->>'robo' = 'true'
+        AND ($1::timestamptz IS NULL OR e.criado_em >= $1)
+        AND ($2::timestamptz IS NULL OR e.criado_em < $2)
+      /* leitura-robo-previa */`,
+    [desde ? new Date(desde).toISOString() : null, ate ? new Date(ate).toISOString() : null]
+  );
+  return Number(found.rows[0] && found.rows[0].n) || 0;
 }
 
 function chaveCache(appId, template, query) {
@@ -592,7 +607,7 @@ function metaComum(periodos, filtros, ambiente, atualizado, extra) {
     coleta_desde: extra.coleta_desde || null,
     definicoes_versao: DEFINICOES,
     trafego_incluido: ['real', 'desconhecido'],
-    excluidos: excluidosMeta(),
+    excluidos: excluidosMeta(extra.robo_previa),
     total: extra.total ?? null,
     entregues: extra.entregues ?? null,
     cursor: extra.cursor === undefined ? null : extra.cursor,
@@ -705,7 +720,7 @@ function pecaPublica(row, metricas) {
     qualidade: {
       coleta: metricas.coleta ? 'disponivel' : 'sem_eventos_no_periodo',
       etapas_sem_cobertura: etapasDo(sistema).ausentes.map((e) => e.chave),
-      excluidos: excluidosMeta(),
+      excluidos: excluidosMeta(metricas.robo_previa),
     },
   };
 }
@@ -847,6 +862,7 @@ async function metricasDasPecas(pool, ids, desde, ate) {
           AND e.dados->>'content_id' = ANY($1::text[])
           AND e.criado_em >= $2
           AND e.criado_em < $3
+          AND COALESCE(e.dados->>'robo', '') <> 'true'
         GROUP BY 1
         /* leitura-cliques */`,
       [ids, desde.toISOString(), ate.toISOString()]
@@ -1058,6 +1074,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         /* leitura-status */`
     );
     const agora = new Date().toISOString();
+    const robos = await contarRobosPrevia(pool, null, null);
     const body = {
       ok: true,
       api: 'crm-leitura',
@@ -1071,10 +1088,11 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         ultima_em: iso(row.ultima_em),
         eventos: Number(row.eventos) || 0,
       })),
-      excluidos: excluidosMeta(),
+      excluidos: excluidosMeta(robos),
       meta: metaComum(resolverPeriodos({}), {}, 'producao', agora, {
         entregues: coleta.rows.length,
         total: coleta.rows.length,
+        robo_previa: robos,
       }),
     };
     return { status: 200, body, itens: body.cobertura.length };
@@ -1085,6 +1103,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
     body.meta = metaComum(resolverPeriodos({}), {}, 'producao', new Date().toISOString(), {
       entregues: body.etapas.length,
       total: body.etapas.length,
+      robo_previa: await contarRobosPrevia(pool, null, null),
     });
     return { status: 200, body, itens: body.etapas.length };
   }));
@@ -1136,6 +1155,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         total: Number.isFinite(total) ? total : null,
         entregues: pecas.length,
         cursor: extra && pecas.length ? codificarCursor(pagina[pagina.length - 1]) : null,
+        robo_previa: await contarRobosPrevia(pool, parsed.periodos.eventos.desde, parsed.periodos.eventos.ate),
       }),
     };
     return { status: 200, body, itens: pecas.length };
@@ -1177,6 +1197,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       desconhecidos: etapasDo(row.sistema).ausentes.map((e) => e.chave),
       meta: metaComum(parsed.periodos, { content_id: row.content_id, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
         entregues: 1, total: 1, cursor: null,
+        robo_previa: await contarRobosPrevia(pool, parsed.periodos.eventos.desde, parsed.periodos.eventos.ate),
       }),
     };
     return { status: 200, body, itens: 1 };
@@ -1214,6 +1235,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       baldes: series,
       meta: metaComum(parsed.periodos, { granularidade, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
         coleta_desde: desdeColeta, entregues: series.length, total: series.length, cursor: null,
+        robo_previa: await contarRobosPrevia(pool, parsed.periodos.eventos.desde, parsed.periodos.eventos.ate),
       }),
     };
     return { status: 200, body, itens: series.length };
@@ -1262,6 +1284,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         entregues: found.rows.length,
         total: found.rows.length < 200 ? found.rows.length : null,
         cursor: null,
+        robo_previa: await contarRobosPrevia(pool, parsed.periodos.eventos.desde, parsed.periodos.eventos.ate),
       }),
     };
     return { status: 200, body, itens: found.rows.length };
@@ -1272,6 +1295,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
     if (parsed.error) return { status: 400, body: { ok: false, error: parsed.error } };
     const atual = await agregarCanais(pool, parsed.periodos.eventos, parsed.sistema);
     const anterior = await agregarCanais(pool, parsed.periodos.anterior, parsed.sistema);
+    const robosCanais = await contarRobosPrevia(pool, parsed.periodos.eventos.desde, parsed.periodos.eventos.ate);
     const chaves = new Set([...atual.keys(), ...anterior.keys()]);
     const receita = await receitaPorSistema(pool, parsed.periodos.eventos);
     const canais = [...chaves].sort().map((chave) => {
@@ -1288,7 +1312,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
         variacao_absoluta: a.sessoes - b.sessoes,
         variacao_percentual: b.sessoes === 0 ? null : Math.round(((a.sessoes - b.sessoes) / b.sessoes) * 1000) / 10,
         receita: { receita_liquida_centavos: null, moeda: 'BRL', conversoes_pagas: null, reembolsos_centavos: null, receita_suprimida: false, motivo: 'receita_agregada_por_sistema' },
-        qualidade: { excluidos: excluidosMeta(), etapas_sem_cobertura: [] },
+        qualidade: { excluidos: excluidosMeta(robosCanais), etapas_sem_cobertura: [] },
       };
     });
     const body = {
@@ -1297,6 +1321,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       receita_por_sistema: receita,
       meta: metaComum(parsed.periodos, { sistema: parsed.sistema, ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
         entregues: canais.length, total: canais.length, cursor: null,
+        robo_previa: robosCanais,
       }),
     };
     return { status: 200, body, itens: canais.length };
@@ -1363,6 +1388,7 @@ function registerCrmLeituraRoutes(app, pool, opts = {}) {
       }))),
       meta: metaComum(parsed.periodos, { ambiente: parsed.ambiente }, parsed.ambiente, new Date().toISOString(), {
         entregues: porSistema.size, total: porSistema.size, cursor: null,
+        robo_previa: await contarRobosPrevia(pool, parsed.periodos.eventos.desde, parsed.periodos.eventos.ate),
       }),
     };
     return { status: 200, body, itens: porSistema.size };

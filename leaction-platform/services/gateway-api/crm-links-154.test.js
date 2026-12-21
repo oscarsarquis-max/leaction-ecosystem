@@ -135,14 +135,21 @@ function criarPool() {
       const n = state.events.filter(
         (ev) => ev.tipo_evento === 'link_clicado'
           && ev.dados.content_id === params[0]
+          && ev.dados.robo !== true
           && naJanela(ev.criado_em, params)
       ).length;
       return { rows: [{ n }] };
     }
     if (text.includes('FROM crm_sessoes') && text.includes('COUNT(*)') && !text.includes('JOIN')) {
-      const n = [...state.sessions.values()].filter(
-        (row) => row.content_id === params[0] && naJanela(row.criado_em, params)
-      ).length;
+      const n = [...state.sessions.values()].filter((row) => {
+        if (row.content_id !== params[0]) return false;
+        if (!text.includes('crm_eventos')) return naJanela(row.criado_em, params);
+        const inicio = row.sessao_iniciada_em || row.criado_em;
+        const eventoNoPeriodo = state.events.some(
+          (ev) => ev.id_sessao === row.id_sessao && naJanela(ev.criado_em, params)
+        );
+        return naJanela(inicio, params) || eventoNoPeriodo;
+      }).length;
       return { rows: [{ n }] };
     }
     if (text.includes("tipo_evento = 'pageview'") && text.includes('tempo_gasto_segundos > 0')) {
@@ -254,10 +261,26 @@ async function postar(port, caminho, body) {
   return { status: resposta.status, json };
 }
 
-async function abrir(port, slug) {
-  const resposta = await fetch(`http://127.0.0.1:${port}/r/${slug}`, { redirect: 'manual' });
-  await new Promise((resolve) => setImmediate(resolve));
+async function abrir(port, slug, opts = {}) {
+  const resposta = await fetch(`http://127.0.0.1:${port}/r/${slug}`, {
+    method: opts.method || 'GET',
+    headers: opts.headers || {},
+    redirect: 'manual',
+  });
+  await esperarClique(opts.pool, opts.esperados);
   return resposta;
+}
+
+async function esperarClique(pool, esperados) {
+  if (!pool || esperados == null) {
+    await new Promise((resolve) => setImmediate(resolve));
+    return;
+  }
+  for (let i = 0; i < 40; i += 1) {
+    const n = pool.state.events.filter((ev) => ev.tipo_evento === 'link_clicado').length;
+    if (n >= esperados) return;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
 }
 
 test('clique registrado e UTM anexada ao destino', async () => {
@@ -511,5 +534,97 @@ test('publicado sem data devolve 400', async () => {
     const ficha = await pedir(port, 'GET', '/api/crm/conteudo/semdata164');
     assert.equal(ficha.json.peca.estado, 'rascunho');
     assert.equal(ficha.json.peca.titulo, 'Ainda rascunho');
+  });
+});
+
+async function criarLinkRobo(port, slug) {
+  assert.equal((await postar(port, '/api/crm/conteudo', {
+    content_id: slug,
+    titulo: 'Peça de prévia',
+    canal: 'blog',
+    formato: 'artigo',
+  })).status, 201);
+  assert.equal((await postar(port, '/api/crm/links', {
+    slug,
+    destino_url: 'https://lepain.lojadepaes.com.br/pt',
+    content_id: slug,
+    utm_content: slug,
+  })).status, 201);
+}
+
+test('User-Agent do Facebook redireciona e não conta', async () => {
+  await comGateway(async ({ port, pool }) => {
+    await criarLinkRobo(port, 'face168');
+    const resposta = await abrir(port, 'face168', {
+      pool,
+      esperados: 1,
+      headers: { 'user-agent': 'facebookexternalhit/1.1' },
+    });
+    assert.equal(resposta.status, 302);
+    assert.match(String(resposta.headers.get('location')), /^https:\/\/lepain\.lojadepaes\.com\.br\/pt/);
+    assert.equal(pool.state.links.get('face168').cliques, 0);
+    const evento = pool.state.events.find((ev) => ev.tipo_evento === 'link_clicado');
+    assert.equal(evento.dados.robo, true);
+    assert.equal(evento.dados.ua_familia, 'facebookexternalhit');
+    assert.equal(Object.hasOwn(evento.dados, 'user_agent'), false);
+  });
+});
+
+test('HEAD não conta como clique', async () => {
+  await comGateway(async ({ port, pool }) => {
+    await criarLinkRobo(port, 'head168');
+    const resposta = await abrir(port, 'head168', {
+      pool,
+      esperados: 1,
+      method: 'HEAD',
+      headers: { 'user-agent': 'Mozilla/5.0' },
+    });
+    assert.equal(resposta.status, 302);
+    assert.equal(pool.state.links.get('head168').cliques, 0);
+    const evento = pool.state.events.find((ev) => ev.tipo_evento === 'link_clicado');
+    assert.equal(evento.dados.robo, true);
+    assert.equal(evento.dados.ua_familia, 'head');
+  });
+});
+
+test('sessão antiga com evento no período entra no funil', async () => {
+  await comGateway(async ({ port, pool }) => {
+    await criarLinkRobo(port, 'volta168');
+    const antiga = '33333333-3333-4333-8333-333333333333';
+    pool.state.sessions.set(antiga, {
+      id_sessao: antiga,
+      content_id: 'volta168',
+      criado_em: '2026-12-10T13:42:33.000Z',
+      sessao_iniciada_em: '2026-12-10T13:42:33.000Z',
+    });
+    pool.state.events.push({
+      tipo_evento: 'pageview',
+      id_sessao: antiga,
+      content_id: 'volta168',
+      criado_em: new Date(Date.now() - 60_000).toISOString(),
+      dados: {},
+    });
+    const funil = await fetch('http://127.0.0.1:' + port + '/api/crm/conteudo/volta168/funil', {
+      headers: { 'x-crm-secret': 'segredo-teste-154' },
+    });
+    const json = await funil.json();
+    assert.equal(funil.status, 200);
+    assert.equal(json.etapas.find((etapa) => etapa.chave === 'sessoes').valor, 1);
+  });
+});
+
+test('navegador comum conta o clique', async () => {
+  await comGateway(async ({ port, pool }) => {
+    await criarLinkRobo(port, 'nav168');
+    const resposta = await abrir(port, 'nav168', {
+      pool,
+      esperados: 1,
+      headers: { 'user-agent': 'Mozilla/5.0' },
+    });
+    assert.equal(resposta.status, 302);
+    assert.equal(pool.state.links.get('nav168').cliques, 1);
+    const evento = pool.state.events.find((ev) => ev.tipo_evento === 'link_clicado');
+    assert.equal(evento.dados.robo, undefined);
+    assert.equal(evento.dados.ua_familia, undefined);
   });
 });

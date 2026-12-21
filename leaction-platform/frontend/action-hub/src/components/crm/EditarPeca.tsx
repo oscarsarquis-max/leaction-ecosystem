@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { crmFetch } from '@/lib/crm-fetch';
+import { normalizarUrl } from '@/lib/url-destino';
 
 /*
  * Edição da peça. Contrato (prompt 164):
@@ -134,13 +135,18 @@ export function EditarPeca({
     for (const k of Object.keys(campos) as (keyof Campos)[]) {
       if (campos[k] === original[k]) continue;
       if (k === 'publicado_em') out[k] = localParaIso(campos[k]);
+      else if (k === 'destino_url' || k === 'url_publica') out[k] = normalizarUrl(campos[k]) || null;
       else out[k] = campos[k].trim() || null;
     }
     return out;
   })();
   const nAlterados = Object.keys(alterados).length;
   const publicadaSemData = Boolean(campos && COM_DATA.includes(campos.estado) && !campos.publicado_em);
-  const podeSalvar = Boolean(campos && campos.titulo.trim() && nAlterados > 0 && !salvando && !publicadaSemData);
+  const urlRuim = (v: string) => v.trim() !== '' && normalizarUrl(v) === null;
+  const enderecoInvalido = Boolean(campos && (urlRuim(campos.destino_url) || urlRuim(campos.url_publica)));
+  const podeSalvar = Boolean(
+    campos && campos.titulo.trim() && nAlterados > 0 && !salvando && !publicadaSemData && !enderecoInvalido
+  );
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -284,7 +290,8 @@ export function EditarPeca({
           <label className="block">
             <span className={rotulo}>Endereço da publicação</span>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={campos.url_publica}
               onChange={(e) => mudar('url_publica', e.target.value)}
               placeholder="https://www.instagram.com/reel/…"
@@ -296,6 +303,9 @@ export function EditarPeca({
             <input value={campos.id_plataforma} onChange={(e) => mudar('id_plataforma', e.target.value)} maxLength={128} className={entrada} />
           </label>
         </div>
+        {enderecoInvalido && (
+          <p className="mt-2 text-xs text-rose-700">Um dos endereços não parece um site. Exemplo: inove4us.com.br/treinamento</p>
+        )}
         {publicadaSemData && (
           <p className="mt-2 text-xs text-amber-800">Para marcar como publicado, informe a data e a hora da publicação.</p>
         )}
@@ -303,7 +313,13 @@ export function EditarPeca({
 
       <label className="block">
         <span className={rotulo}>Destino do link</span>
-        <input type="url" value={campos.destino_url} onChange={(e) => mudar('destino_url', e.target.value)} className={entrada} />
+        <input
+          type="text"
+          inputMode="url"
+          value={campos.destino_url}
+          onChange={(e) => mudar('destino_url', e.target.value)}
+          className={entrada}
+        />
         <span className="mt-1 block text-[11px] text-stone-400">
           {temLink
             ? 'O link rastreado continua o mesmo; muda só para onde ele leva. Quem já clicou foi para o destino antigo.'
