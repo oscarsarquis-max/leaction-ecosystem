@@ -152,7 +152,7 @@ function lerPeca(body, { exigido }) {
 const PECA_CAMPOS = [
   'content_id', 'sistema', 'canal', 'formato', 'titulo', 'gancho', 'tema', 'publico',
   'hipotese', 'cta', 'organico_ou_pago', 'estado', 'publicado_em', 'url_publica',
-  'id_plataforma', 'destino_url',
+  'id_plataforma', 'destino_url', 'conta', 'na_bio',
 ];
 
 function pecaPublica(row) {
@@ -166,6 +166,15 @@ function pecaPublica(row) {
 }
 
 function lerCampoPatch(campo, valor) {
+  if (campo === 'na_bio') {
+    if (typeof valor !== 'boolean') return { error: 'na_bio deve ser booleano' };
+    return { value: valor };
+  }
+  if (campo === 'conta') {
+    const bruto = texto(valor, 64);
+    if (!bruto) return { value: null };
+    return { value: bruto.replace(/^@+/, '').toLowerCase() };
+  }
   if (campo === 'canal') {
     const lido = enumerado(valor, CANAIS);
     return lido.error ? { error: `canal: ${lido.error}` } : lido;
@@ -277,6 +286,8 @@ async function registrarClique(pool, link, req) {
     content_id: link.content_id || null,
     campaign_id: link.campaign_id || null,
   };
+  const via = String((req && req.query && req.query.o) || '').trim().toLowerCase();
+  if (via === 'bio' || via === 'dm' || via === 'story' || via === 'post') dados.via = via;
   if (classe.robo) {
     dados.robo = true;
     dados.ua_familia = classe.ua_familia;
@@ -359,6 +370,44 @@ function registerCrmLinksRoutes(app, pool) {
     const destino = anexarUtms(link.destino_url, link) || homeDoDestino(link.destino_url);
     agendarClique(pool, link, req);
     return res.redirect(302, destino);
+  });
+
+  app.get('/api/crm/bio/:perfil', async (req, res) => {
+    const perfil = String(req.params.perfil || '').trim().toLowerCase().replace(/^@+/, '');
+    if (!/^[a-z0-9._-]{1,64}$/.test(perfil)) {
+      return res.status(404).json({ ok: false, error: 'perfil não encontrado' });
+    }
+    try {
+      const found = await pool.query(
+        `SELECT p.content_id, p.titulo, p.gancho, p.formato, p.publicado_em, l.slug
+           FROM crm_content_pieces p
+           JOIN crm_tracking_links l
+             ON l.content_id = p.content_id AND l.ativo IS TRUE
+          WHERE p.na_bio IS TRUE
+            AND lower(p.conta) = $1
+            AND p.estado = 'publicado'
+            AND COALESCE(p.ambiente, 'producao') = 'producao'
+          ORDER BY p.publicado_em DESC NULLS LAST
+          LIMIT 12`,
+        [perfil]
+      );
+      res.set('Cache-Control', 'public, max-age=300');
+      return res.json({
+        ok: true,
+        perfil,
+        pecas: found.rows.map((row) => ({
+          content_id: row.content_id,
+          titulo: row.titulo || null,
+          gancho: row.gancho || null,
+          formato: row.formato || null,
+          publicado_em: row.publicado_em instanceof Date ? row.publicado_em.toISOString() : (row.publicado_em || null),
+          link: `https://api.actionhub.com.br/r/${encodeURIComponent(row.slug)}?o=bio`,
+        })),
+      });
+    } catch (err) {
+      console.error('❌ [crm/bio]', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao ler a página de bio' });
+    }
   });
 
   app.get('/api/crm/conteudo', async (req, res) => {
@@ -503,7 +552,8 @@ function registerCrmLinksRoutes(app, pool) {
     try {
       const peca = await pool.query(
         `SELECT content_id, sistema, canal, formato, titulo, gancho, tema, publico, hipotese, cta,
-                organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url
+                organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url,
+                conta, na_bio
            FROM crm_content_pieces WHERE content_id = $1`,
         [contentId]
       );
@@ -546,7 +596,8 @@ function registerCrmLinksRoutes(app, pool) {
       await client.query('BEGIN');
       const atual = await client.query(
         `SELECT content_id, sistema, canal, formato, titulo, gancho, tema, publico, hipotese, cta,
-                organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url
+                organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url,
+                conta, na_bio
            FROM crm_content_pieces WHERE content_id = $1 FOR UPDATE`,
         [contentId]
       );
@@ -580,7 +631,8 @@ function registerCrmLinksRoutes(app, pool) {
             SET ${sets.join(', ')}, atualizado_em = NOW()
           WHERE content_id = $1
           RETURNING content_id, sistema, canal, formato, titulo, gancho, tema, publico, hipotese, cta,
-                    organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url`,
+                    organico_ou_pago, estado, publicado_em, url_publica, id_plataforma, destino_url,
+                    conta, na_bio`,
         params
       );
       if (destinoMudou) {

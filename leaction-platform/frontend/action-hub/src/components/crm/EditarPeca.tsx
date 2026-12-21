@@ -28,6 +28,8 @@ type Peca = {
   url_publica: string | null;
   id_plataforma: string | null;
   destino_url: string | null;
+  conta: string | null;
+  na_bio: boolean | null;
 };
 
 type Campos = Record<keyof Omit<Peca, 'content_id'>, string>;
@@ -44,6 +46,9 @@ const ESTADOS = [
   { v: 'corrigido', r: 'Corrigido' },
   { v: 'arquivado', r: 'Arquivado' },
 ];
+/** Perfis com página de bio (mesma lista de app/bio/[perfil]). */
+const PERFIS = ['loja.de.paes', 'leaction.oficial'];
+
 /** Estados que exigem a data da publicação. */
 const COM_DATA = ['publicado', 'corrigido'];
 
@@ -79,6 +84,8 @@ function paraCampos(p: Peca, destino: string | null): Campos {
     url_publica: p.url_publica || '',
     id_plataforma: p.id_plataforma || '',
     destino_url: destino || p.destino_url || '',
+    conta: p.conta || '',
+    na_bio: p.na_bio ? 'sim' : 'nao',
   };
 }
 
@@ -131,11 +138,12 @@ export function EditarPeca({
 
   const alterados = (() => {
     if (!campos || !original) return {};
-    const out: Record<string, string | null> = {};
+    const out: Record<string, string | boolean | null> = {};
     for (const k of Object.keys(campos) as (keyof Campos)[]) {
       if (campos[k] === original[k]) continue;
       if (k === 'publicado_em') out[k] = localParaIso(campos[k]);
       else if (k === 'destino_url' || k === 'url_publica') out[k] = normalizarUrl(campos[k]) || null;
+      else if (k === 'na_bio') out[k] = campos[k] === 'sim';
       else out[k] = campos[k].trim() || null;
     }
     return out;
@@ -309,6 +317,37 @@ export function EditarPeca({
         {publicadaSemData && (
           <p className="mt-2 text-xs text-amber-800">Para marcar como publicado, informe a data e a hora da publicação.</p>
         )}
+      </div>
+
+      <div className="rounded-lg bg-stone-50 p-4">
+        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-stone-600">Perfil e página de bio</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={rotulo}>Perfil</span>
+            <select value={campos.conta} onChange={(e) => mudar('conta', e.target.value)} className={entrada}>
+              <option value="">—</option>
+              {PERFIS.map((x) => (
+                <option key={x} value={x}>@{x}</option>
+              ))}
+              {campos.conta && !PERFIS.includes(campos.conta) && <option value={campos.conta}>{campos.conta}</option>}
+            </select>
+          </label>
+          <label className="flex items-end gap-2.5 pb-2">
+            <input
+              type="checkbox"
+              checked={campos.na_bio === 'sim'}
+              disabled={!campos.conta}
+              onChange={(e) => mudar('na_bio', e.target.checked ? 'sim' : 'nao')}
+              className="size-4 rounded border-stone-300"
+            />
+            <span className="text-sm text-stone-700">Mostrar na página de bio</span>
+          </label>
+        </div>
+        <p className="mt-2 text-[11px] text-stone-400">
+          {campos.conta
+            ? `Aparece em actionhub.com.br/bio/${campos.conta} quando estiver publicada.`
+            : 'Escolha o perfil para poder pôr a peça na página de bio.'}
+        </p>
       </div>
 
       <label className="block">

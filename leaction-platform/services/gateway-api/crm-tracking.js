@@ -513,6 +513,41 @@ async function ensureCrmSessoesContaColumns(pool) {
   );
 }
 
+async function ensureCrmVisitanteSessao(pool) {
+  await pool.query(`ALTER TABLE crm_sessoes ADD COLUMN IF NOT EXISTS visitante_id UUID NULL`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_crm_sessoes_visitante ON crm_sessoes (sistema_origem, visitante_id)`);
+  await pool.query(`ALTER TABLE crm_origens ADD COLUMN IF NOT EXISTS alerta_horas INTEGER NULL`);
+}
+
+const SESSAO_EXPIRA_MS = 30 * 60 * 1000;
+
+async function resolverSessaoDoVisitante(pool, { sistema, visitanteId, utmContent, contentId, agora = Date.now() }) {
+  const found = await pool.query(
+    `SELECT s.id_sessao, s.utm_content, s.content_id, s.criado_em,
+            COALESCE(
+              (SELECT MAX(e.criado_em) FROM crm_eventos e WHERE e.id_sessao = s.id_sessao),
+              s.sessao_encerrada_em, s.sessao_iniciada_em, s.criado_em
+            ) AS ultimo_evento_em
+       FROM crm_sessoes s
+      WHERE s.sistema_origem = $1
+        AND (s.visitante_id = $2::uuid OR (s.visitante_id IS NULL AND s.id_sessao = $2::uuid))
+      ORDER BY COALESCE(s.sessao_encerrada_em, s.criado_em) DESC
+      LIMIT 1
+      /* sessao-visitante */`,
+    [sistema, visitanteId]
+  );
+  const atual = found.rows[0];
+  if (!atual) return { idSessao: visitanteId, visitanteId };
+  const ultimo = new Date(atual.ultimo_evento_em || atual.criado_em).getTime();
+  const expirou = Number.isFinite(ultimo) && agora - ultimo > SESSAO_EXPIRA_MS;
+  const utmNovo = Boolean(utmContent) && String(utmContent) !== String(atual.utm_content || '');
+  const pecaNova = Boolean(contentId) && String(contentId) !== String(atual.content_id || '');
+  if (expirou || utmNovo || pecaNova) {
+    return { idSessao: crypto.randomUUID(), visitanteId };
+  }
+  return { idSessao: atual.id_sessao, visitanteId };
+}
+
 async function ensureCrmOrigemSessaoColumns(pool) {
   const arquivo = path.join(__dirname, '..', '..', 'shared', 'database', 'patch_crm_origem_sessao.sql');
   const sql = fs.readFileSync(arquivo, 'utf8');
@@ -709,6 +744,9 @@ function registerCrmTrackingRoutes(app, pool) {
   });
   ensureCrmIdentidadesTable(pool).catch((err) => {
     console.warn('⚠️ [crm] ensureCrmIdentidadesTable:', err.message);
+  });
+  ensureCrmVisitanteSessao(pool).catch((err) => {
+    console.warn('⚠️ [crm] ensureCrmVisitanteSessao:', err.message);
   });
   ensureCrmOrigemSessaoColumns(pool).catch((err) => {
     console.warn('⚠️ [crm] ensureCrmOrigemSessaoColumns:', err.message);
@@ -948,6 +986,21 @@ function registerCrmTrackingRoutes(app, pool) {
       console.warn('⚠️ [crm] busca de duplicado:', err.message);
     }
 
+    const visitanteId = idSessao;
+    let sessaoResolvida;
+    try {
+      sessaoResolvida = await resolverSessaoDoVisitante(pool, {
+        sistema: sistemaOrigem,
+        visitanteId,
+        utmContent: origem.utm.content,
+        contentId: atribuicao.content_id,
+      });
+    } catch (err) {
+      console.error('❌ [crm] sessão do visitante:', err.message);
+      return res.status(500).json({ ok: false, error: 'Falha ao abrir sessão' });
+    }
+    const idSessaoGravada = sessaoResolvida.idSessao;
+
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -961,16 +1014,16 @@ function registerCrmTrackingRoutes(app, pool) {
            referrer_url, referrer_dominio, landing_page, channel_group,
            traffic_quality, internal_reason, environment,
            device_type, browser, operating_system, language,
-           content_id, campaign_id, tracking_link_slug
+           content_id, campaign_id, tracking_link_slug, visitante_id
          )
          VALUES (
            $1::uuid, $2, $3, $4, $5::uuid, $6, $7, $8, $9,
            $10, $11, $12, $13, $14, $15, $16, $17, $18,
-           $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
+           $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29::uuid
          )
          ON CONFLICT (id_sessao) DO NOTHING`,
         [
-          idSessao,
+          idSessaoGravada,
           sistemaOrigem,
           usuarioLimpo.intId,
           usuarioLimpo.ref,
@@ -998,6 +1051,7 @@ function registerCrmTrackingRoutes(app, pool) {
           atribuicao.content_id,
           atribuicao.campaign_id,
           atribuicao.tracking_link_slug,
+          visitanteId,
         ]
       );
 
@@ -1027,10 +1081,11 @@ function registerCrmTrackingRoutes(app, pool) {
              language = COALESCE(language, $22),
              content_id = COALESCE(content_id, $23),
              campaign_id = COALESCE(campaign_id, $24),
-             tracking_link_slug = COALESCE(tracking_link_slug, $25)
+             tracking_link_slug = COALESCE(tracking_link_slug, $25),
+             visitante_id = COALESCE(visitante_id, $26::uuid)
          WHERE id_sessao = $1::uuid`,
         [
-          idSessao,
+          idSessaoGravada,
           usuarioLimpo.intId,
           usuarioLimpo.ref,
           instituicaoLimpa,
@@ -1055,6 +1110,7 @@ function registerCrmTrackingRoutes(app, pool) {
           atribuicao.content_id,
           atribuicao.campaign_id,
           atribuicao.tracking_link_slug,
+          visitanteId,
         ]
       );
 
@@ -1098,7 +1154,7 @@ function registerCrmTrackingRoutes(app, pool) {
          )
          RETURNING id, criado_em`,
         [
-          idSessao,
+          idSessaoGravada,
           tipoEvento,
           urlPagina,
           tempoSegundos,
@@ -1126,7 +1182,7 @@ function registerCrmTrackingRoutes(app, pool) {
          SET sessao_iniciada_em = COALESCE(sessao_iniciada_em, $2::timestamptz),
              sessao_encerrada_em = $2::timestamptz
          WHERE id_sessao = $1::uuid`,
-        [idSessao, inserted.rows[0].criado_em]
+        [idSessaoGravada, inserted.rows[0].criado_em]
       );
 
       await client.query('COMMIT');
@@ -1143,7 +1199,7 @@ function registerCrmTrackingRoutes(app, pool) {
       return res.status(201).json({
         ok: true,
         id_evento: inserted.rows[0].id,
-        id_sessao: idSessao,
+        id_sessao: idSessaoGravada,
         criado_em: inserted.rows[0].criado_em,
       });
     } catch (err) {

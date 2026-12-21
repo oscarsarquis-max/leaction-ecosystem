@@ -101,7 +101,7 @@ function classificarColeta(ativo, ultimo, agora, limite) {
 async function lerColeta(pool, agora = new Date()) {
   const limite = horasLimite();
   const [origens, ultimos] = await Promise.all([
-    pool.query(`SELECT slug, ativo FROM crm_origens ORDER BY slug`),
+    pool.query(`SELECT slug, ativo, alerta_horas FROM crm_origens ORDER BY slug`),
     pool.query(
       `SELECT s.sistema_origem, MAX(e.criado_em) AS ultimo
          FROM crm_eventos e
@@ -115,12 +115,15 @@ async function lerColeta(pool, agora = new Date()) {
   for (const origem of origens.rows) {
     vistos.add(origem.slug);
     const ultimo = porSistema.get(origem.slug) || null;
-    const cls = classificarColeta(origem.ativo === true, ultimo, agora, limite);
+    const horasSistema = Number(origem.alerta_horas);
+    const limiteSistema = Number.isFinite(horasSistema) && horasSistema > 0 ? horasSistema : limite;
+    const cls = classificarColeta(origem.ativo === true, ultimo, agora, limiteSistema);
     linhas.push({
       sistema: origem.slug,
       ativo: origem.ativo === true,
       ultimo_evento_em: ultimo,
       horas: cls.horas,
+      alerta_horas: limiteSistema,
       estado: cls.estado,
       dispararia: cls.dispararia,
     });

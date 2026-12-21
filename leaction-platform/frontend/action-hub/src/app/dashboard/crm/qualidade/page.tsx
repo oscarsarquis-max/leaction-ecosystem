@@ -39,6 +39,7 @@ type Coleta = {
   ativo: boolean;
   ultimo_evento_em: string | null;
   horas: number | null;
+  alerta_horas?: number | null;
   estado: EstadoColeta;
   dispararia: boolean;
 };
@@ -376,6 +377,9 @@ export default function QualidadePage() {
                         <th scope="col" className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-stone-500">
                           Último evento
                         </th>
+                        <th scope="col" className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                          Limite
+                        </th>
                         <th scope="col" className="px-5 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-stone-500">
                           Há
                         </th>
@@ -394,6 +398,9 @@ export default function QualidadePage() {
                             </td>
                             <td className="px-3 py-2.5 tabular-nums text-stone-600">
                               {dataFortaleza(c.ultimo_evento_em)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums text-stone-600">
+                              {c.alerta_horas == null ? '48 h' : `${c.alerta_horas} h`}
                             </td>
                             <td
                               className={`px-5 py-2.5 text-right tabular-nums ${

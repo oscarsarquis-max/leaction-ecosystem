@@ -709,6 +709,7 @@ function pecaPublica(row, metricas) {
     receita_relacionada: null,
     produto_relacionado: null,
     cliques: temLink ? Number(metricas.cliques || 0) : null,
+    cliques_por_via: temLink ? (metricas.cliques_por_via || { bio: 0, dm: 0, story: 0, post: 0 }) : null,
     sessoes: temLink ? Number(metricas.sessoes || 0) : null,
     visitantes_unicos: temLink ? Number(metricas.visitantes || 0) : null,
     ...fecharNovosRetornos(metricas, temLink),
@@ -823,25 +824,25 @@ function sqlCodigoPagina() {
 async function metricasDasPecas(pool, ids, desde, ate) {
   const vazio = new Map();
   if (!ids.length) return vazio;
-  const [sessoes, cliques, etapas] = await Promise.all([
+  const [sessoes, cliques, vias, etapas] = await Promise.all([
     pool.query(
       `SELECT s.content_id,
               COUNT(*)::int AS sessoes,
-              COUNT(DISTINCT COALESCE(NULLIF(btrim(s.usuario_origem_ref), ''), s.id_sessao::text))::int AS visitantes,
+              COUNT(DISTINCT COALESCE(s.visitante_id::text, NULLIF(btrim(s.usuario_origem_ref), ''), s.id_sessao::text))::int AS visitantes,
               COUNT(*) FILTER (
-                WHERE NULLIF(btrim(s.usuario_origem_ref), '') IS NOT NULL
+                WHERE COALESCE(s.visitante_id::text, NULLIF(btrim(s.usuario_origem_ref), '')) IS NOT NULL
                   AND NOT EXISTS (
                     SELECT 1 FROM crm_sessoes prev
-                     WHERE prev.usuario_origem_ref = s.usuario_origem_ref
+                     WHERE COALESCE(prev.visitante_id::text, NULLIF(btrim(prev.usuario_origem_ref), '')) = COALESCE(s.visitante_id::text, NULLIF(btrim(s.usuario_origem_ref), ''))
                        AND prev.sistema_origem = s.sistema_origem
                        AND COALESCE(prev.sessao_iniciada_em, prev.criado_em) < $2
                   )
               )::int AS novos,
               COUNT(*) FILTER (
-                WHERE NULLIF(btrim(s.usuario_origem_ref), '') IS NOT NULL
+                WHERE COALESCE(s.visitante_id::text, NULLIF(btrim(s.usuario_origem_ref), '')) IS NOT NULL
                   AND EXISTS (
                     SELECT 1 FROM crm_sessoes prev
-                     WHERE prev.usuario_origem_ref = s.usuario_origem_ref
+                     WHERE COALESCE(prev.visitante_id::text, NULLIF(btrim(prev.usuario_origem_ref), '')) = COALESCE(s.visitante_id::text, NULLIF(btrim(s.usuario_origem_ref), ''))
                        AND prev.sistema_origem = s.sistema_origem
                        AND COALESCE(prev.sessao_iniciada_em, prev.criado_em) < $2
                   )
@@ -868,6 +869,19 @@ async function metricasDasPecas(pool, ids, desde, ate) {
       [ids, desde.toISOString(), ate.toISOString()]
     ),
     pool.query(
+      `SELECT e.dados->>'content_id' AS content_id, e.dados->>'via' AS via, COUNT(*)::int AS n
+         FROM crm_eventos e
+        WHERE e.tipo_evento = 'link_clicado'
+          AND e.dados->>'content_id' = ANY($1::text[])
+          AND e.criado_em >= $2
+          AND e.criado_em < $3
+          AND COALESCE(e.dados->>'robo', '') <> 'true'
+          AND e.dados->>'via' IN ('bio', 'dm', 'story', 'post')
+        GROUP BY 1, 2
+        /* leitura-cliques-via */`,
+      [ids, desde.toISOString(), ate.toISOString()]
+    ),
+    pool.query(
       `SELECT s.content_id, ${sqlCodigoPagina()} AS codigo, COUNT(DISTINCT s.id_sessao)::int AS n
          FROM crm_eventos e
          JOIN crm_sessoes s ON s.id_sessao = e.id_sessao
@@ -882,7 +896,7 @@ async function metricasDasPecas(pool, ids, desde, ate) {
     ),
   ]);
   for (const id of ids) {
-    vazio.set(id, { sessoes: 0, visitantes: 0, novos: 0, retornos: 0, cliques: 0, contagens: new Map(), coleta: false });
+    vazio.set(id, { sessoes: 0, visitantes: 0, novos: 0, retornos: 0, cliques: 0, cliques_por_via: { bio: 0, dm: 0, story: 0, post: 0 }, contagens: new Map(), coleta: false });
   }
   for (const row of sessoes.rows) {
     const item = vazio.get(row.content_id);
@@ -897,6 +911,12 @@ async function metricasDasPecas(pool, ids, desde, ate) {
     const item = vazio.get(row.content_id);
     if (!item) continue;
     item.cliques = Number(row.cliques) || 0;
+    item.coleta = true;
+  }
+  for (const row of vias.rows) {
+    const item = vazio.get(row.content_id);
+    if (!item || !item.cliques_por_via || !row.via) continue;
+    item.cliques_por_via[row.via] = Number(row.n) || 0;
     item.coleta = true;
   }
   for (const row of etapas.rows) {

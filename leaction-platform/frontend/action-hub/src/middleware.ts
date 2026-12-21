@@ -36,6 +36,8 @@ const EXEMPT_PREFIXES = [
   '/marketplace/',
   // Micro-CMS imagens (rewrite → gateway); satélites e preview do admin
   '/images/',
+  // Página de bio pública do Instagram (Action-Sponge)
+  '/bio/',
 ];
 
 function isExempt(pathname: string, searchParams: URLSearchParams): boolean {

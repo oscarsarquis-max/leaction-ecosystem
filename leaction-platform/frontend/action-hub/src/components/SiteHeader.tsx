@@ -51,6 +51,11 @@ function SiteHeaderInner() {
     return null;
   }
 
+  // Página de bio do Instagram: página própria, sem a barra do Hub.
+  if (pathname.startsWith('/bio/')) {
+    return null;
+  }
+
   if (pathname === '/panne' || pathname.startsWith('/panne/')) {
     return null;
   }
