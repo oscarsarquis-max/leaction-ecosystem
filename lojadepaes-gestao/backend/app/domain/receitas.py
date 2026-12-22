@@ -277,6 +277,10 @@ def custo_por_base(
             inoculo_g += gramas
             continue
         massa += gramas
+        if ing.produto_id is None and e_agua(ing.nome, ing.categoria):
+            # RECIPO-11: água não é comprada; custo zero conhecido, como na tela da receita (_calcular).
+            # Antes, o preparo com água ficava sem custo e o prato que o usa, com custo parcial.
+            continue
         custo = custo_por_base(db, visao, ing, visitando)
         if custo is None:
             desconhecido = True
@@ -366,6 +370,40 @@ def farinha_contida(db: Session, produto_id: UUID, peso_g: Decimal) -> Decimal:
     return peso_g * farinha / massa
 
 
+def gramas_da_linha_publicada(db: Session, bruta: dict) -> Decimal | None:
+    """Peso em gramas de uma linha da versão publicada (RECIPO-11).
+
+    Linha em g/kg vai direto. Linha em ml/L ou un usa a densidade ou o peso por unidade do
+    ingrediente, como a tela da receita (`_calcular`). Sem esse dado, None: a linha fica fora,
+    como antes. Antes, ml e un ficavam sempre fora: a escala da comanda saía maior e a linha sumia.
+    """
+    unidade = str(bruta.get("unidade") or "g")
+    quantidade = Decimal(str(bruta["quantidade"]))
+    if compativel(unidade, "g"):
+        return para_base(quantidade, unidade, "g")
+    if not bruta.get("ingrediente_id"):
+        return None
+    ing = db.get(Ingrediente, UUID(str(bruta["ingrediente_id"])))
+    return _gramas_do_grupo(quantidade, unidade, ing)
+
+
+def peso_que_rende(versao, massa: Decimal) -> Decimal:
+    """Peso pronto do preparo publicado, para repartir os ingredientes (RECIPO-11).
+
+    O preparo grava o rendimento já líquido da perda de processo (ex.: o feijão que evapora 40 %).
+    100 g do preparo pronto pedem 100/rendimento da receita crua, e não 100/massa crua; é a mesma
+    base que `custo_por_base` usa para o custo. Sem rendimento em gramas, vale a massa crua, como antes.
+    """
+    if (
+        versao.rendimento_unidade == "g"
+        and versao.peso_unidade_g is None
+        and versao.rendimento_quantidade is not None
+        and Decimal(str(versao.rendimento_quantidade)) > 0
+    ):
+        return Decimal(str(versao.rendimento_quantidade))
+    return massa
+
+
 def folhas_publicadas(
     db: Session, produto_id: UUID, peso_g: Decimal, visitando: set[UUID] | None = None
 ) -> list[dict]:
@@ -383,17 +421,16 @@ def folhas_publicadas(
     massa = _ZERO
     preparadas = []
     for bruta in versao.linhas:
-        unidade = str(bruta.get("unidade") or "g")
-        if not compativel(unidade, "g"):
+        gramas = gramas_da_linha_publicada(db, bruta)
+        if gramas is None:
             continue
-        gramas = para_base(Decimal(str(bruta["quantidade"])), unidade, "g")
         massa += gramas
         preparadas.append((bruta, gramas))
     saida: list[dict] = []
     if massa <= 0:
         visitando.discard(produto_id)
         return saida
-    fator = peso_g / massa
+    fator = peso_g / peso_que_rende(versao, massa)
     for bruta, gramas in preparadas:
         ing = db.get(Ingrediente, UUID(str(bruta["ingrediente_id"]))) if bruta.get("ingrediente_id") else None
         na_porcao = gramas * fator

@@ -19,7 +19,14 @@ from sqlalchemy.orm import Session
 from app.domain.errors import ErroDeDominio
 from app.domain.estoque import controla_estoque
 from app.domain.perdas import massa_necessaria, peso_cru_g, resolver_receita
-from app.domain.receitas import _fator_efetivo, compativel, folhas_publicadas, para_base
+from app.domain.receitas import (
+    _fator_efetivo,
+    compativel,
+    folhas_publicadas,
+    gramas_da_linha_publicada,
+    para_base,
+    peso_que_rende,
+)
 from app.loja_reader.demanda import LinhaVinculo, consultar_demanda_vinculo, referencias_da_comanda
 from app.models.estoque import Ingrediente
 from app.models.producao import Fornada, OrdemProducao, Programacao
@@ -351,11 +358,19 @@ def _sem_receita(db: Session, produto_id: UUID) -> bool:
     return _versao(db, receita.id) is None
 
 
-def _gramas(bruta: dict) -> Decimal | None:
-    unidade = str(bruta.get("unidade") or "g")
-    if not compativel(unidade, "g"):
-        return None
-    return para_base(Decimal(str(bruta["quantidade"])), unidade, "g")
+def _texto_na_unidade(quantidade: Decimal, unidade: str) -> str | None:
+    """Linha que não é em gramas aparece na comanda na unidade da receita (ml, L ou un)."""
+    if unidade in ("ml", "l"):
+        ml = quantidade * (Decimal(1000) if unidade == "l" else Decimal(1))
+        if ml >= 1000:
+            litros = (ml / Decimal(1000)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            return f"{litros:.2f}".replace(".", ",") + " L"
+        return f"{int(ml.quantize(Decimal(1), rounding=ROUND_HALF_UP)):,}".replace(",", ".") + " ml"
+    if unidade == "un":
+        valor = quantidade.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        texto = f"{valor:.1f}".replace(".", ",")
+        return (texto[:-2] if texto.endswith(",0") else texto) + " un"
+    return None
 
 
 def _linha_folha(
@@ -366,13 +381,14 @@ def _linha_folha(
     componente: bool = False,
     filhos=None,
     observacao: str | None = None,
+    texto: str | None = None,
 ) -> dict:
     return {
         "nome": nome,
         "funcao": funcao,
         "funcao_rotulo": _ROTULO_FUNCAO.get(funcao, "Massa"),
         "quantidade_g": format(quantidade, "f"),
-        "texto": texto_quantidade(quantidade),
+        "texto": texto or texto_quantidade(quantidade),
         "componente": componente,
         "filhos": filhos or [],
         "observacao": observacao or None,
@@ -417,7 +433,7 @@ def calcular_foto(db: Session, produto_id: UUID, unidades: int) -> dict:
     preparadas = []
     massa_receita = Decimal(0)
     for bruta in versao.linhas or []:
-        gramas = _gramas(bruta)
+        gramas = gramas_da_linha_publicada(db, bruta)
         if gramas is None:
             continue
         massa_receita += gramas
@@ -481,8 +497,18 @@ def calcular_foto(db: Session, produto_id: UUID, unidades: int) -> dict:
             ]
             linhas.append(_linha_folha(ing.nome, escalada, funcao=funcao, componente=True, filhos=filhos, observacao=obs))
         else:
+            unidade = str(bruta.get("unidade") or "g")
+            nativo = None
+            if not compativel(unidade, "g"):
+                nativo = _texto_na_unidade(_decimal_de(bruta["quantidade"]) * fator, unidade)
             linhas.append(
-                _linha_folha(ing.nome if ing else str(bruta.get("nome") or ""), escalada, funcao=funcao, observacao=obs)
+                _linha_folha(
+                    ing.nome if ing else str(bruta.get("nome") or ""),
+                    escalada,
+                    funcao=funcao,
+                    observacao=obs,
+                    texto=nativo,
+                )
             )
     base.update(
         {
@@ -550,16 +576,15 @@ def _folhas_base(
     visitando.add(preparo_id)
     massa = Decimal(0)
     for bruta in versao.linhas:
-        unidade = str(bruta.get("unidade") or "g")
-        if not compativel(unidade, "g"):
-            continue
-        massa += para_base(_decimal_de(bruta["quantidade"]), unidade, "g")
+        peso_linha = gramas_da_linha_publicada(db, bruta)
+        if peso_linha is not None:
+            massa += peso_linha
     totais: dict[UUID, Decimal] = {}
     avisos: list[str] = []
     if massa <= 0:
         visitando.discard(preparo_id)
         return totais, avisos
-    proporcao = gramas / massa
+    proporcao = gramas / peso_que_rende(versao, massa)
     for bruta in versao.linhas:
         _acumular_linha(db, bruta, proporcao, totais, avisos, visitando)
     visitando.discard(preparo_id)

@@ -50,6 +50,13 @@ CATEGORIAS_INGREDIENTE = (
     "Chocolates e cacau",
     "Frios e embutidos",
     "Líquidos",
+    # RECIPO-11: categorias de cozinha (só acrescentadas; ver a migração 0026).
+    "Carnes e aves",
+    "Peixes e frutos do mar",
+    "Hortifrúti",
+    "Massas secas",
+    "Enlatados e conservas",
+    "Bebidas",
     "Preparos da casa",
     "Outros",
 )

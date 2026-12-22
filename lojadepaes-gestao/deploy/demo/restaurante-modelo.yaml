@@ -1,0 +1,301 @@
+# RECIPO-11 — Restaurante Modelo (demonstração de restaurante no Recipo).
+# Datas são relativas ao dia em que o comando roda: "dias_atras: 2" = anteontem.
+# Quantidades das receitas são o peso líquido (o que entra na panela); o custo usa o bruto (× fator de correção).
+
+organizacao:
+  nome: Restaurante Modelo
+  nome_curto: restaurante-modelo
+  segmento: restaurante
+  email_contato: claudiogholanda@gmail.com
+
+# Funções ligadas, como na Padaria Modelo: a ficha técnica e o menu novo.
+funcoes: [ficha_tecnica, menu_novo]
+
+usuario:
+  login: claudiogholanda@gmail.com
+  nome: Claudio Holanda
+  email_contato: claudiogholanda@gmail.com
+  papel: dono
+
+locais:
+  - {nome: Câmara fria}
+  - {nome: Freezer}
+
+familias: [Pratos executivos, Massas e risotos, Saladas, Sobremesas, Bases da cozinha]
+
+# unidade: g, ml ou un. fc = fator de correção (bruto ÷ líquido). densidade em g/ml; peso_un em g.
+# embalagem: conteúdo na unidade base; preco: valor pago por embalagem (o mesmo em todas as compras).
+ingredientes:
+  - {nome: Arroz branco tipo 1,   item: Arroz branco tipo 1 5 kg,    categoria: Sementes e grãos,       unidade: g,  embalagem: 5000, preco: "32.90"}
+  - {nome: Arroz arbóreo,         item: Arroz arbóreo 1 kg,          categoria: Sementes e grãos,       unidade: g,  embalagem: 1000, preco: "39.90"}
+  - {nome: Feijão carioca,        item: Feijão carioca 1 kg,         categoria: Sementes e grãos,       unidade: g,  embalagem: 1000, preco: "8.99",  fc: "1.02"}
+  - {nome: Espaguete grano duro,  item: Espaguete grano duro 500 g,  categoria: Massas secas,      unidade: g,  embalagem: 500,  preco: "9.49"}
+  - {nome: Peito de frango,       item: Filé de peito de frango 1 kg, categoria: Carnes e aves,     unidade: g,  embalagem: 1000, preco: "22.90", fc: "1.08"}
+  - {nome: Alcatra,               item: Alcatra peça kg,             categoria: Carnes e aves,      unidade: g,  embalagem: 1000, preco: "59.90", fc: "1.12"}
+  - {nome: Bacon,                 item: Bacon em manta 1 kg,         categoria: Frios e embutidos,      unidade: g,  embalagem: 1000, preco: "42.90"}
+  - {nome: Cebola,                item: Cebola kg,                   categoria: Hortifrúti,  unidade: g,  embalagem: 1000, preco: "5.99",  fc: "1.10"}
+  - {nome: Alho,                  item: Alho kg,                     categoria: Hortifrúti,  unidade: g,  embalagem: 1000, preco: "34.90", fc: "1.15"}
+  - {nome: Tomate,                item: Tomate italiano kg,          categoria: Hortifrúti,  unidade: g,  embalagem: 1000, preco: "8.49",  fc: "1.05"}
+  - {nome: Cenoura,               item: Cenoura kg,                  categoria: Hortifrúti,  unidade: g,  embalagem: 1000, preco: "4.99",  fc: "1.15"}
+  - {nome: Salsão,                item: Salsão maço 500 g,           categoria: Hortifrúti,  unidade: g,  embalagem: 500,  preco: "7.90",  fc: "1.25"}
+  - {nome: Alface americana,      item: Alface americana pé 500 g,   categoria: Hortifrúti,  unidade: g,  embalagem: 500,  preco: "5.99",  fc: "1.30"}
+  - {nome: Cogumelo paris,        item: Cogumelo paris bandeja 200 g, categoria: Hortifrúti, unidade: g,  embalagem: 200,  preco: "8.90",  fc: "1.05"}
+  - {nome: Manjericão,            item: Manjericão maço 100 g,       categoria: Hortifrúti,  unidade: g,  embalagem: 100,  preco: "4.50",  fc: "1.40"}
+  - {nome: Tomate pelado,         item: Tomate pelado lata 400 g,    categoria: Enlatados e conservas,   unidade: g,  embalagem: 400,  preco: "8.90"}
+  - {nome: Queijo parmesão,       item: Parmesão peça kg,            categoria: Laticínios,  unidade: g,  embalagem: 1000, preco: "119.90"}
+  - {nome: Manteiga sem sal,      item: Manteiga sem sal 500 g,      categoria: Laticínios,  unidade: g,  embalagem: 500,  preco: "34.90"}
+  - {nome: Leite condensado,      item: Leite condensado lata 395 g, categoria: Laticínios,  unidade: g,  embalagem: 395,  preco: "7.49"}
+  - {nome: Açúcar refinado,       item: Açúcar refinado 1 kg,        categoria: Açúcares e mel,   unidade: g,  embalagem: 1000, preco: "4.99"}
+  - {nome: Sal refinado,          item: Sal refinado 1 kg,           categoria: Sal e temperos,   unidade: g,  embalagem: 1000, preco: "2.99"}
+  - {nome: Pimenta-do-reino,      item: Pimenta-do-reino moída 100 g, categoria: Sal e temperos,   unidade: g,  embalagem: 100,  preco: "9.90"}
+  - {nome: Azeite extravirgem,    item: Azeite extravirgem 500 ml,   categoria: Gorduras,       unidade: ml, embalagem: 500,  preco: "39.90", densidade: "0.92"}
+  - {nome: Óleo de soja,          item: Óleo de soja 900 ml,         categoria: Gorduras,       unidade: ml, embalagem: 900,  preco: "7.99",  densidade: "0.92"}
+  - {nome: Leite integral,        item: Leite integral 1 L,          categoria: Laticínios,  unidade: ml, embalagem: 1000, preco: "5.49",  densidade: "1.03"}
+  - {nome: Vinho branco seco,     item: Vinho branco seco 750 ml,    categoria: Bebidas,     unidade: ml, embalagem: 750,  preco: "29.90", densidade: "0.99"}
+  - {nome: Vinagre de vinho branco, item: Vinagre de vinho branco 750 ml, categoria: Sal e temperos, unidade: ml, embalagem: 750, preco: "6.49", densidade: "1.01"}
+  - {nome: Ovo,                   item: Ovos bandeja 30 un,          categoria: Ovos,        unidade: un, embalagem: 30,   preco: "24.90", peso_un: "50"}
+
+# Compras. validade_dias conta a partir da data da compra. embalagens por linha.
+entradas:
+  - chave: compra-secos
+    dias_atras: 12
+    local: Despensa
+    fornecedor: Atacadista Central
+    motivo: compra_sem_nota
+    observacao: Compra de secos da quinzena
+    linhas:
+      - {ingrediente: Arroz branco tipo 1, embalagens: 8, validade_dias: 240}
+      - {ingrediente: Arroz arbóreo, embalagens: 14, validade_dias: 300}
+      - {ingrediente: Feijão carioca, embalagens: 26, validade_dias: 240}
+      - {ingrediente: Espaguete grano duro, embalagens: 41, validade_dias: 360}
+      - {ingrediente: Tomate pelado, embalagens: 89, validade_dias: 540}
+      - {ingrediente: Açúcar refinado, embalagens: 5, validade_dias: 360}
+      - {ingrediente: Sal refinado, embalagens: 4, validade_dias: 720}
+      - {ingrediente: Pimenta-do-reino, embalagens: 2, validade_dias: 360}
+      - {ingrediente: Azeite extravirgem, embalagens: 10, validade_dias: 540}
+      - {ingrediente: Óleo de soja, embalagens: 4, validade_dias: 360}
+      - {ingrediente: Vinho branco seco, embalagens: 5, validade_dias: 720}
+      - {ingrediente: Vinagre de vinho branco, embalagens: 2, validade_dias: 720}
+      - {ingrediente: Leite condensado, embalagens: 41, validade_dias: 300}
+  - chave: compra-congelados
+    dias_atras: 9
+    local: Freezer
+    fornecedor: Frigorífico Boa Carne
+    motivo: compra_sem_nota
+    observacao: Carnes congeladas da semana
+    linhas:
+      - {ingrediente: Peito de frango, embalagens: 42, validade_dias: 90}
+      - {ingrediente: Alcatra, embalagens: 26, validade_dias: 90}
+      - {ingrediente: Bacon, embalagens: 4, validade_dias: 60}
+  - chave: compra-laticinios
+    dias_atras: 5
+    local: Câmara fria
+    fornecedor: Laticínios Serra Azul
+    motivo: compra_sem_nota
+    observacao: Laticínios e ovos
+    linhas:
+      - {ingrediente: Queijo parmesão, embalagens: 3, validade_dias: 45}
+      - {ingrediente: Manteiga sem sal, embalagens: 4, validade_dias: 60}
+      - {ingrediente: Leite integral, embalagens: 16, validade_dias: 30}
+      - {ingrediente: Ovo, embalagens: 2, validade_dias: 25}
+  - chave: compra-hortifruti
+    dias_atras: 2
+    local: Câmara fria
+    fornecedor: Hortifrúti do Ceasa
+    motivo: compra_sem_nota
+    observacao: Hortifrúti da semana
+    linhas:
+      - {ingrediente: Cebola, embalagens: 33, validade_dias: 20}
+      - {ingrediente: Alho, embalagens: 2, validade_dias: 30}
+      - {ingrediente: Tomate, embalagens: 28, validade_dias: 8}
+      - {ingrediente: Cenoura, embalagens: 15, validade_dias: 15}
+      - {ingrediente: Salsão, embalagens: 8, validade_dias: 10}
+      - {ingrediente: Alface americana, embalagens: 79, validade_dias: 6}
+      - {ingrediente: Cogumelo paris, embalagens: 25, validade_dias: 6}
+      - {ingrediente: Manjericão, embalagens: 10, validade_dias: 3}
+  - chave: compra-reposicao
+    dias_atras: 1
+    local: Freezer
+    fornecedor: Frigorífico Boa Carne
+    motivo: compra_sem_nota
+    observacao: Reposição de frango
+    linhas:
+      - {ingrediente: Peito de frango, embalagens: 22, validade_dias: 90}
+
+# Preparos da casa: rendem em peso. A perda de processo é a evaporação no cozimento.
+preparos:
+  - nome: Arroz branco
+    processo: {percentual: "10", motivo: "evaporação no cozimento"}
+    receita:
+      - [Arroz branco tipo 1, 1000, g]
+      - [Água, 1500, g]
+      - [Óleo de soja, 30, ml]
+      - [Cebola, 60, g]
+      - [Alho, 15, g]
+      - [Sal refinado, 16, g]
+    modo_fazer: ["Refogar cebola e alho no óleo", "Juntar o arroz e o sal", "Cobrir com a água fervente e cozinhar tampado por 18 minutos"]
+  - nome: Feijão da casa
+    processo: {percentual: "40", motivo: "evaporação no cozimento"}
+    receita:
+      - [Feijão carioca, 1000, g]
+      - [Água, 3500, g]
+      - [Bacon, 150, g]
+      - [Cebola, 120, g]
+      - [Alho, 25, g]
+      - [Sal refinado, 22, g]
+      - [Óleo de soja, 30, ml]
+    modo_fazer: ["Deixar o feijão de molho por 8 horas", "Cozinhar na pressão por 25 minutos", "Refogar bacon, cebola e alho e juntar ao feijão", "Acertar o sal e apurar por 15 minutos"]
+  - nome: Molho de tomate da casa
+    processo: {percentual: "25", motivo: "redução no cozimento"}
+    receita:
+      - [Tomate pelado, 2400, g]
+      - [Cebola, 200, g]
+      - [Alho, 30, g]
+      - [Azeite extravirgem, 80, ml]
+      - [Sal refinado, 18, g]
+      - [Açúcar refinado, 10, g]
+      - [Manjericão, 15, g]
+    modo_fazer: ["Refogar cebola e alho no azeite", "Juntar o tomate pelado amassado, o sal e o açúcar", "Cozinhar em fogo baixo por 40 minutos", "Finalizar com manjericão"]
+  - nome: Caldo de legumes
+    processo: {percentual: "30", motivo: "redução no cozimento"}
+    receita:
+      - [Água, 4000, g]
+      - [Cenoura, 300, g]
+      - [Cebola, 300, g]
+      - [Salsão, 200, g]
+      - [Alho, 20, g]
+      - [Sal refinado, 10, g]
+    modo_fazer: ["Cortar os legumes em pedaços grandes", "Cozinhar em fogo baixo por 1 hora", "Coar"]
+
+# Pratos: rendem porções. coccao = perda do prato inteiro na cocção (a proteína perde, o acompanhamento não).
+pratos:
+  - nome: Filé de frango grelhado
+    familia: Pratos executivos
+    porcoes: 10
+    preco: "38.90"
+    coccao: {percentual: "8", motivo: "o frango perde cerca de 25 % na chapa"}
+    receita:
+      - [Peito de frango, 1800, g]
+      - [Arroz branco, 1500, g]
+      - [Feijão da casa, 1200, g]
+      - [Alface americana, 400, g]
+      - [Tomate, 400, g]
+      - [Azeite extravirgem, 40, ml]
+      - [Sal refinado, 15, g]
+      - [Pimenta-do-reino, 3, g]
+    modo_fazer: ["Temperar o frango com sal e pimenta", "Grelhar na chapa quente, 4 minutos de cada lado", "Montar com arroz, feijão e salada temperada com azeite"]
+  - nome: Alcatra acebolada
+    familia: Pratos executivos
+    porcoes: 10
+    preco: "49.90"
+    coccao: {percentual: "14", motivo: "a carne perde cerca de 30 % e a cebola murcha"}
+    receita:
+      - [Alcatra, 1800, g]
+      - [Cebola, 500, g]
+      - [Arroz branco, 1500, g]
+      - [Feijão da casa, 1200, g]
+      - [Óleo de soja, 40, ml]
+      - [Sal refinado, 18, g]
+      - [Pimenta-do-reino, 3, g]
+    modo_fazer: ["Fatiar a alcatra em bifes de 180 g", "Selar na chapa bem quente", "Dourar a cebola em rodelas no mesmo óleo", "Montar com arroz e feijão"]
+  - nome: Espaguete ao sugo
+    familia: Massas e risotos
+    porcoes: 8
+    preco: "36.90"
+    receita:
+      - [Espaguete grano duro, 800, g]
+      - [Água, 1000, g, "absorvida pela massa no cozimento"]
+      - [Molho de tomate da casa, 1200, g]
+      - [Queijo parmesão, 120, g]
+      - [Manjericão, 20, g]
+      - [Sal refinado, 20, g]
+    modo_fazer: ["Cozinhar a massa em água fervente com sal por 9 minutos", "Saltear no molho quente", "Finalizar com parmesão e manjericão"]
+  - nome: Risoto de cogumelos
+    familia: Massas e risotos
+    porcoes: 6
+    preco: "54.90"
+    coccao: {percentual: "20", motivo: "evaporação do caldo e do vinho"}
+    receita:
+      - [Arroz arbóreo, 480, g]
+      - [Caldo de legumes, 1800, g]
+      - [Cogumelo paris, 400, g]
+      - [Cebola, 100, g]
+      - [Vinho branco seco, 120, ml]
+      - [Manteiga sem sal, 60, g]
+      - [Queijo parmesão, 80, g]
+      - [Azeite extravirgem, 20, ml]
+      - [Sal refinado, 8, g]
+    modo_fazer: ["Saltear os cogumelos no azeite e reservar", "Refogar a cebola, juntar o arroz e o vinho", "Juntar o caldo quente aos poucos, mexendo, por 17 minutos", "Finalizar com cogumelos, manteiga e parmesão"]
+  - nome: Salada da casa
+    familia: Saladas
+    porcoes: 6
+    preco: "24.90"
+    receita:
+      - [Alface americana, 600, g]
+      - [Tomate, 450, g]
+      - [Cenoura, 300, g]
+      - [Azeite extravirgem, 60, ml]
+      - [Vinagre de vinho branco, 30, ml]
+      - [Sal refinado, 6, g]
+    modo_fazer: ["Higienizar as folhas", "Cortar o tomate em gomos e ralar a cenoura", "Temperar na hora de servir"]
+  - nome: Pudim de leite
+    familia: Sobremesas
+    porcoes: 12
+    preco: "14.90"
+    coccao: {percentual: "8", motivo: "banho-maria"}
+    receita:
+      - [Leite condensado, 790, g]
+      - [Leite integral, 790, ml]
+      - [Ovo, 6, un]
+      - [Açúcar refinado, 200, g]
+    modo_fazer: ["Caramelizar o açúcar na forma", "Bater leite condensado, leite e ovos", "Assar em banho-maria a 160 °C por 1 hora e 20 minutos", "Gelar por 6 horas antes de desenformar"]
+
+custos:
+  quilos_por_mes: 1800
+  regra_geral: {tipo: markup, valor: "2"}
+  fixos:
+    - {nome: Aluguel, valor_mensal: "8000.00"}
+    - {nome: Salários e encargos, valor_mensal: "28000.00"}
+    - {nome: Energia elétrica, valor_mensal: "2200.00"}
+    - {nome: Gás, valor_mensal: "1400.00"}
+    - {nome: Água e esgoto, valor_mensal: "600.00"}
+    - {nome: Contabilidade, valor_mensal: "800.00"}
+    - {nome: Limpeza e descartáveis, valor_mensal: "700.00"}
+
+# Programação de segunda a sábado, nos turnos que nascem com o restaurante.
+programacoes:
+  - {prato: Filé de frango grelhado, turno: "Almoço 10:00", porcoes: 25}
+  - {prato: Filé de frango grelhado, turno: "Jantar 17:00", porcoes: 15}
+  - {prato: Alcatra acebolada, turno: "Almoço 10:00", porcoes: 20}
+  - {prato: Alcatra acebolada, turno: "Jantar 17:00", porcoes: 15}
+  - {prato: Espaguete ao sugo, turno: "Almoço 10:00", porcoes: 12}
+  - {prato: Espaguete ao sugo, turno: "Jantar 17:00", porcoes: 13}
+  - {prato: Risoto de cogumelos, turno: "Almoço 10:00", porcoes: 8}
+  - {prato: Risoto de cogumelos, turno: "Jantar 17:00", porcoes: 12}
+  - {prato: Salada da casa, turno: "Almoço 10:00", porcoes: 12}
+  - {prato: Salada da casa, turno: "Jantar 17:00", porcoes: 8}
+  - {prato: Pudim de leite, turno: "Almoço 10:00", porcoes: 15}
+  - {prato: Pudim de leite, turno: "Jantar 17:00", porcoes: 15}
+
+# Os últimos dias de operação: ordens concluídas com o que ficou pronto e vendas lançadas.
+# Variação determinística por dia/prato/turno (sem acaso): pronto = planejado − perda_pronto; vendido = pronto − sobra.
+historico:
+  dias: 14
+  perda_pronto: [0, 0, 1, 0, 2, 0, 1]
+  sobra: [1, 2, 0, 3, 1, 2, 0, 1]
+
+relatorios:
+  - titulo: Fechamento da semana
+    periodicidade: semanal
+    campos: [produzido, custo_ingredientes, vendido_valor, compras]
+    agrupar: nenhum
+    grafico: barras
+    graficos: [custo_ingredientes, vendido_valor]
+    papeis: [dono, operador]
+  - titulo: Produção por turno
+    periodicidade: diaria
+    campos: [planejado, produzido, diferenca]
+    agrupar: fornada
+    grafico: barras
+    graficos: [planejado, produzido]
+    papeis: [dono, operador]

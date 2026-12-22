@@ -466,6 +466,20 @@ def semear_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def semear_restaurante(args: argparse.Namespace) -> int:
+    """RECIPO-11: semeia o Restaurante Modelo pelas rotas da API. Ver app.domain.demo_restaurante."""
+    from app.domain import demo_restaurante
+    from app.domain.demo import DemoInvalida
+
+    try:
+        resumo = demo_restaurante.semear_restaurante(args.arquivo)
+    except DemoInvalida as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(resumo)
+    return 0
+
+
 def enviar_acesso(args: argparse.Namespace) -> int:
     """GESTAO-029: nova senha ao usuário, por e-mail (SES). A senha nunca aparece aqui."""
     from app.domain import demo
@@ -611,6 +625,10 @@ def main(argv: list[str] | None = None) -> int:
     demo = sub.add_parser("semear-demo")
     demo.add_argument("--arquivo", required=True, help="YAML da Padaria Modelo (GESTAO-029)")
     demo.set_defaults(func=semear_demo)
+
+    restaurante = sub.add_parser("semear-restaurante")
+    restaurante.add_argument("--arquivo", required=True, help="YAML do Restaurante Modelo (RECIPO-11)")
+    restaurante.set_defaults(func=semear_restaurante)
 
     acesso = sub.add_parser("enviar-acesso")
     acesso.add_argument("--usuario", required=True)
