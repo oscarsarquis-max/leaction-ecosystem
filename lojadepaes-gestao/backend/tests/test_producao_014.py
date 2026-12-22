@@ -225,7 +225,12 @@ def test_dez_paes_escalam_a_receita_e_expandem_a_massa_base(api):
     fermento_linha = next(linha for linha in bloco["linhas"] if linha["nome"] == "Fermento")
     assert Decimal(fermento_linha["quantidade_g"]) < 20
     assert "," in fermento_linha["texto"]
-    assert abs(Decimal(farinha_folha["quantidade_g"]) - Decimal(componente["quantidade_g"]) * Decimal("0.7")) < Decimal("0.02")
+    # RECIPO-11: o preparo reparte pelo que rende (massa crua menos a perda de processo), não pela massa crua.
+    # Massa-base: 700 g de farinha em 1000 g crus; com a perda de processo da casa, rende o gravado na publicação.
+    rende = Decimal(str(publicada.json()["rendimento_quantidade"]))
+    assert rende < 1000
+    esperado = Decimal(componente["quantidade_g"]) * Decimal(700) / rende
+    assert abs(Decimal(farinha_folha["quantidade_g"]) - esperado) < Decimal("0.02")
     pesagem_farinha = next(item for item in comanda.json()["pesagem"] if item["nome"] == "Farinha de trigo")
     assert Decimal(pesagem_farinha["quantidade_g"]) == Decimal(farinha_folha["quantidade_g"])
     assert "dividir" in bloco["modo_fazer"]

@@ -12,6 +12,12 @@ export const CATEGORIAS = [
   "Chocolates e cacau",
   "Frios e embutidos",
   "Líquidos",
+  "Carnes e aves",
+  "Peixes e frutos do mar",
+  "Hortifrúti",
+  "Massas secas",
+  "Enlatados e conservas",
+  "Bebidas",
   "Preparos da casa",
   "Outros",
 ] as const;

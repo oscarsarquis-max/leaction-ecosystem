@@ -1454,7 +1454,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
             {linhas.some((l) => l.origem === "estimado") ? (
               <span>{linhas.filter((l) => l.origem === "estimado").length} estimadas</span>
             ) : null}
-            <span>Massa {ficha.total_massa_g == null ? "—" : quantidadeBase(ficha.total_massa_g, "g")}</span>
+            <span>Peso {ficha.total_massa_g == null ? "—" : quantidadeBase(ficha.total_massa_g, "g")}</span>
             {ficha.hidratacao ? <span>Hidratação {percento(ficha.hidratacao.percentual)}</span> : null}
             <span className="rodape-total">
               {ficha.custo_parcial ? (

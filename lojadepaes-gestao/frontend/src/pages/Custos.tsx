@@ -395,7 +395,7 @@ export function Custos() {
 
   return (
     <main className="custos">
-      <PageHeader title="Custos" description="Quanto custa, quanto a Loja cobra e quanto sobra." />
+      <PageHeader title="Custos" description="Quanto custa, quanto se cobra e quanto sobra." />
       {falhou ? (
         <Card className="fluxo-vazio">
           <p role="alert">Não foi possível carregar os custos agora.</p>
