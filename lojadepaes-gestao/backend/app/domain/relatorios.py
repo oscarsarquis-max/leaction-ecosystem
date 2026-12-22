@@ -471,7 +471,7 @@ def salvar_vendas_dia(
     linhas: list[dict],
 ) -> dict:
     if org.fonte_loja:
-        raise ErroDeDominio("fonte_loja", "Esta padaria recebe as vendas da Loja.", status=409)
+        raise ErroDeDominio("fonte_loja", "Este estabelecimento recebe as vendas da Loja.", status=409)
     if dia > hoje:
         raise ErroDeDominio("data_futura", "A data não pode ser futura.")
     ativar_escopo(db, org.id)

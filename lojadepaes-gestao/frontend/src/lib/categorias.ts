@@ -19,7 +19,7 @@ export const CATEGORIAS = [
 export const CATEGORIA_PADRAO = "Outros";
 
 export const UNIDADES_BASE: { valor: string; rotulo: string }[] = [
-  { valor: "g", rotulo: "Massa (g)" },
+  { valor: "g", rotulo: "Peso (g)" },
   { valor: "ml", rotulo: "Volume (ml)" },
   { valor: "un", rotulo: "Unidade (un)" },
 ];

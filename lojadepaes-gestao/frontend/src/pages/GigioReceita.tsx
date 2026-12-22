@@ -178,13 +178,13 @@ export function PainelGigio({
       <p>{passo === 2 ? "O Gigio está montando a sugestão…" : "O Gigio sugere. Você decide."}</p>
     </div>
   );
-  const nomeBase = massas.find((m) => m.id === massaId)?.nome ?? "massa-base";
+  const nomeBase = massas.find((m) => m.id === massaId)?.nome ?? "preparo-base";
   const faltaFermento = Boolean(sugestao?.verificacoes?.pendencias.some((item) => item.codigo === "sem_fermento"));
 
   return (
     <SidePanel
       largo
-      titulo={passo === 1 ? "Conte ao Gigio sobre este pão" : passo === 2 ? "Pensando" : "Sugestão do Gigio"}
+      titulo={passo === 1 ? "Conte ao Gigio sobre este produto" : passo === 2 ? "Pensando" : "Sugestão do Gigio"}
       onFechar={onFechar}
       rodape={
         <div className="painel-acoes">
@@ -226,7 +226,7 @@ export function PainelGigio({
             <textarea className="colar-texto" rows={6} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           </label>
           <label className="gestao-field">
-            <span>Massa-base</span>
+            <span>Preparo-base</span>
             <select value={massaId} onChange={(e) => setMassaId(e.target.value)}>
               <option value="">Nenhuma</option>
               {massas.map((m) => (
@@ -236,11 +236,11 @@ export function PainelGigio({
           </label>
           {massaId ? (
             <label className="gestao-field">
-              <span>Peso da massa</span>
+              <span>Peso da base</span>
               <input
                 type="text"
                 inputMode="decimal"
-                aria-label="Peso da massa"
+                aria-label="Peso da base"
                 value={peso}
                 onChange={(e) => setPeso(e.target.value)}
               />
@@ -300,8 +300,8 @@ export function PainelGigio({
             </ul>
           ) : null}
           {sugestao.substituicoes?.length ? (
-            <section className="gigio-altera" aria-label="Altera a massa-base">
-              <h3>Altera a massa-base</h3>
+            <section className="gigio-altera" aria-label="Altera o preparo-base">
+              <h3>Altera o preparo-base</h3>
               {sugestao.substituicoes.map((troca, i) => (
                 <label key={`${troca.nome}-${i}`} className="gigio-topo">
                   <input

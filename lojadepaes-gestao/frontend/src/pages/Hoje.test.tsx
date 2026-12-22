@@ -117,10 +117,10 @@ describe("tela Hoje", () => {
     expect(await screen.findByRole("heading", { name: "terça-feira, 3 de novembro" })).toBeInTheDocument();
     expect(screen.getByText("Amanhã")).toBeInTheDocument();
     expect(screen.getByText("Em 4 dias")).toBeInTheDocument();
-    const loja = screen.getByRole("region", { name: "Próximas fornadas da Loja" });
-    expect(within(loja).getByText(/12 pães em 2 fornadas/)).toBeInTheDocument();
+    const loja = screen.getByRole("region", { name: "Próximas entregas da Loja" });
+    expect(within(loja).getByText(/12 unidades em 2 datas/)).toBeInTheDocument();
     expect(screen.getByText("Pão de Fermentação Natural")).toBeInTheDocument();
-    expect(screen.getByText("Criador de pães")).toBeInTheDocument();
+    expect(screen.getByText("Criador de produtos")).toBeInTheDocument();
   });
 
   it("avisa quando há linhas sem quantidade de pães, em vez de mostrar zero em silêncio", async () => {
@@ -233,12 +233,12 @@ describe("tela Hoje", () => {
     expect(within(await linha("Focaccia")).getByText("Receita publicada")).toBeInTheDocument();
     expect(within(await linha("Pão Sovado")).getByText("Receita em rascunho")).toBeInTheDocument();
     expect(within(await linha("Massa Integral")).getByText("Sem vínculo")).toBeInTheDocument();
-    const bloco = screen.getByRole("heading", { name: "Ingredientes para essas fornadas" }).closest("section")!;
+    const bloco = screen.getByRole("heading", { name: "Ingredientes para essa produção" }).closest("section")!;
     expect(within(bloco).getByText("1 ingrediente vai faltar.")).toBeInTheDocument();
     const linhas = within(bloco).getAllByRole("row");
     expect(linhas[1]).toHaveTextContent("Azeite");
     expect(within(linhas[1]).getByText("Falta 180 ml")).toBeInTheDocument();
-    expect(within(bloco).getByText("5 pães ficaram fora da conta: sem vínculo ou sem receita publicada.")).toBeInTheDocument();
+    expect(within(bloco).getByText("5 unidades ficaram fora da conta: sem vínculo ou sem receita publicada.")).toBeInTheDocument();
   });
 
   it("o aviso de versão da Loja aparece só para quem administra a plataforma", async () => {
@@ -287,7 +287,7 @@ describe("tela Hoje", () => {
     servir(base({ fonte_loja: false }));
     renderizar();
     expect(await screen.findByText("Nada pendente no cadastro.")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Próximas fornadas da Loja" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Próximas entregas da Loja" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Período da Loja")).not.toBeInTheDocument();
   });
 
@@ -331,9 +331,9 @@ describe("tela Hoje", () => {
     );
     const navegar = vi.fn();
     renderizar(navegar);
-    await userEvent.click((await screen.findByRole("list", { name: "Pães por dia" })).querySelector("button") as HTMLElement);
+    await userEvent.click((await screen.findByRole("list", { name: "Unidades por dia" })).querySelector("button") as HTMLElement);
     expect(navegar).toHaveBeenCalledWith("/producao/dia?data=2026-11-03");
-    const lista = await screen.findByRole("list", { name: "Resultado por pão de cada produto" });
+    const lista = await screen.findByRole("list", { name: "Resultado por unidade de cada produto" });
     const linhas = within(lista).getAllByRole("listitem");
     expect(linhas[0]).toHaveTextContent("Pain Noir");
     expect(linhas[0]).toHaveTextContent("− R$ 1,00");
@@ -394,6 +394,6 @@ describe("tela Hoje", () => {
     servir(base());
     renderizar();
     expect(await screen.findByText("Nenhum pedido confirmado no período.")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Pães por dia" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Unidades por dia" })).not.toBeInTheDocument();
   });
 });

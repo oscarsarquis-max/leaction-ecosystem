@@ -126,7 +126,7 @@ def test_sal_total_explica_a_massa_base():
         ],
     )
     textos = [aviso["mensagem"] for aviso in avisos["avisos"]]
-    assert "Sal total 5,4 % (2,0 % da massa-base + 3,4 % desta receita)." in textos
+    assert "Sal total 5,4 % (2,0 % do preparo-base + 3,4 % desta receita)." in textos
 
 
 def test_sal_a_2_porcento_fica_media_e_nao_baixa():

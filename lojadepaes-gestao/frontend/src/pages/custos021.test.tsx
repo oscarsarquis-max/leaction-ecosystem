@@ -116,7 +116,7 @@ describe("Custos (GESTAO-021)", () => {
     vi.mocked(salvarParametrosCusto).mockResolvedValue(visao());
     vi.mocked(criarCustoFixo).mockResolvedValue(visao());
     render(<Custos />);
-    const massa = await screen.findByLabelText("Massa produzida por mês");
+    const massa = await screen.findByLabelText("Quilos produzidos por mês");
     await usuario.clear(massa);
     await usuario.type(massa, "750");
     massa.blur();
@@ -172,7 +172,7 @@ describe("Custos (GESTAO-021)", () => {
     expect(within(linha).getByText("informado")).toBeInTheDocument();
     expect(within(linha).getByText("Sobra R$ 12,00")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: /Brioche/ }));
-    const campo = await screen.findByLabelText("Preço de venda por pão");
+    const campo = await screen.findByLabelText("Preço de venda por unidade");
     await usuario.clear(campo);
     await usuario.type(campo, "22,50");
     await usuario.click(within(campo.closest(".regra-editor") as HTMLElement).getByRole("button", { name: "Salvar" }));

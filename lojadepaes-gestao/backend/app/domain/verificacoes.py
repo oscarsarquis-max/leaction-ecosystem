@@ -225,9 +225,9 @@ def verificar(linhas: list[dict], *, farinha, familia: str | None, componentes: 
             direto = percentual_dos_gramas(sal_direto, base) or Decimal(0)
             da_base = percentual_dos_gramas(sal_base, base) or Decimal(0)
             if sal_base > 0 and sal_direto > 0:
-                detalhe = f"{_txt1(pct)} % ({_txt1(da_base)} % da massa-base + {_txt1(direto)} % desta receita)"
+                detalhe = f"{_txt1(pct)} % ({_txt1(da_base)} % do preparo-base + {_txt1(direto)} % desta receita)"
             elif sal_base > 0:
-                detalhe = f"{_txt1(pct)} % ({_txt1(da_base)} % da massa-base)"
+                detalhe = f"{_txt1(pct)} % ({_txt1(da_base)} % do preparo-base)"
             else:
                 detalhe = f"{_txt1(pct)} % ({_txt1(direto)} % desta receita)"
             avisos.append({"codigo": "sal", "mensagem": f"Sal total {detalhe}."})

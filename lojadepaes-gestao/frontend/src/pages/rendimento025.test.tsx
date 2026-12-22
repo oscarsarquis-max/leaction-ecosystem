@@ -117,24 +117,24 @@ describe("aba Rendimento não prende a pessoa (GESTAO-025)", () => {
     renderizar();
     await abrir(usuario, "Rendimento");
     expect(screen.queryByText("Peso final por unidade (g)")).not.toBeInTheDocument();
-    const campo = screen.getByRole("textbox", { name: "A receita faz quantos pães" });
+    const campo = screen.getByRole("textbox", { name: "Quantas porções a receita rende" });
     await usuario.type(campo, "1");
     await waitFor(() => expect(salvarReceita).toHaveBeenCalled(), { timeout: 3000 });
     const corpo = vi.mocked(salvarReceita).mock.calls.at(-1)?.[1] as Record<string, unknown>;
     expect(corpo).toMatchObject({ rendimento_quantidade: 1, rendimento_unidade: "un", peso_unidade_g: null });
-    await waitFor(() => expect(screen.getByText("Peças de 698 g")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Porções de 698 g")).toBeInTheDocument());
     const cartao = (titulo: string) => screen.getByRole("heading", { name: titulo }).closest("article") as HTMLElement;
     expect(cartao("Peso final")).toHaveTextContent("~600 g");
-    expect(cartao("Massa da receita")).toHaveTextContent("720 g");
+    expect(cartao("Peso total da receita")).toHaveTextContent("720 g");
     await abrir(usuario, "Revisar");
-    expect(screen.getByText("Rendimento", { selector: "dt" }).parentElement).toHaveTextContent("1 pão de ~600 g");
+    expect(screen.getByText("Rendimento", { selector: "dt" }).parentElement).toHaveTextContent("1 porção de ~600 g");
   }, 10000);
 
   it("só aceita número inteiro de pães", async () => {
     const usuario = userEvent.setup();
     renderizar();
     await abrir(usuario, "Rendimento");
-    const campo = screen.getByRole("textbox", { name: "A receita faz quantos pães" });
+    const campo = screen.getByRole("textbox", { name: "Quantas porções a receita rende" });
     await usuario.type(campo, "8,5x");
     expect(campo).toHaveValue("85");
   });
@@ -143,12 +143,39 @@ describe("aba Rendimento não prende a pessoa (GESTAO-025)", () => {
     const usuario = userEvent.setup();
     renderizar();
     await abrir(usuario, "Rendimento");
-    const campo = screen.getByRole("textbox", { name: "A receita faz quantos pães" });
+    const campo = screen.getByRole("textbox", { name: "Quantas porções a receita rende" });
     expect(campo).toHaveValue("");
     expect(campo).not.toHaveAttribute("placeholder");
-    expect(screen.getByText("Diga quantos pães esta receita faz.")).toBeInTheDocument();
+    expect(screen.getByText("Diga quantas porções esta receita rende.")).toBeInTheDocument();
     await usuario.type(campo, "1");
-    expect(screen.queryByText("Diga quantos pães esta receita faz.")).not.toBeInTheDocument();
-    expect(campo.parentElement).toHaveTextContent("pão");
+    expect(screen.queryByText("Diga quantas porções esta receita rende.")).not.toBeInTheDocument();
+    expect(campo.parentElement).toHaveTextContent("porção");
   });
+});
+
+
+describe("RECIPO-10 — restaurante", () => {
+  it("em restaurante, a receita não mostra % do padeiro nem o formato do pão; em padaria, mostra", async () => {
+    const usuario = userEvent.setup();
+    const org = { id: "o1", nome: "Cantina", nome_curto: "cantina", cnpj: null, cnpj_formatado: null, fonte_loja: false, papel: "dono" };
+    const comSegmento = (segmento: "padaria" | "restaurante"): SessaoInfo => ({ ...SESSAO, organizacao: { ...org, segmento }, organizacoes: [{ ...org, segmento }] });
+    const desenhar = (segmento: "padaria" | "restaurante") =>
+      render(
+        <GestaoContext.Provider value={{ sessao: comSegmento(segmento), search: "", navegar: vi.fn(), atualizarFluxo: () => {}, pode: () => true, definirTitulo: () => {} }}>
+          <EditorReceita produtoId="p1" />
+        </GestaoContext.Provider>,
+      );
+    const { unmount } = desenhar("restaurante");
+    await screen.findByRole("group", { name: "Partes da receita" });
+    expect(screen.queryByText("% do padeiro")).not.toBeInTheDocument();
+    await abrir(usuario, "Rendimento");
+    expect(screen.queryByRole("combobox", { name: "Formato" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Quantas porções a receita rende" })).toBeInTheDocument();
+    unmount();
+    desenhar("padaria");
+    await screen.findByRole("group", { name: "Partes da receita" });
+    expect(screen.getAllByText("% do padeiro").length).toBeGreaterThan(0);
+    await abrir(usuario, "Rendimento");
+    expect(screen.getByRole("combobox", { name: "Formato" })).toBeInTheDocument();
+  }, 15000);
 });

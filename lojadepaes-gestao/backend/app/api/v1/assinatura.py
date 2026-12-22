@@ -75,7 +75,7 @@ def _padaria_out(org: Organizacao) -> PadariaOut:
 
 def _exigir_dono(ctx: ContextoOrg) -> None:
     if ctx.papel != "dono":
-        raise erro(403, "papel_insuficiente", "Só o dono da padaria faz isso.")
+        raise erro(403, "papel_insuficiente", "Só o dono do estabelecimento faz isso.")
 
 
 @router.post("/padarias", response_model=SessaoOut, status_code=201)
@@ -91,13 +91,13 @@ def post_padaria(
     response.headers["Cache-Control"] = "no-store"
     if acessos(db, principal.usuario_id):  # type: ignore[arg-type]
         raise erro(
-            409, "ja_tem_padaria", "Você já tem uma padaria. Troque de padaria pelo menu."
+            409, "ja_tem_padaria", "Você já tem um estabelecimento. Troque de estabelecimento pelo menu."
         )
     usuario = db.get(Usuario, principal.usuario_id)  # type: ignore[arg-type]
     assert usuario is not None
     nome = dados.nome.strip()
     if not nome:
-        raise erro(422, "nome_obrigatorio", "Dê um nome à padaria.")
+        raise erro(422, "nome_obrigatorio", "Dê um nome ao estabelecimento.")
     if (dados.nome_pessoa or "").strip():
         usuario.nome = dados.nome_pessoa.strip()[:120]
     org = assinatura.criar_padaria(db, nome=nome, usuario=usuario)
@@ -143,7 +143,7 @@ def _aplicar_documento(ctx: ContextoOrg, bruto: str | None) -> None:
     outra = ctx.db.scalar(select(Organizacao).where(coluna == limpo, Organizacao.id != org.id))
     if outra is not None:
         qual = "CPF" if tipo == "cpf" else "CNPJ"
-        raise erro(409, "documento_ja_usado", f"Esse {qual} já está em outra padaria.")
+        raise erro(409, "documento_ja_usado", f"Esse {qual} já está em outro estabelecimento.")
     documento_dom.gravar(org, limpo)
 
 
@@ -171,7 +171,7 @@ def get_planos_url(ctx: ContextoOrg) -> dict:
         raise erro(
             422,
             "dados_incompletos",
-            "Complete os dados da padaria (razão social ou nome completo, CPF ou CNPJ, "
+            "Complete os dados do estabelecimento (razão social ou nome completo, CPF ou CNPJ, "
             "endereço, telefone e responsável) para assinar.",
         )
     from app.models.assinatura import AssinaturaPendente
@@ -212,7 +212,7 @@ def post_checkout(dados: CheckoutIn, ctx: ContextoOrg, settings: AppSettings) ->
         raise erro(
             409,
             "dados_incompletos",
-            "Complete os dados da padaria para assinar.",
+            "Complete os dados do estabelecimento para assinar.",
         )
     sku = (dados.sku or "").strip().upper()
     from app.domain.planos_hub import CatalogoIndisponivel, plano_por_sku

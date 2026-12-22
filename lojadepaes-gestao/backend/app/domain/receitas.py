@@ -1047,7 +1047,7 @@ def salvar(
     if inoculo_proprio and massa_inoculo >= massa_lote:
         raise ErroDeDominio(
             "inoculo_maior",
-            "O inóculo não pode ser maior que a massa.",
+            "O inóculo não pode ser maior que o peso total.",
             linha=inoculo_proprio,
         )
 
@@ -1215,7 +1215,7 @@ def publicar(ctx: Contexto, produto_id: UUID, *, confirmar_sem_fermento: bool = 
                 )
         raise ErroDeDominio(
             "rendimento_vazio",
-            "Falta informar quantos pães a receita faz na aba Rendimento.",
+            "Falta informar quantas porções a receita rende na aba Rendimento.",
         )
     sem_fermento = any(item["codigo"] == "sem_fermento" for item in ficha["verificacoes"]["pendencias"])
     if sem_fermento and not confirmar_sem_fermento:

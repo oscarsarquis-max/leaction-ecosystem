@@ -195,7 +195,7 @@ def _pedido_escala(pecas: str | None, massa_g: str | None) -> tuple[str, Decimal
     pecas_txt = (pecas or "").strip()
     massa_txt = (massa_g or "").strip()
     if pecas_txt and massa_txt:
-        raise ErroDeDominio("escala_dupla", "Informe peças ou massa, não os dois.", status=422)
+        raise ErroDeDominio("escala_dupla", "Informe porções ou peso total, não os dois.", status=422)
     if not pecas_txt and not massa_txt:
         return None
     bruto = pecas_txt or massa_txt
@@ -460,7 +460,7 @@ def _escala(
         if not base:
             raise ErroDeDominio(
                 "escala_sem_pecas",
-                "A receita publicada não informa quantas peças rende.",
+                "A receita publicada não informa quantas porções rende.",
                 status=422,
             )
         massa_base = Decimal(rendimento["massa_total_g"]) if rendimento.get("massa_total_g") else Decimal(0)
@@ -479,7 +479,7 @@ def _escala(
         if base <= 0:
             raise ErroDeDominio(
                 "escala_sem_massa",
-                "A receita publicada não informa a massa.",
+                "A receita publicada não informa o peso total.",
                 status=422,
             )
         fator = pedido / base

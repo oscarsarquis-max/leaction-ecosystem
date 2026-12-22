@@ -111,11 +111,14 @@ describe("Primeira padaria", () => {
     const comecar = screen.getByRole("button", { name: "Começar" });
     expect(comecar).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Seu nome"), "Ana Souza");
-    await userEvent.type(screen.getByLabelText("Nome da padaria"), "Padaria da Ana");
+    await userEvent.type(screen.getByLabelText("Nome do estabelecimento"), "Padaria da Ana");
+    // RECIPO-10: sem o tipo de negócio, ainda não dá para começar
+    expect(comecar).toBeDisabled();
+    await userEvent.click(screen.getByRole("radio", { name: "Padaria ou confeitaria" }));
     await userEvent.click(comecar);
     expect(await screen.findByLabelText("Organização atual")).toHaveTextContent("Padaria da Ana");
     const post = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/padarias") && i?.method === "POST");
-    expect(JSON.parse(post![1]!.body!)).toEqual({ nome: "Padaria da Ana", nome_pessoa: "Ana Souza" });
+    expect(JSON.parse(post![1]!.body!)).toEqual({ nome: "Padaria da Ana", nome_pessoa: "Ana Souza", segmento: "padaria" });
     // sem CNPJ, a barra não mostra "CNPJ null"
     expect(screen.getByLabelText("Organização atual")).not.toHaveTextContent("CNPJ");
     const track = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/tracking/enviar") && String(i?.body).includes("cadastro_concluir"));

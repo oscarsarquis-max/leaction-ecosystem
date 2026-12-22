@@ -21,7 +21,7 @@ export function SemOrganizacao({ sessao, onSair }: { sessao: SessaoInfo; onSair:
             <p className="gestao-login-help">
               Você entrou como <strong>{sessao.nome}</strong>
               {sessao.admin_plataforma ? ", administrador da plataforma" : ""}. Esta conta não lança, ajusta nem junta nada:
-              quem opera uma padaria é o membro dela. Peça a quem administra para vincular você a uma organização.
+              quem opera um estabelecimento é membro dele. Peça a quem administra para vincular você a uma organização.
             </p>
             <Button className="gestao-login-submit" onClick={onSair}>
               Sair
@@ -96,9 +96,11 @@ export function PrimeiraPadaria({
   const sugestaoNome = sessao.nome && !sessao.nome.includes("@") ? sessao.nome : "";
   const [nomePessoa, setNomePessoa] = useState(sugestaoNome);
   const [padaria, setPadaria] = useState("");
+  // RECIPO-10: o tipo de negócio vem primeiro, sem valor marcado, porque decide os padrões com que a conta nasce.
+  const [segmento, setSegmento] = useState<"padaria" | "restaurante" | "">("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const pronto = nomePessoa.trim().length >= 2 && padaria.trim().length >= 2;
+  const pronto = segmento !== "" && nomePessoa.trim().length >= 2 && padaria.trim().length >= 2;
   // GESTAO-036: os limites do Gratuito vêm do catálogo do Hub (o criador de planos).
   const [gratuito, setGratuito] = useState<PlanoCatalogo | null>(null);
   useEffect(() => {
@@ -122,11 +124,11 @@ export function PrimeiraPadaria({
     setEnviando(true);
     setErro(null);
     try {
-      const nova = await criarPadaria(padaria.trim(), nomePessoa.trim());
+      const nova = await criarPadaria(padaria.trim(), nomePessoa.trim(), segmento || "padaria");
       registrarEvento("cadastro_concluir", { plano: "gratuito" });
       onCriada(nova);
     } catch (falha) {
-      setErro(textoDoErro(falha, "Não foi possível criar a padaria agora. Tente de novo em instantes."));
+      setErro(textoDoErro(falha, "Não foi possível criar o estabelecimento agora. Tente de novo em instantes."));
     } finally {
       setEnviando(false);
     }
@@ -141,7 +143,18 @@ export function PrimeiraPadaria({
         <Card className="gestao-login-card">
           <form onSubmit={criar} noValidate>
             <h1>Bem-vindo ao Recipo</h1>
-            <p className="gestao-login-help">Falta só dizer quem você é e como se chama a sua padaria.</p>
+            <p className="gestao-login-help">Falta só dizer o tipo do seu negócio, quem você é e como ele se chama.</p>
+            <fieldset className="painel-opcoes">
+              <legend>Tipo de negócio</legend>
+              <label>
+                <input type="radio" name="segmento" checked={segmento === "restaurante"} onChange={() => setSegmento("restaurante")} />
+                <span>Restaurante, bar ou cozinha de produção</span>
+              </label>
+              <label>
+                <input type="radio" name="segmento" checked={segmento === "padaria"} onChange={() => setSegmento("padaria")} />
+                <span>Padaria ou confeitaria</span>
+              </label>
+            </fieldset>
             <label className="gestao-field">
               <span>Seu nome</span>
               <input
@@ -155,7 +168,7 @@ export function PrimeiraPadaria({
               />
             </label>
             <label className="gestao-field">
-              <span>Nome da padaria</span>
+              <span>Nome do estabelecimento</span>
               <input
                 name="padaria"
                 type="text"

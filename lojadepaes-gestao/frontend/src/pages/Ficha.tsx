@@ -21,6 +21,7 @@ import { MarcaImpressao } from "../shell/Marca";
 import { PageHeader } from "../shell/PageHeader";
 import "./fluxo.css";
 import "./ficha.css";
+import { usePanificacao } from "../lib/segmento";
 
 type Filtro = "todas" | "venda" | "preparo";
 
@@ -39,7 +40,7 @@ function custoDaLista(f: FichaResumo): string {
 }
 
 function rendimentoDaLista(f: FichaResumo): string {
-  if (f.rendimento.pecas != null) return `${f.rendimento.pecas} ${f.rendimento.pecas === 1 ? "peça" : "peças"}`;
+  if (f.rendimento.pecas != null) return `${f.rendimento.pecas} ${f.rendimento.pecas === 1 ? "porção" : "porções"}`;
   return gramas(f.rendimento.gramas);
 }
 
@@ -123,7 +124,7 @@ export function Fichas() {
                   <th scope="col" className="esq">Família</th>
                   <th scope="col">Versão</th>
                   <th scope="col">Rendimento</th>
-                  <th scope="col">Custo por peça</th>
+                  <th scope="col">Custo por porção</th>
                   <th scope="col">Preço Balcão</th>
                 </tr>
               </thead>
@@ -176,21 +177,21 @@ function Fatos({ ficha }: { ficha: FichaTecnica }) {
     <div className="ficha-fatos">
       <div>
         <p>Rendimento</p>
-        <p className="v">{r.pecas != null ? `${r.pecas} ${r.pecas === 1 ? "peça" : "peças"}` : gramas(r.gramas)}</p>
+        <p className="v">{r.pecas != null ? `${r.pecas} ${r.pecas === 1 ? "porção" : "porções"}` : gramas(r.gramas)}</p>
       </div>
       {venda ? (
         <div>
-          <p>Peso final por peça</p>
+          <p>Peso final por porção</p>
           <p className="v">{gramas(r.peso_final_peca_g)}</p>
         </div>
       ) : (
         <div>
-          <p>Massa total</p>
+          <p>Peso total</p>
           <p className="v">{gramas(r.massa_total_g)}</p>
         </div>
       )}
       <div>
-        <p>{venda ? "Custo por peça" : "Custo dos ingredientes"}</p>
+        <p>{venda ? "Custo por porção" : "Custo dos ingredientes"}</p>
         <p className="v">{venda ? reais(ficha.custos_unidade.total) : reais(ficha.totais.custo_ingredientes)}</p>
       </div>
       {venda ? (
@@ -204,6 +205,7 @@ function Fatos({ ficha }: { ficha: FichaTecnica }) {
 }
 
 function TabelaIngredientes({ ficha, comCusto }: { ficha: FichaTecnica; comCusto: boolean }) {
+  const panificacao = usePanificacao();
   return (
     <table className="ficha-tabela">
       <thead>
@@ -213,7 +215,7 @@ function TabelaIngredientes({ ficha, comCusto }: { ficha: FichaTecnica; comCusto
           <th scope="col">Peso bruto</th>
           <th scope="col">Fator de correção</th>
           <th scope="col">Peso líquido</th>
-          <th scope="col">% do padeiro</th>
+          {panificacao ? <th scope="col">% do padeiro</th> : null}
           {comCusto ? <th scope="col">Custo por kg</th> : null}
           {comCusto ? <th scope="col">Custo</th> : null}
         </tr>
@@ -229,7 +231,7 @@ function TabelaIngredientes({ ficha, comCusto }: { ficha: FichaTecnica; comCusto
             <td>{gramas(l.peso_bruto).replace(" g", "")}</td>
             <td>{fator(l.fator_correcao)}</td>
             <td>{gramas(l.peso_liquido).replace(" g", "")}</td>
-            <td>{pct1(l.percentual_padeiro)}</td>
+            {panificacao ? <td>{pct1(l.percentual_padeiro)}</td> : null}
             {comCusto ? <td>{reais(l.custo_kg)}</td> : null}
             {comCusto ? <td>{l.sem_custo ? <span className="ficha-parcial">sem custo</span> : reais(l.custo)}</td> : null}
           </tr>
@@ -242,7 +244,7 @@ function TabelaIngredientes({ ficha, comCusto }: { ficha: FichaTecnica; comCusto
           <td>{gramas(ficha.totais.peso_bruto).replace(" g", "")}</td>
           <td />
           <td>{gramas(ficha.totais.peso_liquido).replace(" g", "")}</td>
-          <td />
+          {panificacao ? <td /> : null}
           {comCusto ? <td /> : null}
           {comCusto ? (
             <td>
@@ -261,7 +263,7 @@ function Rendimento({ ficha }: { ficha: FichaTecnica }) {
   if (r.pecas == null) {
     return (
       <dl className="ficha-dl">
-        <dt>Massa total</dt>
+        <dt>Peso total</dt>
         <dd>{gramas(r.massa_total_g)}</dd>
         <dt className="tot">Rendimento</dt>
         <dd className="tot">{gramas(r.gramas)}</dd>
@@ -270,25 +272,25 @@ function Rendimento({ ficha }: { ficha: FichaTecnica }) {
   }
   return (
     <dl className="ficha-dl">
-      <dt>Massa total</dt>
+      <dt>Peso total</dt>
       <dd>{gramas(r.massa_total_g)}</dd>
       <dt>Perda de processo ({pct(r.perda_processo_pct).replace(",0 %", " %")})</dt>
       <dd>{gramas(r.perda_processo_g)}</dd>
-      <dt>Massa para dividir</dt>
+      <dt>Peso para porcionar</dt>
       <dd>{gramas(r.massa_dividir_g)}</dd>
-      <dt>Peças</dt>
+      <dt>Porções</dt>
       <dd>
         {r.pecas} de {gramas(r.massa_peca_g)}
       </dd>
       {r.sobra_g && !r.sobra_g.startsWith("-") && arredondar(r.sobra_g, 1) !== "0.0" ? (
         <>
-          <dt>Sobra de massa</dt>
+          <dt>Sobra</dt>
           <dd>{gramas(r.sobra_g)}</dd>
         </>
       ) : null}
       <dt>Perda de cocção ({pct(r.perda_coccao_pct).replace(",0 %", " %")})</dt>
       <dd>{perdaCoccaoPorPeca(r.massa_peca_g, r.peso_final_peca_g)}</dd>
-      <dt className="tot">Peso final por peça</dt>
+      <dt className="tot">Peso final por porção</dt>
       <dd className="tot">{gramas(r.peso_final_peca_g)}</dd>
     </dl>
   );
@@ -303,7 +305,7 @@ function perdaCoccaoPorPeca(crua: string | null, final: string | null): string {
   const neg = d < 0n;
   const abs = (neg ? -d : d).toString().padStart(casas + 1, "0");
   const txt = casas ? `${abs.slice(0, -casas)}.${abs.slice(-casas)}` : abs;
-  return `${gramas((neg ? "-" : "") + txt)} por peça`;
+  return `${gramas((neg ? "-" : "") + txt)} por porção`;
 }
 
 function Custos({ ficha }: { ficha: FichaTecnica }) {
@@ -314,7 +316,7 @@ function Custos({ ficha }: { ficha: FichaTecnica }) {
         <dt>Ingredientes</dt>
         <dd>{reais(c.ingredientes)}</dd>
         <dt>
-          Custo fixo rateado{c.fixo_por_kg ? <span className="ficha-sub"> ({reais(c.fixo_por_kg)} por kg de massa)</span> : null}
+          Custo fixo rateado{c.fixo_por_kg ? <span className="ficha-sub"> ({reais(c.fixo_por_kg)} por kg produzido)</span> : null}
         </dt>
         <dd>{reais(c.fixo_rateado)}</dd>
         <dt>Embalagem</dt>
@@ -348,7 +350,7 @@ function Precos({ ficha }: { ficha: FichaTecnica }) {
               {b.praticado_origem === "loja" ? <span className="ficha-sub"> (lido da Loja)</span> : null}
             </dt>
             <dd>{reais(b.praticado)}</dd>
-            <dt>Resultado por peça</dt>
+            <dt>Resultado por porção</dt>
             <dd>{reais(b.resultado)}</dd>
             <dt className="tot">Margem real</dt>
             <dd className="tot">{pct(b.margem_real)}</dd>
@@ -367,14 +369,14 @@ function Precos({ ficha }: { ficha: FichaTecnica }) {
             <dd>{reais(rv.sugerido)}</dd>
             <dt>Preço praticado</dt>
             <dd>{reais(rv.praticado)}</dd>
-            <dt>Resultado por peça</dt>
+            <dt>Resultado por porção</dt>
             <dd>{reais(rv.resultado)}</dd>
             <dt className="tot">Margem real</dt>
             <dd className="tot">{pct(rv.margem_real)}</dd>
           </dl>
         ) : (
           <>
-            <p>Este produto ainda não tem regra de revenda. Defina um markup ou uma margem para o produto, a família ou a padaria toda.</p>
+            <p>Este produto ainda não tem regra de revenda. Defina um markup ou uma margem para o produto, a família ou a casa toda.</p>
             <Button onClick={() => navegar("/gestao/custos")}>Definir regra de revenda</Button>
           </>
         )}
@@ -418,7 +420,7 @@ function Escala({ ficha, aoPedir, ocupado }: { ficha: FichaTecnica; aoPedir: (va
               aria-describedby="ficha-escala-un"
             />
           </label>
-          <span id="ficha-escala-un">{porPeca ? "peças" : "g de massa"}</span>
+          <span id="ficha-escala-un">{porPeca ? "porções" : "g no total"}</span>
           <Button type="submit" disabled={ocupado}>
             Calcular
           </Button>
@@ -445,7 +447,7 @@ function Escala({ ficha, aoPedir, ocupado }: { ficha: FichaTecnica; aoPedir: (va
             </tbody>
             <tfoot>
               <tr>
-                <td>Massa total</td>
+                <td>Peso total</td>
                 <td>{gramas(ficha.rendimento.massa_total_g)}</td>
                 <td>{gramas(e.massa_total_g)}</td>
               </tr>
@@ -456,7 +458,7 @@ function Escala({ ficha, aoPedir, ocupado }: { ficha: FichaTecnica; aoPedir: (va
               </tr>
               {porPeca ? (
                 <tr>
-                  <td>Custo por peça</td>
+                  <td>Custo por porção</td>
                   <td>{reais(ficha.custos_unidade.total)}</td>
                   <td>{reais(e.custo_unidade)}</td>
                 </tr>
@@ -468,7 +470,7 @@ function Escala({ ficha, aoPedir, ocupado }: { ficha: FichaTecnica; aoPedir: (va
         <p className="ficha-nota">Digite a quantidade e toque em Calcular.</p>
       )}
       {e && e.modo === "producao" ? (
-        <p className="ficha-nota">A massa sai da mesma conta da Produção: peças × peso cru, mais a perda de processo.</p>
+        <p className="ficha-nota">O peso total sai da mesma conta da Produção: porções × peso cru, mais a perda de processo.</p>
       ) : null}
     </section>
   );
@@ -482,6 +484,7 @@ function linkImpressao(produtoId: string, tipo: "resumida" | "completa", escala:
 }
 
 export function FichaProduto({ produtoId }: { produtoId: string }) {
+  const panificacao = usePanificacao();
   const { navegar, definirTitulo, pode } = useGestao();
   const [ficha, setFicha] = useState<FichaTecnica | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -509,7 +512,7 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
     const porPeca = ficha.rendimento.pecas != null;
     const valido = porPeca ? /^[1-9]\d{0,5}$/.test(valor) : /^\d{1,7}(?:\.\d{1,3})?$/.test(valor) && Number(valor) > 0;
     if (!valido) {
-      setErroEscala(porPeca ? "Digite um número inteiro de peças, maior que zero." : "Digite a massa em gramas, maior que zero.");
+      setErroEscala(porPeca ? "Digite um número inteiro de porções, maior que zero." : "Digite o peso total em gramas, maior que zero.");
       return;
     }
     setErroEscala(null);
@@ -612,7 +615,7 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
           <TabelaIngredientes ficha={ficha} comCusto={verCustos} />
         </div>
         <p className="ficha-nota">
-          O peso líquido é o que entra na massa e é a base da hidratação e do % do padeiro. O custo usa o peso bruto, que é o que se compra.
+          {panificacao ? "O peso líquido é o que entra na receita e é a base da hidratação e do % do padeiro." : "O peso líquido é o que entra na receita."} O custo usa o peso bruto, que é o que se compra.
         </p>
       </section>
       ) : null}
@@ -626,7 +629,7 @@ export function FichaProduto({ produtoId }: { produtoId: string }) {
         )}
         {verCustos && venda ? (
           <section className="ficha-caixa" aria-labelledby="ficha-custo">
-            <h2 id="ficha-custo">Custo por peça</h2>
+            <h2 id="ficha-custo">Custo por porção</h2>
             <Custos ficha={ficha} />
           </section>
         ) : null}
@@ -717,6 +720,7 @@ function Folha({
   organizacao: string;
   impressa: string;
 }) {
+  const panificacao = usePanificacao();
   const completa = tipo === "completa";
   const e = ficha.escala;
   const r = ficha.rendimento;
@@ -731,8 +735,8 @@ function Folha({
   const massaTotal = e?.massa_total_g ?? r.massa_total_g;
   const escalaTexto = e
     ? e.pedido.pecas != null
-      ? `Escala: ${e.pedido.pecas} peças`
-      : `Escala: ${gramas(e.pedido.massa_g ?? null)} de massa`
+      ? `Escala: ${e.pedido.pecas} porções`
+      : `Escala: ${gramas(e.pedido.massa_g ?? null)} no total`
     : "Escala: receita publicada";
   const b = ficha.precos.balcao;
   const rv = ficha.precos.revenda;
@@ -758,16 +762,16 @@ function Folha({
       <div className="ficha-folha-fatos">
         <div>
           <p>Rendimento</p>
-          <p className="v">{e?.pedido.pecas != null ? `${e.pedido.pecas} peças` : r.pecas != null ? `${r.pecas} peças` : gramas(r.gramas)}</p>
+          <p className="v">{e?.pedido.pecas != null ? `${e.pedido.pecas} porções` : r.pecas != null ? `${r.pecas} porções` : gramas(r.gramas)}</p>
         </div>
         <div>
-          <p>Massa total</p>
+          <p>Peso total</p>
           <p className="v">{gramas(massaTotal)}</p>
         </div>
         {r.pecas != null ? (
           <>
             <div>
-              <p>Peça crua</p>
+              <p>Porção crua</p>
               <p className="v">{gramas(r.massa_peca_g)}</p>
             </div>
             <div>
@@ -786,7 +790,7 @@ function Folha({
               <th scope="col">{completa ? "Bruto" : "Peso bruto"}</th>
               <th scope="col">Fator</th>
               <th scope="col">{completa ? "Líquido" : "Peso líquido"}</th>
-              <th scope="col">{completa ? "% pad." : "% padeiro"}</th>
+              {panificacao ? <th scope="col">{completa ? "% pad." : "% do padeiro"}</th> : null}
               {completa ? <th scope="col">R$ por kg</th> : null}
               {completa ? <th scope="col">Custo</th> : null}
             </tr>
@@ -798,7 +802,7 @@ function Folha({
                 <td>{gramas(l.peso_bruto)}</td>
                 <td>{fator(l.fator_correcao)}</td>
                 <td>{gramas(l.peso_liquido)}</td>
-                <td>{pct1(l.percentual_padeiro)}</td>
+                {panificacao ? <td>{pct1(l.percentual_padeiro)}</td> : null}
                 {completa ? <td>{l.custo_kg ? reais(l.custo_kg).replace("R$ ", "") : "—"}</td> : null}
                 {completa ? <td>{l.sem_custo ? "sem custo" : l.custo ? reais(l.custo).replace("R$ ", "") : "—"}</td> : null}
               </tr>
@@ -810,7 +814,7 @@ function Folha({
               <td>{gramas(e ? massaTotal : ficha.totais.peso_bruto)}</td>
               <td />
               <td>{gramas(e ? massaTotal : ficha.totais.peso_liquido)}</td>
-              <td />
+              {panificacao ? <td /> : null}
               {completa ? <td /> : null}
               {completa ? <td>{reais(e ? e.custo_ingredientes : ficha.totais.custo_ingredientes)}</td> : null}
             </tr>
@@ -832,7 +836,7 @@ function Folha({
       {completa && venda ? (
         <div className="ficha-folha-duas">
           <section>
-            <h2>Custo por peça</h2>
+            <h2>Custo por porção</h2>
             <table className="ficha-folha-tabela">
               <tbody>
                 <tr>
@@ -861,7 +865,7 @@ function Folha({
             </table>
           </section>
           <section>
-            <h2>Preços por peça</h2>
+            <h2>Preços por porção</h2>
             <table className="ficha-folha-tabela">
               <thead>
                 <tr>

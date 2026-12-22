@@ -45,7 +45,7 @@ describe("comanda 014B", () => {
             { referencia: "SD10X9", unidades: 10 },
           ],
           por_unidade: true,
-          pecas: "Peças de 568 g",
+          pecas: "Porções de 568 g",
           massa: "36,65 kg",
           sem_receita: false,
           aviso: null,

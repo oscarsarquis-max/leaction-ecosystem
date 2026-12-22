@@ -6,7 +6,7 @@ import { CampoIngrediente, type IngredienteEscolhido } from "./CampoIngrediente"
 import { Modal } from "./Modal";
 import { ReativarIngredienteDialog } from "./ReativarIngrediente";
 
-const BASES: Record<string, string> = { g: "Massa (g)", ml: "Volume (ml)", un: "Unidade (un)" };
+const BASES: Record<string, string> = { g: "Peso (g)", ml: "Volume (ml)", un: "Unidade (un)" };
 
 /** "Trocar ingrediente" é ação do item: diz o que sai, para onde, e grava com motivo. */
 export function TrocarIngredienteDialog({

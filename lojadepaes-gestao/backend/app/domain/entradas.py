@@ -262,7 +262,7 @@ def _analisar(
             novos_itens[(nome_n, marca_n)] = r.novo_item
         if existente is None and anterior is None:
             if r.controle is None:
-                bloqueia("sem_controle", "Escolha como é controlado: massa, volume ou embalagem.")
+                bloqueia("sem_controle", "Escolha como é controlado: peso, volume ou embalagem.")
             if r.controle == "embalagem" and (r.conteudo is None or r.conteudo <= 0):
                 bloqueia(
                     "embalagem_sem_conteudo",
@@ -297,10 +297,10 @@ def _analisar(
         and r.base is not None
         and r.base != BASE_INFERIDA_OBRIGATORIA[r.controle]
     ):
-        quem = "massa (g)" if r.controle == "massa" else "volume (ml)"
+        quem = "peso (g)" if r.controle == "massa" else "volume (ml)"
         bloqueia(
             "unidade_incompativel",
-            f"Este item é controlado por {quem}, mas o ingrediente é em {r.base}. Massa não vira volume.",
+            f"Este item é controlado por {quem}, mas o ingrediente é em {r.base}. Peso não vira volume.",
         )
 
     a.unidade_controle = r.controle

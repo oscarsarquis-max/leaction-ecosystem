@@ -7,6 +7,7 @@ import { Chips } from "../shell/Chips";
 import { PageHeader } from "../shell/PageHeader";
 import { SidePanel } from "../shell/SidePanel";
 import "./fluxo.css";
+import { usePanificacao } from "../lib/segmento";
 
 const VAZIO: PadraoPadaria = {
   id: "",
@@ -30,12 +31,14 @@ function fonteCurta(titulo: string): string {
 
 export function Padroes() {
   const { pode } = useGestao();
+  // RECIPO-10: em restaurante, os padrões de massa (% do padeiro) não se aplicam; ficam Perdas e Turnos.
+  const panificacao = usePanificacao();
   const [lista, setLista] = useState<PadraoPadaria[] | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [aberto, setAberto] = useState<PadraoPadaria | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [aba, setAba] = useState<"casa" | "perdas" | "fornadas">("casa");
+  const [aba, setAba] = useState<"casa" | "perdas" | "fornadas">(panificacao ? "casa" : "perdas");
   const [perdasCasa, setPerdasCasa] = useState<PadraoPerda[] | null>(null);
   const [referencias, setReferencias] = useState<ReferenciaPerda[] | null>(null);
   const [fornadas, setFornadas] = useState<FornadaProducao[] | null>(null);
@@ -128,13 +131,13 @@ export function Padroes() {
     <main className="fluxo-pagina">
       <PageHeader
         title="Padrões"
-        description="O que a casa já sabe, em % do padeiro."
+        description="O que a casa já sabe: proporções, perdas e turnos de produção."
         actions={
           podeEditar && aba === "casa" ? (
             <Button variant="primary" onClick={() => setAberto({ ...VAZIO })}>Novo padrão</Button>
           ) : podeEditar && aba === "fornadas" ? (
             <Button variant="primary" onClick={() => setFornadaAberta({ id: "", nome: "", horario: "05:00", ordem: (fornadas?.length ?? 0) + 1, ativa: true })}>
-              Nova fornada
+              Novo turno
             </Button>
           ) : undefined
         }
@@ -142,9 +145,9 @@ export function Padroes() {
       <Chips
         rotulo="Tipos de padrão"
         opcoes={[
-          { valor: "casa", rotulo: "Casa" },
-          { valor: "perdas", rotulo: "Perdas" },
-          { valor: "fornadas", rotulo: "Fornadas" },
+          ...(panificacao ? [{ valor: "casa" as const, rotulo: "Casa" }] : []),
+          { valor: "perdas" as const, rotulo: "Perdas" },
+          { valor: "fornadas" as const, rotulo: "Turnos de produção" },
         ]}
         valor={aba}
         onChange={setAba}
@@ -222,7 +225,7 @@ export function Padroes() {
       ) : null}
       {aba === "casa" && lista ? (
         <Card className="fluxo-lista-card">
-          <table className="lista-padroes" aria-label="Padrões da padaria">
+          <table className="lista-padroes" aria-label="Padrões da casa">
             <thead>
               <tr>
                 <th>Padrão</th>
@@ -251,7 +254,7 @@ export function Padroes() {
       ) : null}
       {aba === "fornadas" && fornadas ? (
         <Card className="fluxo-lista-card">
-          <table className="lista-padroes" aria-label="Fornadas">
+          <table className="lista-padroes" aria-label="Turnos de produção">
             <thead>
               <tr>
                 <th scope="col">Nome</th>
@@ -279,8 +282,8 @@ export function Padroes() {
       ) : null}
       {fornadaAberta ? (
         <SidePanel
-          titulo={fornadaAberta.id ? fornadaAberta.nome : "Nova fornada"}
-          subtitulo="Fornada"
+          titulo={fornadaAberta.id ? fornadaAberta.nome : "Novo turno"}
+          subtitulo="Turno de produção"
           onFechar={() => setFornadaAberta(null)}
           rodape={
             <div className="painel-acoes">

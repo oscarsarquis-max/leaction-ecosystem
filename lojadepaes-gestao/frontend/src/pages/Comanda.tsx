@@ -98,7 +98,7 @@ function FolhaImpressa({ folha }: { folha: Folha }) {
             <strong>{produto.unidades} un</strong>
             {produto.origens ? <span>({produto.origens})</span> : null}
             {produto.pecas ? <span>{produto.pecas}</span> : null}
-            {produto.massa ? <span>Massa {produto.massa}</span> : null}
+            {produto.massa ? <span>Peso {produto.massa}</span> : null}
           </p>
           )}
           {produto.loja && produto.loja.length ? (
@@ -135,7 +135,7 @@ function FolhaImpressa({ folha }: { folha: Folha }) {
         </section>
       ))}
       <section className="comanda-pesagem">
-        <h2>Pesagem total da fornada</h2>
+        <h2>Pesagem total do turno</h2>
         <table className="comanda-tabela">
           <thead>
             <tr><th scope="col">Ingrediente</th><th scope="col" className="comanda-qtd">Quantidade</th></tr>

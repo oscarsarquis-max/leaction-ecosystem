@@ -57,7 +57,7 @@ export function inteiro(valor: number): string {
 }
 
 export function pluralPaes(valor: number): string {
-  return `${inteiro(valor)} ${valor === 1 ? "pão" : "pães"}`;
+  return `${inteiro(valor)} ${valor === 1 ? "unidade" : "unidades"}`;
 }
 
 export function dinheiro(valor: number): string {
@@ -121,7 +121,7 @@ export const PAPEIS: Record<string, string> = {
 };
 
 export const UNIDADE_CONTROLE: Record<string, string> = {
-  massa: "Massa (g, kg)",
+  massa: "Peso (g, kg)",
   volume: "Volume (ml, L)",
   embalagem: "Embalagem",
 };

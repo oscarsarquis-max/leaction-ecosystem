@@ -37,6 +37,7 @@ import { StatusChip } from "../shell/StatusChip";
 import { selosDaReceita } from "../lib/situacaoReceita";
 import { PainelGigio } from "./GigioReceita";
 import "./fluxo.css";
+import { usePanificacao } from "../lib/segmento";
 
 const FILTROS: { valor: FiltroReceitas; rotulo: string }[] = [
   { valor: "todas", rotulo: "Todas" },
@@ -54,7 +55,7 @@ const ABAS: { valor: AbaReceita; rotulo: string }[] = [
 
 const FUNCOES: { valor: FuncaoLinha; rotulo: string }[] = [
   { valor: "inoculo", rotulo: "Inóculo" },
-  { valor: "massa", rotulo: "Massa" },
+  { valor: "massa", rotulo: "Base" },
   { valor: "recheio", rotulo: "Recheio" },
   { valor: "cobertura", rotulo: "Cobertura" },
   { valor: "finalizacao", rotulo: "Finalização" },
@@ -338,7 +339,7 @@ function LinhaPerda({
             <ul className="lista-avisos">
               {explicacao.medicoes.map((item) => (
                 <li key={`${item.data}-${item.pecas}`}>
-                  {item.data} · {item.pecas} peças · cru {gramasInteiras(item.peso_cru_medio_g)} · final {gramasInteiras(item.peso_final_medio_g)}
+                  {item.data} · {item.pecas} porções · cru {gramasInteiras(item.peso_cru_medio_g)} · final {gramasInteiras(item.peso_final_medio_g)}
                 </li>
               ))}
             </ul>
@@ -497,6 +498,8 @@ export function Receitas() {
 
 export function EditorReceita({ produtoId }: { produtoId: string }) {
   const { navegar, definirTitulo, pode, atualizarFluxo } = useGestao();
+  const panificacao = usePanificacao();
+  const colunas = panificacao ? 6 : 5;
   const tabela = useTabela();
   const [ficha, setFicha] = useState<ReceitaFicha | null>(null);
   const [linhas, setLinhas] = useState<LinhaUi[]>([linhaVazia()]);
@@ -585,7 +588,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
   }, [produtoId, aplicar]);
 
   useEffect(() => {
-    situacaoGigio().then(setGigio).catch(() => setGigio({ disponivel: false, motivo: "O Gigio ainda não está configurado nesta padaria.", usadas: 0, limite: 30 }));
+    situacaoGigio().then(setGigio).catch(() => setGigio({ disponivel: false, motivo: "O Gigio ainda não está configurado neste estabelecimento.", usadas: 0, limite: 30 }));
   }, []);
 
   useEffect(() => {
@@ -1007,7 +1010,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
             </select>
           </label>,
         )}
-        {caixa("campo-conteudo", <>{!tabela ? <span>% do padeiro</span> : null}<span>{percento(linha.percentual)}</span></>)}
+        {panificacao ? caixa("campo-conteudo", <>{!tabela ? <span>% do padeiro</span> : null}<span>{percento(linha.percentual)}</span></>) : null}
         {caixa("campo-custo", <>{!tabela ? <span>Custo</span> : null}<span>{linha.custo == null ? "—" : dinheiro(linha.custo)}</span></>)}
         {caixa(
           "campo-remover",
@@ -1091,7 +1094,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                         <th className="campo-ingrediente">Ingrediente</th>
                         <th className="campo-qtd">Quantidade</th>
                         <th className="campo-unidade">Unidade</th>
-                        <th className="campo-conteudo">% do padeiro</th>
+                        {panificacao ? <th className="campo-conteudo">% do padeiro</th> : null}
                         <th className="campo-custo">Custo</th>
                         <th className="campo-remover"><span className="so-leitor">Ações</span></th>
                       </tr>
@@ -1100,7 +1103,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                       {grupos.map((grupo) => (
                         <Fragment key={grupo.valor}>
                           <tr className="funcao-linha">
-                            <th className="funcao-subtitulo" colSpan={6}>{grupo.rotulo}</th>
+                            <th className="funcao-subtitulo" colSpan={colunas}>{grupo.rotulo}</th>
                           </tr>
                           {grupo.linhas.map((linha) => (
                             <Fragment key={linha.chave}>
@@ -1109,7 +1112,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                               </tr>
                               {linha.obsAberta ? (
                                 <tr className="linha-obs">
-                                  <td colSpan={6}>
+                                  <td colSpan={colunas}>
                                     <label className="gestao-field">
                                       <span>Observação</span>
                                       <input
@@ -1130,7 +1133,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                               ) : null}
                               {linha.erro ? (
                                 <tr>
-                                  <td colSpan={6}>
+                                  <td colSpan={colunas}>
                                     <p className="form-erro" role="alert">{linha.erro}</p>
                                   </td>
                                 </tr>
@@ -1221,7 +1224,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                 <p className="sub">
                   {ficha.cultura_viva
                     ? "Preparo da casa, cultura viva: rende em peso. Uma parte fica guardada como inóculo da próxima alimentação."
-                    : "Preparo da casa: rende em peso, sem forno e sem peças."}
+                    : "Preparo da casa: rende em peso, sem porções."}
                 </p>
                 <div className="perdas-par">
                   <LinhaPerda
@@ -1274,6 +1277,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
             <Card>
               <div className="cartao-corpo">
                 <div className="rendimento-campos">
+                  {panificacao ? (
                   <label className="gestao-field">
                     <span>Formato</span>
                     <select value={formato} onChange={(e) => setFormato(e.target.value as FormatoPao | "")}>
@@ -1283,21 +1287,22 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                       ))}
                     </select>
                   </label>
+                  ) : null}
                   <label className="gestao-field">
-                    <span>A receita faz</span>
+                    <span>A receita rende</span>
                     <span className="regra-valor rende-pecas">
                       <input
                         type="text"
                         inputMode="numeric"
-                        aria-label="A receita faz quantos pães"
+                        aria-label="Quantas porções a receita rende"
                         value={rende}
                         aria-invalid={!rende.trim()}
                         onChange={(e) => setRende(e.target.value.replace(/[^0-9]/g, ""))}
                       />
-                      <span aria-hidden="true">{rende === "1" ? "pão" : "pães"}</span>
+                      <span aria-hidden="true">{rende === "1" ? "porção" : "porções"}</span>
                     </span>
                     {/* Sem exemplo cinza: ele parecia valor preenchido e a receita não publicava (23/11). */}
-                    {!rende.trim() ? <small className="rende-falta">Diga quantos pães esta receita faz.</small> : null}
+                    {!rende.trim() ? <small className="rende-falta">Diga quantas porções esta receita rende.</small> : null}
                   </label>
                   <label className="gestao-field">
                     <span>Unidades desejadas</span>
@@ -1338,16 +1343,16 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                 </div>
                 <div className="rendimento-cartoes">
                   <article>
-                    <h3 className="peca-linha">{ficha.perdas?.peso_cru_g == null ? "—" : `Peças de ${gramasInteiras(ficha.perdas.peso_cru_g)}`}</h3>
-                    <p className="peca-apoio">divida a massa assim</p>
+                    <h3 className="peca-linha">{ficha.perdas?.peso_cru_g == null ? "—" : `Porções de ${gramasInteiras(ficha.perdas.peso_cru_g)}`}</h3>
+                    <p className="peca-apoio">peso cru de cada porção</p>
                   </article>
                   <article>
                     <h3>Peso final</h3>
                     <p>{ficha.perdas?.peso_final_g == null ? "—" : `~${gramasInteiras(ficha.perdas.peso_final_g)}`}</p>
-                    <p className="peca-apoio">cada pão, depois de assado</p>
+                    <p className="peca-apoio">cada porção, depois de pronta</p>
                   </article>
                   <article>
-                    <h3>Massa da receita</h3>
+                    <h3>Peso total da receita</h3>
                     <p>{gramasInteiras(ficha.total_massa_g ?? null)}</p>
                     {ficha.perdas?.massa_necessaria_g != null && ficha.unidades_desejadas ? (
                       <p className="peca-apoio">{`${gramasInteiras(ficha.perdas.massa_necessaria_g)} para ${ficha.unidades_desejadas} desejados`}</p>
@@ -1382,7 +1387,7 @@ export function EditorReceita({ produtoId }: { produtoId: string }) {
                       ? gramasInteiras(massa?.rende_g ?? null)
                       : ficha.perdas?.unidades == null
                         ? "—"
-                        : `${ficha.perdas.unidades} ${ficha.perdas.unidades === 1 ? "pão" : "pães"}${ficha.perdas.peso_final_g != null ? ` de ~${gramasInteiras(ficha.perdas.peso_final_g)}` : ""}`}
+                        : `${ficha.perdas.unidades} ${ficha.perdas.unidades === 1 ? "porção" : "porções"}${ficha.perdas.peso_final_g != null ? ` de ~${gramasInteiras(ficha.perdas.peso_final_g)}` : ""}`}
                   </dd>
                 </div>
                 {ficha.hidratacao ? (

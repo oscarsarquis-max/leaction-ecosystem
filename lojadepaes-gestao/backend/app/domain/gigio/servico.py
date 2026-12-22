@@ -137,7 +137,7 @@ def situacao(db: Session) -> dict:
 def sugerir_receita(ctx: Contexto, produto_id: UUID, dados: dict, *, gravar: bool = True) -> dict:
     ok, motivo = disponivel()
     if not ok:
-        raise ErroDeDominio("gigio_indisponivel", motivo or "O Gigio ainda não está configurado nesta padaria.", status=503)
+        raise ErroDeDominio("gigio_indisponivel", motivo or "O Gigio ainda não está configurado neste estabelecimento.", status=503)
     if _usadas_hoje(ctx.db) >= LIMITE_DIA:
         raise ErroDeDominio("limite_gigio", "O limite de 30 sugestões de hoje já foi usado.", status=429)
     try:
@@ -145,7 +145,7 @@ def sugerir_receita(ctx: Contexto, produto_id: UUID, dados: dict, *, gravar: boo
     except ValueError as exc:
         if str(exc) == "longa":
             raise ErroDeDominio("descricao_longa", f"A descrição passa de {MAX_DESCRICAO} caracteres.") from None
-        raise ErroDeDominio("descricao_vazia", "Conte ao Gigio sobre este pão.") from None
+        raise ErroDeDominio("descricao_vazia", "Conte ao Gigio sobre este produto.") from None
     if parece_injecao(descricao):
         raise ErroDeDominio("descricao_recusada", "Esse texto não entra na sugestão.")
 

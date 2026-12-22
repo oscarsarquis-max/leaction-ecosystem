@@ -111,7 +111,7 @@ def test_inoculo_maior_ou_igual_a_massa_da_erro(api):
     )
     assert resposta.status_code == 422
     detalhe = resposta.json()["detail"]
-    assert detalhe["mensagem"] == "O inóculo não pode ser maior que a massa."
+    assert detalhe["mensagem"] == "O inóculo não pode ser maior que o peso total."
     assert detalhe["linha"] == 1
 
 

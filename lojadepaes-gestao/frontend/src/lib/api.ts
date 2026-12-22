@@ -8,6 +8,8 @@ export type Organizacao = {
   id: string;
   nome: string;
   nome_curto: string;
+  /** RECIPO-10: tipo de negócio. Ausente = padaria. */
+  segmento?: "padaria" | "restaurante";
   /** GESTAO-030: o CNPJ é opcional (a padaria do Gratuito informa depois). */
   cnpj: string | null;
   cnpj_formatado: string | null;
@@ -665,8 +667,8 @@ export async function entrarComCodigo(email: string, codigo: string): Promise<Se
 }
 
 /** Primeira padaria de quem acabou de entrar. Devolve a sessão já com a organização escolhida. */
-export async function criarPadaria(nome: string, nomePessoa: string): Promise<SessaoInfo> {
-  await pedir<unknown>("POST", "/padarias", { nome, nome_pessoa: nomePessoa });
+export async function criarPadaria(nome: string, nomePessoa: string, segmento: "padaria" | "restaurante" = "padaria"): Promise<SessaoInfo> {
+  await pedir<unknown>("POST", "/padarias", { nome, nome_pessoa: nomePessoa, segmento });
   const sessao = await pedir<SessaoInfo>("GET", "/auth/sessao?rotacionar=true");
   definirCsrf(sessao.csrf);
   return sessao;

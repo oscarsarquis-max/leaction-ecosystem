@@ -26,6 +26,7 @@ import { SidePanel } from "../shell/SidePanel";
 import "./fluxo.css";
 import "./ficha.css";
 import "./cadastros.css";
+import { usePanificacao } from "../lib/segmento";
 
 export const TIPO_ROTULO: Record<TipoItem, string> = {
   ingrediente: "Ingrediente",
@@ -120,7 +121,7 @@ export function Itens({ soIngredientes = false }: { soIngredientes?: boolean }) 
           description={
             soIngredientes
               ? "Unidade de controle, fator de correção, densidade e peso por unidade de cada ingrediente. Sem esses dados, tudo continua como hoje."
-              : "Tudo o que a padaria compra, produz e vende num lugar só: ingredientes, preparos da casa, produtos, comprados para revenda e kits."
+              : "Tudo o que a casa compra, produz e vende num lugar só: ingredientes, preparos da casa, produtos, comprados para revenda e kits."
           }
           actions={
             soIngredientes ? null : (
@@ -244,6 +245,7 @@ function PainelIngrediente({
   onFechar: () => void;
   onSalvo: () => void;
 }) {
+  const panificacao = usePanificacao();
   const { navegar, pode } = useGestao();
   const [item, setItem] = useState<ItemIngrediente | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -326,7 +328,7 @@ function PainelIngrediente({
                   <tr>
                     <th scope="col">Receita</th>
                     <th scope="col">Quantidade</th>
-                    <th scope="col">% padeiro</th>
+                    {panificacao ? <th scope="col">% do padeiro</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -347,7 +349,7 @@ function PainelIngrediente({
                       <td>
                         {numero(u.quantidade, 1)} {u.unidade}
                       </td>
-                      <td>{pct1(u.percentual_padeiro)}</td>
+                      {panificacao ? <td>{pct1(u.percentual_padeiro)}</td> : null}
                     </tr>
                   ))}
                 </tbody>
@@ -408,7 +410,7 @@ function CadastroIngrediente({ item, onSalvo }: { item: ItemIngrediente; onSalvo
       <label className="gestao-field">
         <span>Fator de correção padrão</span>
         <input type="text" inputMode="decimal" value={fc} placeholder="1,00" disabled={!podeEditar} onChange={(e) => setFc(e.target.value)} />
-        <small className="sub">Peso bruto dividido pelo peso líquido: 1,00 quando não há perda no preparo (ex.: farinha). Nunca menor que 1.</small>
+        <small className="sub">Peso bruto dividido pelo peso líquido: 1,00 quando não há perda no preparo (ex.: arroz). Nunca menor que 1.</small>
       </label>
       <label className="gestao-field">
         <span>Densidade (g por ml)</span>

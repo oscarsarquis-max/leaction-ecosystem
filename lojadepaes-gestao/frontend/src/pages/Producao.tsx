@@ -213,7 +213,7 @@ export function Producao({ dia = false }: { dia?: boolean }) {
     <main className="fluxo-pagina">
       <PageHeader
         title={dia ? "Dia" : "Produção"}
-        description={dia ? "O que sai nesta data, fornada por fornada." : "O que faço hoje?"}
+        description={dia ? "O que sai nesta data, turno por turno." : "O que faço hoje?"}
         actions={acoes}
       />
       {erro ? <p role="alert" className="form-erro">{erro}</p> : null}
@@ -368,7 +368,7 @@ function Grade({
           return (
             <section key={fornada.id} className={diaMovel === dados.hoje ? "cal-celula hoje" : "cal-celula"}>
               <h2>{rotuloFornada(fornada.nome, fornada.horario)}</h2>
-              {grupos.length === 0 ? <p>Nada nesta fornada.</p> : null}
+              {grupos.length === 0 ? <p>Nada neste turno.</p> : null}
               {grupos.map((grupo) => (
                 <button key={grupo[0].produto_id} type="button" className="cal-ordem" onClick={() => onAbrir(diaMovel)}>
                   <strong>{grupo[0].produto}</strong>
@@ -424,13 +424,13 @@ function DiaLista({
               {podeLancar && ordens.length ? (
                 <div className="cal-fornada-acoes">
                   {podeConcluirDia && abertas.length ? (
-                    <Button onClick={() => onConcluir(abertas, rotuloFornada(fornada.nome, fornada.horario))}>Concluir fornada</Button>
+                    <Button onClick={() => onConcluir(abertas, rotuloFornada(fornada.nome, fornada.horario))}>Concluir turno</Button>
                   ) : null}
-                  <Button variant="primary" onClick={() => onImprimir(fornada.id)}>Imprimir comanda da fornada</Button>
+                  <Button variant="primary" onClick={() => onImprimir(fornada.id)}>Imprimir comanda do turno</Button>
                 </div>
               ) : null}
             </header>
-            {ordens.length === 0 ? <p className="fluxo-estado">Nada nesta fornada.</p> : null}
+            {ordens.length === 0 ? <p className="fluxo-estado">Nada neste turno.</p> : null}
             {ordens.length ? (
               <Card className="fluxo-lista-card">
                 <table className="lista-entradas lista-producao">
@@ -438,8 +438,8 @@ function DiaLista({
                     <tr>
                       <th scope="col">Produto</th>
                       <th scope="col">Unidades</th>
-                      <th scope="col">Peças</th>
-                      <th scope="col">Massa</th>
+                      <th scope="col">Unidades</th>
+                      <th scope="col">Peso</th>
                       <th scope="col">Origem</th>
                       <th scope="col">Situação</th>
                       <th scope="col"><span className="sr-only">Ações</span></th>
@@ -457,8 +457,8 @@ function DiaLista({
                           {grupo.map((ordem) => <Selos key={ordem.id} ordem={ordem} />)}
                         </td>
                         <td data-label="Unidades" className="num">{unidades}</td>
-                        <td data-label="Peças" className="sem-quebra">{pecas}</td>
-                        <td data-label="Massa" className="sem-quebra">{massaDoGrupo(grupo) ?? "—"}</td>
+                        <td data-label="Unidades" className="sem-quebra">{pecas}</td>
+                        <td data-label="Peso" className="sem-quebra">{massaDoGrupo(grupo) ?? "—"}</td>
                         <td data-label="Origem" className="sem-quebra">{textoOrigens(grupo)}</td>
                         <td data-label="Situação">{situacao}</td>
                         <td data-label="Ações">
@@ -475,7 +475,7 @@ function DiaLista({
                                           <button type="button" disabled={!concluivel(ordem)} onClick={() => { setMenu(null); onConcluir([ordem], ordem.produto); }}>{ordem.situacao === "concluida" ? "Corrigir o que saiu" : "Concluir"}{sufixo}</button>
                                         ) : null}
                                         <button type="button" disabled={ordem.situacao !== "planejada"} onClick={() => { setMenu(null); onEditar(ordem); }}>Editar unidades{sufixo}</button>
-                                        <button type="button" disabled={ordem.situacao !== "planejada"} onClick={() => { setMenu(null); onEditar({ ...ordem, observacao: "fornada" }); }}>Mudar fornada{sufixo}</button>
+                                        <button type="button" disabled={ordem.situacao !== "planejada"} onClick={() => { setMenu(null); onEditar({ ...ordem, observacao: "fornada" }); }}>Mudar turno{sufixo}</button>
                                         <button type="button" className="perigo" disabled={ordem.situacao === "concluida" || ordem.situacao === "cancelada"} onClick={() => { setMenu(null); void cancelarOrdem(ordem.id).then(onMudou); }}>Cancelar{sufixo}</button>
                                       </Fragment>
                                     );
@@ -546,7 +546,7 @@ function NovaOrdem({
           {produtos.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
         </select>
       </label>
-      <label className="gestao-field"><span>Fornada</span>
+      <label className="gestao-field"><span>Turno</span>
         <select value={fornadaId} onChange={(e) => setFornadaId(e.target.value)}>
           {fornadas.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
         </select>
@@ -588,10 +588,10 @@ function EditarOrdem({
   }
 
   return (
-    <SidePanel titulo={ordem.produto} subtitulo={trocarFornada ? "Mudar fornada" : "Editar unidades"} onFechar={onFechar} rodape={<div className="painel-acoes"><Button onClick={onFechar}>Cancelar</Button><Button variant="primary" onClick={() => void gravar()}>Salvar</Button></div>}>
+    <SidePanel titulo={ordem.produto} subtitulo={trocarFornada ? "Mudar turno" : "Editar unidades"} onFechar={onFechar} rodape={<div className="painel-acoes"><Button onClick={onFechar}>Cancelar</Button><Button variant="primary" onClick={() => void gravar()}>Salvar</Button></div>}>
       {erro ? <p role="alert" className="form-erro">{erro}</p> : null}
       {trocarFornada ? (
-        <label className="gestao-field"><span>Fornada</span>
+        <label className="gestao-field"><span>Turno</span>
           <select value={fornadaId} onChange={(e) => setFornadaId(e.target.value)}>
             {fornadas.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
           </select>
@@ -650,7 +650,7 @@ export function ConcluirOrdens({
   return (
     <SidePanel
       titulo={titulo}
-      subtitulo={corrigindo ? "Corrigir o que saiu do forno" : "Concluir: quanto saiu do forno"}
+      subtitulo={corrigindo ? "Corrigir o que ficou pronto" : "Concluir: quanto ficou pronto"}
       onFechar={onFechar}
       rodape={
         <div className="painel-acoes">
@@ -692,7 +692,7 @@ export function ConcluirOrdens({
                     {Number(valor) < ordem.unidades ? `${ordem.unidades - Number(valor)} a menos` : `${Number(valor) - ordem.unidades} a mais`} que o planejado
                   </p>
                   <label className="gestao-field concluir-motivo"><span>Motivo (opcional)</span>
-                    <input value={motivos[ordem.id] ?? ""} placeholder="Ex.: 2 queimaram no forno" onChange={(e) => setMotivos((atual) => ({ ...atual, [ordem.id]: e.target.value }))} />
+                    <input value={motivos[ordem.id] ?? ""} placeholder="Ex.: 2 queimaram" onChange={(e) => setMotivos((atual) => ({ ...atual, [ordem.id]: e.target.value }))} />
                   </label>
                 </>
               ) : null}

@@ -171,7 +171,7 @@ describe("FICHA — ficha do produto", () => {
     expect(screen.getByText("R$ 9,84")).toBeInTheDocument();
     expect(screen.getByText("70,3 %")).toBeInTheDocument();
     expect(screen.getAllByText("439,2 g").length).toBeGreaterThan(0);
-    expect(screen.getByText("71,5 g por peça")).toBeInTheDocument();
+    expect(screen.getByText("71,5 g por porção")).toBeInTheDocument();
     expect(screen.getByText("Markup 3,0 · da família")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Definir regra de revenda" })).toBeInTheDocument();
   });
@@ -234,7 +234,7 @@ describe("FICHA — impressão", () => {
     await screen.findByRole("heading", { name: "Pão rústico", level: 1 });
     expect(carregarFicha).toHaveBeenCalledWith("p1", { pecas: 24 });
     const texto = container.querySelector(".ficha-folha")!.textContent ?? "";
-    expect(texto).toContain("Escala: 24 peças");
+    expect(texto).toContain("Escala: 24 porções");
     expect(texto).toContain("6.720,0 g");
     expect(texto).toContain("R$ 48,45");
     expect(texto).toContain("R$ 12,49");
@@ -268,7 +268,7 @@ describe("FICHA-03 — sobra, negativo e escala pela Produção", () => {
         <FichaProduto produtoId="p1" />
       </GestaoContext.Provider>,
     );
-    expect(await screen.findByText("Sobra de massa")).toBeInTheDocument();
+    expect(await screen.findByText("Sobra")).toBeInTheDocument();
     expect(screen.getByText("15,0 g")).toBeInTheDocument();
   });
 
@@ -280,6 +280,6 @@ describe("FICHA-03 — sobra, negativo e escala pela Produção", () => {
       </GestaoContext.Provider>,
     );
     await screen.findByRole("heading", { name: "Pão rústico", level: 1 });
-    expect(screen.queryByText("Sobra de massa")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sobra")).not.toBeInTheDocument();
   });
 });

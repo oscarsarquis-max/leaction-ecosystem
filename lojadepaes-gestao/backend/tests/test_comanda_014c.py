@@ -86,7 +86,7 @@ def test_112_pecas_de_568_g_com_5_por_cento_fecha(client):
     assert comanda.status_code == 200, comanda.text
     bloco = comanda.json()["produtos"][0]
     assert bloco["unidades"] == 112
-    assert bloco["pecas"] == "Peças de 568 g"
+    assert bloco["pecas"] == "Porções de 568 g"
     # 112 × 568 g ÷ 0,95 = 66.964 kg, exibido em kg com 2 casas.
     assert bloco["massa"] == "66,96 kg"
     assert bloco["aviso"] is None
@@ -158,7 +158,7 @@ def test_consolidacao_100_mais_12_usa_as_mesmas_perdas(client):
     bloco = comanda.json()["produtos"][0]
     assert bloco["unidades"] == 112
     assert bloco["origens"] == "100 programadas + 12 avulsas"
-    assert bloco["pecas"] == "Peças de 568 g"
+    assert bloco["pecas"] == "Porções de 568 g"
     assert bloco["massa"] == "66,96 kg"
     assert bloco["aviso"] is None
     massa = Decimal(66964)
