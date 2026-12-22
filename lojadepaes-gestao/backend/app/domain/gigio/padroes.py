@@ -11,6 +11,12 @@ from sqlalchemy.orm import Session
 from app.domain.errors import ErroDeDominio
 from app.models.estoque import Ingrediente
 from app.models.gigio import PadraoPadaria
+from app.models.organizacao import Organizacao
+
+
+def _e_restaurante(db: Session, organizacao_id: UUID) -> bool:
+    org = db.get(Organizacao, organizacao_id)
+    return org is not None and org.segmento == "restaurante"
 
 SEMENTES: tuple[tuple[str, str, str, str, int], ...] = (
     ("Hidratação", "água", "60", "Água da massa, sobre a farinha.", 1),
@@ -47,7 +53,8 @@ def semear(db: Session, organizacao_id: UUID) -> None:
 
 
 def listar(db: Session, organizacao_id: UUID) -> list[dict]:
-    semear(db, organizacao_id)
+    if not _e_restaurante(db, organizacao_id):
+        semear(db, organizacao_id)
     linhas = db.scalars(select(PadraoPadaria).order_by(PadraoPadaria.ordem, PadraoPadaria.nome))
     return [_linha(db, p) for p in linhas]
 
@@ -70,7 +77,8 @@ def alterar(db: Session, padrao_id: UUID, dados: dict) -> dict:
 
 
 def ativos(db: Session, organizacao_id: UUID) -> list[PadraoPadaria]:
-    semear(db, organizacao_id)
+    if not _e_restaurante(db, organizacao_id):
+        semear(db, organizacao_id)
     return list(
         db.scalars(
             select(PadraoPadaria).where(PadraoPadaria.ativo.is_(True)).order_by(PadraoPadaria.ordem)

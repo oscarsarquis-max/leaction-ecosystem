@@ -18,6 +18,7 @@
     python -m app.cli gabarito --saida retrato.json
     python -m app.cli gabarito --comparar antes.json depois.json
     python -m app.cli funcao --org demo --chave ficha_tecnica --ligar
+    python -m app.cli definir-segmento --nome-curto X --segmento restaurante|padaria
 
 A senha é sempre lida do stdin (sem eco no terminal; ou uma linha, quando vem por pipe).
 Nunca é aceita por argumento, nem gravada em arquivo ou log. Só o `enviar-acesso`
@@ -187,6 +188,19 @@ def redefinir_senha(args: argparse.Namespace) -> int:
         usuario.senha_hash = senha_hash
         db.commit()
     print(f"senha de '{nome_usuario}' redefinida")
+    return 0
+
+
+def definir_segmento(args: argparse.Namespace) -> int:
+    """Muda só a coluna segmento. Não semeia turno, perda nem padrão."""
+    segmento = (args.segmento or "").strip().lower()
+    if segmento not in ("padaria", "restaurante"):
+        raise SystemExit("informe --segmento padaria ou restaurante")
+    with _sessao() as db:
+        org = _organizacao(db, args.nome_curto)
+        org.segmento = segmento
+        db.commit()
+    print(f"segmento de '{args.nome_curto.strip().lower()}' = {segmento}")
     return 0
 
 
@@ -607,6 +621,11 @@ def main(argv: list[str] | None = None) -> int:
     modo.add_argument("--saida")
     modo.add_argument("--comparar", nargs=2, metavar=("ANTES", "DEPOIS"))
     retrato.set_defaults(func=gabarito)
+
+    segmento = sub.add_parser("definir-segmento")
+    segmento.add_argument("--nome-curto", required=True)
+    segmento.add_argument("--segmento", required=True, choices=("padaria", "restaurante"))
+    segmento.set_defaults(func=definir_segmento)
 
     chave = sub.add_parser("funcao")
     chave.add_argument("--org", required=True)

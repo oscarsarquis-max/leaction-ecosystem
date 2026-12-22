@@ -47,8 +47,10 @@ def test_inoculo_do_proprio_levain_entra_e_custa_em_regime(api):
     inoculo = next(linha for linha in corpo["linhas"] if linha["funcao"] == "inoculo")
     assert inoculo["ingrediente_id"] == levain["ingrediente_id"]
     assert inoculo["observacao"] == "do pote da véspera"
-    # 100 g × R$ 0,01 = R$ 1,00. Água sem custo. Massa 250 g − inóculo 50 g.
-    assert corpo["custo_por_grama"] == pytest.approx(0.005)
+    # Levain é preparo: 100 g × R$ 0,01 = R$ 1,00. Processo 5 % rende 237 g; reserva 50 g; disponível 187 g.
+    # R$ 1,00 / 187 g × 1000 = R$ 5,35/kg → R$ 0,00535/g.
+    assert corpo["rendimento_massa"]["disponivel_g"] == 187
+    assert corpo["custo_por_grama"] == pytest.approx(0.00535)
     assert inoculo["percentual_padeiro"] == pytest.approx(50)
 
 
@@ -118,16 +120,9 @@ def test_inoculo_maior_ou_igual_a_massa_da_erro(api):
 def test_comanda_mostra_observacao_e_inoculo(api):
     levain = _levain(api, cultura_viva=True)
     _farinha_id, _agua_id, linhas = _linhas(api, levain["ingrediente_id"])
-    ficha = _put(
-        api,
-        levain["id"],
-        linhas=linhas,
-        formato="forma_enriquecida",
-        peso_unidade_g=500,
-        unidades_desejadas=1,
-    )
+    ficha = _put(api, levain["id"], linhas=linhas)
     assert ficha.status_code == 200, ficha.text
-    assert ficha.json()["peso_unidade_g"] == 500
+    assert ficha.json()["modo_rendimento"] == "massa"
     publicada = api.post(f"/receitas/{levain['id']}/publicar", {"confirmar_sem_fermento": True})
     assert publicada.status_code == 200, publicada.text
     hoje = date.fromisoformat(api.get("/producao").json()["hoje"])
@@ -145,8 +140,8 @@ def test_comanda_mostra_observacao_e_inoculo(api):
     assert inoculo["nome"].startswith("Inóculo: ")
     assert inoculo["nome"].endswith("de Levain do preparo anterior")
     assert inoculo["observacao"] == "do pote da véspera"
-    assert bloco["por_unidade"] is True
-    assert bloco["pecas"]
+    assert bloco["por_unidade"] is False
+    assert bloco["pecas"] is None
 
 
 def test_editar_a_farinha_com_inoculo_salva(api):

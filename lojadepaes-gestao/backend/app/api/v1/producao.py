@@ -97,7 +97,10 @@ def get_producao(
 
 @router.get("/fornadas")
 def get_fornadas(ctx: Ver) -> dict:
-    prod.semear_fornadas(ctx.db, ctx.organizacao.id)
+    if ctx.organizacao.segmento == "restaurante":
+        prod.semear_fornadas(ctx.db, ctx.organizacao.id, sementes=prod.SEMENTES_RESTAURANTE)
+    else:
+        prod.semear_fornadas(ctx.db, ctx.organizacao.id)
     return {"fornadas": prod.listar_fornadas(ctx.db)}
 
 

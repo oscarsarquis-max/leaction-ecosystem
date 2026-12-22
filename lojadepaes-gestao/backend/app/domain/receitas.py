@@ -19,6 +19,7 @@ from app.domain.estoque import Visao, carregar_visao
 from app.domain.perdas import resolver_receita
 from app.domain.verificacoes import e_agua, e_farinha, verificar
 from app.models.estoque import Ingrediente
+from app.models.organizacao import Organizacao
 from app.models.produtos import Familia, Produto, Receita, ReceitaLinha, ReceitaVersao
 
 UNIDADES = ("g", "kg", "ml", "l", "un")
@@ -788,11 +789,13 @@ def _verificacoes_da_ficha(db: Session, produto: Produto, linhas: list[dict]) ->
                 "funcao": item.get("funcao") or "massa",
             }
         )
+    org = db.get(Organizacao, produto.organizacao_id)
     bruto = verificar(
         diretas,
         farinha=farinha,
         familia=familia.nome if familia else None,
         componentes=componentes,
+        segmento=org.segmento if org is not None else None,
     )
     return {"pendencias": bruto["pendencias"], "avisos": bruto["avisos"]}
 

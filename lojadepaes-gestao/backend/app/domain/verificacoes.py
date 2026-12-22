@@ -196,7 +196,14 @@ def _gramas(linha: dict) -> Decimal:
     return Decimal(str(linha.get("quantidade") or 0))
 
 
-def verificar(linhas: list[dict], *, farinha, familia: str | None, componentes: list[dict] | None = None) -> dict:
+def verificar(
+    linhas: list[dict],
+    *,
+    farinha,
+    familia: str | None,
+    componentes: list[dict] | None = None,
+    segmento: str | None = None,
+) -> dict:
     """Pendências e avisos da sugestão ou da receita. Não grava nada."""
     componentes = componentes or []
     base = _d(farinha) or Decimal(0)
@@ -210,7 +217,7 @@ def verificar(linhas: list[dict], *, farinha, familia: str | None, componentes: 
         e_fermento(linha.get("nome"), linha.get("categoria")) for linha in linhas if not linha.get("componente")
     )
     tem_fermento = tem_fermento or any(e_fermento(folha.get("nome"), folha.get("categoria")) for folha in folhas)
-    if not tem_fermento:
+    if not tem_fermento and segmento != "restaurante":
         pendencias.append({"codigo": "sem_fermento", "mensagem": "Falta o fermento."})
 
     sal_direto = sum(

@@ -50,6 +50,10 @@ SEMENTES = (
     ("Manhã 05:00", time(5, 0), 1),
     ("Tarde 13:00", time(13, 0), 2),
 )
+SEMENTES_RESTAURANTE = (
+    ("Almoço 10:00", time(10, 0), 1),
+    ("Jantar 17:00", time(17, 0), 2),
+)
 _TOLERANCIA_CONTA = Decimal("0.005")
 _AVISO_RECEITAS = "receitas diferentes nas ordens"
 log = logging.getLogger(__name__)
@@ -86,11 +90,11 @@ def texto_diferenca(valor: int) -> str:
     return f"−{abs(valor)}"
 
 
-def semear_fornadas(db: Session, organizacao_id: UUID) -> None:
+def semear_fornadas(db: Session, organizacao_id: UUID, *, sementes=None) -> None:
     existe = db.scalar(select(Fornada.id).where(Fornada.organizacao_id == organizacao_id))
     if existe is not None:
         return
-    for nome, horario, ordem in SEMENTES:
+    for nome, horario, ordem in (sementes or SEMENTES):
         db.add(
             Fornada(
                 organizacao_id=organizacao_id,

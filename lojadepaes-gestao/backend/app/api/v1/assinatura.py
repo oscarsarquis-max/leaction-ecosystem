@@ -1,6 +1,6 @@
 """Primeira padaria, plano e dados da padaria (GESTAO-030)."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Response
@@ -24,6 +24,8 @@ class PadariaIn(BaseModel):
     nome: str = Field(min_length=1, max_length=160)
     # O nome de quem está criando (opcional): grava o nome do usuário.
     nome_pessoa: str | None = Field(default=None, max_length=120)
+    # RECIPO-10: ausente vale padaria. Valor fora da lista sai 422 pelo Pydantic.
+    segmento: Literal["padaria", "restaurante"] = "padaria"
 
 
 class PadariaDadosIn(BaseModel):
@@ -100,7 +102,7 @@ def post_padaria(
         raise erro(422, "nome_obrigatorio", "Dê um nome ao estabelecimento.")
     if (dados.nome_pessoa or "").strip():
         usuario.nome = dados.nome_pessoa.strip()[:120]
-    org = assinatura.criar_padaria(db, nome=nome, usuario=usuario)
+    org = assinatura.criar_padaria(db, nome=nome, usuario=usuario, segmento=dados.segmento)
     carregado = carregar_sessao(db, settings, token, rotacionar_csrf=False)
     assert carregado is not None
     _principal, sessao = carregado

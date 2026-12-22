@@ -709,7 +709,13 @@ def _tem_padrao_geral(db: Session, organizacao_id: UUID, tipo: str) -> bool:
     )
 
 
-def semear(db: Session, organizacao_id: UUID) -> None:
+def semear(
+    db: Session,
+    organizacao_id: UUID,
+    *,
+    processo: Decimal = Decimal(5),
+    coccao: Decimal = Decimal(14),
+) -> None:
     """Organização nova: processo 5 % e cocção 14 %, qualquer formato/peso (padrão da casa)."""
     if not _tem_padrao_geral(db, organizacao_id, "processo"):
         db.add(
@@ -720,7 +726,7 @@ def semear(db: Session, organizacao_id: UUID) -> None:
                 peso_min_g=None,
                 peso_max_g=None,
                 tipo="processo",
-                percentual=Decimal(5),
+                percentual=processo,
                 observacao=OBS_CASA,
                 ativo=True,
             )
@@ -734,7 +740,7 @@ def semear(db: Session, organizacao_id: UUID) -> None:
                 peso_min_g=None,
                 peso_max_g=None,
                 tipo="coccao",
-                percentual=Decimal(14),
+                percentual=coccao,
                 observacao=OBS_CASA,
                 ativo=True,
             )
@@ -761,7 +767,13 @@ def _publicar_padrao(p: PerdaPadrao) -> dict:
 
 
 def listar_padroes(db: Session, organizacao_id: UUID) -> list[dict]:
-    semear(db, organizacao_id)
+    from app.models.organizacao import Organizacao
+
+    org = db.get(Organizacao, organizacao_id)
+    if org is not None and org.segmento == "restaurante":
+        semear(db, organizacao_id, processo=Decimal(0), coccao=Decimal(0))
+    else:
+        semear(db, organizacao_id)
     linhas = db.scalars(select(PerdaPadrao).order_by(PerdaPadrao.tipo, PerdaPadrao.peso_min_g))
     return [_publicar_padrao(p) for p in linhas]
 
