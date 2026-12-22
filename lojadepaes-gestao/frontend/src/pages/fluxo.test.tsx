@@ -346,7 +346,7 @@ describe("Entrada sem nota", () => {
     await userEvent.click(await screen.findByLabelText("Ingrediente, linha 1"));
 
     const lista = await screen.findByRole("listbox", { name: /Ingredientes/ });
-    expect(await within(lista).findByText("Na sua padaria")).toBeInTheDocument();
+    expect(await within(lista).findByText("Na sua cozinha")).toBeInTheDocument();
     expect(within(lista).getByText("Farinhas")).toBeInTheDocument(); // agrupado por categoria
     expect(within(lista).getByRole("option", { name: /^Farinha de trigo/ })).toHaveTextContent("25 kg");
     expect(within(lista).getByText("Do catálogo")).toBeInTheDocument();

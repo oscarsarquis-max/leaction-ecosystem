@@ -50,6 +50,6 @@ def disponivel(environ: dict[str, str] | None = None) -> tuple[bool, str | None]
         try:
             load_gigio_model_settings(environ)
         except GigioSettingsError:
-            return False, "O Gigio ainda não está configurado nesta padaria."
+            return False, "O Gigio ainda não está configurado neste estabelecimento."
         return True, None
-    return False, "O Gigio ainda não está configurado nesta padaria."
+    return False, "O Gigio ainda não está configurado neste estabelecimento."

@@ -86,7 +86,7 @@ def _validar_massa(massa) -> Decimal | None:
         return None
     valor = Decimal(str(massa))
     if valor <= 0:
-        raise ErroDeDominio("massa_invalida", "A massa do mês precisa ser maior que zero.")
+        raise ErroDeDominio("massa_invalida", "Os quilos produzidos no mês precisam ser maiores que zero.")
     return valor
 
 

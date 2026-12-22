@@ -167,7 +167,7 @@ export function RelatoriosPage() {
           <section className="rel-secao" aria-labelledby="rel-producao">
             <div className="rel-secao-cab">
               <h3 id="rel-producao">Produção</h3>
-              <p>O que saiu do forno nas ordens concluídas. O custo é o dos ingredientes pesados, dividido pelo que saiu.</p>
+              <p>O que ficou pronto nas ordens concluídas. O custo é o dos ingredientes pesados, dividido pelo que saiu.</p>
             </div>
             {dados.producao.itens.length === 0 ? (
               <p className="rel-vazio">Nenhuma ordem de produção no período.</p>
@@ -270,7 +270,7 @@ export function RelatoriosPage() {
               <div className="rel-secao-cab rel-secao-com-acao">
                 <div>
                   <h3 id="rel-vendas">Vendas</h3>
-                  <p>Lançadas no fechamento de cada dia. Sobra é o que saiu do forno e não foi vendido.</p>
+                  <p>Lançadas no fechamento de cada dia. Sobra é o que ficou pronto e não foi vendido.</p>
                 </div>
                 {podeLancarVendas && dados.vendas.itens.length ? <Button className="no-print" onClick={() => setVendas(dados.de)}>Corrigir vendas do dia</Button> : null}
               </div>
@@ -469,7 +469,7 @@ export function LancarVendas({ data, onFechar, onSalvou }: { data: string; onFec
     >
       {erro ? <p role="alert" className="form-erro">{erro}</p> : null}
       {!dia && !erro ? <p>Carregando.</p> : null}
-      {dia && linhas.length === 0 ? <p>Nenhum produto saiu do forno neste dia.</p> : null}
+      {dia && linhas.length === 0 ? <p>Nenhum produto ficou pronto neste dia.</p> : null}
       {dia && linhas.length ? (
         <>
           <p className="concluir-ajuda">Escreva quanto vendeu de cada produto. O preço já vem com o de balcão; mude se vendeu por outro. Deixe vazio o que não vendeu.</p>
@@ -481,7 +481,7 @@ export function LancarVendas({ data, onFechar, onSalvou }: { data: string; onFec
                 <li key={l.produto_id}>
                   <div className="rel-vendas-nome">
                     <strong id={`${id}-nome`}>{l.produto}</strong>
-                    <span>{l.produzido === null ? "sem produção concluída" : `saíram ${inteiro(l.produzido)} do forno`}</span>
+                    <span>{l.produzido === null ? "sem produção concluída" : `${inteiro(l.produzido)} ${l.produzido === 1 ? "ficou pronto" : "ficaram prontos"}`}</span>
                   </div>
                   <label className="gestao-field">
                     <span>Vendido</span>

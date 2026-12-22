@@ -30,6 +30,7 @@ class Organizacao(Base):
             name="ck_organizacoes_cpf",
         ),
         CheckConstraint("nome_curto = lower(nome_curto)", name="ck_organizacoes_nome_curto"),
+        CheckConstraint("segmento IN ('padaria','restaurante')", name="ck_organizacoes_segmento"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
@@ -57,6 +58,10 @@ class Organizacao(Base):
         Boolean, nullable=False, default=False, server_default="false"
     )
     email_contato: Mapped[str | None] = mapped_column(String(200))
+    # RECIPO-10: padaria (padrão) ou restaurante. As contas não mudam; só as sementes e os campos de panificação.
+    segmento: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="padaria", server_default="padaria"
+    )
     ativo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

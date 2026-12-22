@@ -487,7 +487,7 @@ def editar_ingrediente(
         if visao.itens_do_ingrediente(ing.id):
             raise ErroDeDominio(
                 "unidade_base_travada",
-                "Este ingrediente já tem itens. A unidade base não pode mudar (massa não vira volume).",
+                "Este ingrediente já tem itens. A unidade base não pode mudar (peso não vira volume).",
             )
         ing.unidade_base = unidade_base
     if agua_pct is not _AUSENTE:
@@ -653,7 +653,7 @@ def juntar(ctx: Contexto, mantem_id: UUID, remove_id: UUID, *, motivo: str = "")
     if mantem.unidade_base != remove.unidade_base:
         raise ErroDeDominio(
             "unidade_incompativel",
-            f"“{mantem.nome}” é em {mantem.unidade_base} e “{remove.nome}” é em {remove.unidade_base}. Não dá para juntar: massa não vira volume.",
+            f"“{mantem.nome}” é em {mantem.unidade_base} e “{remove.nome}” é em {remove.unidade_base}. Não dá para juntar: peso não vira volume.",
         )
     visao = est.carregar_visao(db)
     nota = motivo.strip() or f"Junção: “{remove.nome}” passou para “{mantem.nome}”"
@@ -720,7 +720,7 @@ def trocar_ingrediente(
         raise ErroDeDominio(
             "unidade_incompativel",
             f"“{antigo.nome}” é em {antigo.unidade_base} e “{novo.nome}” é em {novo.unidade_base}. "
-            "Não dá para trocar: massa não vira volume.",
+            "Não dá para trocar: peso não vira volume.",
         )
     movimento = Movimento(
         tipo="juncao",

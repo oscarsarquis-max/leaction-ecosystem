@@ -36,6 +36,7 @@ import { StatusChip } from "../shell/StatusChip";
 import { TrocarIngredienteDialog } from "../shell/TrocarIngrediente";
 import { hojeNoFuso } from "../lib/useNarrow";
 import "./fluxo.css";
+import { usePanificacao } from "../lib/segmento";
 
 const FILTROS: { valor: FiltroIngredientes; rotulo: string }[] = [
   { valor: "todos", rotulo: "Todos" },
@@ -44,7 +45,7 @@ const FILTROS: { valor: FiltroIngredientes; rotulo: string }[] = [
   { valor: "vence7", rotulo: "Vencidos e a vencer" },
 ];
 
-const BASES: Record<string, string> = { g: "Massa (g)", ml: "Volume (ml)", un: "Unidade (un)" };
+const BASES: Record<string, string> = { g: "Peso (g)", ml: "Volume (ml)", un: "Unidade (un)" };
 
 function filtroDaUrl(search: string): FiltroIngredientes {
   const valor = new URLSearchParams(search).get("filtro");
@@ -122,6 +123,7 @@ function PainelIngrediente({
   aoMudar: () => void;
   onMovido?: (nome: string) => void;
 }) {
+  const panificacao = usePanificacao();
   const { pode } = useGestao();
   const [dados, setDados] = useState<IngredienteDetalhe | null>(null);
   const [falhou, setFalhou] = useState(false);
@@ -359,6 +361,7 @@ function PainelIngrediente({
                 ) : null}
               </dd>
             </div>
+            {panificacao ? (
             <div className="fato-agua">
               <dt>Água na hidratação</dt>
               <dd>
@@ -377,6 +380,7 @@ function PainelIngrediente({
                 />
               </dd>
             </div>
+            ) : null}
             {(dados.apelidos ?? []).length > 0 ? (
               <div>
                 <dt>Também chamado de</dt>
@@ -659,7 +663,7 @@ function FormEditar({
           type="text"
           value={apelidos}
           maxLength={400}
-          placeholder="farinha 00, tipo 00"
+          placeholder="muçarela, mussarela"
           onChange={(e) => setApelidos(e.target.value)}
         />
       </label>
@@ -778,7 +782,7 @@ function NovoIngredienteBusca({
             rotulo="Buscar ingrediente"
             valor={null}
             autoFoco
-            placeholder="Digite o nome: farinha, fermento, ovo…"
+            placeholder="Digite o nome: arroz, cebola, ovo…"
             onEscolher={onEscolhido}
           />
           <Button onClick={onFechar}>Fechar</Button>
@@ -1468,7 +1472,7 @@ function FormReposicao({
       <p className="sub">O mínimo é o que este ingrediente gasta até a próxima compra chegar, pela programação de produção e pela ficha técnica.</p>
       <label className="gestao-field">
         <span>Prazo de reposição, em dias</span>
-        <input inputMode="numeric" value={dias} placeholder={`${padrao} (padrão da padaria)`} onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))} />
+        <input inputMode="numeric" value={dias} placeholder={`${padrao} (padrão da casa)`} onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))} />
       </label>
       {!diasOk ? <p role="alert" className="form-erro">Use de 1 a 90 dias, ou deixe vazio para o padrão.</p> : null}
       {consumo != null && consumo > 0 ? (

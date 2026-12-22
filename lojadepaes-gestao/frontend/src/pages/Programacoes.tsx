@@ -110,7 +110,7 @@ export function Programacoes() {
     <main className="fluxo-pagina">
       <PageHeader
         title="Programações"
-        description="O que a padaria produz todo dia, sem esperar pedido."
+        description="O que a cozinha produz todo dia, sem esperar pedido."
         actions={podeEditar ? <Button variant="primary" onClick={() => void abrir(null)}>Nova programação</Button> : undefined}
       />
       {falhou ? (
@@ -126,7 +126,7 @@ export function Programacoes() {
             <thead>
               <tr>
                 <th scope="col">Produto</th>
-                <th scope="col">Por fornada</th>
+                <th scope="col">Por turno</th>
                 <th scope="col">Dias</th>
                 <th scope="col">Vigência</th>
                 <th scope="col">Situação</th>
@@ -143,7 +143,7 @@ export function Programacoes() {
                       <strong>{item.produto}</strong>
                     </button>
                   </th>
-                  <td data-label="Por fornada" className="num">{item.quantidade_por_fornada}</td>
+                  <td data-label="Por turno" className="num">{item.quantidade_por_fornada}</td>
                   <td data-label="Dias">{DIAS.filter((dia) => item.dias_semana.includes(dia.valor)).map((dia) => dia.rotulo).join(" ")}</td>
                   <td data-label="Vigência">{item.inicio || item.fim ? `${item.inicio ?? "…"} a ${item.fim ?? "…"}` : "Sempre"}</td>
                   <td data-label="Situação">{item.ativa ? "Ativa" : "Inativa"}</td>
@@ -170,11 +170,11 @@ export function Programacoes() {
               </select>
             </label>
             <label className="gestao-field">
-              <span>Unidades por fornada</span>
+              <span>Unidades por turno</span>
               <input inputMode="numeric" value={String(aberto.quantidade_por_fornada)} onChange={(e) => setAberto({ ...aberto, quantidade_por_fornada: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
             </label>
             <fieldset className="cal-opcoes">
-              <legend>Fornadas</legend>
+              <legend>Turnos</legend>
               {fornadas.filter((item) => item.ativa).map((item) => (
                 <label key={item.id} className="gigio-topo">
                   <input type="checkbox" checked={aberto.fornada_ids.includes(item.id)} onChange={() => alternarFornada(item.id)} />

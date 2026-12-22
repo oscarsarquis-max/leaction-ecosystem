@@ -42,7 +42,7 @@ const VAZIO: DadosPadaria = { nome: "", razao_social: "", documento: "", enderec
 type Campo = { chave: keyof DadosPadaria; rotulo: string; auto?: string; dica?: string; largo?: boolean };
 
 const CAMPOS: Campo[] = [
-  { chave: "nome", rotulo: "Nome da padaria", auto: "organization" },
+  { chave: "nome", rotulo: "Nome do estabelecimento", auto: "organization" },
   { chave: "razao_social", rotulo: "Razão social ou nome completo" },
   { chave: "documento", rotulo: "CPF ou CNPJ", dica: "CPF se você trabalha como pessoa física; CNPJ se for empresa ou MEI." },
   { chave: "telefone", rotulo: "Telefone", auto: "tel" },
@@ -80,7 +80,7 @@ function erroAoGravar(falha: unknown): string {
   if (falha instanceof ApiError) {
     if (falha.message) return falha.message;
     if (falha.status >= 500) return `O servidor falhou ao gravar (erro ${falha.status}). Seus dados continuam na tela: tente de novo em instantes.`;
-    if (falha.status === 403) return "Só o dono da padaria pode gravar estes dados.";
+    if (falha.status === 403) return "Só o dono do estabelecimento pode gravar estes dados.";
     return `Não foi possível gravar (erro ${falha.status}). Confira os campos e tente de novo.`;
   }
   return "Sem conexão com o servidor. Seus dados continuam na tela: tente de novo em instantes.";
@@ -241,7 +241,7 @@ function PassoCobranca({
           <>
             <p className="plano-nota">
               {faltando.length > 0
-                ? "Complete os dados da padaria. Eles vão preenchidos para o pagamento: lá você digita só o cartão."
+                ? "Complete os dados do estabelecimento. Eles vão preenchidos para o pagamento: lá você digita só o cartão."
                 : "Altere o que precisar. Os dados vão preenchidos para o pagamento."}
             </p>
             <CamposPadaria dados={dados} prefixo="cobranca" onMudar={(k, v) => setDados((d) => ({ ...d, [k]: v }))} />
@@ -250,7 +250,7 @@ function PassoCobranca({
           <>
             <dl className="plano-resumo">
               <div>
-                <dt>Padaria</dt>
+                <dt>Estabelecimento</dt>
                 <dd>{dados.razao_social || dados.nome}</dd>
               </div>
               <div>
@@ -392,7 +392,7 @@ export function Plano() {
   if (!assinatura) {
     return (
       <main className="plano">
-        <PageHeader title="Plano" description="O que a sua padaria usa e como assinar." />
+        <PageHeader title="Plano" description="O que o seu estabelecimento usa e como assinar." />
         {erro ? (
           <p role="alert" className="gestao-login-erro">
             {erro}
@@ -416,7 +416,7 @@ export function Plano() {
 
   return (
     <main className="plano">
-      <PageHeader title="Plano" description="O que a sua padaria usa e como assinar." />
+      <PageHeader title="Plano" description="O que o seu estabelecimento usa e como assinar." />
 
       {confirmacao === "esperando" ? (
         <p role="status" className="plano-faixa">
@@ -474,7 +474,7 @@ export function Plano() {
             <Medidor rotulo="Usuários" usado={assinatura.uso.usuarios} limite={assinatura.limites.usuarios} avisar={false} />
           </div>
         </div>
-        <p className="plano-nota">Preparos da casa (levain, PFF, massa-base) não contam como receita.</p>
+        <p className="plano-nota">Preparos da casa (molhos, caldos, massas e outras bases) não contam como receita.</p>
       </Card>
 
       {!assinatura.isenta ? (
@@ -544,7 +544,7 @@ export function Plano() {
       <Card className="plano-cartao">
         <div className="plano-dados-cabeca">
           <div>
-            <h2 className="plano-titulo">Dados da padaria</h2>
+            <h2 className="plano-titulo">Dados do estabelecimento</h2>
             <p className="plano-nota">
               {assinatura.dados_completos
                 ? `${salvo.razao_social || salvo.nome} · ${salvo.documento}`

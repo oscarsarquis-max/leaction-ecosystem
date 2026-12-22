@@ -40,7 +40,7 @@ export function ListaRelatorios() {
     <main className="fluxo-pagina rel-pagina">
       <PageHeader
         title="Relatórios"
-        description="Os prontos do Recipo e os que a padaria montou, lado a lado. Ao abrir, você escolhe a data."
+        description="Os prontos do Recipo e os que a casa montou, lado a lado. Ao abrir, você escolhe a data."
         actions={podeCriar ? <Button variant="primary" onClick={() => navegar("/relatorios/novo")}>Novo relatório</Button> : undefined}
       />
       {falha ? <Card className="fluxo-vazio"><p role="alert">{falha}</p></Card> : null}
@@ -94,7 +94,7 @@ export function ListaRelatorios() {
       </div>
       {modelos && modelos.length === 0 ? (
         <p className="rel-vazio">
-          {podeCriar ? "Nenhum relatório da padaria ainda. Use Novo relatório para montar o primeiro." : "Nenhum relatório da padaria para o seu papel."}
+          {podeCriar ? "Nenhum relatório da casa ainda. Use Novo relatório para montar o primeiro." : "Nenhum relatório da casa para o seu papel."}
         </p>
       ) : (
         <p className="rel-vazio">Cada pessoa vê só os relatórios do seu papel. Os personalizados só o dono edita ou apaga.</p>

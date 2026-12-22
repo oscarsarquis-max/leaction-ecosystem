@@ -374,10 +374,10 @@ export function CampoIngrediente({
               ) : null}
 
               <li role="presentation" className="ing-grupo">
-                <p className="ing-grupo-titulo">Na sua padaria</p>
+                <p className="ing-grupo-titulo">Na sua cozinha</p>
                 {grupos.porCategoria.length === 0 ? (
                   <p className="ing-vazio">
-                    {busca === null ? "Buscando." : digitado ? `Nada na sua padaria com “${texto.trim()}”.` : "Você ainda não tem ingredientes."}
+                    {busca === null ? "Buscando." : digitado ? `Nada na sua cozinha com “${texto.trim()}”.` : "Você ainda não tem ingredientes."}
                   </p>
                 ) : (
                   grupos.porCategoria.map(([categoria, lista]) => (

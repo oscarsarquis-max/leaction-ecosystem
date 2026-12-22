@@ -244,7 +244,7 @@ export function FormProduto({
           <label className="cultura-viva">
             <input type="checkbox" checked={culturaViva} onChange={(e) => setCulturaViva(e.target.checked)} />
             <span className="cultura-viva-texto">Cultura viva</span>
-            <small className="sub">Usa uma porção do preparo anterior: levain, massa madre, PFF</small>
+            <small className="sub">Usa uma porção do preparo anterior (ex.: fermento natural, caldo ou molho-mãe)</small>
           </label>
         ) : null}
       </fieldset>
@@ -891,7 +891,7 @@ function DialogoFamilias({ onFechar, aoMudar }: { onFechar: () => void; aoMudar:
             </Button>
           </fieldset>
         ) : null}
-        <ul className="pares" aria-label="Famílias da padaria">
+        <ul className="pares" aria-label="Famílias da casa">
           {(dados?.familias ?? []).map((f) => (
             <li key={f.id} className="item-com-menu">
               <span>{f.nome}</span>

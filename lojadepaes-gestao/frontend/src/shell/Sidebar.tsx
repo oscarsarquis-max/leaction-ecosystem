@@ -120,7 +120,7 @@ export function Sidebar({
           </div>
   
           <div className="gestao-side-group">
-            <p className="ng">Fluxo da padaria</p>
+            <p className="ng">Fluxo da cozinha</p>
             {lista.map((etapa, indice) => {
               const conteudo = (
                 <>

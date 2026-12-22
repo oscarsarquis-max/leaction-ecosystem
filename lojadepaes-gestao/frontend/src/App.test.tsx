@@ -100,7 +100,7 @@ describe("o que cada pessoa vê ao entrar", () => {
     expect(organizacao).toHaveTextContent("CNPJ 11.222.333/0001-81");
 
     const menu = screen.getByRole("navigation", { name: "Menu da Gestão" });
-    expect(within(menu).getByText("Fluxo da padaria")).toBeInTheDocument();
+    expect(within(menu).getByText("Fluxo da cozinha")).toBeInTheDocument();
     const entradas = within(menu).getByRole("link", { name: /Entradas/ });
     await waitFor(() => expect(entradas).toHaveTextContent("1 pendente"));
     expect(entradas).toHaveTextContent("atenção");

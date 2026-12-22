@@ -125,9 +125,19 @@ def definir_gateway(gateway: GigioGateway | None) -> None:
     _GATEWAY = gateway
 
 
-def situacao(db: Session) -> dict:
+MOTIVO_GIGIO_RESTAURANTE = "O Gigio sugere receitas de panificação e não está disponível para restaurantes."
+
+
+def situacao(db: Session, organizacao=None) -> dict:
     ok, motivo = disponivel()
     usadas = _usadas_hoje(db)
+    if organizacao is not None and getattr(organizacao, "segmento", None) == "restaurante":
+        return {
+            "disponivel": False,
+            "motivo": MOTIVO_GIGIO_RESTAURANTE,
+            "usadas": usadas,
+            "limite": LIMITE_DIA,
+        }
     if ok and usadas >= LIMITE_DIA:
         ok = False
         motivo = "O limite de 30 sugestões de hoje já foi usado."
@@ -135,9 +145,11 @@ def situacao(db: Session) -> dict:
 
 
 def sugerir_receita(ctx: Contexto, produto_id: UUID, dados: dict, *, gravar: bool = True) -> dict:
+    if getattr(ctx.organizacao, "segmento", None) == "restaurante":
+        raise ErroDeDominio("gigio_indisponivel", MOTIVO_GIGIO_RESTAURANTE, status=503)
     ok, motivo = disponivel()
     if not ok:
-        raise ErroDeDominio("gigio_indisponivel", motivo or "O Gigio ainda não está configurado nesta padaria.", status=503)
+        raise ErroDeDominio("gigio_indisponivel", motivo or "O Gigio ainda não está configurado neste estabelecimento.", status=503)
     if _usadas_hoje(ctx.db) >= LIMITE_DIA:
         raise ErroDeDominio("limite_gigio", "O limite de 30 sugestões de hoje já foi usado.", status=429)
     try:
@@ -145,7 +157,7 @@ def sugerir_receita(ctx: Contexto, produto_id: UUID, dados: dict, *, gravar: boo
     except ValueError as exc:
         if str(exc) == "longa":
             raise ErroDeDominio("descricao_longa", f"A descrição passa de {MAX_DESCRICAO} caracteres.") from None
-        raise ErroDeDominio("descricao_vazia", "Conte ao Gigio sobre este pão.") from None
+        raise ErroDeDominio("descricao_vazia", "Conte ao Gigio sobre este produto.") from None
     if parece_injecao(descricao):
         raise ErroDeDominio("descricao_recusada", "Esse texto não entra na sugestão.")
 

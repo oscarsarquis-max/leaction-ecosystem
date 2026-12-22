@@ -111,7 +111,7 @@ describe("FICHA-05 — menu novo", () => {
   it("sem a chave, o menu de hoje", () => {
     menu([]);
     expect(screen.queryByText("Cadastros")).not.toBeInTheDocument();
-    expect(screen.getByText("Fluxo da padaria")).toBeInTheDocument();
+    expect(screen.getByText("Fluxo da cozinha")).toBeInTheDocument();
   });
   it("com a chave, os quatro grupos e Itens marcado", () => {
     menu(["menu_novo", "ficha_tecnica"]);
@@ -270,6 +270,6 @@ describe("FICHA-05 — sobra negativa não aparece", () => {
       </GestaoContext.Provider>,
     );
     await screen.findByRole("heading", { name: "Pão francês", level: 1 });
-    expect(screen.queryByText("Sobra de massa")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sobra")).not.toBeInTheDocument();
   });
 });

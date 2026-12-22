@@ -179,7 +179,7 @@ function PainelProduto({ produto, visao, onFechar, onMudar }: {
     <SidePanel titulo={produto.nome} subtitulo={produto.familia ?? "Sem família"} onFechar={onFechar}>
       <dl className="painel-fatos custos-fatos">
         <div>
-          <dt>Massa por pão</dt>
+          <dt>Peso por unidade</dt>
           <dd>{produto.massa_g == null ? "—" : `${decimal(produto.massa_g, 0)} g`}</dd>
         </div>
         <div>
@@ -220,7 +220,7 @@ function PainelProduto({ produto, visao, onFechar, onMudar }: {
                   <strong>{preco.variante}</strong>
                   <span className="sub">
                     {` · ${dinheiro(preco.preco)}`}
-                    {preco.unidades > 1 ? ` · ${preco.unidades} pães · ${dinheiro(preco.preco_por_unidade)} cada` : ""}
+                    {preco.unidades > 1 ? ` · ${preco.unidades} unidades · ${dinheiro(preco.preco_por_unidade)} cada` : ""}
                   </span>
                 </span>
                 <span className="sub">
@@ -251,11 +251,11 @@ function PrecoInformado({ produto, onMudar }: { produto: ProdutoCusto; onMudar: 
   return (
     <>
       <h3 className="custos-sub">Preço de venda</h3>
-      <p className="sub custos-explica">Este produto não tem preço na Loja. Informe o preço por pão para ver o resultado.</p>
+      <p className="sub custos-explica">Este produto não tem preço na Loja. Informe o preço por unidade para ver o resultado.</p>
       <div className="regra-editor preco-informado">
         <label className="regra-valor dinheiro">
           <span aria-hidden="true">R$</span>
-          <input type="text" inputMode="decimal" aria-label="Preço de venda por pão" placeholder="0,00" value={valor} onChange={(e) => setValor(e.target.value)} />
+          <input type="text" inputMode="decimal" aria-label="Preço de venda por unidade" placeholder="0,00" value={valor} onChange={(e) => setValor(e.target.value)} />
         </label>
         <Button
           disabled={!mudou || !valido}
@@ -412,7 +412,7 @@ export function Custos() {
             <Card className="custos-cartao">
               <section aria-labelledby="custos-fixos-titulo">
                 <h2 id="custos-fixos-titulo">Custos fixos do mês</h2>
-                <p className="sub">Informe uma vez. O total é dividido pelos quilos de massa do mês.</p>
+                <p className="sub">Informe uma vez. O total é dividido pelos quilos produzidos no mês.</p>
                 <ul className="custos-fixos">
                   {visao.custos_fixos.map((custo) => (
                     <LinhaCustoFixo key={`${custo.id}-${custo.valor_mensal}-${custo.nome}`} custo={custo} onMudar={mudar} />
@@ -421,12 +421,12 @@ export function Custos() {
                 <NovoCustoFixo onMudar={mudar} />
                 <div className="custos-rateio">
                   <label className="gestao-field">
-                    <span>Massa produzida por mês</span>
+                    <span>Quilos produzidos por mês</span>
                     <span className="regra-valor">
                       <input
                         type="text"
                         inputMode="decimal"
-                        aria-label="Massa produzida por mês"
+                        aria-label="Quilos produzidos por mês"
                         value={massa}
                         placeholder="Ex.: 600"
                         onChange={(e) => setMassa(e.target.value)}
@@ -446,7 +446,7 @@ export function Custos() {
                     </div>
                     <div>
                       <dt>Custo fixo por kg</dt>
-                      <dd>{parametros.custo_fixo_por_kg == null ? "informe a massa do mês" : dinheiro(parametros.custo_fixo_por_kg)}</dd>
+                      <dd>{parametros.custo_fixo_por_kg == null ? "informe os quilos do mês" : dinheiro(parametros.custo_fixo_por_kg)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -521,7 +521,7 @@ export function Custos() {
                   <th scope="col" className="num">Custo variável</th>
                   <th scope="col" className="num">Custo fixo</th>
                   <th scope="col" className="num">Preço</th>
-                  <th scope="col">Resultado por pão</th>
+                  <th scope="col">Resultado por unidade</th>
                   <th scope="col" className="num">Preço sugerido</th>
                 </tr>
               </thead>
@@ -551,7 +551,7 @@ export function Custos() {
                         {produto.loja.length === 0 && produto.preco_proprio ? <span className="custos-origem-preco sub">informado</span> : null}
                         {produto.loja.length > 0 ? <span className="custos-origem-preco sub">Loja</span> : null}
                       </td>
-                      <td data-label="Resultado por pão">
+                      <td data-label="Resultado por unidade">
                         <Resultado valor={preco ? preco.resultado : null} />
                       </td>
                       <td data-label="Preço sugerido" className="num">
@@ -570,7 +570,7 @@ export function Custos() {
             </table>
           </Card>
           <p className="hoje-rodape">
-            Custo variável: ingredientes da receita publicada, por pão. Custo fixo: massa do pão × custo fixo por kg. Resultado: preço −
+            Custo variável: ingredientes da receita publicada, por unidade. Custo fixo: peso da unidade × custo fixo por kg. Resultado: preço −
             custo variável − custo fixo. O preço vem da Loja (só lido; nada muda lá) ou é informado no produto.
           </p>
           {produtoAberto ? (

@@ -50,6 +50,10 @@ SEMENTES = (
     ("Manhã 05:00", time(5, 0), 1),
     ("Tarde 13:00", time(13, 0), 2),
 )
+SEMENTES_RESTAURANTE = (
+    ("Almoço 10:00", time(10, 0), 1),
+    ("Jantar 17:00", time(17, 0), 2),
+)
 _TOLERANCIA_CONTA = Decimal("0.005")
 _AVISO_RECEITAS = "receitas diferentes nas ordens"
 log = logging.getLogger(__name__)
@@ -86,11 +90,11 @@ def texto_diferenca(valor: int) -> str:
     return f"−{abs(valor)}"
 
 
-def semear_fornadas(db: Session, organizacao_id: UUID) -> None:
+def semear_fornadas(db: Session, organizacao_id: UUID, *, sementes=None) -> None:
     existe = db.scalar(select(Fornada.id).where(Fornada.organizacao_id == organizacao_id))
     if existe is not None:
         return
-    for nome, horario, ordem in SEMENTES:
+    for nome, horario, ordem in (sementes or SEMENTES):
         db.add(
             Fornada(
                 organizacao_id=organizacao_id,
@@ -113,7 +117,7 @@ def _fornadas(db: Session, *, so_ativas: bool = False) -> list[Fornada]:
 def _fornada_ou_404(db: Session, fornada_id: UUID) -> Fornada:
     fornada = db.get(Fornada, fornada_id)
     if fornada is None:
-        raise ErroDeDominio("fornada_inexistente", "Essa fornada não existe.", status=404)
+        raise ErroDeDominio("fornada_inexistente", "Esse turno não existe.", status=404)
     return fornada
 
 
@@ -154,11 +158,11 @@ def listar_fornadas(db: Session) -> list[dict]:
 def salvar_fornada(db: Session, organizacao_id: UUID, dados: dict, fornada_id: UUID | None = None) -> dict:
     nome = (dados.get("nome") or "").strip()
     if not nome:
-        raise ErroDeDominio("nome_vazio", "Dê um nome à fornada.")
+        raise ErroDeDominio("nome_vazio", "Dê um nome ao turno.")
     horario = _parse_hora(dados.get("horario") or "")
     ordem = int(dados.get("ordem") or 0)
     if ordem <= 0:
-        raise ErroDeDominio("ordem_invalida", "A ordem da fornada começa em 1.")
+        raise ErroDeDominio("ordem_invalida", "A ordem do turno começa em 1.")
     if fornada_id is None:
         fornada = Fornada(organizacao_id=organizacao_id, nome=nome, horario=horario, ordem=ordem, ativa=bool(dados.get("ativa", True)))
         db.add(fornada)
@@ -189,13 +193,13 @@ def _dias(brutos) -> list[int]:
 
 def _ids_fornada(db: Session, brutos) -> list[str]:
     if not isinstance(brutos, list) or not brutos:
-        raise ErroDeDominio("fornadas_vazias", "Escolha ao menos uma fornada.")
+        raise ErroDeDominio("fornadas_vazias", "Escolha ao menos um turno.")
     ids = []
     for item in brutos:
         try:
             chave = UUID(str(item))
         except (TypeError, ValueError):
-            raise ErroDeDominio("fornada_invalida", "A fornada escolhida não existe.") from None
+            raise ErroDeDominio("fornada_invalida", "O turno escolhido não existe.") from None
         if _fornada_ou_404(db, chave).id and str(chave) not in ids:
             ids.append(str(chave))
     return ids
@@ -240,7 +244,7 @@ def salvar_programacao(
         raise ErroDeDominio("produto_comprado", "A programação é de um produto produzido.")
     quantidade = int(dados.get("quantidade_por_fornada") or 0)
     if quantidade <= 0:
-        raise ErroDeDominio("quantidade_invalida", "A quantidade por fornada precisa ser maior que zero.")
+        raise ErroDeDominio("quantidade_invalida", "A quantidade por turno precisa ser maior que zero.")
     inicio = _data_ou_none(dados.get("inicio"))
     fim = _data_ou_none(dados.get("fim"))
     if inicio and fim and fim < inicio:
@@ -430,7 +434,7 @@ def calcular_foto(db: Session, produto_id: UUID, unidades: int) -> dict:
         massa = massa_necessaria(unidades, final_d, coc_d, proc_d)
         cru = peso_cru_g(final_d, coc_d)
         peso_cru = int(cru)
-        pecas = f"Peças de {int(cru)} g"
+        pecas = f"Porções de {int(cru)} g"
         if massa_receita <= 0:
             base["aviso"] = "A receita publicada não tem quantidade em gramas."
             base["massa_necessaria_g"] = int(massa)
@@ -760,7 +764,7 @@ def criar_avulsa(db: Session, organizacao_id: UUID, dados: dict) -> dict:
         )
     )
     if existe is not None:
-        raise ErroDeDominio("ordem_existente", "Já existe uma ordem avulsa deste produto nesta fornada.")
+        raise ErroDeDominio("ordem_existente", "Já existe uma ordem avulsa deste produto neste turno.")
     ordem = OrdemProducao(
         organizacao_id=organizacao_id,
         data=dia,
@@ -929,7 +933,7 @@ def trazer_loja(
     semear_fornadas(db, organizacao_id)
     ativas = _fornadas(db, so_ativas=True)
     if not ativas:
-        raise ErroDeDominio("sem_fornada", "Cadastre uma fornada ativa antes de trazer os pedidos.")
+        raise ErroDeDominio("sem_fornada", "Cadastre um turno ativo antes de trazer os pedidos.")
     primeira = ativas[0]
     linhas = consultar_demanda_vinculo(loja, de=de, ate=ate, fuso=fuso)
     demandas: dict[tuple[date, UUID], dict] = {}
@@ -1236,7 +1240,7 @@ def montar_comanda(
     fornada = _fornada_ou_404(db, fornada_id)
     ordens = _ordens_da_fornada(db, dia, fornada_id)
     if not ordens:
-        raise ErroDeDominio("comanda_vazia", "Não há ordem nesta fornada.")
+        raise ErroDeDominio("comanda_vazia", "Não há ordem neste turno.")
     numero = next((ordem.comanda_numero for ordem in ordens if ordem.comanda_numero), None)
     blocos = [
         _folha_do_grupo(db, grupo, loja=loja, por=por, fuso=fuso, numero=numero)
@@ -1275,7 +1279,7 @@ def imprimir_comanda(
     _fornada_ou_404(db, fornada_id)
     ordens = _ordens_da_fornada(db, dia, fornada_id)
     if not ordens:
-        raise ErroDeDominio("comanda_vazia", "Não há ordem nesta fornada.")
+        raise ErroDeDominio("comanda_vazia", "Não há ordem neste turno.")
     agora = datetime.now(UTC)
     novas = [ordem for ordem in ordens if not ordem.via]
     numero = next((ordem.comanda_numero for ordem in ordens if ordem.comanda_numero), None)

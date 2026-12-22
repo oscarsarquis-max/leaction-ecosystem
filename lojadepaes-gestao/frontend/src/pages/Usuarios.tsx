@@ -80,7 +80,7 @@ export function Usuarios() {
     <main className="fluxo-pagina">
       <PageHeader
         title="Usuários"
-        description="Quem opera a padaria no sistema. Só o dono convida ou altera."
+        description="Quem opera a cozinha no sistema. Só o dono convida ou altera."
         actions={
           <Button variant="primary" onClick={() => setPainel({ tipo: "novo" })}>
             Nova pessoa

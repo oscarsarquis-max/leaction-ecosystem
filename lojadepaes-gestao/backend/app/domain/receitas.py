@@ -19,6 +19,7 @@ from app.domain.estoque import Visao, carregar_visao
 from app.domain.perdas import resolver_receita
 from app.domain.verificacoes import e_agua, e_farinha, verificar
 from app.models.estoque import Ingrediente
+from app.models.organizacao import Organizacao
 from app.models.produtos import Familia, Produto, Receita, ReceitaLinha, ReceitaVersao
 
 UNIDADES = ("g", "kg", "ml", "l", "un")
@@ -788,11 +789,13 @@ def _verificacoes_da_ficha(db: Session, produto: Produto, linhas: list[dict]) ->
                 "funcao": item.get("funcao") or "massa",
             }
         )
+    org = db.get(Organizacao, produto.organizacao_id)
     bruto = verificar(
         diretas,
         farinha=farinha,
         familia=familia.nome if familia else None,
         componentes=componentes,
+        segmento=org.segmento if org is not None else None,
     )
     return {"pendencias": bruto["pendencias"], "avisos": bruto["avisos"]}
 
@@ -1047,7 +1050,7 @@ def salvar(
     if inoculo_proprio and massa_inoculo >= massa_lote:
         raise ErroDeDominio(
             "inoculo_maior",
-            "O inóculo não pode ser maior que a massa.",
+            "O inóculo não pode ser maior que o peso total.",
             linha=inoculo_proprio,
         )
 
@@ -1215,7 +1218,7 @@ def publicar(ctx: Contexto, produto_id: UUID, *, confirmar_sem_fermento: bool = 
                 )
         raise ErroDeDominio(
             "rendimento_vazio",
-            "Falta informar quantos pães a receita faz na aba Rendimento.",
+            "Falta informar quantas porções a receita rende na aba Rendimento.",
         )
     sem_fermento = any(item["codigo"] == "sem_fermento" for item in ficha["verificacoes"]["pendencias"])
     if sem_fermento and not confirmar_sem_fermento:

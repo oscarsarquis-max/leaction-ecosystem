@@ -427,7 +427,7 @@ export function App() {
           <p className="plano-limite-texto">
             {ehDono
               ? "O que já existe continua funcionando. Para criar mais, mude de plano."
-              : "O que já existe continua funcionando. Para criar mais, fale com o dono da padaria."}
+              : "O que já existe continua funcionando. Para criar mais, fale com o dono do estabelecimento."}
           </p>
         </Modal>
       ) : null}

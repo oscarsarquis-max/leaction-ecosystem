@@ -216,7 +216,7 @@ export function Clientes() {
       <div className="itens-lista">
         <PageHeader
           title="Clientes"
-          description="Quem compra da padaria. O tipo diz qual preço vale para o cliente: Balcão ou Revenda. Os pedidos da Loja continuam vindo da Loja."
+          description="Quem compra do estabelecimento. O tipo diz qual preço vale para o cliente: Balcão ou Revenda. Os pedidos da Loja continuam vindo da Loja."
           actions={
             pode("lancar") ? (
               <Button variant="primary" onClick={() => setAberto("novo")}>
@@ -480,7 +480,7 @@ export function Fornecedores() {
       <div className="itens-lista">
         <PageHeader
           title="Fornecedores"
-          description="Quem vende para a padaria. Na entrada de estoque, o fornecedor é opcional: entradas antigas ficam sem fornecedor, sem erro."
+          description="Quem vende para o estabelecimento. Na entrada de estoque, o fornecedor é opcional: entradas antigas ficam sem fornecedor, sem erro."
           actions={
             pode("lancar") ? (
               <Button variant="primary" onClick={() => setAberto("novo")}>

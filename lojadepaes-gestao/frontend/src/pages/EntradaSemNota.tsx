@@ -334,7 +334,7 @@ function LinhaDaEntrada({
         value={linha.itemTexto}
         autoComplete="off"
         aria-label={`Item como comprado, linha ${n}`}
-        placeholder="Ex.: Farinha de trigo 25 kg"
+        placeholder="Ex.: Arroz agulhinha 5 kg"
         {...celula("item")}
         onChange={aoDigitarItem}
         onBlur={reconhecerAoSair}

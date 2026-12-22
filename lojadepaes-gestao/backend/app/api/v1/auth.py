@@ -39,6 +39,7 @@ class OrganizacaoOut(BaseModel):
     cnpj_formatado: str | None
     fonte_loja: bool
     papel: str
+    segmento: str = "padaria"
 
 
 class SessaoOut(BaseModel):
@@ -109,6 +110,7 @@ def montar_sessao(
             cnpj_formatado=cnpj_dom.formatar(o.cnpj) if o.cnpj else None,
             fonte_loja=o.fonte_loja,
             papel=m.papel,
+            segmento=getattr(o, "segmento", None) or "padaria",
         )
         for m, o in vinculos
     ]

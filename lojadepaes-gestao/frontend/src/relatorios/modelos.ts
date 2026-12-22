@@ -60,7 +60,7 @@ export const AGRUPAMENTOS: { id: Agrupar; rotulo: string; disponivel: boolean }[
   { id: "nenhum", rotulo: "Sem agrupar", disponivel: true },
   { id: "familia", rotulo: "Família de produto", disponivel: true },
   { id: "produto", rotulo: "Produto", disponivel: true },
-  { id: "fornada", rotulo: "Fornada", disponivel: true },
+  { id: "fornada", rotulo: "Turno", disponivel: true },
   { id: "loja", rotulo: "Loja", disponivel: false },
 ];
 

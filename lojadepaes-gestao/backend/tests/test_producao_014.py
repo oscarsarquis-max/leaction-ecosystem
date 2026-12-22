@@ -218,7 +218,7 @@ def test_dez_paes_escalam_a_receita_e_expandem_a_massa_base(api):
     comanda = api.get("/producao/comanda", data=hoje.isoformat(), fornada=manha["id"])
     assert comanda.status_code == 200, comanda.text
     bloco = comanda.json()["produtos"][0]
-    assert bloco["massa"] == "5.981 g (5,981 kg)"
+    assert bloco["massa"] == "5,98 kg"
     componente = next(linha for linha in bloco["linhas"] if linha["componente"])
     assert componente["filhos"]
     farinha_folha = next(folha for folha in componente["filhos"] if folha["nome"] == "Farinha de trigo")
@@ -235,7 +235,7 @@ def test_dez_paes_escalam_a_receita_e_expandem_a_massa_base(api):
 
 def test_arredondamento_da_quantidade():
     assert texto_quantidade(Decimal("7.3")) == "7,3 g"
-    assert texto_quantidade(Decimal("1234")) == "1.234 g (1,234 kg)"
+    assert texto_quantidade(Decimal("1234")) == "1,23 kg"
 
 
 def test_pesagem_soma_o_mesmo_ingrediente_de_produtos_diferentes(api):
@@ -252,12 +252,14 @@ def test_pesagem_soma_o_mesmo_ingrediente_de_produtos_diferentes(api):
                 {"ingrediente_id": farinha, "quantidade": quantidade, "unidade": "g"},
                 {"ingrediente_id": fermento, "quantidade": 8, "unidade": "g"},
             ],
+            rendimento_quantidade=10,
+            rendimento_unidade="un",
             formato="forma_enriquecida",
-            peso_unidade_g=500,
             unidades_desejadas=10,
         )
         assert salvo.status_code == 200, salvo.text
-        assert api.post(f"/receitas/{pao['id']}/publicar").status_code == 200
+        publicada = api.post(f"/receitas/{pao['id']}/publicar")
+        assert publicada.status_code == 200, publicada.text
         ordem = api.post(
             "/producao/ordens",
             {"data": hoje.isoformat(), "fornada_id": manha["id"], "produto_id": pao["id"], "unidades": 10},

@@ -84,7 +84,7 @@ def test_checkout_exige_dados_sku_e_recorrente(client, monkeypatch):
     incompleto = _checkout(api)
     assert incompleto.status_code == 409
     assert incompleto.json()["detail"]["codigo"] == "dados_incompletos"
-    assert incompleto.json()["detail"]["mensagem"] == "Complete os dados da padaria para assinar."
+    assert incompleto.json()["detail"]["mensagem"] == "Complete os dados do estabelecimento para assinar."
 
     _completar_dados(api)
     sku = _checkout(api, sku="RECIPES_OUTRO")

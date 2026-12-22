@@ -12,6 +12,7 @@ import calendar
 import json
 import logging
 import re
+from decimal import Decimal
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime, timedelta
@@ -173,18 +174,24 @@ def _nome_curto_livre(db: Session, nome: str) -> str:
     return candidato
 
 
-def criar_padaria(db: Session, *, nome: str, usuario: Usuario) -> Organizacao:
+SEGMENTOS = ("padaria", "restaurante")
+
+
+def criar_padaria(db: Session, *, nome: str, usuario: Usuario, segmento: str = "padaria") -> Organizacao:
     """Primeira padaria da pessoa: sem Loja, plano gratuito, sem CNPJ, com as sementes da casa.
 
     A mesma semeadura do `criar-organizacao` (padrões do Gigio, perdas, fornadas e a Despensa).
-    A pessoa vira dona.
+    A pessoa vira dona. Restaurante ganha turnos de almoço e jantar, perdas 0 % e nenhum padrão de panificação.
     """
+    if segmento not in SEGMENTOS:
+        segmento = "padaria"
     org = Organizacao(
         nome=nome,
         nome_curto=_nome_curto_livre(db, nome),
         cnpj=None,
         fonte_loja=False,
         plano="gratuito",
+        segmento=segmento,
         email_contato=(usuario.email_contato or "").strip()
         or (usuario.usuario if "@" in usuario.usuario else None),
     )
@@ -192,12 +199,16 @@ def criar_padaria(db: Session, *, nome: str, usuario: Usuario) -> Organizacao:
     db.flush()
     from app.domain.gigio.padroes import semear
     from app.domain.perdas import semear as semear_perdas
-    from app.domain.producao import semear_fornadas
+    from app.domain.producao import SEMENTES_RESTAURANTE, semear_fornadas
     from app.models.estoque import Local
 
-    semear(db, org.id)
-    semear_perdas(db, org.id)
-    semear_fornadas(db, org.id)
+    if segmento == "restaurante":
+        semear_perdas(db, org.id, processo=Decimal(0), coccao=Decimal(0))
+        semear_fornadas(db, org.id, sementes=SEMENTES_RESTAURANTE)
+    else:
+        semear(db, org.id)
+        semear_perdas(db, org.id)
+        semear_fornadas(db, org.id)
     db.add(
         Local(
             organizacao_id=org.id,

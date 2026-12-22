@@ -74,7 +74,7 @@ class PadraoIn(BaseModel):
 
 @router.get("/gigio/situacao")
 def get_situacao(ctx: Ver) -> dict:
-    return servico.situacao(ctx.db)
+    return servico.situacao(ctx.db, ctx.organizacao)
 
 
 @router.post("/receitas/{produto_id}/sugestao-gigio")

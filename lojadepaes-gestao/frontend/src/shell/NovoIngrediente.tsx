@@ -175,7 +175,7 @@ export function NovoIngredienteDialogo({ pedido, onFechar, onUsar, onCriado }: P
         {existentes === null ? (
           <p className="sub">Digite o nome abaixo para ver o que já existe.</p>
         ) : existentes.length === 0 && doCatalogo.length === 0 ? (
-          <p className="sub">Nada parecido com “{nome.trim()}” na sua padaria nem no catálogo.</p>
+          <p className="sub">Nada parecido com “{nome.trim()}” na sua cozinha nem no catálogo.</p>
         ) : (
           <ul className="novo-existentes-lista">
             {doCatalogo.map((c) => (

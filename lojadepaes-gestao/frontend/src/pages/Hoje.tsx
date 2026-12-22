@@ -41,7 +41,7 @@ function FornadaCard({ fornada, hoje }: { fornada: Fornada; hoje: string }) {
           </div>
           <div className="hoje-fornada-total">
             <strong>{inteiro(fornada.paes_fisicos)}</strong>
-            <span>{fornada.paes_fisicos === 1 ? "pão" : "pães"}</span>
+            <span>{fornada.paes_fisicos === 1 ? "unidade" : "unidades"}</span>
           </div>
         </header>
         {fornada.unidades_pendentes > 0 ? (
@@ -49,8 +49,8 @@ function FornadaCard({ fornada, hoje }: { fornada: Fornada; hoje: string }) {
             <StatusChip stage="warning" label="Unidades a confirmar" />
             <span>
               {fornada.unidades_pendentes === 1
-                ? "1 linha não informa quantos pães tem. O total acima pode estar menor."
-                : `${fornada.unidades_pendentes} linhas não informam quantos pães têm. O total acima pode estar menor.`}
+                ? "1 linha não informa quantas unidades tem. O total acima pode estar menor."
+                : `${fornada.unidades_pendentes} linhas não informam quantas unidades têm. O total acima pode estar menor.`}
             </span>
           </p>
         ) : null}
@@ -61,7 +61,7 @@ function FornadaCard({ fornada, hoje }: { fornada: Fornada; hoje: string }) {
               <th scope="col">Produto</th>
               <th scope="col">Variante ou forma</th>
               <th scope="col" className="num">
-                Pães
+                Unidades
               </th>
               <th scope="col">No Gestão</th>
             </tr>
@@ -71,10 +71,10 @@ function FornadaCard({ fornada, hoje }: { fornada: Fornada; hoje: string }) {
               <tr key={`${item.origem}-${nomeDoItem(item)}-${item.variante_ou_forma}-${indice}`}>
                 <th scope="row" data-label="Produto">
                   {nomeDoItem(item)}
-                  {item.origem === "criador" ? <span className="hoje-origem">Criador de pães</span> : null}
+                  {item.origem === "criador" ? <span className="hoje-origem">Criador de produtos</span> : null}
                 </th>
                 <td data-label="Variante ou forma">{item.variante_ou_forma ?? "—"}</td>
-                <td data-label="Pães" className="num">
+                <td data-label="Unidades" className="num">
                   <span>
                     {inteiro(item.paes_fisicos)}
                     {item.linhas_unidades_pendentes > 0 ? <span className="hoje-pendente"> + a confirmar</span> : null}
@@ -101,10 +101,10 @@ function Necessidade({ dados }: { dados: HojeDados }) {
     <Card className="hoje-necessidade">
       <section aria-labelledby="hoje-necessidade-titulo">
         <header className="hoje-bloco-head">
-          <h3 id="hoje-necessidade-titulo">Ingredientes para essas fornadas</h3>
+          <h3 id="hoje-necessidade-titulo">Ingredientes para essa produção</h3>
           <p className="sub">
             {itens.length === 0
-              ? "Nenhuma receita publicada entre os pães confirmados."
+              ? "Nenhuma receita publicada entre os produtos confirmados."
               : faltam === 0
                 ? "O estoque cobre tudo."
                 : faltam === 1
@@ -114,7 +114,7 @@ function Necessidade({ dados }: { dados: HojeDados }) {
         </header>
         {itens.length > 0 ? (
           <table className="hoje-tabela hoje-tabela-necessidade">
-            <caption className="sr-only">Ingredientes que as fornadas confirmadas consomem</caption>
+            <caption className="sr-only">Ingredientes que a produção confirmada consome</caption>
             <thead>
               <tr>
                 <th scope="col">Ingrediente</th>
@@ -154,8 +154,8 @@ function Necessidade({ dados }: { dados: HojeDados }) {
         {necessidade.fora_da_conta > 0 ? (
           <p className="hoje-nota">
             {necessidade.fora_da_conta === 1
-              ? "1 pão ficou fora da conta: sem vínculo ou sem receita publicada."
-              : `${necessidade.fora_da_conta} pães ficaram fora da conta: sem vínculo ou sem receita publicada.`}
+              ? "1 unidade ficou fora da conta: sem vínculo ou sem receita publicada."
+              : `${necessidade.fora_da_conta} unidades ficaram fora da conta: sem vínculo ou sem receita publicada.`}
           </p>
         ) : null}
       </section>
@@ -168,10 +168,10 @@ function ProximasFornadas({ dados, recarregar }: { dados: HojeDados; recarregar:
   return (
     <section className="hoje-bloco hoje-ordem-fornadas" aria-labelledby="hoje-fornadas-titulo">
       <header className="hoje-bloco-head">
-        <h2 id="hoje-fornadas-titulo">Próximas fornadas da Loja</h2>
+        <h2 id="hoje-fornadas-titulo">Próximas entregas da Loja</h2>
         {dados.compatibilidade.ok && dados.fornadas.length > 0 ? (
           <p className="sub">
-            {`${pluralPaes(dados.total_paes_fisicos)} em ${dados.fornadas.length} ${dados.fornadas.length === 1 ? "fornada" : "fornadas"} · pedidos aceitos, em produção ou prontos; teste e duplicados não entram`}
+            {`${pluralPaes(dados.total_paes_fisicos)} em ${dados.fornadas.length} ${dados.fornadas.length === 1 ? "data" : "datas"} · pedidos aceitos, em produção ou prontos; teste e duplicados não entram`}
           </p>
         ) : null}
       </header>
@@ -194,7 +194,7 @@ function ProximasFornadas({ dados, recarregar }: { dados: HojeDados; recarregar:
               <p>
                 <strong>Nenhuma demanda confirmada nos próximos {dados.dias} dias.</strong>
               </p>
-              <p>Os pedidos aceitos na Loja aparecem aqui, por data de fornada.</p>
+              <p>Os pedidos aceitos na Loja aparecem aqui, por data de entrega.</p>
             </Card>
           ) : (
             <div className="hoje-lista">
@@ -397,7 +397,7 @@ function GraficoDemanda({ dados }: { dados: HojeDados }) {
       <section aria-labelledby="painel-demanda-titulo">
         <header className="painel-grafico-head">
           <div>
-            <h2 id="painel-demanda-titulo">Pães confirmados pela Loja, por dia</h2>
+            <h2 id="painel-demanda-titulo">Unidades confirmadas pela Loja, por dia</h2>
             <p className="sub">{`${pluralPaes(dados.total_paes_fisicos)} nos próximos ${dados.dias} dias`}</p>
           </div>
           <Button onClick={() => navegar("/producao")}>Abrir a produção</Button>
@@ -405,11 +405,11 @@ function GraficoDemanda({ dados }: { dados: HojeDados }) {
         {dados.fornadas.length === 0 ? (
           <p className="sub painel-grafico-vazio">Nenhum pedido confirmado no período.</p>
         ) : (
-        <div className="grafico-barras" role="list" aria-label="Pães por dia">
+        <div className="grafico-barras" role="list" aria-label="Unidades por dia">
           {dias.map((dia) => {
             const valor = porDia.get(dia) ?? 0;
             const { semana, dia: numeroDia } = diaCurto(dia);
-            const texto = `${dataCurta(dia)}: ${valor === 0 ? "nenhum pão" : pluralPaes(valor)}`;
+            const texto = `${dataCurta(dia)}: ${valor === 0 ? "nenhuma unidade" : pluralPaes(valor)}`;
             const conteudo = (
               <>
                 <span className="grafico-valor">{valor > 0 ? inteiro(valor) : ""}</span>
@@ -457,7 +457,7 @@ function GraficoResultado({ custos }: { custos: CustosVisao | null }) {
       <section aria-labelledby="painel-resultado-titulo">
         <header className="painel-grafico-head">
           <div>
-            <h2 id="painel-resultado-titulo">Resultado por pão</h2>
+            <h2 id="painel-resultado-titulo">Resultado por unidade</h2>
             <p className="sub">Preço − ingredientes − parte do custo fixo</p>
           </div>
           <Button onClick={() => navegar("/gestao/custos")}>Abrir custos</Button>
@@ -467,7 +467,7 @@ function GraficoResultado({ custos }: { custos: CustosVisao | null }) {
             {custos == null ? "Os custos ainda não foram calculados." : "Nenhum produto com receita publicada e preço."}
           </p>
         ) : (
-          <ul className={`grafico-divergente${negativos ? "" : " so-positivo"}`} aria-label="Resultado por pão de cada produto">
+          <ul className={`grafico-divergente${negativos ? "" : " so-positivo"}`} aria-label="Resultado por unidade de cada produto">
             {linhas.map(({ produto, preco }) => {
               const valor = preco!.resultado as number;
               const largura = `${(Math.abs(valor) / maximo) * (negativos ? 50 : 100)}%`;
@@ -515,7 +515,7 @@ function Atalhos({ dados, largo = false }: { dados: HojeDados; largo?: boolean }
           ))}
           {[
             { id: "custos", nome: "Custos", frase: "custos fixos, margem e preço", href: "/gestao/custos" },
-            { id: "padroes", nome: "Padrões", frase: "padrões da casa e fornadas", href: "/gestao/padroes" },
+            { id: "padroes", nome: "Padrões", frase: "padrões da casa e turnos", href: "/gestao/padroes" },
           ].map((item) => (
             <li key={item.id} className="gestao">
               <button type="button" onClick={() => navegar(item.href)}>
@@ -583,7 +583,7 @@ export function Hoje() {
       id: "producao",
       rotulo: "Produção de hoje",
       valor: inteiro(unidades),
-      detalhe: producao.length === 0 ? "nada planejado" : `${unidades === 1 ? "unidade" : "unidades"} em ${producao.length} ${producao.length === 1 ? "fornada" : "fornadas"}`,
+      detalhe: producao.length === 0 ? "nada planejado" : `${unidades === 1 ? "unidade" : "unidades"} em ${producao.length} ${producao.length === 1 ? "turno" : "turnos"}`,
       href: `/producao/dia?data=${dados.hoje}`,
     });
     if (dados.fonte_loja && dados.compatibilidade.ok) {
@@ -591,7 +591,7 @@ export function Hoje() {
         id: "loja",
         rotulo: "Confirmados na Loja",
         valor: inteiro(dados.total_paes_fisicos),
-        detalhe: `pães nos próximos ${dados.dias} dias`,
+        detalhe: `unidades nos próximos ${dados.dias} dias`,
         href: "/producao",
       });
     }
@@ -624,7 +624,7 @@ export function Hoje() {
         id: "falta",
         rotulo: "Ingredientes em falta",
         valor: inteiro(faltam),
-        detalhe: "para as fornadas confirmadas",
+        detalhe: "para a produção confirmada",
         href: "/ingredientes",
         tom: faltam > 0 ? "alerta" : "ok",
       });
@@ -656,7 +656,7 @@ export function Hoje() {
     <main className="hoje">
       <PageHeader
         title="Hoje"
-        description={dados ? maiuscula(dataLonga(dados.hoje)) : "O que fazer hoje na padaria."}
+        description={dados ? maiuscula(dataLonga(dados.hoje)) : "O que fazer hoje na cozinha."}
         actions={mostraDemanda ? periodo : undefined}
       />
 
