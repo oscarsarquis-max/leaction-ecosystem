@@ -145,13 +145,11 @@ def admin_archive_product(
     return product_detail(db, product)
 
 
-@router.delete("/{product_id}", status_code=204)
-def admin_delete_product(product_id: UUID, db: DbSession, principal: AdminUser) -> Response:
-    del principal
-    clear_product_from_showcase(db, product_id)
-    delete_product(db, product_id)
+@router.delete("/{product_id}")
+def admin_delete_product(product_id: UUID, db: DbSession, principal: AdminUser) -> dict:
+    result = delete_product(db, product_id, principal.actor_ref)
     db.flush()
-    return Response(status_code=204)
+    return {"result": result}
 
 
 @router.post("/{product_id}/availability", response_model=AdminProductDetail)

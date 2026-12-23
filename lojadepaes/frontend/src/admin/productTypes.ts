@@ -10,6 +10,9 @@ export type AdminProductListItem = {
   thumbnail_url: string | null;
   from_price: Money;
   showcase_position?: number | null;
+  /** "kit" fica no destaque do topo da loja e nunca ocupa posição da vitrine. */
+  kind?: "bread" | "kit";
+  promo_theme?: string | null;
 };
 
 export type AdminProductList = {

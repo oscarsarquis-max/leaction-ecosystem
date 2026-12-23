@@ -445,22 +445,27 @@ def test_draft_and_archived_can_be_deleted(product_client: TestClient) -> None:
     assert created.status_code == 200, created.text
     product_id = created.json()["id"]
     deleted = product_client.delete(f"/api/v1/admin/products/{product_id}", headers=headers)
-    assert deleted.status_code == 204, deleted.text
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["result"] == "deleted"
     assert product_client.get(f"/api/v1/admin/products/{product_id}", headers=headers).status_code == 404
     listing = product_client.get("/api/v1/admin/products", headers=headers).json()
     assert listing["items"] == []
     ready = _create_ready(product_client, headers, _base_payload(name="Arquivado descartável"))
     product_client.post(f"/api/v1/admin/products/{ready['id']}/archive", headers=headers)
     archived_deleted = product_client.delete(f"/api/v1/admin/products/{ready['id']}", headers=headers)
-    assert archived_deleted.status_code == 204, archived_deleted.text
+    assert archived_deleted.status_code == 200, archived_deleted.text
+    assert archived_deleted.json()["result"] == "deleted"
     assert product_client.get(f"/api/v1/admin/products/{ready['id']}", headers=headers).status_code == 404
 
 
-def test_published_cannot_be_deleted(product_client: TestClient) -> None:
+def test_published_without_orders_can_be_deleted(product_client: TestClient) -> None:
     headers = _auth(product_client)
-    ready = _create_ready(product_client, headers)
+    for index in range(10):
+        filler = _create_ready(product_client, headers, _base_payload(name=f"Pão vitrine {index}"))
+        product_client.post(f"/api/v1/admin/products/{filler['id']}/publish", headers=headers)
+    ready = _create_ready(product_client, headers, _base_payload(name="Publicado fora da vitrine"))
     product_client.post(f"/api/v1/admin/products/{ready['id']}/publish", headers=headers)
-    blocked = product_client.delete(f"/api/v1/admin/products/{ready['id']}", headers=headers)
-    assert blocked.status_code == 400
-    assert "rascunho ou arquivado" in blocked.json()["detail"]
-    assert product_client.get(f"/api/v1/admin/products/{ready['id']}", headers=headers).status_code == 200
+    deleted = product_client.delete(f"/api/v1/admin/products/{ready['id']}", headers=headers)
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["result"] == "deleted"
+    assert product_client.get(f"/api/v1/admin/products/{ready['id']}", headers=headers).status_code == 404

@@ -309,11 +309,10 @@ describe("tabela de produtos permanece a de produtos", () => {
         onRefresh={() => undefined}
       />,
     );
-    expect(await screen.findByRole("heading", { name: "Vitrine (10 posições)" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Vitrine, na ordem da loja/ })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Carregando a vitrine…")).not.toBeInTheDocument());
-    expect(screen.getByRole("columnheader", { name: "Foto" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Preço" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Disponibilidade" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Destaque no topo da loja/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Fora da vitrine/ })).toBeInTheDocument();
     expect(document.querySelector(".admin-recipes-table")).toBeNull();
   });
 });

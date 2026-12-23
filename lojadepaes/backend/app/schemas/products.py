@@ -161,6 +161,8 @@ class AdminProductListItem(BaseModel):
     thumbnail_url: str | None
     from_price: MoneyOut
     showcase_position: int | None = None
+    kind: str = "bread"
+    promo_theme: str | None = None
 
 
 class AdminProductList(BaseModel):

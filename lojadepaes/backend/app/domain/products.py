@@ -340,15 +340,29 @@ def publish_product(session: Session, product_id: UUID, actor_ref: str) -> Produ
     return product
 
 
-def delete_product(session: Session, product_id: UUID) -> None:
+def delete_product(session: Session, product_id: UUID, actor_ref: str) -> str:
     from app.models.orders import OrderItem
 
     product = _lock_product(session, product_id)
-    if product.editorial_status not in {EditorialStatus.DRAFT.value, EditorialStatus.ARCHIVED.value}:
-        raise ProductError("só rascunho ou arquivado pode ser apagado")
+    on_showcase = session.scalar(
+        select(ShowcaseSlot.position).where(ShowcaseSlot.product_id == product.id).limit(1)
+    )
+    if on_showcase is not None:
+        raise ConflictError("tire da vitrine antes de apagar")
     referenced = session.scalar(select(OrderItem.id).where(OrderItem.product_id == product.id).limit(1))
+    if product.editorial_status == EditorialStatus.ARCHIVED.value:
+        if referenced is not None:
+            raise ConflictError("tem pedidos; fica arquivado para o histórico")
+        _erase_product(session, product)
+        return "deleted"
     if referenced is not None:
-        raise ProductError("este cadastro já entrou em um pedido e não pode ser apagado")
+        archive_product(session, product.id, actor_ref)
+        return "archived"
+    _erase_product(session, product)
+    return "deleted"
+
+
+def _erase_product(session: Session, product: Product) -> None:
     product.featured_image_id = None
     session.flush()
     session.execute(delete(ProductIngredient).where(ProductIngredient.product_id == product.id))
@@ -512,6 +526,8 @@ def list_admin_products(
                 thumbnail_url=media.url if media else None,
                 from_price=MoneyOut(cents=from_price_cents(variants)),
                 showcase_position=positions.get(product.id),
+                kind=product.kind or "bread",
+                promo_theme=product.promo_theme,
             )
         )
     return AdminProductList(items=items, page=page, page_size=page_size, total=total)
