@@ -87,6 +87,11 @@ function payloadFor(url: string): { body: unknown; status?: number } {
       },
     };
   }
+  if (url.includes("/ops/today")) {
+    return {
+      body: { day: "today", date: "2026-10-26", date_label: "seg 26/10", bread_units: 0, bake: [], deliveries: [], pending: [] },
+    };
+  }
   if (url.includes("production-agenda")) {
     return {
       body: {

@@ -515,7 +515,7 @@ export function DateRequestDetailView({
               <span>Entrega</span>
               <span>{preview.has_address ? "endereço informado" : "ela informa no pagamento"}</span>
             </p>
-            <p className="d2-line">
+            <p className="d2-line is-sum">
               <span>Total</span>
               <span>{preview.total_cents != null ? formatCents(preview.total_cents, preview.currency) : "—"}</span>
             </p>

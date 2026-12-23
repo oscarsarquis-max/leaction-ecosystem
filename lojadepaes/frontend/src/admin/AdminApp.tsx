@@ -3,6 +3,7 @@ import { HomeReturn } from "../components/HomeReturn";
 import { FidelityParticipants } from "./FidelityParticipants";
 import { AttendanceHistoryPanel, AttendanceSummaryPanel } from "./AttendanceSummary";
 import { ProductionAgenda } from "./ProductionAgenda";
+import { TodayPanel } from "./TodayPanel";
 import { DateRequestDetailView } from "./DateRequestDetail";
 import { OrderDetailView, type ConfirmDeliveryBody, type DeliveryInfoBody } from "./OrderDetail";
 import { OrdersQueue } from "./orders/OrdersQueue";
@@ -471,6 +472,21 @@ export function AdminApp() {
     }
   }
 
+  async function handleSetTime(time: string) {
+    if (!detail) return;
+    setDetailError(null);
+    try {
+      const updated = await adminRequest<OrderDetail>(`/api/v1/admin/orders/${detail.id}/time`, {
+        method: "PATCH",
+        body: JSON.stringify({ time }),
+      });
+      setDetail(updated);
+    } catch (error) {
+      setDetailError(errorMessage(error));
+      throw error;
+    }
+  }
+
   async function handleConfirmDelivery(body: ConfirmDeliveryBody) {
     if (!detail) return;
     setBusyAction("confirm_delivery");
@@ -698,6 +714,7 @@ export function AdminApp() {
       >
       {path === "/admin" ? (
         <>
+          <TodayPanel onOpen={(href) => go(href)} />
           <ProductionAgenda
             refreshToken={summary?.updated_at ?? ""}
             onOpen={(href) => go(href)}
@@ -750,6 +767,7 @@ export function AdminApp() {
             onVoidDuplicate={handleVoidDuplicate}
             onConfirmDelivery={handleConfirmDelivery}
             onUpdateDeliveryInfo={handleUpdateDeliveryInfo}
+            onSetTime={handleSetTime}
             onNote={(body) => void handleNote(body)}
             onEvaluateAdaptation={(itemId, decision, response) => void handleEvaluate(itemId, decision, response)}
           />

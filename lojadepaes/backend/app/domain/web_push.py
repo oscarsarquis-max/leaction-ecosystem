@@ -52,6 +52,22 @@ _KINDS = {
         "Loja de Pães — Notificação de teste",
         "Este aviso é só um teste. Abra o painel se quiser conferir.",
     ),
+    "day_before_summary": (
+        "Loja de Pães — Amanhã",
+        "{ref}",
+    ),
+    "morning_summary": (
+        "Loja de Pães — Hoje",
+        "{ref}",
+    ),
+    "delivery_soon": (
+        "Loja de Pães — Entrega próxima",
+        "{ref}",
+    ),
+    "delivery_late": (
+        "Loja de Pães — Entrega atrasada",
+        "{ref}",
+    ),
 }
 
 
@@ -182,13 +198,17 @@ def enqueue_event_pushes(
     kind: str,
     order_id: UUID | None,
     date_request_id: UUID | None,
+    title: str | None = None,
+    body: str | None = None,
+    path: str | None = None,
 ) -> int:
     if kind not in _KINDS or kind == "test" or not vapid_configured(settings):
         return 0
-    title, template = _KINDS[kind]
+    default_title, template = _KINDS[kind]
     reference = _reference(session, order_id, date_request_id)
-    body = template.format(ref=reference)[:180]
-    path = _path(order_id, date_request_id)
+    title = (title or default_title)[:120]
+    body = (body or template.format(ref=reference))[:180]
+    path = path or _path(order_id, date_request_id)
     created = 0
     devices = session.scalars(
         select(AdminPushSubscription).where(AdminPushSubscription.active.is_(True))

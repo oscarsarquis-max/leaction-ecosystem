@@ -53,6 +53,10 @@ class ScheduleSettings(Base):
         ),
         CheckConstraint("custom_loaf_price_cents > 0", name="ck_schedule_settings_custom_price"),
         CheckConstraint("custom_loaf_weight_grams > 0", name="ck_schedule_settings_custom_weight"),
+        CheckConstraint(
+            "reminder_before_minutes BETWEEN 10 AND 240",
+            name="ck_schedule_settings_reminder_before",
+        ),
     )
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
@@ -69,6 +73,27 @@ class ScheduleSettings(Base):
     )
     custom_loaf_weight_grams: Mapped[int] = mapped_column(
         Integer, nullable=False, default=500, server_default="500"
+    )
+    reminder_evening_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    reminder_evening_time: Mapped[str] = mapped_column(
+        String(5), nullable=False, default="20:00", server_default="20:00"
+    )
+    reminder_morning_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    reminder_morning_time: Mapped[str] = mapped_column(
+        String(5), nullable=False, default="06:00", server_default="06:00"
+    )
+    reminder_before_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    reminder_before_minutes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=60, server_default="60"
+    )
+    reminder_late_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
     )
 
 

@@ -15,6 +15,7 @@ from app.domain.email_outbox import retry_and_deliver
 from app.domain.errors import ConfirmationError, NotFoundError
 from app.domain.owner_alerts import retry_owner_alert, save_whatsapp_destination
 from app.domain.production_agenda import production_agenda
+from app.domain.today_ops import get_reminder_settings, save_reminder_settings, today_board
 from app.domain.web_push import (
     enqueue_test_push,
     list_devices,
@@ -30,6 +31,58 @@ router = APIRouter(prefix="/admin/ops", tags=["admin-ops"])
 
 class WhatsAppDestinationIn(BaseModel):
     number: str = Field(min_length=8, max_length=20)
+
+
+@router.get("/today")
+def admin_ops_today(
+    db: DbSession,
+    settings: AppSettings,
+    principal: AdminUser,
+    response: Response,
+    day: str = "today",
+) -> dict:
+    del principal
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return today_board(db, settings, day)
+    except ConfirmationError as exc:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class ReminderSettingsIn(BaseModel):
+    evening_enabled: bool = True
+    evening_time: str = "20:00"
+    morning_enabled: bool = True
+    morning_time: str = "06:00"
+    before_enabled: bool = True
+    before_minutes: int = Field(default=60, ge=10, le=240)
+    late_enabled: bool = True
+
+
+@router.get("/reminders")
+def admin_get_reminders(
+    db: DbSession, principal: AdminUser, response: Response
+) -> dict:
+    del principal
+    response.headers["Cache-Control"] = "no-store"
+    return get_reminder_settings(db)
+
+
+@router.put("/reminders")
+def admin_put_reminders(
+    payload: ReminderSettingsIn,
+    db: DbSession,
+    principal: AdminUser,
+) -> dict:
+    del principal
+    try:
+        return save_reminder_settings(db, payload.model_dump())
+    except ConfirmationError as exc:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/production-agenda")

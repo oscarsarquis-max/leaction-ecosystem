@@ -35,7 +35,9 @@
 .d2-line{display:flex;justify-content:space-between;gap:12px}
 .d2-line small{display:block;color:var(--muted);font-size:.88rem}
 .d2-total{background:var(--sage);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
-.d2-total .d2-line:last-child{font-weight:700;font-size:1.1rem}
+.d2-total p{margin:0}
+.d2-total .d2-line.is-sum{font-weight:700;font-size:1.1rem}
+.d2 .d2-total h2{margin:0;font-size:1.05rem;font-family:inherit;font-weight:700}
 .d2-note{margin:0;padding:10px 12px;background:#fbf1e3;border-radius:10px;font-size:.92rem;color:#5c4214}
 .d2-note ul{margin:4px 0 0;padding-left:18px}
 .d2-alert{margin:0;padding:10px 12px;background:#fbe9e4;border-radius:10px;font-size:.92rem;color:#7a2a17}
@@ -67,3 +69,17 @@
 .d2 .d2-card input:not([type="checkbox"]):not([type="radio"]),.d2 .d2-card select,.d2 .d2-card textarea{font:inherit;width:100%}
 .d2 .d2-card input[type="checkbox"]{width:1.125rem;height:1.125rem;min-width:1.125rem;min-height:1.125rem;max-width:1.125rem;margin:0;padding:0;border:0;flex:0 0 auto;accent-color:#7e402c;background:transparent}
 .d2 .d2-card textarea{min-height:5.5rem;line-height:1.5;font-size:1rem;resize:vertical}
+
+/* Hoje e amanhã */
+.d2-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#eceae1;border-radius:12px}
+.d2-tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;color:#55584b;font:inherit;font-size:.92rem;cursor:pointer}
+.d2-tabs button.is-on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.d2-card.d2-late{background:#fbe9e4;border-color:#f0cfc5}
+.d2 .d2-card.d2-late h2{color:#7a2a17}
+.d2-delivery{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #efeee6}
+.d2-time{width:52px;flex-shrink:0;font-weight:700;font-size:1.05rem}
+.d2-delivery-main{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:0;text-align:left;color:var(--ink);font:inherit;display:flex;flex-direction:column;cursor:pointer}
+.d2-delivery-main small{color:#55584b;font-size:.88rem}
+.d2-delivery .admin-primary,.d2-delivery .admin-secondary{min-height:44px;padding:0 12px;border-radius:10px;font-size:.88rem}
+.d2-pending{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-top:1px solid #efeee6;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:0}
+.d2-hour{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}

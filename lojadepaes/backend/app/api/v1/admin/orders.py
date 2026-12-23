@@ -3,13 +3,15 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 
 from app.api.deps import AdminUser, AppSettings, DbSession
 from app.domain.adaptations import evaluate_adaptation
 from app.domain.admin_orders import get_order_detail, list_orders
 
 logger = logging.getLogger("lojadepaes.ops")
-from app.domain.errors import NotFoundError
+from app.domain.errors import ConflictError, NotFoundError
+from app.domain.today_ops import set_order_time
 from app.domain.orders import (
     MARK_READY_REASON,
     add_internal_note,
@@ -115,6 +117,24 @@ def admin_confirm_delivery(
         received_by=body.received_by,
         note=body.note,
     )
+    return get_order_detail(db, order_id)
+
+
+class OrderTimeIn(BaseModel):
+    time: str
+
+
+@router.patch("/{order_id}/time", response_model=OrderDetailOut)
+def admin_set_order_time(
+    order_id: UUID,
+    payload: OrderTimeIn,
+    db: DbSession,
+    principal: AdminUser,
+) -> OrderDetailOut:
+    try:
+        set_order_time(db, order_id, payload.time, actor_ref=principal.actor_ref)
+    except ConflictError:
+        raise
     return get_order_detail(db, order_id)
 
 

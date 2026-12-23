@@ -173,6 +173,8 @@ type DetailProps = {
   onVoidDuplicate?: (body: { original_order_id: string; reason: string }) => Promise<void>;
   onConfirmDelivery?: (body: ConfirmDeliveryBody) => Promise<void>;
   onUpdateDeliveryInfo?: (body: DeliveryInfoBody) => Promise<void>;
+  /** Horário combinado de entrega ou retirada (HH:MM), usado na lista do dia e nos avisos. */
+  onSetTime?: (time: string) => Promise<void>;
 };
 
 export type DeliveryInfoBody = { received_by: string | null; note: string | null };
@@ -241,6 +243,7 @@ export function OrderDetailView({
   onVoidDuplicate,
   onConfirmDelivery,
   onUpdateDeliveryInfo,
+  onSetTime,
 }: DetailProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -258,6 +261,9 @@ export function OrderDetailView({
   const [note, setNote] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [timeValue, setTimeValue] = useState("");
+  const [timeError, setTimeError] = useState<string | null>(null);
   const dismissProductionRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (productionPrompt) {
@@ -457,9 +463,10 @@ export function OrderDetailView({
                   <span>
                     <strong>
                       {item.origin === "custom" ? "Pão personalizado · " : ""}
-                      {item.quantity}× {item.origin === "custom" ? item.shape_name : `${item.dough_name} · ${item.shape_name}`}
+                      {item.quantity}× {item.origin === "custom" ? item.shape_name : item.dough_name}
                       {item.weight_grams ? ` · ${item.weight_grams} g` : ""}
                     </strong>
+                    {item.origin === "custom" ? null : <small>{item.shape_name}</small>}
                     {item.origin === "custom" ? <small>Fermentação e preparo: {item.dough_name}</small> : null}
                     {flour.length > 0 ? <small>Farinha: {flour.map((extra) => extra.name).join(", ")}</small> : null}
                     {inclusions.length > 0 ? (
@@ -505,7 +512,20 @@ export function OrderDetailView({
         <div>
           <span>Quando</span>
           <strong>{order.production_local_date ? formatDay(order.production_local_date) : "—"}</strong>
-          <small>{order.preferred_time ? `prefere ${order.preferred_time}` : "Sem preferência de horário"}</small>
+          <small>{order.preferred_time ? `às ${order.preferred_time.slice(0, 5)}` : "Sem horário combinado"}</small>
+          {onSetTime && !voided && order.status !== "cancelled" && order.status !== "completed" ? (
+            <button
+              type="button"
+              className="d2-link"
+              onClick={() => {
+                setTimeValue(order.preferred_time ? order.preferred_time.slice(0, 5) : "");
+                setTimeError(null);
+                setTimeOpen((current) => !current);
+              }}
+            >
+              {order.preferred_time ? "Mudar horário" : "Definir horário"}
+            </button>
+          ) : null}
         </div>
         <div>
           <span>Pagamento</span>
@@ -522,6 +542,35 @@ export function OrderDetailView({
           ) : null}
         </div>
       </div>
+      {timeOpen && onSetTime ? (
+        <form
+          className="d2-panel"
+          aria-label="Horário combinado"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!timeValue) return;
+            setTimeError(null);
+            onSetTime(timeValue)
+              .then(() => setTimeOpen(false))
+              .catch(() => setTimeError("Não foi possível salvar o horário."));
+          }}
+        >
+          <label>
+            Horário combinado de {order.fulfillment_modality === "delivery" ? "entrega" : "retirada"}
+            <input type="time" value={timeValue} onChange={(event) => setTimeValue(event.target.value)} required />
+          </label>
+          <p className="admin-muted">Vale para a lista do dia e para os avisos no celular. A cliente não recebe mensagem.</p>
+          {timeError ? <p className="admin-error" role="alert">{timeError}</p> : null}
+          <div className="admin-actions">
+            <button className="admin-primary" type="submit" disabled={busy || !timeValue}>
+              Salvar horário
+            </button>
+            <button type="button" className="admin-secondary" onClick={() => setTimeOpen(false)}>
+              Voltar
+            </button>
+          </div>
+        </form>
+      ) : null}
       {order.schedule_exception ? <ScheduleLine exception={order.schedule_exception} /> : null}
       {order.proposed_production_date ? (
         <p className="d2-note">Data alternativa proposta: {formatDay(order.proposed_production_date)}</p>

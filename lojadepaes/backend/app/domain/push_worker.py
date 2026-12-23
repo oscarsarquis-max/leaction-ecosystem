@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import get_engine
+from app.domain.today_ops import enqueue_due_reminders
 from app.domain.web_push import process_due_pushes, vapid_configured
 
 LOG = logging.getLogger("lojadepaes.push")
@@ -28,7 +29,11 @@ def start_push_worker() -> threading.Event | None:
         while not stop.wait(_INTERVAL_SECONDS):
             try:
                 with Session(get_engine()) as session:
-                    process_due_pushes(session, get_settings())
+                    settings = get_settings()
+                    from app.domain.bakery_time import bakery_now
+
+                    enqueue_due_reminders(session, settings, bakery_now(settings))
+                    process_due_pushes(session, settings)
                     session.commit()
             except Exception:
                 LOG.exception("falha ao processar fila de push")
