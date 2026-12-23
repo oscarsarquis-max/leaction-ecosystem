@@ -1,5 +1,5 @@
 import pytest
-from app.domain.errors import CapacityError, ConfirmationError, TransitionError
+from app.domain.errors import ConfirmationError, TransitionError
 from app.domain.orders import cancel_order, confirm_order, transition_order
 from app.models.enums import OrderStatus
 from app.models.orders import OrderItem, OrderStatusHistory
@@ -52,8 +52,9 @@ def test_cancel_releases_capacity_once(db: Session) -> None:
     first = draft_order(db, catalog)
     confirm_order(db, first.id)
     second = draft_order(db, catalog)
-    with pytest.raises(CapacityError):
-        confirm_order(db, second.id)
+    confirm_order(db, second.id)
+    history = db.query(OrderStatusHistory).filter_by(order_id=second.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
     cancel_order(db, first.id, reason="cliente desistiu")
     cancel_order(db, first.id, reason="repetido")
     confirm_order(db, second.id)
@@ -111,8 +112,9 @@ def test_complete_keeps_batch_capacity(db: Session) -> None:
     assert occupied_batch_units(db, catalog["batch"].id) == 1
     assert occupied_slot_units(db, catalog["slot"].id) == 1
     second = draft_order(db, catalog)
-    with pytest.raises(CapacityError):
-        confirm_order(db, second.id)
+    confirm_order(db, second.id)
+    history = db.query(OrderStatusHistory).filter_by(order_id=second.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
 
 def test_cancel_after_production_keeps_capacity(db: Session) -> None:
@@ -129,8 +131,9 @@ def test_cancel_after_production_keeps_capacity(db: Session) -> None:
     assert first.holds_capacity is True
     assert occupied_batch_units(db, catalog["batch"].id) == 1
     second = draft_order(db, catalog)
-    with pytest.raises(CapacityError):
-        confirm_order(db, second.id)
+    confirm_order(db, second.id)
+    history = db.query(OrderStatusHistory).filter_by(order_id=second.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
 
 def test_cancel_without_reason_rejected(db: Session) -> None:

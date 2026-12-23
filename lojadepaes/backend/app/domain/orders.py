@@ -19,13 +19,12 @@ from app.domain.capacity import (
 from app.domain.catalog_rules import assert_item_sellable
 from app.domain.email_outbox import enqueue_order_email
 from app.domain.errors import (
-    CapacityError,
     ConfirmationError,
     NotFoundError,
     TransitionError,
     UnpaidProductionError,
 )
-from app.domain.schedule import occupy_capacity
+from app.domain.schedule import exception_history_reason, occupy_capacity
 from app.models.enums import ALLOWED_TRANSITIONS, OrderStatus
 from app.models.orders import (
     Order,
@@ -120,9 +119,15 @@ def confirm_order(session: Session, order_id: UUID, *, actor_ref: str | None = N
 
         accept_pending_preferences(session, order.id, actor_ref)
         assert_adaptations_resolved(session, order.id)
-        occupy_capacity(session, get_settings(), order)
+        warnings = occupy_capacity(session, get_settings(), order)
         now = utc_now()
-        _append_history(session, order, OrderStatus.CONFIRMED.value, None, actor_ref)
+        _append_history(
+            session,
+            order,
+            OrderStatus.CONFIRMED.value,
+            exception_history_reason(warnings),
+            actor_ref,
+        )
         order.status = OrderStatus.CONFIRMED.value
         order.confirmed_at = now
         session.flush()
@@ -176,10 +181,11 @@ def confirm_order(session: Session, order_id: UUID, *, actor_ref: str | None = N
 
     held_batch = occupied_batch_units(session, batch.id, exclude_order_id=order.id)
     held_slot = occupied_slot_units(session, slot.id, exclude_order_id=order.id)
+    warnings: list[str] = []
     if held_batch + needed > batch.capacity_units:
-        raise CapacityError("capacidade da fornada esgotada")
+        warnings.append("capacidade da fornada esgotada")
     if held_slot + needed > slot.capacity_units:
-        raise CapacityError("capacidade da janela esgotada")
+        warnings.append("capacidade da janela esgotada")
     for dough_id, qty in dough_needed.items():
         limit = dough_limit_for(session, batch.id, dough_id)
         if limit is None:
@@ -188,7 +194,7 @@ def confirm_order(session: Session, order_id: UUID, *, actor_ref: str | None = N
             session, batch.id, dough_id, exclude_order_id=order.id
         )
         if held_dough + qty > limit:
-            raise CapacityError("capacidade da massa nesta fornada esgotada")
+            warnings.append("capacidade da massa nesta fornada esgotada")
 
     delivery_fee = order.delivery_fee_cents or 0
     discount = order.discount_cents or 0
@@ -200,7 +206,13 @@ def confirm_order(session: Session, order_id: UUID, *, actor_ref: str | None = N
     if order.total_cents < 0:
         raise ConfirmationError("total inválido")
     now = utc_now()
-    _append_history(session, order, OrderStatus.CONFIRMED.value, None, actor_ref)
+    _append_history(
+        session,
+        order,
+        OrderStatus.CONFIRMED.value,
+        exception_history_reason(warnings),
+        actor_ref,
+    )
     order.status = OrderStatus.CONFIRMED.value
     order.confirmed_at = now
     order.holds_capacity = True

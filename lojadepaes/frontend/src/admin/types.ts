@@ -132,11 +132,18 @@ export type CatalogChoice = {
   product_name: string;
   variant_name: string;
   unit_cents: number;
+  /** Só para kit: quantos pães (sabores) a opção leva. */
+  kit_units?: number | null;
 };
+
+export type KitFlavorChoice = { slug: string; name: string };
 
 export type AcceptPreview = {
   can_accept: boolean;
+  /** Só o que impede criar o pedido (sem pão ou sem quantidade). */
   gaps: string[];
+  /** Regras da agenda que o gestor pode passar por cima no aceite. */
+  warnings?: string[];
   desired_date: string;
   accepted_date: string;
   items: Array<{
@@ -164,6 +171,8 @@ export type AcceptPreview = {
     reason: string;
   } | null;
   catalog_choices?: CatalogChoice[];
+  /** Sabores que podem entrar nos kits (vitrine, sem focaccia). */
+  kit_flavors?: KitFlavorChoice[];
   complementary_pending?: string[];
   existing_orders?: ExistingOrderMatch[];
 };

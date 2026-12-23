@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatCents, formatDateTime, formatDay, formatShortDay, notificationStatusLabel, paes, statusLabel } from "./format";
-import type { AcceptPreview, DateRequestDetail } from "./types";
+import type { AcceptPreview, CatalogChoice, DateRequestDetail } from "./types";
 
 const EVENT_LABELS: Record<string, string> = {
   created: "Solicitação recebida",
@@ -34,7 +34,7 @@ const EMPTY_ADDRESS: Address = {
   delivery_postal_code: "",
 };
 
-type CommercialLine = { variant_id: string; quantity: number };
+type CommercialLine = { variant_id: string; quantity: number; kit_choices?: string[] };
 
 type ActPayload = {
   proposed_date?: string | null;
@@ -44,9 +44,36 @@ type ActPayload = {
   order_id?: string;
   notify_customer?: boolean;
   confirm_different_order?: boolean;
+  /** O gestor aceita passando por cima das regras da agenda (exceção registrada). */
+  operator_override?: boolean;
 };
 
-type DraftLine = { key: string; variant_id: string; quantity: string };
+type DraftLine = { key: string; variant_id: string; quantity: string; kit_choices: string[] };
+
+function kitUnitsOf(choices: CatalogChoice[], variantId: string): number {
+  return choices.find((choice) => choice.variant_id === variantId)?.kit_units ?? 0;
+}
+
+/** Linhas completas do rascunho; kit só entra com todos os sabores escolhidos. */
+function completeLines(draft: DraftLine[], choices: CatalogChoice[]): CommercialLine[] {
+  const lines: CommercialLine[] = [];
+  for (const row of draft) {
+    if (!row.variant_id || !/^[1-9]\d*$/.test(row.quantity.trim())) {
+      continue;
+    }
+    const units = kitUnitsOf(choices, row.variant_id);
+    if (units > 0) {
+      const flavors = row.kit_choices.slice(0, units);
+      if (flavors.length !== units || flavors.some((slug) => !slug)) {
+        continue;
+      }
+      lines.push({ variant_id: row.variant_id, quantity: Number(row.quantity), kit_choices: flavors });
+    } else {
+      lines.push({ variant_id: row.variant_id, quantity: Number(row.quantity) });
+    }
+  }
+  return lines;
+}
 
 type Props = {
   request: DateRequestDetail | null;
@@ -56,7 +83,14 @@ type Props = {
   onBack: () => void;
   onReload: () => void;
   onAct: (
-    action: "propose" | "close" | "accept" | "request_completion" | "move_existing_order" | "close_as_fulfilled",
+    action:
+      | "propose"
+      | "close"
+      | "close_silent"
+      | "accept"
+      | "request_completion"
+      | "move_existing_order"
+      | "close_as_fulfilled",
     payload: ActPayload,
   ) => void;
   onRetry?: (outboxId: string) => void;
@@ -89,6 +123,9 @@ export function DateRequestDetailView({
 }: Props) {
   const [note, setNote] = useState("");
   const [proposed, setProposed] = useState("");
+  const [acceptDate, setAcceptDate] = useState("");
+  const [silentOpen, setSilentOpen] = useState(false);
+  const [silentReason, setSilentReason] = useState("");
   const [proposeOpen, setProposeOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [address, setAddress] = useState<Address>(EMPTY_ADDRESS);
@@ -109,6 +146,7 @@ export function DateRequestDetailView({
         key: "linha-1",
         variant_id: suggestion?.variant_id ?? "",
         quantity: informed ? String(informed) : "",
+        kit_choices: [],
       },
     ]);
   }, [request?.id, request?.accept_preview?.needs_catalog_choice, request?.accept_preview?.informed_quantity, request?.accept_preview?.suggestion?.variant_id]);
@@ -117,13 +155,13 @@ export function DateRequestDetailView({
     if (!onQuote || !request?.accept_preview?.needs_catalog_choice) {
       return;
     }
-    const complete = draft.filter((row) => row.variant_id && /^[1-9]\d*$/.test(row.quantity.trim()));
+    const complete = completeLines(draft, request.accept_preview.catalog_choices ?? []);
     if (complete.length === 0 || complete.length !== draft.length) {
       setQuoted(null);
       return;
     }
     let cancelled = false;
-    onQuote(complete.map((row) => ({ variant_id: row.variant_id, quantity: Number(row.quantity) })))
+    onQuote(complete)
       .then((preview) => {
         if (!cancelled) {
           setQuoted(preview);
@@ -139,7 +177,7 @@ export function DateRequestDetailView({
     return () => {
       cancelled = true;
     };
-  }, [draft, onQuote, request?.id, request?.accept_preview?.needs_catalog_choice]);
+  }, [draft, onQuote, request?.id, request?.accept_preview?.needs_catalog_choice, request?.accept_preview?.catalog_choices]);
 
   if (loading && !request) {
     return (
@@ -167,7 +205,23 @@ export function DateRequestDetailView({
   const open = request.allowed_actions.length > 0;
   const serverPreview = request.accept_preview;
   const preview = quoted ?? serverPreview;
+  const existingCount = preview?.existing_orders?.length ?? 0;
+  const exceptionNotes = [
+    ...(preview?.warnings ?? []),
+    ...(existingCount > 0
+      ? [
+          existingCount === 1
+            ? "a cliente já tem um pedido; o aceite cria uma encomenda separada (para só trocar a data, use Mover)"
+            : `a cliente já tem ${existingCount} pedidos; o aceite cria uma encomenda separada (para só trocar a data, use Mover)`,
+        ]
+      : []),
+  ];
+  const acceptLabel =
+    exceptionNotes.length > 0
+      ? "Aceitar mesmo assim e enviar para pagamento"
+      : "Aceitar data solicitada e enviar para pagamento";
   const catalogChoices = serverPreview?.catalog_choices ?? [];
+  const kitFlavors = serverPreview?.kit_flavors ?? [];
   const selection =
     request.cart_context && request.cart_context.length > 0
       ? request.cart_context.map((line) => `${line.quantity}× ${line.product_name} (${line.variant_name})`).join("; ")
@@ -294,9 +348,7 @@ export function DateRequestDetailView({
                 const sameDate = row.production_local_date === preview.accepted_date;
                 const canClose = row.can_close_as_fulfilled !== false;
                 const orderLines = serverPreview?.needs_catalog_choice
-                  ? draft
-                      .filter((item) => item.variant_id && /^[1-9]\d*$/.test(item.quantity.trim()))
-                      .map((item) => ({ variant_id: item.variant_id, quantity: Number(item.quantity) }))
+                  ? completeLines(draft, catalogChoices)
                   : undefined;
                 const close = canClose ? (
                   <button
@@ -333,12 +385,12 @@ export function DateRequestDetailView({
                 onCreate={() =>
                   onAct("accept", {
                     note: note || null,
+                    operator_override: true,
+                  proposed_date: acceptDate || null,
                     confirm_different_order: true,
                     address: address.delivery_street.trim() ? address : null,
                     lines: serverPreview?.needs_catalog_choice
-                      ? draft
-                          .filter((item) => item.variant_id && /^[1-9]\d*$/.test(item.quantity.trim()))
-                          .map((item) => ({ variant_id: item.variant_id, quantity: Number(item.quantity) }))
+                      ? completeLines(draft, catalogChoices)
                       : undefined,
                   })
                 }
@@ -347,8 +399,21 @@ export function DateRequestDetailView({
           ) : null}
           {preview ? (
             <div className="admin-accept-preview">
+              <label className="admin-accept-date">
+                Data da fornada
+                <input
+                  type="date"
+                  value={acceptDate || preview.accepted_date}
+                  onChange={(event) => setAcceptDate(event.target.value === preview.accepted_date ? "" : event.target.value)}
+                />
+              </label>
+              {acceptDate ? (
+                <p className="admin-muted">
+                  Data combinada com a cliente: o pedido nasce em {formatDay(acceptDate)} (pedido: {formatDay(preview.accepted_date)}).
+                </p>
+              ) : null}
               <p>
-                Prévia do aceite: data {formatDay(preview.accepted_date)}
+                Prévia do aceite: data {formatDay(acceptDate || preview.accepted_date)}
                 {preview.total_cents != null ? ` · ${formatCents(preview.total_cents, preview.currency)}` : ""}
               </p>
               {preview.items.length > 0 ? (
@@ -362,8 +427,21 @@ export function DateRequestDetailView({
               ) : null}
               {preview.gaps.length > 0 ? (
                 <p className="admin-warning" role="status">
-                  Ainda não dá para aceitar: {preview.gaps.join("; ")}.
+                  Falta para montar o pedido: {preview.gaps.join("; ")}.
                 </p>
+              ) : null}
+              {exceptionNotes.length > 0 ? (
+                <div className="admin-warning" role="status">
+                  <p>
+                    <strong>Aceite por exceção.</strong> Você pode aceitar mesmo assim; a agenda dos clientes não muda e o
+                    motivo fica registrado no histórico do pedido.
+                  </p>
+                  <ul>
+                    {exceptionNotes.map((text) => (
+                      <li key={text}>{text}</li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
               {serverPreview?.suggestion?.reason ? (
                 <p className="admin-muted">{serverPreview.suggestion.reason}</p>
@@ -401,7 +479,7 @@ export function DateRequestDetailView({
                       onChange={(event) =>
                         setDraft((current) =>
                           current.map((item) =>
-                            item.key === row.key ? { ...item, variant_id: event.target.value } : item,
+                            item.key === row.key ? { ...item, variant_id: event.target.value, kit_choices: [] } : item,
                           ),
                         )
                       }
@@ -429,6 +507,36 @@ export function DateRequestDetailView({
                       }
                     />
                   </label>
+                  {Array.from({ length: kitUnitsOf(catalogChoices, row.variant_id) }, (_, slot) => (
+                    <label key={`${row.key}-sabor-${slot}`}>
+                      Sabor do pão {slot + 1}
+                      <select
+                        aria-label={
+                          draft.length > 1 ? `Sabor ${slot + 1} do item ${index + 1}` : `Sabor do pão ${slot + 1}`
+                        }
+                        value={row.kit_choices[slot] ?? ""}
+                        onChange={(event) =>
+                          setDraft((current) =>
+                            current.map((item) => {
+                              if (item.key !== row.key) {
+                                return item;
+                              }
+                              const next = [...item.kit_choices];
+                              next[slot] = event.target.value;
+                              return { ...item, kit_choices: next };
+                            }),
+                          )
+                        }
+                      >
+                        <option value="">Escolha o sabor</option>
+                        {kitFlavors.map((flavor) => (
+                          <option key={flavor.slug} value={flavor.slug}>
+                            {flavor.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
                 </div>
               ))}
               <div className="admin-actions">
@@ -438,7 +546,7 @@ export function DateRequestDetailView({
                   onClick={() =>
                     setDraft((current) => [
                       ...current,
-                      { key: `linha-${current.length + 1}`, variant_id: "", quantity: "" },
+                      { key: `linha-${current.length + 1}`, variant_id: "", quantity: "", kit_choices: [] },
                     ])
                   }
                 >
@@ -514,25 +622,22 @@ export function DateRequestDetailView({
           <div className="admin-actions">
             <button
               type="button"
-              className="admin-primary"
-              disabled={
-                busyAction !== null ||
-                (preview != null && !preview.can_accept) ||
-                (preview?.existing_orders?.length ?? 0) > 0
-              }
+              className={existingCount > 0 ? "admin-secondary" : "admin-primary"}
+              disabled={busyAction !== null || (preview != null && !preview.can_accept)}
               onClick={() =>
                 onAct("accept", {
                   note: note || null,
+                  operator_override: true,
+                  proposed_date: acceptDate || null,
+                  confirm_different_order: existingCount > 0,
                   address: address.delivery_street.trim() ? address : null,
                   lines: serverPreview?.needs_catalog_choice
-                    ? draft
-                        .filter((row) => row.variant_id && /^[1-9]\d*$/.test(row.quantity.trim()))
-                        .map((row) => ({ variant_id: row.variant_id, quantity: Number(row.quantity) }))
+                    ? completeLines(draft, catalogChoices)
                     : undefined,
                 })
               }
             >
-              Aceitar data solicitada e enviar para pagamento
+              {acceptLabel}
             </button>
             {preview && preview.ask_customer ? (
               <button
@@ -590,6 +695,41 @@ export function DateRequestDetailView({
           >
             Não será possível atender
           </button>
+          {request.allowed_actions.includes("close_silent") ? (
+            <button
+              type="button"
+              className="admin-text"
+              disabled={busyAction !== null}
+              onClick={() => {
+                setSilentOpen((current) => !current);
+                setCloseOpen(false);
+                setProposeOpen(false);
+              }}
+            >
+              Cancelar sem avisar a cliente
+            </button>
+          ) : null}
+          {silentOpen ? (
+            <div className="admin-close">
+              <label>
+                Motivo interno (não vai para a cliente)
+                <input
+                  value={silentReason}
+                  onChange={(event) => setSilentReason(event.target.value)}
+                  maxLength={120}
+                  placeholder="Ex.: duplicada; cliente refez pela vitrine"
+                />
+              </label>
+              <button
+                type="button"
+                className="admin-danger"
+                disabled={busyAction !== null || !silentReason.trim()}
+                onClick={() => onAct("close_silent", { note: silentReason.trim() })}
+              >
+                Cancelar solicitação
+              </button>
+            </div>
+          ) : null}
           {closeOpen ? (
             <div className="admin-close">
               <label>

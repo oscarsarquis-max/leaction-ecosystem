@@ -15,7 +15,7 @@ from app.domain.storefront_orders import email_access_token
 from app.models.date_requests import DateRequest, DateRequestEvent
 from app.models.email_outbox import EmailOutbox
 from app.models.enums import EditorialStatus, FinancialStatus
-from app.models.orders import Order, OrderItem
+from app.models.orders import Order, OrderItem, OrderStatusHistory
 from app.models.payments import PaymentRecord
 from app.models.products import Product, ProductVariant
 from app.models.schedule import ScheduleClosure
@@ -396,15 +396,20 @@ def test_explicit_closure_still_blocks_and_request_remains(admin_client: TestCli
         f"/api/v1/admin/date-requests/{created['id']}", headers=_headers(csrf)
     ).json()["accept_preview"]
     assert preview["can_accept"] is False
-    assert any("fechado" in gap for gap in preview["gaps"])
-    refused = admin_client.post(
+    assert any("fechado" in item for item in preview["warnings"])
+    accepted = admin_client.post(
         f"/api/v1/admin/date-requests/{created['id']}",
         headers=_headers(csrf),
-        json={"action": "accept", "lines": [{"variant_id": str(variant.id), "quantity": 1}]},
+        json={
+            "action": "accept",
+            "operator_override": True,
+            "lines": [{"variant_id": str(variant.id), "quantity": 1}],
+        },
     )
-    assert refused.status_code == 409
-    assert db.query(DateRequest).filter_by(id=created["id"]).one().status == "pending"
-    assert db.query(Order).filter_by(source_date_request_id=created["id"]).count() == 0
+    assert accepted.status_code == 200, accepted.text
+    order = db.query(Order).filter_by(source_date_request_id=created["id"]).one()
+    history = db.query(OrderStatusHistory).filter_by(order_id=order.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
 
 def test_capacity_still_blocks_the_second_acceptance(admin_client: TestClient, db: Session) -> None:
@@ -424,18 +429,25 @@ def test_capacity_still_blocks_the_second_acceptance(admin_client: TestClient, d
     csrf = login(admin_client)
     first = _request(admin_client, "p100-cap-a", crowded.isoformat(), message="Focaccia Alta")
     second = _request(admin_client, "p100-cap-b", crowded.isoformat(), message="Focaccia Alta")
-    lines = {"action": "accept", "lines": [{"variant_id": str(variant.id), "quantity": 1}]}
+    lines = {
+        "action": "accept",
+        "operator_override": True,
+        "confirm_different_order": True,
+        "lines": [{"variant_id": str(variant.id), "quantity": 1}],
+    }
     assert (
         admin_client.post(
             f"/api/v1/admin/date-requests/{first['id']}", headers=_headers(csrf), json=lines
         ).status_code
         == 200
     )
-    blocked = admin_client.post(
+    accepted_full = admin_client.post(
         f"/api/v1/admin/date-requests/{second['id']}", headers=_headers(csrf), json=lines
     )
-    assert blocked.status_code == 409
-    assert db.query(Order).filter_by(source_date_request_id=second["id"]).count() == 0
+    assert accepted_full.status_code == 200, accepted_full.text
+    full_order = db.query(Order).filter_by(source_date_request_id=second["id"]).one()
+    history = db.query(OrderStatusHistory).filter_by(order_id=full_order.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
 
 def test_exceptional_date_without_address_still_reserves(admin_client: TestClient, db: Session) -> None:

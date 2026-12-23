@@ -248,6 +248,11 @@ def apply_date_request_action(
 
         fulfilled = close_as_fulfilled(session, settings, request, payload, actor_ref=actor_ref)
         return get_date_request(session, fulfilled.id)
+    if payload.action == "close_silent":
+        from app.domain.date_request_accept import close_silent
+
+        closed = close_silent(session, request, payload, actor_ref=actor_ref)
+        return get_date_request(session, closed.id)
     if payload.action == "propose":
         if payload.proposed_date is None:
             raise ConfirmationError("informe a data alternativa")
@@ -293,7 +298,7 @@ def apply_date_request_action(
 def date_request_allowed_actions(request: DateRequest) -> list[str]:
     if request.status in {STATUS_CLOSED, STATUS_CONVERTED}:
         return []
-    return ["accept", "propose", "close", "request_completion", "close_as_fulfilled"]
+    return ["accept", "propose", "close", "close_silent", "request_completion", "close_as_fulfilled"]
 
 
 def date_request_reply_preview(settings: Settings) -> str:

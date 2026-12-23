@@ -49,7 +49,7 @@ QUANTITY_REQUIRED_MESSAGE = "Informe a quantidade de pães: 1 ou mais."
 class DateRequestLineIn(BaseModel):
     variant_id: UUID
     quantity: int = Field(ge=1)
-    kit_choices: list[str] = Field(default_factory=list)
+    kit_choices: list[str] | None = None
 
 
 class DateRequestCreateIn(BaseModel):
@@ -148,6 +148,7 @@ class DateRequestActionIn(BaseModel):
     action: Literal[
         "propose",
         "close",
+        "close_silent",
         "accept",
         "request_completion",
         "move_existing_order",
@@ -159,6 +160,7 @@ class DateRequestActionIn(BaseModel):
     lines: list[DateRequestLineIn] = Field(default_factory=list)
     order_id: UUID | None = None
     confirm_different_order: bool = False
+    operator_override: bool = False
     notify_customer: bool = True
     allow_closed_day: bool = False
 

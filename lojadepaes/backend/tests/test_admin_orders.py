@@ -235,9 +235,10 @@ def test_complete_does_not_free_capacity_via_api(admin_client: TestClient, db: S
     assert done.status_code == 200
     second = draft_order(db, catalog)
     db.commit()
-    blocked = admin_client.post(f"/api/v1/admin/orders/{second.id}/confirm", headers=headers)
-    assert blocked.status_code == 409
-    assert "capacidade" in blocked.json()["detail"]
+    accepted = admin_client.post(f"/api/v1/admin/orders/{second.id}/confirm", headers=headers)
+    assert accepted.status_code == 200, accepted.text
+    history = db.query(OrderStatusHistory).filter_by(order_id=second.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
 
 def test_financial_kind_not_paid_from_one_record(admin_client: TestClient, db: Session) -> None:
@@ -332,10 +333,11 @@ def test_accept_closed_day_returns_schedule_not_stale(admin_client: TestClient, 
     )
     db.commit()
     csrf = login(admin_client)
-    blocked = admin_client.post(f"/api/v1/admin/orders/{order.id}/confirm", headers=_headers(csrf))
-    assert blocked.status_code == 409
-    assert blocked.json()["code"] == "schedule"
-    assert "não tem produção" in blocked.json()["detail"]
+    accepted = admin_client.post(f"/api/v1/admin/orders/{order.id}/confirm", headers=_headers(csrf))
+    assert accepted.status_code == 200, accepted.text
     db.refresh(order)
-    assert order.status == "submitted"
-    assert order.holds_capacity is False
+    assert order.status == "confirmed"
+    assert order.holds_capacity is True
+    history = db.query(OrderStatusHistory).filter_by(order_id=order.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
+    assert any("não tem produção" in (row.reason or "") for row in history)

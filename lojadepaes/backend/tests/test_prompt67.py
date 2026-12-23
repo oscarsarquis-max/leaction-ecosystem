@@ -152,7 +152,7 @@ def test_mixed_queue_detail_and_honest_replies(admin_client: TestClient, db: Ses
     assert "accept" in detail.json()["allowed_actions"]
     assert "propose" in detail.json()["allowed_actions"]
     assert "close" in detail.json()["allowed_actions"]
-    assert "close_silent" not in detail.json()["allowed_actions"]
+    assert "close_silent" in detail.json()["allowed_actions"]
     assert detail.json()["accept_preview"]["gaps"]
 
     missing_date = admin_client.post(

@@ -167,7 +167,7 @@ def sellable_catalog(session: Session) -> list[dict]:
     ).all()
     choices = []
     for product, variant in rows:
-        if variant.price_cents is None or variant.price_cents <= 0 or product.kind == "kit":
+        if variant.price_cents is None or variant.price_cents <= 0:
             continue
         choices.append(
             {
@@ -176,9 +176,31 @@ def sellable_catalog(session: Session) -> list[dict]:
                 "product_name": product.name,
                 "variant_name": variant.display_name,
                 "unit_cents": variant.price_cents,
+                "kit_units": variant.units_per_pack if product.kind == "kit" else None,
             }
         )
     return choices
+
+
+def kit_flavor_choices(session: Session) -> list[dict]:
+    from app.domain.products import public_kits
+
+    listed = public_kits(session)
+    return [{"slug": flavor.slug, "name": flavor.name} for flavor in listed.flavors]
+
+
+def _quote_manager_line(session: Session, raw: dict, quantity: int) -> tuple[dict, list[str]]:
+    warnings: list[str] = []
+    try:
+        quoted, _proposed = _quote_product(session, raw, quantity)
+        return quoted, warnings
+    except ConfirmationError as exc:
+        message = str(exc)
+        if "não está à venda" not in message:
+            raise
+        quoted, _proposed = _quote_product(session, raw, quantity, allow_unavailable=True)
+        warnings.append(message)
+        return quoted, warnings
 
 
 def suggest_catalog_match(message: str | None, choices: list[dict]) -> dict | None:
@@ -233,19 +255,22 @@ def accept_preview(
     request: DateRequest,
     candidate_lines: list[dict] | None = None,
 ) -> dict:
-    today = bakery_today(settings)
     target = request.proposed_date or request.desired_date
     structured = _cart_lines(request)
     lines, commercial_gaps = resolve_acceptance_lines(request, candidate_lines)
     items = []
     gaps: list[str] = list(commercial_gaps)
+    warnings: list[str] = []
     total = 0
     for raw in lines:
         try:
-            quoted, _proposed = _quote_product(session, raw, raw["quantity"])
+            quoted, line_warnings = _quote_manager_line(session, raw, raw["quantity"])
         except (ConfirmationError, NotFoundError, ConflictError) as exc:
             gaps.append(str(exc))
             continue
+        for note in line_warnings:
+            if note not in warnings:
+                warnings.append(note)
         items.append(
             {
                 "product_name": quoted["product_name"],
@@ -260,18 +285,32 @@ def accept_preview(
     if lines and not items and not commercial_gaps:
         gaps.append(GENERIC_COMMERCIAL_GAP)
     address = _address_from(request, None)
-    if target < today:
-        gaps.append("a data pedida já passou; informe outra data para reservar")
-    from app.domain.schedule_closures import accept_block_message, matching_date_block
+    from app.domain.schedule import (
+        ProposedLine,
+        operator_schedule_warnings,
+        resolve_proposed_lines,
+    )
 
-    if matching_date_block(session, target) is not None:
-        gaps.append(accept_block_message(target))
+    proposed = []
+    for item in items:
+        try:
+            proposed.append(
+                ProposedLine(kind="product", quantity=int(item["quantity"]), variant_id=UUID(str(item["variant_id"])))
+            )
+        except (TypeError, ValueError):
+            continue
+    resolved = resolve_proposed_lines(session, proposed) if proposed else []
+    for note in operator_schedule_warnings(session, settings, target, resolved):
+        if note not in warnings:
+            warnings.append(note)
     needs_catalog_choice = not structured and request.status not in {STATUS_CONVERTED, "closed"}
     informed = _informed_quantity(request)
     choices = sellable_catalog(session) if needs_catalog_choice else []
+    flavors = kit_flavor_choices(session) if needs_catalog_choice else []
     return {
         "can_accept": not gaps,
         "gaps": gaps,
+        "warnings": warnings,
         "desired_date": request.desired_date.isoformat(),
         "accepted_date": target.isoformat(),
         "items": items,
@@ -294,6 +333,7 @@ def accept_preview(
             suggest_catalog_match(request.message, choices) if needs_catalog_choice else None
         ),
         "catalog_choices": choices,
+        "kit_flavors": flavors,
         "complementary_pending": _complementary_pending(request, address),
         "existing_orders": existing_orders_for_request(session, settings, request, items),
     }
@@ -416,10 +456,7 @@ def accept_date_request(
     if request.status == "closed":
         raise ConfirmationError("esta solicitação já foi encerrada")
     explicit = getattr(payload, "proposed_date", None)
-    target = explicit or request.desired_date
-    today = bakery_today(settings)
-    if target < today:
-        raise ConfirmationError("data passada exige outra data; reserva retroativa não é permitida")
+    target = explicit or request.proposed_date or request.desired_date
     raw_address = getattr(payload, "address", None)
     if raw_address is not None and hasattr(raw_address, "model_dump"):
         raw_address = raw_address.model_dump()
@@ -433,12 +470,17 @@ def accept_date_request(
     quoted_items = []
     total = 0
     for raw in lines:
-        quoted, _proposed = _quote_product(session, raw, raw["quantity"])
+        quoted, _warnings = _quote_manager_line(session, raw, raw["quantity"])
         quoted_items.append(quoted)
         total += quoted["line_cents"]
     if not quoted_items:
         raise ConfirmationError(GENERIC_COMMERCIAL_GAP)
-    if existing is None and not getattr(payload, "confirm_different_order", False):
+    override = bool(getattr(payload, "operator_override", False))
+    if (
+        existing is None
+        and not override
+        and not getattr(payload, "confirm_different_order", False)
+    ):
         matches = existing_orders_for_request(session, settings, request, quoted_items)
         if matches:
             raise ConflictError(
@@ -802,6 +844,32 @@ def close_as_fulfilled(
         actor_ref,
         f"atendida pelo pedido {order.public_reference}",
     )
+    session.flush()
+    return request
+
+
+def close_silent(
+    session: Session,
+    request: DateRequest,
+    payload,
+    *,
+    actor_ref: str,
+) -> DateRequest:
+    """Encerra sem e-mail. O motivo interno fica no histórico."""
+    request = _lock_request(session, request)
+    if request.status in {STATUS_CONVERTED, "closed"}:
+        raise ConfirmationError("esta solicitação já foi encerrada")
+    note = " ".join((getattr(payload, "note", None) or "").split())
+    if not note:
+        raise ConfirmationError("escreva o motivo interno para encerrar sem avisar a cliente")
+    if len(note) > 120:
+        raise ConfirmationError("o motivo interno tem até 120 caracteres")
+    request.admin_note = note
+    request.status = "closed"
+    request.closed_at = datetime.now(UTC)
+    from app.domain.date_requests import _append_event
+
+    _append_event(session, request, "closed_silent", actor_ref, note)
     session.flush()
     return request
 

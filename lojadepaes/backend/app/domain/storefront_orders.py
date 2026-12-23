@@ -128,13 +128,17 @@ def _adaptation_from_raw(raw: dict) -> dict | None:
     return parse_customer_adaptation({"text": free_text, "reason": "preference"})
 
 
-def _quote_product(session: Session, raw: dict, quantity: int) -> tuple[dict, ProposedLine]:
+def _quote_product(
+    session: Session, raw: dict, quantity: int, *, allow_unavailable: bool = False
+) -> tuple[dict, ProposedLine]:
     variant_id = UUID(str(raw["variant_id"]))
     product, variant = _load_variant(session, variant_id)
     if product.editorial_status != EditorialStatus.PUBLISHED.value or not product.is_available:
-        raise ConfirmationError(f"{product.name} não está à venda")
+        if not allow_unavailable:
+            raise ConfirmationError(f"{product.name} não está à venda")
     if not variant.is_active or variant.price_cents is None or variant.price_cents <= 0:
-        raise ConfirmationError(f"a opção de {product.name} não está à venda")
+        if not allow_unavailable or variant.price_cents is None or variant.price_cents <= 0:
+            raise ConfirmationError(f"a opção de {product.name} não está à venda")
     client_unit = raw.get("unit_cents")
     if client_unit is not None and int(client_unit) != variant.price_cents:
         raise PriceChangedError(int(client_unit), variant.price_cents)

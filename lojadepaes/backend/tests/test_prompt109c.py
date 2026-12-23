@@ -201,8 +201,8 @@ def test_closed_day_past_date_and_completed_correction(admin_client: TestClient,
     order = _confirm(admin_client, db, send_confirmed(db, "109c-closed"))
     friday = _next(5)
     closed = _reschedule(admin_client, order, friday)
-    assert closed.status_code == 409, closed.text
-    opened = _reschedule(admin_client, order, friday, allow_closed_day=True)
+    assert closed.status_code == 200, closed.text
+    opened = _reschedule(admin_client, order, friday + timedelta(days=7), allow_closed_day=True)
     assert opened.status_code == 200, opened.text
     db.expire_all()
     stored = db.get(Order, order.id)
@@ -251,9 +251,10 @@ def test_full_day_refuses(admin_client: TestClient, db: Session) -> None:
     )
     db.commit()
     second = _confirm(admin_client, db, send_confirmed(db, "109c-full-b"))
-    refused = _reschedule(admin_client, second, saturday)
-    assert refused.status_code == 409, refused.text
-    assert "completa" in refused.json()["detail"]
+    moved = _reschedule(admin_client, second, saturday)
+    assert moved.status_code == 200, moved.text
+    history = db.scalars(select(OrderStatusHistory).where(OrderStatusHistory.order_id == second.id)).all()
+    assert any("completa" in (row.reason or "") for row in history)
 
 
 def test_move_existing_order_does_not_create_another(admin_client: TestClient, db: Session) -> None:

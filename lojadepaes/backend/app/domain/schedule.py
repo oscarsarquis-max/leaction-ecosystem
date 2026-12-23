@@ -704,7 +704,77 @@ def _accept_block_message(day: DayAvailability) -> str:
     return day.accessible_label or "esta data não comporta o pedido com a composição atual"
 
 
-def occupy_capacity(session: Session, settings: Settings, order: Order) -> None:
+def _append_warning(warnings: list[str], message: str | None) -> None:
+    text = (message or "").strip()
+    if text and text not in warnings:
+        warnings.append(text)
+
+
+def operator_schedule_warnings(
+    session: Session,
+    settings: Settings,
+    local_date: date,
+    resolved: list[ResolvedLine],
+) -> list[str]:
+    """Regras da agenda que o aceite do gestor passa por cima. Nenhuma delas bloqueia."""
+    from app.domain.schedule_closures import (
+        accept_block_message,
+        intake_paused_message,
+        intake_paused_now,
+        matching_date_block,
+    )
+
+    warnings: list[str] = []
+    row = ensure_schedule_settings(session)
+    if row.reservation_policy != "admin_accept" or not row.occupancy_enabled:
+        _append_warning(warnings, "ocupação da agenda desligada")
+    if intake_paused_now(session, settings) is not None:
+        _append_warning(warnings, intake_paused_message())
+    if matching_date_block(session, local_date) is not None:
+        _append_warning(warnings, accept_block_message(local_date))
+    today = bakery_today(settings)
+    if local_date < today:
+        _append_warning(
+            warnings,
+            f"{format_long_date(local_date)} já passou e não pode mais ser reservada.",
+        )
+    now = bakery_now(settings)
+    if (now + timedelta(hours=row.min_advance_hours)).date() > local_date:
+        _append_warning(warnings, f"{format_long_date(local_date)}: prazo mínimo da agenda.")
+    effective = resolve_effective_day(session, settings, local_date)
+    if not effective.is_open:
+        _append_warning(
+            warnings,
+            (
+                f"{format_long_date(local_date)} não tem produção nesta agenda. "
+                "Abra o dia na agenda ou combine outra data com a cliente."
+            ),
+        )
+    day = evaluate_day(
+        session,
+        settings,
+        local_date,
+        resolved,
+        ignore_advance=True,
+        allow_catalog_gaps=True,
+        operator_exception=True,
+        ignore_intake=True,
+    )
+    if not day.eligible_for_selection:
+        _append_warning(warnings, _accept_block_message(day))
+    asked, _unknown = proposed_physical(resolved)
+    if asked is not None and day.committed_physical + asked > day.daily_physical_limit:
+        _append_warning(warnings, f"{format_long_date(local_date)}: a fornada já está completa.")
+    return warnings
+
+
+def exception_history_reason(warnings: list[str]) -> str | None:
+    if not warnings:
+        return None
+    return ("Aceite por exceção do gestor: " + "; ".join(warnings))[:280]
+
+
+def occupy_capacity(session: Session, settings: Settings, order: Order) -> list[str]:
     row = session.execute(
         select(ScheduleSettings).where(ScheduleSettings.id == 1).with_for_update()
     ).scalar_one_or_none()
@@ -713,10 +783,8 @@ def occupy_capacity(session: Session, settings: Settings, order: Order) -> None:
         row = session.execute(
             select(ScheduleSettings).where(ScheduleSettings.id == 1).with_for_update()
         ).scalar_one()
-    if row.reservation_policy != "admin_accept" or not row.occupancy_enabled:
-        raise ConfirmationError("ocupação só ocorre no aceite administrativo")
     if order.holds_capacity:
-        return
+        return []
     local_date = order.production_local_date
     if local_date is None:
         raise ConfirmationError("data da fornada ausente")
@@ -724,28 +792,13 @@ def occupy_capacity(session: Session, settings: Settings, order: Order) -> None:
     if not items:
         raise ConfirmationError("pedido sem itens")
     resolved = _resolve_submitted_lines(session, items)
-    operator_exception = order.source_date_request_id is not None
-    day = evaluate_day(
-        session,
-        settings,
-        local_date,
-        resolved,
-        ignore_advance=True,
-        allow_catalog_gaps=True,
-        operator_exception=operator_exception,
-        ignore_intake=True,
-    )
-    if local_date < bakery_today(settings):
-        raise ConfirmationError("data passada exige outra data; reserva retroativa não é permitida")
-    asked, _unknown = proposed_physical(resolved)
-    if asked is not None and day.committed_physical + asked > day.daily_physical_limit:
-        raise CapacityError(_accept_block_message(day) if not day.eligible_for_selection else (
-            f"{format_long_date(local_date)}: a fornada já está completa."
-        ))
-    if not day.eligible_for_selection:
-        raise CapacityError(_accept_block_message(day))
+    warnings = operator_schedule_warnings(session, settings, local_date, resolved)
+    if row.reservation_policy != "admin_accept" or not row.occupancy_enabled:
+        session.flush()
+        return warnings
     order.holds_capacity = True
     session.flush()
+    return warnings
 
 
 def assert_config_fits_commitments(

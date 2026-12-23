@@ -9,12 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.domain.bakery_time import bakery_today, format_short_day
-from app.domain.errors import CapacityError, ConflictError, NotFoundError
+from app.domain.errors import ConflictError, NotFoundError
 from app.domain.schedule import (
-    _accept_block_message,
     _resolve_submitted_lines,
-    evaluate_day,
-    proposed_physical,
+    exception_history_reason,
+    operator_schedule_warnings,
 )
 from app.models.orders import Order, OrderItem, OrderStatusHistory
 
@@ -147,35 +146,15 @@ def _assert_capacity(
     new_date: date,
     allow_closed_day: bool,
 ) -> str:
-    from app.domain.schedule import resolve_effective_day
-
+    del allow_closed_day
     items = list(session.scalars(select(OrderItem).where(OrderItem.order_id == order.id)))
     if not items:
         raise ConflictError("pedido sem itens")
-    effective = resolve_effective_day(session, settings, new_date)
-    if not effective.is_open and not allow_closed_day:
-        raise CapacityError(
-            f"{format_short_day(new_date)} não tem produção nesta agenda. "
-            "Abra o dia na agenda ou combine outra data com a cliente."
-        )
     resolved = _resolve_submitted_lines(session, items)
-    day = evaluate_day(
-        session,
-        settings,
-        new_date,
-        resolved,
-        ignore_advance=True,
-        allow_catalog_gaps=True,
-        operator_exception=True,
-        ignore_intake=True,
-    )
-    if not day.eligible_for_selection and day.reason not in {"same_day", "closed"}:
-        raise CapacityError(_accept_block_message(day))
-    asked, _unknown = proposed_physical(resolved)
-    if asked is not None and day.committed_physical + asked > day.daily_physical_limit:
-        raise CapacityError(f"{format_short_day(new_date)}: a fornada já está completa.")
-    if not effective.is_open:
-        return " Reservado fora dos dias de produção."
+    warnings = operator_schedule_warnings(session, settings, new_date, resolved)
+    note = exception_history_reason(warnings)
+    if note:
+        return f" {note}"
     return ""
 
 

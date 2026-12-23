@@ -556,7 +556,14 @@ export function AdminApp() {
   }
 
   async function handleDateRequestAction(
-    action: "propose" | "close" | "accept" | "request_completion" | "move_existing_order" | "close_as_fulfilled",
+    action:
+      | "propose"
+      | "close"
+      | "close_silent"
+      | "accept"
+      | "request_completion"
+      | "move_existing_order"
+      | "close_as_fulfilled",
     payload: {
       proposed_date?: string | null;
       note?: string | null;
@@ -569,10 +576,11 @@ export function AdminApp() {
         delivery_state: string;
         delivery_postal_code: string;
       } | null;
-      lines?: Array<{ variant_id: string; quantity: number }>;
+      lines?: Array<{ variant_id: string; quantity: number; kit_choices?: string[] }>;
       order_id?: string;
       notify_customer?: boolean;
       confirm_different_order?: boolean;
+      operator_override?: boolean;
     },
   ) {
     if (!dateRequest) {
@@ -592,6 +600,7 @@ export function AdminApp() {
           order_id: payload.order_id || null,
           notify_customer: payload.notify_customer ?? true,
           confirm_different_order: payload.confirm_different_order ?? false,
+          operator_override: payload.operator_override ?? false,
         }),
       });
       setDateRequest(updated);
@@ -602,7 +611,7 @@ export function AdminApp() {
     }
   }
 
-  async function handleCommercialPreview(lines: Array<{ variant_id: string; quantity: number }>) {
+  async function handleCommercialPreview(lines: Array<{ variant_id: string; quantity: number; kit_choices?: string[] }>) {
     if (!dateRequest) {
       throw new Error("solicitação ausente");
     }

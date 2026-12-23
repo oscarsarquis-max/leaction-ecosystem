@@ -16,7 +16,7 @@ from app.domain.storefront_orders import email_access_token
 from app.models.date_requests import DateRequest, DateRequestEvent
 from app.models.email_outbox import EmailOutbox
 from app.models.enums import EditorialStatus, FinancialStatus
-from app.models.orders import Order
+from app.models.orders import Order, OrderStatusHistory
 from app.models.payments import PaymentRecord
 from app.models.products import Product, ProductVariant
 from app.schemas.suggestions import DateRequestActionIn
@@ -397,9 +397,11 @@ def test_outbox_retry_exceptional_date_capacity_past_paid_and_standard(
         lines=[{"variant_id": str(variant.id), "quantity": 1}],
     )
     assert _accept(admin_client, csrf, first_cap["id"]).status_code == 200
-    blocked = _accept(admin_client, csrf, second_cap["id"])
-    assert blocked.status_code == 409
-    assert db.query(Order).filter_by(source_date_request_id=second_cap["id"]).count() == 0
+    accepted_full = _accept(admin_client, csrf, second_cap["id"])
+    assert accepted_full.status_code == 200, accepted_full.text
+    full_order = db.query(Order).filter_by(source_date_request_id=second_cap["id"]).one()
+    history = db.query(OrderStatusHistory).filter_by(order_id=full_order.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
     past = DateRequest(
         desired_date=bakery_today(get_settings()) - timedelta(days=1),
@@ -421,8 +423,10 @@ def test_outbox_retry_exceptional_date_capacity_past_paid_and_standard(
     db.add(past)
     db.commit()
     past_res = _accept(admin_client, csrf, str(past.id))
-    assert past_res.status_code == 422
-    assert "passada" in past_res.json()["detail"]
+    assert past_res.status_code == 200, past_res.text
+    past_order = db.query(Order).filter_by(source_date_request_id=past.id).one()
+    history = db.query(OrderStatusHistory).filter_by(order_id=past_order.id).all()
+    assert any("Aceite por exceção do gestor" in (row.reason or "") for row in history)
 
     paid_req = _create_date(
         admin_client,
