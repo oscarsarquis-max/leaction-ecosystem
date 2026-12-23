@@ -122,6 +122,7 @@ def today_board(session: Session, settings: Settings, day: str, *, now: datetime
     items_by_order = _items_for(session, [row.id for row in orders])
     payments = _payments_for(session, [row.id for row in orders])
     products = _products_for(session, items_by_order)
+    kit_breads = _kit_breads(session)
     deliveries = []
     for order in orders:
         bucket = classify_payment(order, payments.get(order.id, []))
@@ -141,7 +142,7 @@ def today_board(session: Session, settings: Settings, day: str, *, now: datetime
                 "time": clock,
                 "customer": customer_short_name(order.customer_name),
                 "modality": order.fulfillment_modality or "pickup",
-                "summary": _summary(items_by_order.get(order.id, [])),
+                "summary": _summary(items_by_order.get(order.id, []), products, kit_breads),
                 "payment_label": _payment_label(bucket),
                 "paid": bucket in {"paid", "no_amount"},
                 "late": late,
@@ -154,7 +155,11 @@ def today_board(session: Session, settings: Settings, day: str, *, now: datetime
         if order.status not in BAKE_STATUSES:
             continue
         for item in items_by_order.get(order.id, []):
-            for name, qty in _bake_lines(item, products.get(item.product_id) if item.product_id else None):
+            for name, qty in _bake_lines(
+                item,
+                products.get(item.product_id) if item.product_id else None,
+                kit_breads,
+            ):
                 bake_map[name] = bake_map.get(name, 0) + qty
     bake = [{"name": name, "qty": qty} for name, qty in sorted(bake_map.items())]
     return {
@@ -301,10 +306,20 @@ def _products_for(session: Session, items_by_order: dict[UUID, list[OrderItem]])
     return {row.id: row for row in session.scalars(select(Product).where(Product.id.in_(ids)))}
 
 
-def _summary(items: list[OrderItem]) -> str:
+def _summary(
+    items: list[OrderItem],
+    products: dict[UUID, Product],
+    kit_breads: list[Product],
+) -> str:
     parts = []
     for item in items:
+        product = products.get(item.product_id) if item.product_id else None
         label = item.shape_name_snapshot or item.dough_name_snapshot or "pão"
+        if product is not None and product.kind == "kit":
+            flavors = _resolved_kit_flavors(item.shape_name_snapshot, kit_breads)
+            if flavors:
+                left = (item.shape_name_snapshot or "").split(" · ", 1)[0]
+                label = f"{left} · {' + '.join(flavors)}" if left else " + ".join(flavors)
         parts.append(f"{item.quantity}× {label}")
     return " · ".join(parts) or "pão"
 
@@ -331,21 +346,35 @@ def _kit_flavors(snapshot: str | None) -> list[str]:
     return [part.strip() for part in right.split(" + ") if part.strip()]
 
 
+def _kit_breads(session: Session) -> list[Product]:
+    return list(
+        session.scalars(
+            select(Product).where(Product.kind == "bread", Product.kit_eligible.is_(True))
+        )
+    )
+
+
+def _resolve_flavor(piece: str, kit_breads: list[Product]) -> str:
+    matches = [row for row in kit_breads if row.name.startswith(piece)]
+    if not matches:
+        return piece
+    matches.sort(key=lambda row: (len(row.name), row.name))
+    return matches[0].name
+
+
+def _resolved_kit_flavors(snapshot: str | None, kit_breads: list[Product]) -> list[str]:
+    return [_resolve_flavor(piece, kit_breads) for piece in _kit_flavors(snapshot)]
+
+
 def _kit_bake_name(flavor: str) -> str:
-    base = flavor.strip()
-    lowered = base.lower()
-    if not lowered.startswith("pão ") and not lowered.startswith("pao "):
-        base = f"Pão de {base}"
-    if "250 g" not in base:
-        base = f"{base} 250 g"
-    if not base.endswith("(kit)"):
-        base = f"{base} (kit)"
-    return base
+    return f"{flavor} · 250 g (kit)"
 
 
-def _bake_lines(item: OrderItem, product: Product | None) -> list[tuple[str, int]]:
+def _bake_lines(
+    item: OrderItem, product: Product | None, kit_breads: list[Product]
+) -> list[tuple[str, int]]:
     if product is not None and product.kind == "kit":
-        flavors = _kit_flavors(item.shape_name_snapshot)
+        flavors = _resolved_kit_flavors(item.shape_name_snapshot, kit_breads)
         if flavors:
             counts: dict[str, int] = {}
             for flavor in flavors:

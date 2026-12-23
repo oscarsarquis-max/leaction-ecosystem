@@ -132,9 +132,58 @@ def test_kit_flavors_sum_into_bake(db: Session) -> None:
     db.commit()
     board = today_board(db, settings, "today")
     names = {row["name"]: row["qty"] for row in board["bake"]}
-    assert names["Pão de Canela 250 g (kit)"] == 3
-    assert names["Pão de Café 250 g (kit)"] == 3
+    assert names["Canela · 250 g (kit)"] == 3
+    assert names["Café · 250 g (kit)"] == 3
     assert board["bread_units"] == 6
+
+
+def _bread(db: Session, name: str) -> Product:
+    product = Product(
+        name=name,
+        slug=f"pao-{uuid4().hex[:8]}",
+        short_description="sabor",
+        featured_image_alt="pão",
+        editorial_status=EditorialStatus.PUBLISHED.value,
+        is_available=True,
+        kind="bread",
+        kit_eligible=True,
+    )
+    db.add(product)
+    db.flush()
+    return product
+
+
+def test_truncated_kit_snapshot_resolves_full_flavor_name(db: Session) -> None:
+    settings = get_settings()
+    day = datetime.now(ZONE).date()
+    kit, variant = _kit_pair(db)
+    lemon = "Pão de Limão Sicicilano (Lemon Bread)"
+    rolled = "Rolled Bread de Pepperoni com Muçarela e Manteiga de Alho"
+    _bread(db, lemon)
+    _bread(db, rolled)
+    order = _order(db, day=day, status="confirmed", clock=time(9, 0), name="Ana Silva")
+    snapshot = "Pacote com 2 unidades · Pão de Limão Sicicilano (Lemon Bread) + Rolled Bread de Pepperoni com Muçarela e Manteiga de Alh"
+    _item(db, order, kit, variant, snapshot=snapshot, qty=2)
+    db.commit()
+    board = today_board(db, settings, "today")
+    names = {row["name"]: row["qty"] for row in board["bake"]}
+    assert names[f"{lemon} · 250 g (kit)"] == 2
+    assert names[f"{rolled} · 250 g (kit)"] == 2
+    assert board["deliveries"][0]["summary"] == f"2× Pacote com 2 unidades · {lemon} + {rolled}"
+
+
+def test_flavor_without_pao_keeps_catalog_name(db: Session) -> None:
+    settings = get_settings()
+    day = datetime.now(ZONE).date()
+    kit, variant = _kit_pair(db)
+    rolled = "Rolled Bread de Alho"
+    _bread(db, rolled)
+    order = _order(db, day=day, status="confirmed", clock=time(11, 0), name="Bruno Tavares")
+    _item(db, order, kit, variant, snapshot=f"Pacote com 2 unidades · {rolled} + {rolled}", qty=1)
+    db.commit()
+    names = {row["name"]: row["qty"] for row in today_board(db, settings, "today")["bake"]}
+    assert names[f"{rolled} · 250 g (kit)"] == 2
+    assert all(not name.startswith("Pão de Rolled") for name in names)
 
 
 def test_deliveries_sort_by_time_with_blank_last(db: Session) -> None:
