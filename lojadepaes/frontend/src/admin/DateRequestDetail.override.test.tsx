@@ -61,8 +61,9 @@ describe("aceite do gestor por exceção", () => {
       request({ warnings: ["quinta-feira, 24 de dezembro está em um período fechado na Agenda"] }),
     );
     expect(screen.getByText(/Aceite por exceção/)).toBeInTheDocument();
+    expect(screen.getByText(/Ela escreveu|Escolheu na vitrine/)).toBeInTheDocument();
     expect(screen.getByText(/período fechado na Agenda/)).toBeInTheDocument();
-    const accept = screen.getByRole("button", { name: "Aceitar mesmo assim e enviar para pagamento" });
+    const accept = screen.getByRole("button", { name: "Aceitar mesmo assim e enviar o pagamento" });
     expect(accept).toBeEnabled();
     await userEvent.setup().click(accept);
     expect(onAct).toHaveBeenCalledWith("accept", expect.objectContaining({ operator_override: true }));
@@ -85,7 +86,7 @@ describe("aceite do gestor por exceção", () => {
         ],
       }),
     );
-    const accept = screen.getByRole("button", { name: "Aceitar mesmo assim e enviar para pagamento" });
+    const accept = screen.getByRole("button", { name: "Criar outro pedido para ela" });
     expect(accept).toBeEnabled();
     await userEvent.setup().click(accept);
     expect(onAct).toHaveBeenCalledWith(
@@ -96,7 +97,7 @@ describe("aceite do gestor por exceção", () => {
 
   it("sem aviso, o botão mantém o texto de sempre", () => {
     show(request({}));
-    expect(screen.getByRole("button", { name: "Aceitar data solicitada e enviar para pagamento" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Aceitar e enviar o pagamento" })).toBeEnabled();
   });
 
   it("kit escrito na mensagem: escolhe o kit e os sabores, e o aceite leva os sabores", async () => {
@@ -147,7 +148,7 @@ describe("aceite do gestor por exceção", () => {
     await user.selectOptions(screen.getByLabelText("Sabor do pão 1"), "canela");
     await user.selectOptions(screen.getByLabelText("Sabor do pão 2"), "cafe");
     expect(onQuote).toHaveBeenLastCalledWith([{ variant_id: "v-kit2", quantity: 1, kit_choices: ["canela", "cafe"] }]);
-    const accept = await screen.findByRole("button", { name: "Aceitar data solicitada e enviar para pagamento" });
+    const accept = await screen.findByRole("button", { name: "Aceitar e enviar o pagamento" });
     await user.click(accept);
     expect(onAct).toHaveBeenCalledWith(
       "accept",
@@ -160,7 +161,7 @@ describe("aceite do gestor por exceção", () => {
     const user = userEvent.setup();
     fireEvent.change(screen.getByLabelText("Data da fornada"), { target: { value: "2026-12-26" } });
     expect(screen.getByText(/Data combinada com a cliente/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Aceitar data solicitada e enviar para pagamento" }));
+    await user.click(screen.getByRole("button", { name: "Aceitar e enviar o pagamento" }));
     expect(onAct).toHaveBeenCalledWith("accept", expect.objectContaining({ proposed_date: "2026-12-26" }));
   });
 
@@ -169,7 +170,8 @@ describe("aceite do gestor por exceção", () => {
     detail.allowed_actions = [...detail.allowed_actions, "close_silent"];
     const onAct = show(detail);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Cancelar sem avisar a cliente" }));
+    await user.click(screen.getByRole("button", { name: /Mais ações/ }));
+    await user.click(screen.getByRole("button", { name: /^Cancelar Sai da fila/ }));
     const cancel = screen.getByRole("button", { name: "Cancelar solicitação" });
     expect(cancel).toBeDisabled();
     await user.type(screen.getByLabelText(/Motivo interno/), "duplicada");

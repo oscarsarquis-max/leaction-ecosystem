@@ -316,7 +316,8 @@ describe("gestão de pedidos", () => {
     );
     expect(screen.getAllByText("Pagamento: Sem cobrança").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /cobrar|aprovar pagamento|gerar link|estornar/i })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: /Mais ações/ }));
+    await user.click(screen.getByRole("button", { name: /^Cancelar Sai da fila/ }));
     const confirmCancel = screen.getByRole("button", { name: "Confirmar cancelamento" });
     expect(confirmCancel).toBeDisabled();
     await user.type(screen.getByLabelText(/Motivo do cancelamento/), "cliente desistiu");
@@ -491,17 +492,17 @@ describe("gestão de pedidos", () => {
         onRetry={() => undefined}
       />,
     );
-    expect(screen.getByText("SD15BD4592")).toBeInTheDocument();
-    expect(screen.getByText(/Sem cobrança até o aceite/)).toBeInTheDocument();
-    expect(screen.getByText(/Dados de entrega pendentes/)).toBeInTheDocument();
+    expect(screen.getByText(/SD15BD4592/)).toBeInTheDocument();
+    expect(screen.getByText("ela informa no pagamento")).toBeInTheDocument();
     expect(screen.queryByText("Cliente avisado")).not.toBeInTheDocument();
     expect(screen.queryByText("Encerrar sem enviar mensagem")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Data alternativa")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Aceitar data solicitada e enviar para pagamento" }));
+    await user.click(screen.getByRole("button", { name: "Aceitar e enviar o pagamento" }));
     expect(onAct).toHaveBeenCalledWith("accept", expect.objectContaining({ address: null }));
     await user.click(screen.getByRole("button", { name: "Propor outra data" }));
     expect(screen.getAllByLabelText("Data alternativa")).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Não será possível atender" }));
+    await user.click(screen.getByRole("button", { name: /Mais ações/ }));
+    await user.click(screen.getByRole("button", { name: /Recusar e avisar a cliente/ }));
     expect(screen.getByRole("button", { name: "Enviar justificativa e encerrar" })).toBeDisabled();
     await user.type(screen.getByLabelText("Justificativa ao cliente"), "nessa data não dá");
     await user.click(screen.getByRole("button", { name: "Enviar justificativa e encerrar" }));
@@ -600,12 +601,12 @@ describe("gestão de pedidos", () => {
         onQuote={onQuote}
       />,
     );
-    expect(screen.getByText(/A quantidade 1 está informada/)).toBeInTheDocument();
+    expect(screen.getByText(/Escolha o produto para ver o preço/)).toBeInTheDocument();
     expect(screen.queryByText(/faltam os pães/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enviar acesso para o cliente completar" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Pendências que não impedem o aceite nem o pagamento/)).toBeInTheDocument();
-    expect(await screen.findByText(/24,90/)).toBeInTheDocument();
-    const accept = screen.getByRole("button", { name: "Aceitar data solicitada e enviar para pagamento" });
+    expect(screen.getByText(/Ainda falta \(não impede o aceite\)/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/24,90/)).length).toBeGreaterThan(0);
+    const accept = screen.getByRole("button", { name: "Aceitar e enviar o pagamento" });
     expect(accept).toBeEnabled();
     await user.click(accept);
     expect(onAct).toHaveBeenCalledWith(

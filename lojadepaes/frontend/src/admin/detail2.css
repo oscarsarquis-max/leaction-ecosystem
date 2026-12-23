@@ -1,0 +1,69 @@
+/* Telas de gestão simplificadas (solicitação de data e pedido).
+   Ordem fixa: quem/o quê/quando/quanto → uma ação principal → Mais ações → detalhes recolhidos. */
+.d2{max-width:560px;margin:0 auto;padding:0 0 32px;display:flex;flex-direction:column;gap:12px}
+.d2-head{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.d2-back{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);font-size:1.1rem;cursor:pointer;border-radius:22px}
+.d2-back:hover{background:var(--sage)}
+.d2-headtext{display:flex;flex-direction:column;flex:1;min-width:0}
+.d2-eyebrow{font-size:12px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
+.d2-when{font-weight:700}
+.d2-chip{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f6e7df;color:#7a3d29;white-space:nowrap}
+.d2-chip.is-ok{background:#e2ecdc;color:#2f5527}
+.d2-chip.is-off{background:#ecebe4;color:#55584b}
+.d2-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:11px;text-align:center;color:var(--muted)}
+.d2-steps li{display:flex;flex-direction:column;gap:6px}
+.d2-steps li::before{content:"";height:6px;border-radius:3px;background:var(--line)}
+.d2-steps li.is-done{color:#2f5527;font-weight:700}
+.d2-steps li.is-done::before{background:#4d7a43}
+.d2-steps li.is-now{color:var(--ink);font-weight:700}
+.d2-steps li.is-now::before{background:var(--terra)}
+.d2-who{display:flex;flex-direction:column;gap:6px}
+.d2-who h1{margin:0;font-family:"Playfair Display",serif;font-size:1.6rem;font-weight:600;line-height:1.2}
+.d2-contacts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem}
+.d2-contacts a{color:var(--terra)}
+.d2-quote{margin:6px 0 0;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.d2-quote small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.d2-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.d2 .d2-card h2{margin:0;font-size:1.05rem;font-family:inherit;font-weight:700}
+.d2-card label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.d2-card select,.d2-card input,.d2-card textarea{color:var(--ink)}
+.d2-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.d2-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.d2-facts div{display:flex;flex-direction:column;min-width:0}
+.d2-facts span{font-size:12px;color:var(--muted)}
+.d2-facts strong{overflow-wrap:anywhere}
+.d2-line{display:flex;justify-content:space-between;gap:12px}
+.d2-line small{display:block;color:var(--muted);font-size:.88rem}
+.d2-total{background:var(--sage);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.d2-total .d2-line:last-child{font-weight:700;font-size:1.1rem}
+.d2-note{margin:0;padding:10px 12px;background:#fbf1e3;border-radius:10px;font-size:.92rem;color:#5c4214}
+.d2-note ul{margin:4px 0 0;padding-left:18px}
+.d2-alert{margin:0;padding:10px 12px;background:#fbe9e4;border-radius:10px;font-size:.92rem;color:#7a2a17}
+.d2-actions{display:flex;flex-direction:column;gap:10px}
+.d2-actions .admin-primary{min-height:54px;border-radius:12px;font-size:1rem;font-weight:700}
+.d2-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.d2-row button{min-height:48px;border-radius:12px}
+.d2-menu{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.d2-menu button{min-height:56px;padding:10px 16px;border:0;border-bottom:1px solid #efeee6;background:#fff;text-align:left;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.d2-menu button:last-child{border-bottom:0}
+.d2-menu button:hover{background:var(--paper)}
+.d2-menu button strong{font-weight:700}
+.d2-menu button small{font-size:13px;color:var(--muted)}
+.d2-menu button.is-danger strong{color:#8a2b17}
+.d2-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.d2-panel label{display:flex;flex-direction:column;gap:6px}
+.d2-link{justify-self:start;border:0;background:none;color:var(--terra);font:inherit;font-weight:700;min-height:44px;padding:0 4px;align-self:flex-start;cursor:pointer}
+.d2-details{border-top:1px solid var(--line);padding-top:4px}
+.d2-details summary{min-height:44px;display:flex;align-items:center;color:var(--muted);cursor:pointer}
+.d2-details h3{font-size:.95rem;margin:14px 0 6px}
+.d2-details ul,.d2-details ol{margin:0;padding-left:18px;font-size:.92rem;color:#55584b}
+.d2-details p{font-size:.92rem;color:#55584b;margin:4px 0}
+@media (min-width:900px){.d2{max-width:640px}}
+
+/* Mesmos ajustes que admin.css aplica em .admin-page>article, para formulários dentro dos cartões. */
+.d2 .d2-card{border:1px solid var(--line);border-radius:4px;padding:18px;background:#fffdf9;margin-bottom:16px;min-width:0}
+.d2 .d2-card .admin-adaptation-form label{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;min-height:44px;font-size:14px}
+.d2 .d2-card .admin-adaptation-form input[type="radio"]{width:1.125rem;height:1.125rem;min-width:1.125rem;min-height:1.125rem;margin:0;padding:0;border:0;border-radius:50%;flex:0 0 auto;accent-color:#7e402c;background:transparent}
+.d2 .d2-card input:not([type="checkbox"]):not([type="radio"]),.d2 .d2-card select,.d2 .d2-card textarea{font:inherit;width:100%}
+.d2 .d2-card input[type="checkbox"]{width:1.125rem;height:1.125rem;min-width:1.125rem;min-height:1.125rem;max-width:1.125rem;margin:0;padding:0;border:0;flex:0 0 auto;accent-color:#7e402c;background:transparent}
+.d2 .d2-card textarea{min-height:5.5rem;line-height:1.5;font-size:1rem;resize:vertical}
