@@ -80,21 +80,24 @@ def create_app() -> Flask:
     app.register_blueprint(webhook_bp, url_prefix="/api/webhooks")
 
     with app.app_context():
-        db.create_all()
-        _apply_schema_patches()
-        from app.services.sector_benchmark import ensure_benchmark_baseline
+        from app.core.startup_lock import startup_migration_lock
 
-        ensure_benchmark_baseline()
-        from app.core.bootstrap import ensure_published_framework
+        with startup_migration_lock():
+            db.create_all()
+            _apply_schema_patches()
+            from app.services.sector_benchmark import ensure_benchmark_baseline
 
-        ensure_published_framework()
-        # OKRs canônicos legado para todo tenant (novos e existentes sem matriz).
-        from app.services.okr_service import ensure_canonical_okrs_for_all_tenants
+            ensure_benchmark_baseline()
+            from app.core.bootstrap import ensure_published_framework
 
-        ensure_canonical_okrs_for_all_tenants()
-        from app.services.inove_school_sync import rebuild_gemba_lessons_if_empty
+            ensure_published_framework()
+            # OKRs canônicos legado para todo tenant (novos e existentes sem matriz).
+            from app.services.okr_service import ensure_canonical_okrs_for_all_tenants
 
-        rebuild_gemba_lessons_if_empty()
+            ensure_canonical_okrs_for_all_tenants()
+            from app.services.inove_school_sync import rebuild_gemba_lessons_if_empty
+
+            rebuild_gemba_lessons_if_empty()
 
     @app.get("/api/health")
     def health_check():

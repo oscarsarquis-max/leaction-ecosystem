@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+import logging
+import os
+
 from sqlalchemy import text
 
 from app.database.models import db
+
+logger = logging.getLogger(__name__)
+
+# Índice é otimização. Se a tabela estiver grande e o DDL não terminar, o arranque segue.
+INDEX_LOCK_TIMEOUT_MS = int(os.getenv("CHAMELLEON_AREA_INDEX_LOCK_TIMEOUT_MS", "5000"))
+INDEX_STATEMENT_TIMEOUT_MS = int(os.getenv("CHAMELLEON_AREA_INDEX_TIMEOUT_MS", "15000"))
 
 
 def _columns() -> set[str]:
@@ -58,12 +67,30 @@ def migrate_sprint_area_tematica() -> dict[str, int]:
     rows = 0
     if "area_tematica" in cols:
         rows = db.session.execute(text("SELECT COUNT(*) FROM td_sprints")).scalar() or 0
+
+    db.session.commit()
+    if "area_tematica" in cols:
+        _ensure_area_tematica_index()
+    return {"renamed": renamed, "json_rows": int(json_rows), "rows": int(rows)}
+
+
+def _ensure_area_tematica_index() -> None:
+    """Cria o índice com tempo-limite. Falha ou estouro não derruba o worker."""
+    try:
+        db.session.execute(text(f"SET LOCAL lock_timeout = '{INDEX_LOCK_TIMEOUT_MS}ms'"))
+        db.session.execute(
+            text(f"SET LOCAL statement_timeout = '{INDEX_STATEMENT_TIMEOUT_MS}ms'")
+        )
         db.session.execute(
             text(
                 "CREATE INDEX IF NOT EXISTS ix_td_sprints_area_tematica "
                 "ON td_sprints (area_tematica)"
             )
         )
-
-    db.session.commit()
-    return {"renamed": renamed, "json_rows": int(json_rows), "rows": int(rows)}
+        db.session.commit()
+    except Exception as exc:
+        db.session.rollback()
+        logger.warning(
+            "Índice ix_td_sprints_area_tematica não ficou pronto no arranque: %s",
+            exc,
+        )
