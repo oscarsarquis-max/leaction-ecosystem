@@ -81,7 +81,7 @@ class SectorBenchmarkMathTests(unittest.TestCase):
         hidden = reference_for_viewer({viewer: 3.0, peer: 9.87}, viewer, 3.0, 1.75, 5)
         self.assertEqual(hidden["kind"], "inicial")
         self.assertEqual(hidden["value"], 1.75)
-        self.assertEqual(hidden["label"].startswith("Referencial inicial (PanelDX)"), True)
+        self.assertEqual(hidden["label"].startswith("Referência inicial do setor"), True)
         self.assertIn("2 de 5", hidden["formation"])
         blob = json.dumps(hidden)
         self.assertNotIn("9.87", blob)

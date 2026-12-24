@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import copy
 import logging
-import os
 import re
 from typing import Any
-from urllib.parse import unquote, urlparse
 
 from app.data.rubric_patterns import default_maturity_options, from_ctdi_rubrica
 from app.core.sector_constants import (
@@ -19,6 +17,9 @@ from app.core.sector_constants import (
     SECTOR_LEGACY_DIME_ID,
 )
 from app.core.framework_definitions import FRAMEWORK_KNOWLEDGE, DOMAIN_NAMES_BY_KEY
+from app.data.legacy_snapshot import questions as snapshot_questions
+from app.data.legacy_snapshot import rubrics_for as snapshot_rubrics
+from app.data.legacy_snapshot import snapshot_available
 from app.data.universal_quest_catalog import (
     DIMENSION_META,
     axis_label,
@@ -119,60 +120,38 @@ def _apply_new_framework_universal_hygiene(items: list[dict[str, Any]]) -> list[
     return hygienized
 
 
-def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[str, Any]] | None:
-    """Importa questões de banco externo quando LEGACY_QUEST_DATABASE_URL estiver configurado."""
-    database_url = os.getenv("LEGACY_QUEST_DATABASE_URL")
-    if not database_url:
-        return None
-
-    try:
-        import psycopg2
-        from psycopg2.extras import RealDictCursor
-    except ImportError:
-        logger.warning("psycopg2 indisponível — usando catálogo estático universal.")
-        return None
-
-    parsed = urlparse(database_url)
-    dbname = (parsed.path or "/LeAction_SysF").lstrip("/")
-    if "?" in dbname:
-        dbname = dbname.split("?", 1)[0]
-
-    connect_kwargs: dict[str, Any] = {
-        "host": parsed.hostname or "127.0.0.1",
-        "port": parsed.port or 5432,
-        "dbname": dbname,
-        "user": unquote(parsed.username or "postgres"),
-        "password": unquote(parsed.password or ""),
-        "client_encoding": "UTF8",
-    }
-
-    try:
-        conn = psycopg2.connect(**connect_kwargs)
-    except Exception as exc:
-        logger.warning("Não foi possível conectar ao banco legado (%s). Usando catálogo estático.", exc)
-        return None
-
-    try:
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            SELECT q.id_ques,
-                   q.desc_ques,
-                   q.id_dime,
-                   q.id_doma,
-                   q.prefu_ques,
-                   q.setor_ques,
-                   q.presurvey_ques
-            FROM ctdi_quest q
-            WHERE q.id_dime IN (1, 2, 3, 5)
-              AND q.id_doma IS NOT NULL
-              AND UPPER(COALESCE(q.setor_ques, 'GERAL')) = 'GERAL'
-              AND UPPER(TRIM(COALESCE(q.setor_ques, ''))) NOT IN ('EDUCACAO', 'EDUCAÇÃO')
-            ORDER BY q.id_dime, q.id_doma, q.prefu_ques, q.id_ques
-            """
+def _universal_question_rows() -> list[dict[str, Any]]:
+    rows = []
+    for row in snapshot_questions():
+        if row.get("id_doma") is None:
+            continue
+        if int(row["id_dime"]) not in (1, 2, 3, 5):
+            continue
+        setor = row.get("setor_ques")
+        if str(setor or "GERAL").upper() != "GERAL":
+            continue
+        if str(setor or "").strip().upper() in {"EDUCACAO", "EDUCAÇÃO"}:
+            continue
+        rows.append(row)
+    rows.sort(
+        key=lambda row: (
+            int(row["id_dime"]),
+            int(row["id_doma"]),
+            str(row.get("prefu_ques") or ""),
+            int(row["id_ques"]),
         )
-        rows = cur.fetchall()
+    )
+    return rows
 
+
+def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[str, Any]] | None:
+    """Importa questões universais do snapshot versionado."""
+    if not snapshot_available():
+        logger.error("Snapshot legado ausente. Catálogo universal não foi montado a partir do legado.")
+        return None
+
+    try:
+        rows = _universal_question_rows()
         if not rows:
             return None
 
@@ -188,18 +167,7 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
         ques_ids = list({r["id_ques"] for r in rows})
         if LEGACY_DA_DC_FUTURE_QUES_ID not in ques_ids:
             ques_ids.append(LEGACY_DA_DC_FUTURE_QUES_ID)
-        cur.execute(
-            """
-            SELECT id_ques, grad_rubr, label_rubr, desc_rubr
-            FROM ctdi_rubricas
-            WHERE id_ques = ANY(%s)
-            ORDER BY id_ques, grad_rubr ASC
-            """,
-            (ques_ids,),
-        )
-        rubrics_by_ques: dict[int, list[dict[str, Any]]] = {}
-        for rub in cur.fetchall():
-            rubrics_by_ques.setdefault(rub["id_ques"], []).append(rub)
+        rubrics_by_ques = snapshot_rubrics(ques_ids)
 
         seen_ids: set[int] = set()
         items: list[dict[str, Any]] = []
@@ -264,10 +232,8 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
 
         return items if items else None
     except Exception as exc:
-        logger.warning("Falha ao ler questões do banco legado: %s", exc)
+        logger.warning("Falha ao ler questões do snapshot legado: %s", exc)
         return None
-    finally:
-        conn.close()
 
 
 # PanelDX legado não cadastrou GERAL Futuro para DA × Cultura de Dados (id_dime=5, id_doma=4).
@@ -365,10 +331,11 @@ def load_universal_assessment_items(*, for_new_framework: bool = False) -> list[
     from_db = _load_from_legacy_database(for_new_framework=for_new_framework)
     if from_db:
         items = from_db
-        source = "banco legado"
+        source = "snapshot legado"
     else:
         items = get_universal_assessment_items()
         source = "catálogo estático"
+        logger.warning("Template genérico usado no catálogo universal: snapshot legado indisponível.")
 
     items = _apply_new_framework_universal_hygiene(items)
     logger.info(
@@ -381,61 +348,31 @@ def load_universal_assessment_items(*, for_new_framework: bool = False) -> list[
 
 def _load_la_from_legacy_database() -> list[dict[str, Any]] | None:
     """Questões da dimensão LA (Educação) — id_dime=4, setor EDUCACAO."""
-    database_url = os.getenv("LEGACY_QUEST_DATABASE_URL")
-    if not database_url:
+    if not snapshot_available():
+        logger.error("Snapshot legado ausente. Questões LA não foram montadas a partir do legado.")
         return None
 
     try:
-        import psycopg2
-        from psycopg2.extras import RealDictCursor
-    except ImportError:
-        return None
-
-    parsed = urlparse(database_url)
-    dbname = (parsed.path or "/LeAction_SysF").lstrip("/").split("?")[0]
-
-    try:
-        conn = psycopg2.connect(
-            host=parsed.hostname or "127.0.0.1",
-            port=parsed.port or 5432,
-            dbname=dbname,
-            user=unquote(parsed.username or "postgres"),
-            password=unquote(parsed.password or ""),
-            client_encoding="UTF8",
+        rows = []
+        for row in snapshot_questions():
+            if int(row.get("id_dime") or 0) != int(SECTOR_LEGACY_DIME_ID):
+                continue
+            if row.get("id_doma") is None:
+                continue
+            if str(row.get("setor_ques") or "").upper() != str(DEFAULT_SECTOR_LEGACY_SETOR).upper():
+                continue
+            rows.append(row)
+        rows.sort(
+            key=lambda row: (
+                int(row["id_doma"]),
+                str(row.get("prefu_ques") or ""),
+                int(row["id_ques"]),
+            )
         )
-    except Exception as exc:
-        logger.warning("Conexão legado indisponível para questões LA: %s", exc)
-        return None
-
-    try:
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            SELECT q.id_ques, q.desc_ques, q.id_doma, q.prefu_ques, q.setor_ques, q.presurvey_ques
-            FROM ctdi_quest q
-            WHERE q.id_dime = %s
-              AND q.id_doma IS NOT NULL
-              AND UPPER(COALESCE(q.setor_ques, '')) = %s
-            ORDER BY q.id_doma, q.prefu_ques, q.id_ques
-            """,
-            (SECTOR_LEGACY_DIME_ID, DEFAULT_SECTOR_LEGACY_SETOR),
-        )
-        rows = cur.fetchall()
         if not rows:
             return None
 
-        cur.execute(
-            """
-            SELECT id_ques, grad_rubr, label_rubr, desc_rubr
-            FROM ctdi_rubricas
-            WHERE id_ques = ANY(%s)
-            ORDER BY id_ques, grad_rubr ASC
-            """,
-            ([r["id_ques"] for r in rows],),
-        )
-        rubrics_by_ques: dict[int, list[dict[str, Any]]] = {}
-        for rub in cur.fetchall():
-            rubrics_by_ques.setdefault(rub["id_ques"], []).append(rub)
+        rubrics_by_ques = snapshot_rubrics([r["id_ques"] for r in rows])
 
         seen_ids: set[int] = set()
         items: list[dict[str, Any]] = []
@@ -482,10 +419,8 @@ def _load_la_from_legacy_database() -> list[dict[str, Any]] | None:
             )
         return items if items else None
     except Exception as exc:
-        logger.warning("Falha ao ler questões LA do banco legado: %s", exc)
+        logger.warning("Falha ao ler questões LA do snapshot legado: %s", exc)
         return None
-    finally:
-        conn.close()
 
 
 def _la_items_from_framework_knowledge() -> list[dict[str, Any]]:
@@ -546,41 +481,15 @@ def load_la_sector_assessment_items() -> list[dict[str, Any]]:
     """Questões setoriais Educação (dimensão LA) — banco legado ou template estático."""
     from_db = _load_la_from_legacy_database()
     if from_db:
-        logger.info("Catálogo LA/Educação: %d questões do banco legado.", len(from_db))
+        logger.info("Catálogo LA/Educação: %d questões do snapshot legado.", len(from_db))
         return from_db
 
     static = _la_items_from_framework_knowledge()
-    logger.info("Catálogo LA/Educação: %d questões do template estático.", len(static))
+    logger.warning(
+        "Template genérico usado no catálogo LA/Educação: %d questões. Snapshot legado indisponível.",
+        len(static),
+    )
     return static
-
-
-def _legacy_connection():
-    """Abre o Postgres do PanelDX. Devolve None se a URL não existir ou a conexão falhar."""
-    database_url = os.getenv("LEGACY_QUEST_DATABASE_URL")
-    if not database_url:
-        return None
-    try:
-        import psycopg2
-    except ImportError:
-        logger.warning("psycopg2 indisponível — catálogo completo não carregado.")
-        return None
-
-    parsed = urlparse(database_url)
-    dbname = (parsed.path or "/LeAction_SysF").lstrip("/")
-    if "?" in dbname:
-        dbname = dbname.split("?", 1)[0]
-    try:
-        return psycopg2.connect(
-            host=parsed.hostname or "127.0.0.1",
-            port=parsed.port or 5432,
-            dbname=dbname,
-            user=unquote(parsed.username or "postgres"),
-            password=unquote(parsed.password or ""),
-            client_encoding="UTF8",
-        )
-    except Exception as exc:
-        logger.warning("Conexão com o banco legado indisponível: %s", exc)
-        return None
 
 
 def _axis_for_legacy_row(dim_key: str, dom_key: str, prefu_label: str, domain_name: str) -> str:
@@ -593,45 +502,26 @@ def _axis_for_legacy_row(dim_key: str, dom_key: str, prefu_label: str, domain_na
 
 
 def _load_education_catalog_from_legacy() -> list[dict[str, Any]] | None:
-    """Todas as perguntas do PanelDX, uma linha por id_ques (GERAL e EDUCACAO)."""
-    conn = _legacy_connection()
-    if conn is None:
+    """Todas as perguntas do legado, uma linha por id_ques (GERAL e EDUCACAO)."""
+    if not snapshot_available():
+        logger.error("Snapshot legado ausente. Catálogo Educação não foi montado a partir do legado.")
         return None
 
     try:
-        from psycopg2.extras import RealDictCursor
-
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            SELECT q.id_ques,
-                   q.desc_ques,
-                   q.id_dime,
-                   q.id_doma,
-                   q.prefu_ques,
-                   q.setor_ques,
-                   q.presurvey_ques
-            FROM ctdi_quest q
-            WHERE q.id_doma IS NOT NULL
-            ORDER BY q.id_dime, q.id_doma, q.prefu_ques, q.id_ques
-            """
+        rows = [row for row in snapshot_questions() if row.get("id_doma") is not None]
+        rows.sort(
+            key=lambda row: (
+                int(row["id_dime"]),
+                int(row["id_doma"]),
+                str(row.get("prefu_ques") or ""),
+                int(row["id_ques"]),
+            )
         )
-        rows = keep_questions_by_legacy_id(list(cur.fetchall()))
+        rows = keep_questions_by_legacy_id(rows)
         if not rows:
             return None
 
-        cur.execute(
-            """
-            SELECT id_ques, grad_rubr, label_rubr, desc_rubr
-            FROM ctdi_rubricas
-            WHERE id_ques = ANY(%s)
-            ORDER BY id_ques, grad_rubr ASC
-            """,
-            ([r["id_ques"] for r in rows],),
-        )
-        rubrics_by_ques: dict[int, list[dict[str, Any]]] = {}
-        for rub in cur.fetchall():
-            rubrics_by_ques.setdefault(rub["id_ques"], []).append(rub)
+        rubrics_by_ques = snapshot_rubrics([r["id_ques"] for r in rows])
 
         items: list[dict[str, Any]] = []
         for row in rows:
@@ -671,20 +561,21 @@ def _load_education_catalog_from_legacy() -> list[dict[str, Any]] | None:
             )
         return items if items else None
     except Exception as exc:
-        logger.warning("Falha ao ler o catálogo completo do banco legado: %s", exc)
+        logger.warning("Falha ao ler o catálogo completo do snapshot legado: %s", exc)
         return None
-    finally:
-        conn.close()
 
 
 def load_education_framework_questions() -> tuple[list[dict[str, Any]], str]:
-    """Catálogo do framework Educação: as 162 perguntas reais, ou o template se o banco falhar."""
+    """Catálogo do framework Educação: as 162 perguntas do snapshot legado."""
     full = _load_education_catalog_from_legacy()
     if full:
-        logger.info("Catálogo Educação: %d perguntas do PanelDX.", len(full))
+        logger.info("Catálogo Educação: %d perguntas do snapshot legado.", len(full))
         return full, "legacy"
     fallback = load_universal_assessment_items() + load_la_sector_assessment_items()
-    logger.info("Catálogo Educação: %d perguntas do fallback (banco legado indisponível).", len(fallback))
+    logger.warning(
+        "Template genérico usado no catálogo Educação: %d perguntas. Snapshot legado indisponível.",
+        len(fallback),
+    )
     return fallback, "fallback"
 
 

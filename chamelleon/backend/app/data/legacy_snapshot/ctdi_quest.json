@@ -1,0 +1,1460 @@
+[
+  {
+    "id_ques": 1,
+    "desc_ques": "Nossa estratégia de TD está claramente definida e comunicada de forma que todos entendam seu papel no processo.",
+    "id_dime": 1,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 2,
+    "desc_ques": "Temos explorado ativamente novas formas de criar e entregar valor para o nosso público na era digital.",
+    "id_dime": 1,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 3,
+    "desc_ques": "A cultura da nossa organização estimula e recompensa a inovação para alcançar nossos objetivos digitais.",
+    "id_dime": 1,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 4,
+    "desc_ques": "A liderança usa dados para guiar a definição da visão e da estratégia de transformação digital.",
+    "id_dime": 1,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 5,
+    "desc_ques": "A colaboração entre differentes áreas é incentivada e formalizada para a construção da visão de futuro digital.",
+    "id_dime": 1,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 6,
+    "desc_ques": "Nossos processos de governança garantem que a estratégia de TD seja executada de forma consistente e eficaz.",
+    "id_dime": 1,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 7,
+    "desc_ques": "As plataformas digitais são escolhidas com base em como elas podem ajudar a alcançar a visão estratégica de longo prazo.",
+    "id_dime": 1,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 8,
+    "desc_ques": "A organização tem um plano claro para desenvolver as competências digitais necessárias para a execução da nossa visão.",
+    "id_dime": 1,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 9,
+    "desc_ques": "Estabelecemos métricas e indicadores claros para monitorar o progresso em direção à nossa visão digital compartilhada.",
+    "id_dime": 1,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 10,
+    "desc_ques": "Os colaboradores se sentem ativamente envolvidos na definição da estratégia de TD, e não apenas na execução.",
+    "id_dime": 2,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 11,
+    "desc_ques": "A cultura da organização motiva os colaboradores a buscar novas formas de gerar valor para o negócio.",
+    "id_dime": 2,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 12,
+    "desc_ques": "Nossa cultura encoraja a experimentação e a aceitação de riscos em projetos de inovação digital.",
+    "id_dime": 2,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 13,
+    "desc_ques": "Os colaboradores são incentivados a usar dados para entender o público e aprimorar suas interações.",
+    "id_dime": 2,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 14,
+    "desc_ques": "Existe uma forte cultura de colaboração, onde as equipes compartilham conhecimentos e ideias para resolver desafios.",
+    "id_dime": 2,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 15,
+    "desc_ques": "A liderança em todos os níveis atua como facilitadora, capacitando os colaboradores para a TD.",
+    "id_dime": 2,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 16,
+    "desc_ques": "Os colaboradores se sentem à vontade e engajados com o uso das plataformas digitais adotadas pela organização.",
+    "id_dime": 2,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 17,
+    "desc_ques": "A organização se preocupa em desenvolver as competências socioemocionais (soft skills) essenciais para a era digital.",
+    "id_dime": 2,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 18,
+    "desc_ques": "Nossas métricas de TD incluem o engajamento dos colaboradores e a satisfação com as novas ferramentas.",
+    "id_dime": 2,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 19,
+    "desc_ques": "Nossa estratégia de TD é flexível o suficiente para se adaptar rapidamente a novas oportunidades e desafios do mercado.",
+    "id_dime": 3,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 20,
+    "desc_ques": "A estrutura da organização permite a criação de novos modelos de negócio e a rápida prototipação de ideias.",
+    "id_dime": 3,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 21,
+    "desc_ques": "Nossa estrutura de trabalho e processos facilitam a inovação contínua, sem excesso de burocracia.",
+    "id_dime": 3,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 22,
+    "desc_ques": "Nossa estrutura organizacional facilita o fluxo de dados entre as áreas, permitindo uma visão holística e informada.",
+    "id_dime": 3,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 23,
+    "desc_ques": "As equipes multidisciplinares são a norma, e a estrutura de trabalho promove a colaboração eficaz.",
+    "id_dime": 3,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 24,
+    "desc_ques": "Nossos processos de governança são ágeis e descentralizados, permitindo a tomada de decisões rápidas e informadas.",
+    "id_dime": 3,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 25,
+    "desc_ques": "A arquitetura de nossas plataformas digitais é modular e permite a rápida adaptação e integração de novas tecnologias.",
+    "id_dime": 3,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 26,
+    "desc_ques": "A organização possui processos ágeis para identificar, contratar e desenvolver talentos com as competências digitais necessárias.",
+    "id_dime": 3,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 27,
+    "desc_ques": "As métricas de TD medem a agilidade da organização, como o tempo de lançamento ou adaptação de ofertas, produtos, serviços ou experiências digitais.",
+    "id_dime": 3,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 28,
+    "desc_ques": "Nossa estratégia de TD inclui a reinvenção do processo de ensino-aprendizagem, aproveitando o potencial da tecnologia.",
+    "id_dime": 4,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 29,
+    "desc_ques": "A TD está nos ajudando a explorar novos formatos de oferta educacional, como experiências híbridas, cursos online, trilhas formativas, certificações ou outras modalidades adequadas ao nosso contexto.",
+    "id_dime": 4,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 30,
+    "desc_ques": "A cultura da organização incentiva educadores e estudantes a experimentar novas metodologias de ensino e aprendizagem com o apoio da tecnologia.",
+    "id_dime": 4,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 31,
+    "desc_ques": "Utilizamos dados e análises para personalizar a experiência de aprendizagem e entender o desempenho dos estudantes.",
+    "id_dime": 4,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 32,
+    "desc_ques": "As plataformas digitais facilitam a colaboração entre educadores e estudantes, bem como entre a própria equipe pedagógica.",
+    "id_dime": 4,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 33,
+    "desc_ques": "Temos processos claros para avaliar e aprovar o uso de novas tecnologias e metodologias pedagógicas.",
+    "id_dime": 4,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 34,
+    "desc_ques": "Nossas plataformas digitais são intuitivas e suportam diversas metodologias, como o aprendizado ativo e gamificação.",
+    "id_dime": 4,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 35,
+    "desc_ques": "A organização investe continuamente no desenvolvimento de competências digitais para os educadores, como o design de experiências de aprendizagem digitais.",
+    "id_dime": 4,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 36,
+    "desc_ques": "Temos métricas específicas para avaliar a eficácia das novas metodologias de ensino e o impacto da tecnologia na aprendizagem.",
+    "id_dime": 4,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 37,
+    "desc_ques": "Nossa estratégia de TD é construída com base em uma visão de arquitetura tecnológica que suportará os objetivos de longo prazo.",
+    "id_dime": 5,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 38,
+    "desc_ques": "A arquitetura digital da organização permite implementar rapidamente novas ofertas, produtos ou serviços educacionais, de forma sustentável e alinhada ao nosso modelo de atuação.",
+    "id_dime": 5,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 39,
+    "desc_ques": "A equipe de tecnologia trabalha de forma colaborativa com as áreas pedagógica e administrativa para prototipar soluções inovadoras.",
+    "id_dime": 5,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 40,
+    "desc_ques": "A infraestrutura de dados da organização facilita a coleta, o armazenamento e a segurança das informações.",
+    "id_dime": 5,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 41,
+    "desc_ques": "As plataformas e ferramentas tecnológicas utilizadas promovem a colaboração e a integração entre as differentes equipes e sistemas.",
+    "id_dime": 5,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 42,
+    "desc_ques": "Temos processos de governança claros para gerir a segurança, a privacidade e a conformidade da nossa arquitetura digital.",
+    "id_dime": 5,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 43,
+    "desc_ques": "Nossa arquitetura tecnológica é moderna, escalável e segura, e está apta a suportar as futuras demandas da TD.",
+    "id_dime": 5,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 44,
+    "desc_ques": "A organização possui profissionais de tecnologia com as competências necessárias para gerir, manter e evoluir nossa arquitetura digital.",
+    "id_dime": 5,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 45,
+    "desc_ques": "Monitoramos métricas de desempenho da nossa arquitetura digital, como a disponibilidade dos sistemas, tempo de resposta e segurança.",
+    "id_dime": 5,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 46,
+    "desc_ques": "No futuro próximo, nossa estratégia de TD deverá nos posicionar como referência no mercado por meio de um modelo de negócio digital inovador.",
+    "id_dime": 1,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 47,
+    "desc_ques": "Desejamos que nossa estratégia digital futura nos permita ampliar o alcance para novos públicos, territórios ou segmentos educacionais de forma escalável.",
+    "id_dime": 1,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 48,
+    "desc_ques": "Almejamos que nossa cultura seja um laboratório constante, onde a experimentação digital e o aprendizado com falhas sejam a principal fonte de vantagem competitiva.",
+    "id_dime": 1,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 49,
+    "desc_ques": "Buscamos que a liderança utilize dados para prever tendências educacionais e tomar decisões proativas que redefinam nosso posicionamento no mercado.",
+    "id_dime": 1,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 50,
+    "desc_ques": "Desejamos uma cultura em que a colaboração transcenda as fronteiras internas, envolvendo parceiros estratégicos e a comunidade na co-criação da visão digital.",
+    "id_dime": 1,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 51,
+    "desc_ques": "Nossa governança deverá ser tão ágil que permitirá a implementação de novas tecnologias em semanas, sem comprometer a segurança ou a conformidade.",
+    "id_dime": 1,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 52,
+    "desc_ques": "Nossas plataformas digitais deverão se tornar um ecossistema inteligente e preditivo, capaz de se antecipar às necessidades do usuário e do negócio.",
+    "id_dime": 1,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 53,
+    "desc_ques": "Queremos que nossa organização seja reconhecida como um polo de talentos digitais no setor educacional, atraindo e desenvolvendo os melhores profissionais da área.",
+    "id_dime": 1,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 54,
+    "desc_ques": "Desejamos que nossas métricas de TD reflitam diretamente o impacto social e econômico de nossa atuação, e não apenas o desempenho operacional interno.",
+    "id_dime": 1,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 55,
+    "desc_ques": "Almejamos que a estratégia de TD seja co-construída ativamente com os colaboradores, dando-lhes autonomia para moldar o futuro do seu próprio trabalho.",
+    "id_dime": 2,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 56,
+    "desc_ques": "Queremos que cada colaborador se sinta um agente de transformação e um embaixador do valor digital que a organização entrega ao público.",
+    "id_dime": 2,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 57,
+    "desc_ques": "Desejamos que a tolerância ao risco seja tão alta que os colaboradores se sintam à vontade para apresentar e testar ideias radicais que possam revolucionar o negócio.",
+    "id_dime": 2,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 58,
+    "desc_ques": "Buscamos que o uso de dados seja uma segunda natureza para todos, empoderando os colaboradores a tomar decisões informadas em suas rotinas diárias.",
+    "id_dime": 2,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 59,
+    "desc_ques": "Almejamos que a colaboração seja orgânica e global, com equipes virtuais trabalhando perfeitamente em projetos interdepartamentais de alto impacto.",
+    "id_dime": 2,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 60,
+    "desc_ques": "Queremos que a liderança inspire a TD, delegando o máximo de poder de decisão e recursos para as equipes na linha de frente.",
+    "id_dime": 2,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 61,
+    "desc_ques": "Desejamos que as plataformas digitais sejam tão intuitivas e personalizadas que gerem uma satisfação e engajamento comparáveis aos melhores produtos de consumo.",
+    "id_dime": 2,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 62,
+    "desc_ques": "Almejamos que o foco no desenvolvimento de competências de liderança e criatividade digital (soft skills) seja o principal diferencial de nossos colaboradores.",
+    "id_dime": 2,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 63,
+    "desc_ques": "Buscamos métricas que avaliem a felicidade, o bem-estar e o sentimento de propósito dos colaboradores no ambiente de trabalho digital.",
+    "id_dime": 2,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 64,
+    "desc_ques": "Nossa estrutura de TD deverá permitir ajustes relevantes na proposta de valor, nos processos e nas ofertas educacionais em resposta a mudanças do contexto.",
+    "id_dime": 3,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 65,
+    "desc_ques": "Desejamos que a estrutura da organização favoreça equipes autônomas, colaborativas e orientadas a resultados, capazes de propor, testar e aprimorar soluções digitais.",
+    "id_dime": 3,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 66,
+    "desc_ques": "Almejamos que a inovação seja um processo contínuo, com ambientes seguros de teste para explorar novas tecnologias antes de sua adoção ampla.",
+    "id_dime": 3,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 67,
+    "desc_ques": "Buscamos que a estrutura promova o acesso em tempo real a todos os dados relevantes, quebrando silos e fornecendo uma única fonte de verdade para a organização.",
+    "id_dime": 3,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 68,
+    "desc_ques": "Queremos uma estrutura totalmente orientada a projetos e resultados, onde as funções e hierarquias tradicionais são secundárias à eficácia da colaboração.",
+    "id_dime": 3,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 69,
+    "desc_ques": "Desejamos que os processos de governança sejam adaptativos e baseados em risco, permitindo que a inovação digital avance rapidamente com supervisão inteligente.",
+    "id_dime": 3,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 70,
+    "desc_ques": "Almejamos uma arquitetura de plataforma flexível, modular e integrável, capaz de apoiar diferentes canais, serviços e experiências digitais.",
+    "id_dime": 3,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 71,
+    "desc_ques": "A organização deverá ser capaz de desenvolver e requalificar continuamente seus colaboradores, mantendo competências digitais compatíveis com as demandas do contexto.",
+    "id_dime": 3,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 72,
+    "desc_ques": "Buscamos métricas que avaliem a resiliência digital da organização, como a capacidade de recuperação de crises e a velocidade de adaptação a mudanças regulatórias, tecnológicas ou educacionais.",
+    "id_dime": 3,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 73,
+    "desc_ques": "Nossa estratégia deverá ampliar e diversificar os ambientes de aprendizagem, integrando experiências presenciais, digitais, híbridas, imersivas e personalizadas, conforme os objetivos educacionais.",
+    "id_dime": 4,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 74,
+    "desc_ques": "Almejamos que a TD fortaleça nossa capacidade de oferecer percursos formativos relevantes, flexíveis e reconhecidos pelo nosso público, ampliando nossa diferenciação no setor educacional.",
+    "id_dime": 4,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 75,
+    "desc_ques": "Queremos que educadores e estudantes codesenvolvam soluções educacionais baseadas em IA, que possam ser testadas, avaliadas e implementadas gradualmente na organização.",
+    "id_dime": 4,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 76,
+    "desc_ques": "Buscamos avançar na personalização das experiências de aprendizagem, utilizando dados e tecnologias para ajustar percursos formativos, recursos de apoio e intervenções pedagógicas de acordo com as necessidades dos estudantes.",
+    "id_dime": 4,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 77,
+    "desc_ques": "Desejamos uma cultura em que os estudantes colaborem rotineiramente em projetos interdisciplinares com colegas, comunidades ou instituições parceiras, em diferentes escalas de atuação.",
+    "id_dime": 4,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 78,
+    "desc_ques": "Nossos processos de governança deverão permitir a adoção criteriosa e ágil de inovações tecnológicas, como Realidade Virtual/Aumentada, Inernet das Coisas e outras tecnologias emergentes, de acordo com os ciclos de planejamento e implementação da instituição.",
+    "id_dime": 4,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 79,
+    "desc_ques": "Almejamos plataformas que possam oferecer experiências de aprendizagem mais imersivas, interativas e acessíveis, quando fizerem sentido para os objetivos educacionais e para o perfil dos estudantes.",
+    "id_dime": 4,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 80,
+    "desc_ques": "Queremos que os educadores sejam capazes de desenhar experiências de aprendizagem digital e apoiar o uso pedagógico da tecnologia, para além da transmissão de conteúdo.",
+    "id_dime": 4,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 81,
+    "desc_ques": "Buscamos métricas que avaliem os resultados de longo prazo dos estudantes, considerando continuidade dos estudos, desenvolvimento de competências, inserção social ou profissional e outros indicadores pertinentes ao nosso contexto.",
+    "id_dime": 4,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 82,
+    "desc_ques": "Nossa arquitetura tecnológica deverá ser escalável, segura, integrada e adequada às necessidades atuais e futuras da organização.",
+    "id_dime": 5,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 83,
+    "desc_ques": "Desejamos que a arquitetura digital permita criar, adaptar e disponibilizar novas ofertas, produtos ou serviços com agilidade, integração e segurança.",
+    "id_dime": 5,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 84,
+    "desc_ques": "Queremos que a equipe de tecnologia apoie o uso qualificado de IA e análise de dados para otimizar processos, serviços e experiências educacionais.",
+    "id_dime": 5,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 85,
+    "desc_ques": "Buscamos que a infraestrutura de dados ofereça informações confiáveis e oportunas para apoiar decisões nas diferentes áreas da organização.",
+    "id_dime": 5,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 86,
+    "desc_ques": "Almejamos que ferramentas e plataformas sejam integradas de forma progressiva, reduzindo retrabalho e transferência manual de dados.",
+    "id_dime": 5,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 87,
+    "desc_ques": "Nossos processos de segurança deverão ser proativos, monitorados e capazes de prevenir, identificar e responder a riscos digitais de forma adequada ao nosso porte e contexto.",
+    "id_dime": 5,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 88,
+    "desc_ques": "Desejamos que nossa arquitetura tecnológica seja capaz de acompanhar o crescimento da base de usuários e os picos de demanda sem perda relevante de desempenho.",
+    "id_dime": 5,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 89,
+    "desc_ques": "A organização deverá desenvolver ou contratar soluções digitais de forma estratégica, equilibrando competências internas, fornecedores e parceiros externos.",
+    "id_dime": 5,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 90,
+    "desc_ques": "Buscamos métricas que avaliem a contribuição da TI para a sustentabilidade, a qualidade, a eficiência e os resultados da organização, e não apenas custos operacionais.",
+    "id_dime": 5,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "GERAL",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 91,
+    "desc_ques": "Nossa estratégia de TD educacional está claramente definida e comunicada, alinhando educadores, equipes administrativas e demais profissionais ao mesmo propósito.",
+    "id_dime": 1,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 92,
+    "desc_ques": "Temos explorado ativamente novas formas de criar e entregar valor educacional, como modelos híbridos, percursos flexíveis e experiências formativas adequadas ao nosso contexto.",
+    "id_dime": 1,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 93,
+    "desc_ques": "A cultura da nossa instituição estimula e recompensa a inovação pedagógica para alcançar nossos objetivos digitais.",
+    "id_dime": 1,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 94,
+    "desc_ques": "A liderança usa dados educacionais, institucionais e de contexto para guiar a definição da estratégia de transformação digital na educação.",
+    "id_dime": 1,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 95,
+    "desc_ques": "A colaboração entre as áreas pedagógica, tecnológica e administrativa é formalizada para a construção da visão de futuro digital.",
+    "id_dime": 1,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 96,
+    "desc_ques": "Nossos processos de governança garantem que a estratégia de TD educacional seja executada com consistência entre cursos, programas, etapas, turmas ou áreas de atuação.",
+    "id_dime": 1,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 97,
+    "desc_ques": "As plataformas de aprendizagem são escolhidas com base em como elas potencializam o projeto pedagógico de longo prazo.",
+    "id_dime": 1,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 98,
+    "desc_ques": "A organização tem um plano claro para desenvolver as competências digitais de educadores e equipes envolvidas na execução da visão.",
+    "id_dime": 1,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 99,
+    "desc_ques": "Estabelecemos indicadores claros para monitorar o progresso da transformação digital no ensino.",
+    "id_dime": 1,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 100,
+    "desc_ques": "Educadores, equipes administrativas e demais profissionais envolvidos sentem-se ativamente incluídos na definição do modelo de educação digital.",
+    "id_dime": 2,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 101,
+    "desc_ques": "A cultura institucional motiva todos a buscarem novas formas de gerar valor e engajamento para o estudante.",
+    "id_dime": 2,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 102,
+    "desc_ques": "Nossa cultura encoraja os educadores a experimentarem novas ferramentas digitais com segurança, abertura ao erro e aprendizagem no processo de adoção.",
+    "id_dime": 2,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 103,
+    "desc_ques": "Os colaboradores são incentivados a usar dados para entender o comportamento dos estudantes e demais públicos atendidos, aprimorando suas interações.",
+    "id_dime": 2,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 104,
+    "desc_ques": "Existe uma forte cultura de troca, onde educadores compartilham boas práticas digitais e recursos educacionais abertos.",
+    "id_dime": 2,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 105,
+    "desc_ques": "As lideranças educacionais atuam como facilitadoras, removendo barreiras para a adoção de tecnologias nos processos de ensino e aprendizagem.",
+    "id_dime": 2,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 106,
+    "desc_ques": "Educadores e estudantes sentem-se engajados e satisfeitos com as plataformas e recursos digitais adotados pela instituição.",
+    "id_dime": 2,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 107,
+    "desc_ques": "A organização desenvolve ativamente competências de empatia e mentoria digital essenciais para o novo papel dos educadores e equipes de apoio à aprendizagem.",
+    "id_dime": 2,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 108,
+    "desc_ques": "Nossas métricas de TD incluem o bem-estar e a percepção de valor dos colaboradores com as ferramentas digitais.",
+    "id_dime": 2,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 109,
+    "desc_ques": "Nossa estratégia permite adaptar propostas pedagógicas, currículos, programas, cursos ou experiências formativas diante de novas demandas educacionais.",
+    "id_dime": 3,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 110,
+    "desc_ques": "A estrutura permite criar rapidamente novas ofertas educacionais, como cursos, oficinas, trilhas, projetos, programas ou experiências digitais.",
+    "id_dime": 3,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 111,
+    "desc_ques": "Nossos processos facilitam a inovação contínua no ensino, reduzindo burocracias que impedem a atualização tecnológica.",
+    "id_dime": 3,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 112,
+    "desc_ques": "A estrutura organizacional integra dados educacionais, administrativos e financeiros, permitindo uma visão holística da jornada do estudante.",
+    "id_dime": 3,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 113,
+    "desc_ques": "Equipes multidisciplinares, envolvendo áreas pedagógicas, tecnológicas, administrativas e, quando possível, design de experiência, trabalham juntas na criação de novas experiências de ensino.",
+    "id_dime": 3,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 114,
+    "desc_ques": "Nossa governança é ágil, permitindo que decisões sobre ferramentas pedagógicas sejam tomadas com participação das equipes mais próximas da prática educacional.",
+    "id_dime": 3,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 115,
+    "desc_ques": "A arquitetura de sistemas permite integrar facilmente ferramentas e serviços educacionais externos ao nosso ecossistema atual.",
+    "id_dime": 3,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 116,
+    "desc_ques": "Possuímos processos ágeis para atrair e reter talentos com competências pedagógicas, digitais e tecnológicas adequadas ao nosso contexto.",
+    "id_dime": 3,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 117,
+    "desc_ques": "Medimos a agilidade da instituição em responder a mudanças regulatórias, tecnológicas, pedagógicas ou de mercado relevantes ao seu contexto educacional.",
+    "id_dime": 3,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 118,
+    "desc_ques": "Nossa arquitetura tecnológica suporta os objetivos pedagógicos de longo prazo com estabilidade.",
+    "id_dime": 5,
+    "id_doma": 1,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 119,
+    "desc_ques": "A arquitetura digital permite o lançamento rápido de novos ambientes, canais ou serviços digitais para estudantes e demais públicos da instituição.",
+    "id_dime": 5,
+    "id_doma": 2,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 120,
+    "desc_ques": "A equipe de TI trabalha como parceira estratégica de educadores e equipes pedagógicas para prototipar soluções de ensino inovadoras.",
+    "id_dime": 5,
+    "id_doma": 3,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 121,
+    "desc_ques": "Nossa infraestrutura de dados garante a coleta segura, a integridade e a proteção das informações educacionais, administrativas e dos estudantes.",
+    "id_dime": 5,
+    "id_doma": 4,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 122,
+    "desc_ques": "As ferramentas tecnológicas promovem integração fluida entre os ambientes de aprendizagem, os sistemas de gestão educacional e os processos administrativos e financeiros.",
+    "id_dime": 5,
+    "id_doma": 5,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 123,
+    "desc_ques": "Temos processos claros para garantir a cibersegurança e a proteção de dados (LGPD) no ambiente digital de aprendizagem e nos dados dos estudantes.",
+    "id_dime": 5,
+    "id_doma": 6,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 124,
+    "desc_ques": "Nossa arquitetura é escalável o suficiente para suportar picos de acesso em períodos críticos da operação educacional, como inscrições, matrículas, avaliações, entregas ou eventos.",
+    "id_dime": 5,
+    "id_doma": 7,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 125,
+    "desc_ques": "Possuímos especialistas em tecnologia educacional capazes de evoluir nossa infraestrutura digital continuamente.",
+    "id_dime": 5,
+    "id_doma": 8,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 126,
+    "desc_ques": "Monitoramos o desempenho técnico (disponibilidade e resposta) com foco na experiência de uso de estudantes, educadores e equipes da instituição.",
+    "id_dime": 5,
+    "id_doma": 9,
+    "prefu_ques": "P",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 127,
+    "desc_ques": "Almejamos que nossa estratégia de TD transforme a instituição em referência em educação digital, inovando nos modelos educacionais e nas formas de oferta e acompanhamento da aprendizagem.",
+    "id_dime": 1,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 128,
+    "desc_ques": "Desejamos que nossa presença digital permita ampliar o alcance dos nossos programas educacionais, com escalabilidade, qualidade e adequação aos públicos atendidos.",
+    "id_dime": 1,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 129,
+    "desc_ques": "Buscamos uma cultura de experimentação onde novas metodologias pedagógicas digitais sejam testadas e aprimoradas constantemente com base em evidências.",
+    "id_dime": 1,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 130,
+    "desc_ques": "Almejamos que a gestão educacional utilize análise de dados de aprendizagem para antecipar necessidades dos estudantes e personalizar jornadas futuras.",
+    "id_dime": 1,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 131,
+    "desc_ques": "Desejamos um ecossistema educacional aberto, em que a colaboração com parceiros, EdTechs e outras instituições amplie a visão e o alcance digital da nossa marca.",
+    "id_dime": 1,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 132,
+    "desc_ques": "Nossa governança digital deverá permitir a adoção de novas ferramentas educacionais com agilidade, garantindo ética e proteção de dados dos estudantes.",
+    "id_dime": 1,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 133,
+    "desc_ques": "Queremos ambientes digitais de aprendizagem que funcionem como assistentes inteligentes, antecipando dificuldades e sugerindo conteúdos ou apoios de forma proativa.",
+    "id_dime": 1,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 134,
+    "desc_ques": "Buscamos ser uma instituição atrativa para profissionais que desejam liderar e impulsionar a transformação digital na educação.",
+    "id_dime": 1,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 135,
+    "desc_ques": "Nossas métricas futuras deverão medir os resultados dos estudantes e o impacto da transformação digital na qualidade da aprendizagem e na inclusão social.",
+    "id_dime": 1,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 136,
+    "desc_ques": "Desejamos que educadores e equipes pedagógicas sejam protagonistas na criação de novas experiências de aprendizagem digital.",
+    "id_dime": 2,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 137,
+    "desc_ques": "Queremos que cada colaborador se sinta responsável por facilitar o sucesso do estudante por meio de um atendimento digital humanizado e eficiente.",
+    "id_dime": 2,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 138,
+    "desc_ques": "Almejamos um ambiente no qual os educadores tenham segurança psicológica para testar tecnologias inovadoras em ambientes de aprendizagem, sem medo de falhas técnicas.",
+    "id_dime": 2,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 139,
+    "desc_ques": "Buscamos que o domínio de dados educacionais seja uma competência de todos, permitindo intervenções pedagógicas mais precisas no dia a dia.",
+    "id_dime": 2,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 140,
+    "desc_ques": "Desejamos uma colaboração fluida entre as áreas pedagógica, administrativa e de suporte, focada em remover barreiras digitais para os estudantes.",
+    "id_dime": 2,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 141,
+    "desc_ques": "Queremos uma liderança que empodere as equipes responsáveis por áreas, programas, cursos, turmas ou etapas de ensino a decidir sobre as tecnologias mais adequadas às suas realidades.",
+    "id_dime": 2,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 142,
+    "desc_ques": "Almejamos que os ambientes digitais de aprendizagem ofereçam uma experiência de uso simples, envolvente e adequada ao perfil dos estudantes e educadores.",
+    "id_dime": 2,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 143,
+    "desc_ques": "Buscamos desenvolver competências socioemocionais e digitais nos educadores, fortalecendo seu papel de mediação, orientação e apoio à aprendizagem em contextos digitais.",
+    "id_dime": 2,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 144,
+    "desc_ques": "Desejamos métricas que avaliem o engajamento, o propósito e a satisfação da comunidade educacional no ecossistema digital da instituição.",
+    "id_dime": 2,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 145,
+    "desc_ques": "Nossa estrutura deve permitir lançar novos formatos de aprendizagem, como trilhas, módulos, oficinas, cursos ou certificações, com agilidade e qualidade.",
+    "id_dime": 3,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 146,
+    "desc_ques": "Desejamos organizar equipes ou frentes de trabalho voltadas à melhoria da experiência dos estudantes, resolvendo jornadas específicas de forma ágil e colaborativa.",
+    "id_dime": 3,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 147,
+    "desc_ques": "Almejamos processos de inovação educacional que permitam testar propostas pedagógicas, recursos digitais e tecnologias antes de sua adoção em maior escala.",
+    "id_dime": 3,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 148,
+    "desc_ques": "Buscamos que a jornada do estudante, desde o primeiro contato até a conclusão ou continuidade do vínculo formativo, seja acompanhada por dados integrados e acessíveis às áreas responsáveis.",
+    "id_dime": 3,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 149,
+    "desc_ques": "Queremos uma estrutura organizacional baseada na agilidade educacional, em que a colaboração entre áreas, equipes e especialidades favoreça a inovação e a melhoria contínua.",
+    "id_dime": 3,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 150,
+    "desc_ques": "Desejamos que os processos de conformidade com órgãos reguladores, mantenedores, redes, sistemas de ensino ou normas aplicáveis sejam integrados à nossa governança digital.",
+    "id_dime": 3,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 151,
+    "desc_ques": "Almejamos uma arquitetura de sistemas que permita integrar novos serviços educacionais externos de forma segura, ágil e progressiva.",
+    "id_dime": 3,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 152,
+    "desc_ques": "A instituição deverá desenvolver continuamente as competências digitais de educadores e equipes envolvidas na aprendizagem, mantendo-os preparados para novas demandas dos estudantes.",
+    "id_dime": 3,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 153,
+    "desc_ques": "Buscamos métricas que avaliem a resiliência educacional digital, como a capacidade de manter as operações e a aprendizagem em diferentes cenários de crise.",
+    "id_dime": 3,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 154,
+    "desc_ques": "Nossa tecnologia educacional deve favorecer acesso seguro, flexível e contínuo aos recursos de aprendizagem, em diferentes dispositivos e contextos de uso.",
+    "id_dime": 5,
+    "id_doma": 1,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 155,
+    "desc_ques": "Desejamos uma arquitetura digital que permita criar e disponibilizar ambientes de aprendizagem personalizados para novas turmas, programas, cursos, componentes ou trilhas formativas com agilidade.",
+    "id_dime": 5,
+    "id_doma": 2,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 156,
+    "desc_ques": "Queremos que a área responsável por tecnologia apoie o uso qualificado de IA aplicada à educação, incluindo assistentes digitais, recursos de apoio pedagógico e soluções adequadas ao nosso contexto.",
+    "id_dime": 5,
+    "id_doma": 3,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 157,
+    "desc_ques": "Nossa infraestrutura de dados será capaz de garantir a coleta segura, a integridade e a proteção das informações educacionais, administrativas e dos estudantes, tendo em vista as mudanças constantes no contexto legal e tecnológico.",
+    "id_dime": 5,
+    "id_doma": 4,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 158,
+    "desc_ques": "Almejamos maior integração entre sistemas educacionais, administrativos, financeiros e de aprendizagem, reduzindo retrabalho e processos manuais.",
+    "id_dime": 5,
+    "id_doma": 5,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 159,
+    "desc_ques": "Nossos processos de cibersegurança devem proteger a integridade das avaliações e os dados sensíveis dos estudantes, em conformidade com as normas aplicáveis.",
+    "id_dime": 5,
+    "id_doma": 6,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": true
+  },
+  {
+    "id_ques": 160,
+    "desc_ques": "Desejamos que nossas plataformas suportem picos de acesso em períodos críticos, como inscrições, matrículas, avaliações, entregas ou eventos institucionais, mantendo estabilidade e boa experiência de uso.",
+    "id_dime": 5,
+    "id_doma": 7,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 161,
+    "desc_ques": "A instituição deverá desenvolver competências internas para avaliar, adaptar, integrar ou cocriar inovações tecnológicas educacionais, articulando equipes próprias, fornecedores e parceiros externos.",
+    "id_dime": 5,
+    "id_doma": 8,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  },
+  {
+    "id_ques": 162,
+    "desc_ques": "Buscamos métricas que mostrem como o investimento em TI melhora a eficiência operacional, a qualidade da experiência educacional e o uso dos recursos disponíveis.",
+    "id_dime": 5,
+    "id_doma": 9,
+    "prefu_ques": "F",
+    "setor_ques": "EDUCACAO",
+    "presurvey_ques": false
+  }
+]

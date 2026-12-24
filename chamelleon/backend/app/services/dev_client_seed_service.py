@@ -239,19 +239,21 @@ def ensure_demo_accounts(
         EMAIL_SYSADMIN,
         password=SYSADMIN_PASSWORD,
     )
-    _upsert_user(
-        DEV_USER_EXECUTOR_ID,
-        "Executor Teste",
-        EMAIL_EXECUTOR_TEST,
-        password=EXECUTOR_PASSWORD,
-    )
+    if EXECUTOR_PASSWORD:
+        _upsert_user(
+            DEV_USER_EXECUTOR_ID,
+            "Executor Teste",
+            EMAIL_EXECUTOR_TEST,
+            password=EXECUTOR_PASSWORD,
+        )
     _upsert_user(user_id, profile["user_name"], profile["email"])
 
     if tenant_id == DEV_LEAD_CONSTRUCAO_TENANT_ID:
         _upsert_user(DEV_USER_LEAD_ID, SECTOR_PROFILES["telecom"]["user_name"], EMAIL_LEAD_TEST)
 
     _ensure_membership(DEV_TEAM_TENANT_ID, DEV_USER_SYSADMIN_ID, ROLE_SYSADMIN)
-    _ensure_membership(DEV_TEAM_TENANT_ID, DEV_USER_EXECUTOR_ID, ROLE_EXECUTOR)
+    if EXECUTOR_PASSWORD:
+        _ensure_membership(DEV_TEAM_TENANT_ID, DEV_USER_EXECUTOR_ID, ROLE_EXECUTOR)
     _ensure_membership(tenant_id, user_id, ROLE_LED)
 
     _ensure_tenant_framework(DEV_TEAM_TENANT_ID, DEV_FRAMEWORK_CONSTRUCAO_ID)

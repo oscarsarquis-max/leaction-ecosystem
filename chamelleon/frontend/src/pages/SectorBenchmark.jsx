@@ -115,7 +115,7 @@ export default function SectorBenchmark() {
           <p className="text-xs font-semibold uppercase tracking-wider text-chameleon">Global</p>
           <h1 className="text-2xl font-bold text-slate-900">Referência do setor</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            O ponto de partida é a referência original do PanelDX. Os casos reais vão ganhando peso.
+            O ponto de partida é a referência inicial do setor. Os casos reais vão ganhando peso.
             A original não se altera.
           </p>
         </div>

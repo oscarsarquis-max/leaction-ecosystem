@@ -1,0 +1,2102 @@
+[
+  {
+    "id_derv": 1,
+    "id_bloc": 18,
+    "name_derv": "Relatório e Plano de Ação de Diagnóstico da Cultura Digital",
+    "desc_derv": "Estrutura de avaliação e ação para tornar a cultura digital tangível e mensurável.",
+    "derv_defi": "Relatório detalhado que avalia a maturidade da cultura e do clima digital, identificando pontos fortes e áreas de desenvolvimento, acompanhado de plano de ação.",
+    "derv_comp": "Diagnóstico de Maturidade (Experimentação, Colaboração, Dados); Pontos Fortes e Oportunidades; Plano de Ação Estratégico (Capacitação, Reconhecimento).",
+    "derv_metr": "Índice de Maturidade da Cultura Digital; Engajamento da Equipe; Adoção de Comportamentos.",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 2,
+    "id_bloc": 19,
+    "name_derv": "Plano Estratégico de Aprendizagem Digital",
+    "desc_derv": "Roteiro para desenvolvimento de habilidades e mentalidade digital alinhado ao negócio.",
+    "derv_defi": "Documento que detalha o desenvolvimento de habilidades digitais, transformando o treinamento em um programa contínuo orientado por resultados.",
+    "derv_comp": "Mapeamento de Competências; Público-Alvo e Necessidades; Catálogo de Programas; Plano de Implementação; Comunicação e Engajamento.",
+    "derv_metr": "Impacto no Negócio (Produtividade, Inovação); Engajamento e Retenção (Taxa de conclusão).",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 3,
+    "id_bloc": 20,
+    "name_derv": "Portfólio de Ofertas de Treinamento B2B",
+    "desc_derv": "Documento estratégico de marketing e vendas para programas de aprendizagem externos.",
+    "derv_defi": "Detalhamento da oferta de programas de aprendizagem para outras empresas, delineando valor, conteúdo e proposta comercial.",
+    "derv_comp": "Visão e Proposta de Valor; Tipos de Programas; Estrutura e Conteúdo; Modelo Comercial e Precificação; Canais de Venda.",
+    "derv_metr": "Geração de Receita (Venda B2B); CAC (Custo de Aquisição); Qualidade do Programa (Satisfação do cliente).",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 4,
+    "id_bloc": 21,
+    "name_derv": "Mapa de Alinhamento Cultural (Cultural Alignment Map)",
+    "desc_derv": "Ferramenta visual que compara a cultura atual com a cultura ideal de inovação.",
+    "derv_defi": "Mapa que descreve valores e comportamentos predominantes, identificando lacunas em relação à estratégia digital e de inovação.",
+    "derv_comp": "Pilar 1: Cultura Atual (Como somos); Pilar 2: Cultura Desejada (Como precisamos ser); Análise de Lacunas (Gap Analysis); Plano de Ação Cultural.",
+    "derv_metr": "Índice de Alinhamento Cultural; Engajamento com a Mudança; Liderança da Mudança.",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 5,
+    "id_bloc": 22,
+    "name_derv": "Dashboard de Perfil e Proficiência (Profile & Proficiency Dashboard)",
+    "desc_derv": "Painel interativo que visualiza competências e desenvolvimento dos colaboradores.",
+    "derv_defi": "Ferramenta dinâmica que transforma dados de pessoas em insights estratégicos para gestão de talentos e alocação precisa.",
+    "derv_comp": "Visualização de Competências (Heatmaps); Análise de Gaps; Rastreamento de Aprendizagem; Perfil Individual; Projeção de Necessidades Futuras.",
+    "derv_metr": "Preenchimento de Gaps Críticos; Tempo de Proficiência; Alocação Interna de Talentos.",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 6,
+    "id_bloc": 23,
+    "name_derv": "Plataforma de Engajamento e Comunidade (Engagement & Community Platform)",
+    "desc_derv": "Plataforma digital central de comunicação e interação para todos os aprendizes.",
+    "derv_defi": "Sistema que promove a construção de comunidade, facilita suporte e centraliza recursos, tratando o aprendiz como público valioso.",
+    "derv_comp": "Sistema de Onboarding; Comunidade Interativa (Fóruns/Chat); Hub de Conteúdo; Sistema de Notificação; Gamificação; Dashboard do Aprendiz",
+    "derv_metr": "Taxa de Engajamento; Satisfação do Aprendiz; Taxa de Conclusão; Índice de Retenção pós-programa",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 7,
+    "id_bloc": 24,
+    "name_derv": "Plano de Gestão de Mídias Sociais e Redes de Colaboração",
+    "desc_derv": "Estratégia para presença digital e fomento de interações em rede.",
+    "derv_defi": "Documento que define canais, tom de voz e protocolos de interação para transformar redes sociais em espaços de aprendizagem e colaboração.",
+    "derv_comp": "Mapeamento de Canais; Protocolos de Interação; Calendário de Conteúdo Colaborativo; Gestão de Crises e Moderação; Ferramentas de Monitoramento",
+    "derv_metr": "Taxa de Engajamento; Alcance da Rede; Sentimento da Comunidade; Crescimento da Base de Colaboradores",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 8,
+    "id_bloc": 25,
+    "name_derv": "Guia de Governança de Comunidades de Prática e Aprendizagem",
+    "desc_derv": "Framework para criação e sustentação de grupos de troca de conhecimento.",
+    "derv_defi": "Manual que orienta a formação de comunidades orgânicas e estruturadas, focadas em resolver problemas comuns e compartilhar boas práticas.",
+    "derv_comp": "Definição de Papéis (Líderes, Facilitadores); Roteiro de Atividades; Plataforma de Interação; Sistema de Reconhecimento; Fluxo de Documentação de Conhecimento",
+    "derv_metr": "Nível de Participação Ativa; Volume de Conhecimento Gerado; Velocidade de Resolução de Problemas; Satisfação dos Membros",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 9,
+    "id_bloc": 26,
+    "name_derv": "Programa Estratégico de Relacionamento com Alumni",
+    "desc_derv": "Plano para manter a conexão e o valor com ex-aprendizes e egressos.",
+    "derv_defi": "Estratégia de longo prazo para transformar egressos em embaixadores da marca, mentores e parceiros de novos negócios.",
+    "derv_comp": "Proposta de Valor para Alumni; Plataforma de Conexão; Calendário de Eventos e Reencontros; Programa de Mentoria; Benefícios Exclusivos",
+    "derv_metr": "Taxa de Retenção na Comunidade; Número de Indicações (Referrals); Participação em Programas de Mentoria; Sucesso na Carreira do Alumni",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 10,
+    "id_bloc": 27,
+    "name_derv": "Plano de Governança de Comunicação Digital",
+    "desc_derv": "Plano integrado para organizar a comunicação estratégica interna e externa.",
+    "derv_defi": "Estabelece diretrizes, calendário e responsabilidades, garantindo que as mensagens-chave sejam consistentes e impactantes.",
+    "derv_comp": "Objetivos da Comunicação; Segmentação de Públicos; Mensagens-Chave; Calendário Editorial; Canais e Ferramentas; Matriz de Responsabilidade",
+    "derv_metr": "Taxa de Engajamento e Alcance; Taxa de Conversão (Leads/Inscrições); Alinhamento da Mensagem; Satisfação Interna",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 11,
+    "id_bloc": 28,
+    "name_derv": "Plano de Parcerias Estratégicas para Captação de Talentos",
+    "desc_derv": "Estratégia para formalizar ecossistema externo de captação de talentos digital.",
+    "derv_defi": "Guia para criar um pipeline de talentos qualificados através de alianças com academia, setor privado e ONGs.",
+    "derv_comp": "Objetivos da Parceria; Mapeamento de Parceiros-Alvo; Proposta de Valor da Parceria; Plano de Engajamento; Governança e Responsabilidade",
+    "derv_metr": "Taxa de Contratação; Qualidade e Retenção dos Talentos; Satisfação do Parceiro; Visibilidade da Marca Empregadora",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 12,
+    "id_bloc": 29,
+    "name_derv": "Manual de Governança do Programa de Bolsas de Estudo",
+    "desc_derv": "Estrutura para democratizar acesso à educação e atrair talentos.",
+    "derv_defi": "Documento oficial que garante transparência e equidade na gestão de bolsas, alinhando responsabilidade social com estratégia digital.",
+    "derv_comp": "Missão e Objetivos; Critérios de Elegibilidade; Estrutura do Benefício; Processo de Seleção; Comitê de Governança; Relatórios de Impacto",
+    "derv_metr": "Índice de Diversidade e Inclusão; Taxa de Atração (bolsistas que entram na empresa); Custo-Benefício por bolsista",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 13,
+    "id_bloc": 30,
+    "name_derv": "Manual de Governança e Modelos de Financiamento Estudantil",
+    "desc_derv": "Estrutura de diretrizes para gestão de crédito, parcelamento e incentivos financeiros.",
+    "derv_defi": "Documento que define as regras de concessão, gestão de risco e sustentabilidade dos modelos de financiamento para garantir o acesso e a permanência dos aprendizes.",
+    "derv_comp": "Políticas de Crédito; Modelos de Parcelamento (ISA, Crédito Educativo); Critérios de Elegibilidade; Fluxos de Cobrança Humanizada; Gestão de Inadimplência",
+    "derv_metr": "Taxa de Conversão de Matrículas; Índice de Recuperação de Crédito; Impacto na Receita Líquida; Satisfação Financeira do Aprendiz",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 14,
+    "id_bloc": 31,
+    "name_derv": "Plano Estratégico de Fundraising e Doações (Fundraising Strategy Plan)",
+    "desc_derv": "Estratégia para captação de recursos externos e gestão de doadores.",
+    "derv_defi": "Roteiro para identificar fontes de financiamento filantrópico ou corporativo, visando a sustentabilidade de programas sociais ou de bolsas.",
+    "derv_comp": "Mapeamento de Fontes de Recursos (Editais, Doadores Individuais, CSR); Proposta de Valor para Doadores; Réguas de Relacionamento; Transparência e Prestação de Contas",
+    "derv_metr": "Volume Total Captado; Retenção de Doadores; Custo de Captação (ROI de Fundraising); Impacto Social Gerado",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 15,
+    "id_bloc": 32,
+    "name_derv": "Plano de Governança e Ação para Saúde Mental",
+    "desc_derv": "Estratégia contínua de suporte e programas de bem-estar para colaboradores e estudantes.",
+    "derv_defi": "Documento que detalha políticas e roteiro de iniciativas para promover a saúde mental, assegurando um ambiente de apoio e cuidado preventivo.",
+    "derv_comp": "Políticas de Apoio Psicológico; Mapeamento de Riscos Psicossociais; Catálogo de Iniciativas de Bem-estar; Treinamento para Lideranças; Canais de Escuta Ativa",
+    "derv_metr": "Taxa de Utilização dos Serviços de Apoio; Índice de Clima Organizacional; Redução de Absenteísmo; Satisfação com o Suporte Mental",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 16,
+    "id_bloc": 33,
+    "name_derv": "Framework de Gestão de Sucesso e Retenção do Aprendiz",
+    "desc_derv": "Metodologia de acompanhamento preventivo para reduzir a evasão.",
+    "derv_defi": "Conjunto de processos e ferramentas para monitorar o engajamento e a performance do aprendiz, intervindo proativamente em casos de risco de abandono.",
+    "derv_comp": "Régua de Relacionamento; Sistema de Alerta Precoce (Early Warning System); Planos de Recuperação de Aprendizagem; Mentoria e Tutoria; Pesquisas de Satisfação Contínua",
+    "derv_metr": "Taxa de Evasão (Churn); LTV do Aprendiz (Lifetime Value); Índice de Engajamento Acadêmico; Taxa de Conclusão de Cursos",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 17,
+    "id_bloc": 34,
+    "name_derv": "Plano de Design e Implementação do Portal de Onboarding do Aprendiz",
+    "desc_derv": "Projeto da interface e experiência inicial de entrada do aprendiz no ecossistema digital.",
+    "derv_defi": "Documento que detalha a arquitetura, as funcionalidades e a jornada do usuário no portal central, garantindo uma recepção fluida, informativa e engajadora.",
+    "derv_comp": "Mapa da Jornada de Onboarding; Prototipagem de Interface (UX/UI); Guia de Primeiro Acesso; Integração com Sistemas de Gestão; Central de Ajuda e Suporte; Repositório de Documentos e Boas-vindas",
+    "derv_metr": "Tempo Médio de Ativação do Aprendiz; Taxa de Conclusão do Onboarding; Satisfação com a Experiência Inicial (NPS); Redução de Chamados de Suporte no Primeiro Acesso",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 18,
+    "id_bloc": 35,
+    "name_derv": "Painel de Gestão Estratégica de Talentos",
+    "desc_derv": "Ferramenta analítica para gerenciar todo o ciclo de talentos (prospectar a reter).",
+    "derv_defi": "Painel interativo que integra competências atuais, gaps futuros e status de desenvolvimento para decisões informadas sobre capital humano.",
+    "derv_comp": "Mapeamento de Competências; Análise de Gaps; Mapa de Alocação; Status de Desenvolvimento; Risco de Retenção; Pipeline de Recrutamento",
+    "derv_metr": "Preenchimento de Gaps Críticos; Tempo de Proficiência; Taxa de Mobilidade Interna; Retenção de Talentos-Chave",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 19,
+    "id_bloc": 37,
+    "name_derv": "Programa de Alfabetização Digital (Digital Literacy Program)",
+    "desc_derv": "Iniciativas para desenvolver o uso eficaz de tecnologias por todos os colaboradores.",
+    "derv_defi": "Programa abrangente com trilhas práticas para capacitar todos os níveis da organização em ferramentas, segurança e colaboração online.",
+    "derv_comp": "Mapeamento de Habilidades Essenciais; Trilhas Modulares (Fundamentos, Produtividade, Segurança); Metodologia Híbrida; Certificação",
+    "derv_metr": "Aumento na Proficiência Digital; Taxa de Adoção de Ferramentas; Produtividade da Equipe; Redução de Riscos Cibernéticos",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 20,
+    "id_bloc": 36,
+    "name_derv": "Programa de Excelência Pedagógica e Digital (Pedagogical and Digital Excellence Program)",
+    "desc_derv": "Estrutura contínua de aperfeiçoamento para instrutores e educadores na era digital.",
+    "derv_defi": "Ciclo de desenvolvimento que garante a alta qualidade do ensino e a inovação na educação, capacitando docentes em metodologias digitais e design instrucional.",
+    "derv_comp": "Mapeamento de Competências Docentes; Trilhas de Aprendizagem Personalizadas; Comunidade de Prática; Sistema de Mentoria e Feedback; Avaliação de Impacto Pedagógico",
+    "derv_metr": "Melhoria nas Avaliações de Desempenho; Adoção de Ferramentas Digitais por Docentes; Satisfação dos Alunos com o Ensino; Evolução da Proficiência Técnica",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 21,
+    "id_bloc": 38,
+    "name_derv": "Programa de Preparação para o Mercado de Trabalho (Job-Readiness Program)",
+    "desc_derv": "Estrutura focada em resultados práticos para inserção profissional e impacto real.",
+    "derv_defi": "Programa que conecta o aprendizado técnico com as habilidades comportamentais e ferramentas necessárias para o sucesso na carreira e empregabilidade.",
+    "derv_comp": "Módulo de Hard Skills (Técnico); Módulo de Soft Skills (Comportamental); Oficinas de Currículo e LinkedIn; Simulações de Entrevista; Projeto de Portfólio; Networking",
+    "derv_metr": "Taxa de Empregabilidade pós-curso; Aumento Salarial ou Posicional; Feedback de Empresas Contratantes; Índice de Conclusão de Trilhas",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 22,
+    "id_bloc": 39,
+    "name_derv": "Programa de Apoio à Transição de Carreira (Career Transition Support Program)",
+    "desc_derv": "Serviço facilitador entre o talento formado e as oportunidades reais do mercado.",
+    "derv_defi": "Estrutura que gerencia a transição de carreira, oferecendo suporte ativo na busca por emprego e na conexão com a rede de empresas parceiras.",
+    "derv_comp": "Serviços de Mentoria de Carreira; Workshops de Otimização Profissional; Plataforma de Vagas Exclusiva; Rede de Empresas Parceiras; Acompanhamento Pós-Colocação",
+    "derv_metr": "Taxa de Colocação Externa; Tempo Médio de Recolocação; Satisfação dos Participantes; NPS das Empresas Parceiras",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 23,
+    "id_bloc": 40,
+    "name_derv": "Portfólio de Programas de Educação Continuada (Continuing Education Portfolio)",
+    "desc_derv": "Oferta de cursos de atualização para garantir a relevância profissional a longo prazo.",
+    "derv_defi": "Estrutura que promove o aprendizado ao longo da vida (lifelong learning), garantindo a sustentabilidade social e profissional diante das mudanças de mercado.",
+    "derv_comp": "Análise de Tendências de Mercado; Catálogo de Cursos Curtos e Bootcamps; Certificações e Credenciais; Modelos de Entrega Flexíveis; Estratégia de Parcerias Industriais",
+    "derv_metr": "Taxa de Re-inscrição (Fidelidade); Evolução de Renda dos Participantes; Alcance em Grupos Sub-representados; Taxa de Atualização Curricular",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 24,
+    "id_bloc": 41,
+    "name_derv": "Índice de Maturidade e Prontidão Digital (Digital Maturity & Readiness Index)",
+    "desc_derv": "Ferramenta de diagnóstico para quantificar o nível de preparo da organização.",
+    "derv_defi": "Metodologia que avalia a prontidão digital em dimensões como estratégia, cultura e habilidades, oferecendo um roteiro para fechar gaps de maturidade.",
+    "derv_comp": "Framework de Avaliação; Questionários e Pesquisas Anônimas; Relatório de Diagnóstico Quantitativo; Benchmarking de Mercado; Plano de Ação Priorizado",
+    "derv_metr": "Evolução do Índice de Maturidade; Alinhamento Estratégico das Iniciativas; Impacto Gerado no Negócio; Satisfação da Liderança com o Diagnóstico",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 25,
+    "id_bloc": 42,
+    "name_derv": "Sistema de Certificação e Credenciamento (Certification and Credentialing System)",
+    "desc_derv": "Estrutura formal para validar e certificar competências como ativos profissionais.",
+    "derv_defi": "Sistema que estabelece critérios e instrumentos para reconhecer aprendizagens, transformando o conhecimento em provas de proficiência com valor de mercado.",
+    "derv_comp": "Critérios de Avaliação e Proficiência; Instrumentos de Validação (Testes/Projetos); Fluxo de Credenciamento; Emissão de Selos e Certificados Digitais; Estratégia de Reconhecimento pelo Mercado",
+    "derv_metr": "Taxa de Certificação de Aprendizes; Reconhecimento da Credencial por Empregadores; Tempo Médio para Credenciamento; Conformidade com Padrões da Indústria",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 26,
+    "id_bloc": 43,
+    "name_derv": "Dashboard de Sucesso e Impacto do Estudante (Student Success & Impact Dashboard)",
+    "desc_derv": "Painel interativo para avaliar desempenho, engajamento e impacto de carreira.",
+    "derv_defi": "Estrutura de monitoramento holístico que vai além das notas, focando em como o programa transforma a vida e a empregabilidade do estudante.",
+    "derv_comp": "Métricas Acadêmicas (Conclusão/Notas); Métricas de Engajamento (Social/Plataforma); Métricas de Carreira (Empregabilidade/Renda); Análise de Cohort; Feedback Qualitativo",
+    "derv_metr": "Melhoria na Taxa de Conclusão; Impacto Real na Empregabilidade; Satisfação com Objetivos Profissionais; ROI do Estudante",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 27,
+    "id_bloc": 1,
+    "name_derv": "Mapa de Cenários Futuros (Future Scenarios Map)",
+    "desc_derv": "Ferramenta estratégica que transforma incertezas em cenários de futuro para decisões resilientes.",
+    "derv_defi": "Um mapa visual que descreve diferentes futuros possíveis e desejáveis com base na análise de tendências e incertezas. Capacita a liderança a testar a robustez da estratégia.",
+    "derv_comp": "Eixos de Incerteza; Quadrantes de Cenários; Narrativas Detalhadas; Implicações Estratégicas; Plano de Contingência",
+    "derv_metr": "Resiliência Estratégica; Inovação Proativa; Satisfação da Liderança",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 28,
+    "id_bloc": 2,
+    "name_derv": "Matriz de Diagnóstico Digital (Digital Diagnostic Matrix)",
+    "desc_derv": "Adaptação da análise SWOT para o contexto da transformação digital conectada a um plano de ação.",
+    "derv_defi": "Matriz que avalia o ambiente interno e externo, identificando forças, fraquezas, oportunidades e ameaças relevantes para a estratégia digital.",
+    "derv_comp": "Pilar 1: Análise Interna (SW); Pilar 2: Análise Externa (OT); Matriz de Ação (Conexões SO, WO, ST, WT)",
+    "derv_metr": "Adoção Estratégica; Resiliência; Satisfação da Liderança",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 29,
+    "id_bloc": 3,
+    "name_derv": "Declaração e Carta de Missão Digital (Digital Mission Statement & Charter)",
+    "desc_derv": "Documento estratégico que define o propósito e o valor da organização na era digital.",
+    "derv_defi": "Articula o propósito e a direção no ambiente digital. Serve como bússola para todas as iniciativas de transformação.",
+    "derv_comp": "Declaração de Propósito; Público-Alvo; Proposta de Valor Digital; Metas e Objetivos; Princípios Orientadores",
+    "derv_metr": "Alinhamento Estratégico; Engajamento da Liderança; Satisfação do Cliente",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 30,
+    "id_bloc": 4,
+    "name_derv": "Matriz e Backlog de Problemas/Oportunidades (P/O Matrix & Backlog)",
+    "desc_derv": "Ferramenta de gestão que traduz dores do cliente em iniciativas de produto claras e priorizadas.",
+    "derv_defi": "Matriz que formaliza as declarações de problemas e oportunidades (P/O) e as prioriza com base em critérios estratégicos.",
+    "derv_comp": "Declaração do P/O; Matriz de Priorização (Impacto, Alinhamento, Viabilidade); Backlog de Iniciativas; Responsabilidade e Escopo",
+    "derv_metr": "Alinhamento do Produto; Satisfação do Cliente; Velocidade de Execução",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 31,
+    "id_bloc": 5,
+    "name_derv": "Backlog de Iniciativas Estratégicas (Strategic Initiatives Backlog)",
+    "desc_derv": "Lista única e priorizada de todas as iniciativas para alcançar a visão digital.",
+    "derv_defi": "Ferramenta de gestão interna que alinha recursos, times e liderança em torno das prioridades mais importantes.",
+    "derv_comp": "Iniciativa/Épico; Alinhamento Estratégico (conexão P/O); Prioridade; Métricas de Sucesso; Status",
+    "derv_metr": "Velocidade de Execução; Alinhamento Estratégico; Feedback dos Times",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 32,
+    "id_bloc": 6,
+    "name_derv": "Mapa de Empatia e Jornada do Cliente (Empathy Map & Customer Journey Map)",
+    "desc_derv": "Ferramenta visual para sintetizar dores, desejos e comportamentos do cliente.",
+    "derv_defi": "Conjunto de ferramentas que aprofunda a compreensão do cliente, detalhando o que ele pensa, sente e faz.",
+    "derv_comp": "Mapa de Empatia (6 seções); Mapa de Jornada (Etapas e Pontos de Contato); Emoções e Oportunidades",
+    "derv_metr": "Alinhamento do Produto; Satisfação do Cliente; Engajamento da Equipe",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 33,
+    "id_bloc": 7,
+    "name_derv": "Matriz de Análise Competitiva Digital (Digital Competitive Analysis Matrix)",
+    "desc_derv": "Mapeamento do ecossistema competitivo digital para identificar diferenciação.",
+    "derv_defi": "Ferramenta de diagnóstico estratégico que avalia a posição no mercado e a proposta de valor frente a concorrentes.",
+    "derv_comp": "Identificação dos Competidores; Análise de Posicionamento; Mapa de Posicionamento Visual",
+    "derv_metr": "Adoção Estratégica; Diferenciação da Marca; Aumento da Receita",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 34,
+    "id_bloc": 8,
+    "name_derv": "Quadro de Modelo de Negócio Digital (Digital Business Model Canvas)",
+    "desc_derv": "Blueprint de como a organização cria, entrega e captura valor digitalmente.",
+    "derv_defi": "Ferramenta de planejamento focada em como as tecnologias e plataformas habilitam o novo modelo de negócio.",
+    "derv_comp": "Proposta de Valor; Segmentos; Canais Digitais; Relacionamento; Fontes de Receita; Recursos; Atividades; Parcerias; Custos",
+    "derv_metr": "Validação de Mercado; Receita Gerada; Retorno sobre o Investimento (ROI)",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 35,
+    "id_bloc": 9,
+    "name_derv": "Roadmap Estratégico de Produtos Digitais (Digital Product Strategic Roadmap)",
+    "desc_derv": "Plano estratégico de alto nível para o portfólio de produtos e serviços.",
+    "derv_defi": "Guia principal para a equipe de produto, comunicando o porquê por trás das decisões e prioridades.",
+    "derv_comp": "Visão e Objetivos; Temas e Iniciativas; Linhas do Tempo (Timeframes); Métricas de Sucesso",
+    "derv_metr": "Alinhamento do Produto; ROI de Produtos; Satisfação do Cliente",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 36,
+    "id_bloc": 10,
+    "name_derv": "Framework de Experimentação e Validação de MVPs",
+    "desc_derv": "Materialização de ideias em protótipos para validar hipóteses em diferentes estágios.",
+    "derv_defi": "Estrutura que guia a criação de MVPs para validar problema, solução, produto e negócio.",
+    "derv_comp": "Pesquisa Qualitativa (Problema); Protótipo de Baixa Fidelidade (Solução); MVP Funcional (Produto); Plano de Escalabilidade (Negócio)",
+    "derv_metr": "Taxa de Aprendizado; Custo de Experimentação; Tempo de Ciclo de Validação",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 37,
+    "id_bloc": 11,
+    "name_derv": "Playbook de Inovação (Innovation Playbook)",
+    "desc_derv": "Guia prático que descreve o ecossistema de inovação da empresa.",
+    "derv_defi": "Recurso centralizado para colaboradores que desejam iniciar projetos de inovação.",
+    "derv_comp": "Visão e Princípios; Processo de Inovação; Catálogo de Programas; Ferramentas e Templates; Recursos e Apoio",
+    "derv_metr": "Taxa de Participação; Ideias Geradas; Satisfação da Equipe",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 38,
+    "id_bloc": 12,
+    "name_derv": "Modelo Analítico de Simulação de Cenários (Scenario Simulation Analytic Model)",
+    "desc_derv": "Modelo quantitativo para projetar e avaliar futuros possíveis via dados.",
+    "derv_defi": "Utiliza dados históricos e variáveis de mercado para mitigar riscos e identificar oportunidades em ambientes de incerteza.",
+    "derv_comp": "Variáveis Críticas; Dados Históricos e Projeções; Parâmetros de Cenário; Simulação; Visualização de Dados",
+    "derv_metr": "Acurácia das Projeções; Qualidade das Decisões; Satisfação da Liderança",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 39,
+    "id_bloc": 13,
+    "name_derv": "Mapa e Plano de Ecossistema de Parcerias Educacionais",
+    "desc_derv": "Estratégia para alianças externas que impulsionam talentos e conhecimento.",
+    "derv_defi": "Mapeia o ecossistema e define parcerias com instituições de ensino e plataformas para fortalecer a visão estratégica.",
+    "derv_comp": "Objetivos das Parcerias; Mapeamento de Parceiros; Proposta de Valor; Plano de Engajamento; Governança",
+    "derv_metr": "Número de Talentos Contratados; Satisfação dos Parceiros; Geração de Conhecimento",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 40,
+    "id_bloc": 14,
+    "name_derv": "Quadro de Crescimento e Aprendizado Contínuo (Growth & Learning Board)",
+    "desc_derv": "Bússola visual para gerenciar premissas e aprendizados de crescimento.",
+    "derv_defi": "Documenta as premissas atuais, o aprendizado validado e o que precisa ser testado em seguida.",
+    "derv_comp": "Premissas do Negócio; Aprendizado e Evidências; Próximos Experimentos; Governança e Responsabilidades",
+    "derv_metr": "Ciclo de Aprendizado; Qualidade das Decisões; Alinhamento da Equipe",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 41,
+    "id_bloc": 15,
+    "name_derv": "Diagrama de Alicerce de Execução (Execution Engine Diagram)",
+    "desc_derv": "Mapeamento visual entre processos críticos e infraestrutura tecnológica.",
+    "derv_defi": "Diagrama que demonstra como a TI automatiza e escala as capacidades que diferenciam a empresa.",
+    "derv_comp": "Camada de Processos Centrais; Camada de Infraestrutura/Plataformas; Conexões e Fluxo de Dados; Indicadores (KPIs)",
+    "derv_metr": "Eficiência Operacional; Qualidade e Confiabilidade; Impacto no Negócio",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 42,
+    "id_bloc": 16,
+    "name_derv": "Modelo de Competências de Liderança Digital",
+    "desc_derv": "Framework para o desenvolvimento contínuo das competências dos líderes.",
+    "derv_defi": "Descreve habilidades e comportamentos essenciais para guiar a organização na transformação digital.",
+    "derv_comp": "Visão e Estratégia; Inovação e Agilidade; Tecnologia e Dados; Pessoas e Cultura",
+    "derv_metr": "Alinhamento Estratégico; Engajamento da Equipe; Índice de Inovação",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 43,
+    "id_bloc": 17,
+    "name_derv": "Pacote de Validação de Problemas (Problem Validation Toolkit)",
+    "desc_derv": "Estrutura metodológica que transforma suposições em fatos validados.",
+    "derv_defi": "Garante que as soluções digitais sejam construídas para resolver problemas reais e relevantes.",
+    "derv_comp": "Template de Hipótese; Matriz de Impacto e Frequência; Lista de Métricas; Roteiro para Entrevistas",
+    "derv_metr": "Taxa de Validação de Problemas; Tempo de Validação; Redução de Riscos",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 44,
+    "id_bloc": 44,
+    "name_derv": "Mapa Estratégico de Crescimento (Strategic Growth Map)",
+    "desc_derv": "Estrutura para organizar a inovação em horizontes de tempo e incerteza.",
+    "derv_defi": "Mapa visual que categoriza iniciativas em três caminhos: Otimização do Core (C1), Crescimento Adjacente (C2) e Transformação (C3).",
+    "derv_comp": "Caminho 1 (Baixa Incerteza/Core); Caminho 2 (Alta Incerteza/Adjacente); Caminho 3 (Alta Incerteza/Distante); Plano de Alocação de Recursos",
+    "derv_metr": "KPIs do Core; Métricas de Validação de Mercado (C2); Métricas de Validação de Negócio (C3); Equilíbrio do Portfólio",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 45,
+    "id_bloc": 45,
+    "name_derv": "Mapa do Modelo Operacional (Operating Model Map)",
+    "desc_derv": "Blueprint de como a organização equilibra integração e padronização.",
+    "derv_defi": "Diagrama estratégico que define o modelo operacional (Unificação, Coordenação, Replicação ou Diversificação) conforme a teoria de Jeanne Ross.",
+    "derv_comp": "Eixos de Integração e Padronização; Posicionamento de Processos e Sistemas; Definição de Governança e Responsabilidade",
+    "derv_metr": "Consistência de Processos; Integração de Sistemas; Eficiência Operacional; Velocidade de Lançamento de Novos Serviços",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 46,
+    "id_bloc": 46,
+    "name_derv": "Declaração de Teoria de Negócios (Business Theory Statement)",
+    "desc_derv": "Formalização das hipóteses fundamentais de criação e captura de valor digital.",
+    "derv_defi": "Documento estratégico que articula as premissas sobre o mercado, o cliente e a proposta de valor para garantir a sustentabilidade futura.",
+    "derv_comp": "Proposta de Valor Digital; Hipóteses sobre o Cliente; Hipóteses sobre o Mercado; Hipóteses Financeiras; Plano de Validação",
+    "derv_metr": "Taxa de Validação de Hipóteses; Acurácia das Projeções; Retorno sobre o Aprendizado (ROL); Velocidade de Adaptação do Modelo",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 47,
+    "id_bloc": 47,
+    "name_derv": "Framework de Avaliação de Impacto (Impact Evaluation Framework)",
+    "desc_derv": "Metodologia para medir a eficácia dos projetos de aprendizagem via Modelo Kirkpatrick.",
+    "derv_defi": "Estrutura para avaliar a reação, aprendizagem, aplicação prática e resultados de negócio gerados por iniciativas educacionais.",
+    "derv_comp": "Nível 1: Reação e Satisfação; Nível 2: Aprendizado e Proficiência; Nível 3: Mudança de Comportamento; Nível 4: Resultados Organizacionais",
+    "derv_metr": "ROI do Aprendizado; Taxa de Aplicação de Habilidades; Melhoria de Performance Operacional; Otimização de Processos",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 48,
+    "id_bloc": 48,
+    "name_derv": "Programa de Intraempreendedorismo e Conexão com Startups",
+    "desc_derv": "Estratégia para fomentar mentalidade empreendedora e colaboração externa.",
+    "derv_defi": "Framework que integra a ideação interna (intraempreendedorismo) com a colaboração ágil de startups para impulsionar novos modelos.",
+    "derv_comp": "Manual de Ideação Interna; Regulamento de Aceleradora Interna; Mapa do Ecossistema de Startups; Manual de Parcerias Externas",
+    "derv_metr": "Ideias Geradas vs Projetos Validados; Número de Parcerias com Startups; Novos Modelos de Negócio Gerados; ROI de Inovação",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 49,
+    "id_bloc": 49,
+    "name_derv": "Manual de Governança de Times de Inovação",
+    "desc_derv": "Diretrizes para formação e operação de equipes dedicadas à exploração.",
+    "derv_defi": "Documento que estabelece autonomia, rituais e recursos para times multidisciplinares focados em validar novas ideias e produtos.",
+    "derv_comp": "Tipos de Times (Exploradores/Construtores); Processo de Seleção; Modelo de Decisão; Orçamento e Recursos Dedicados",
+    "derv_metr": "Velocidade de Execução (Ideia à Validação); Projetos Validados com Sucesso; Engajamento da Equipe; Propriedade Intelectual Gerada",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 50,
+    "id_bloc": 50,
+    "name_derv": "Carta de Missão e Framework de Crescimento (Growth Charter)",
+    "desc_derv": "Estrutura para áreas focadas em identificar e impulsionar oportunidades de expansão.",
+    "derv_defi": "Documento que formaliza o escopo e as metodologias de equipes de crescimento, visando a escala e a agilidade organizacional.",
+    "derv_comp": "Carta de Missão; Áreas de Foco Estratégico; Framework de Exploração e Validação; Governança e Reporte à Liderança",
+    "derv_metr": "Novos Modelos de Receita; ROI de Iniciativas de Crescimento; Velocidade de Validação de Oportunidades; Alinhamento Estratégico",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 51,
+    "id_bloc": 51,
+    "name_derv": "Painel de Controle Estratégico (Strategic Dashboard)",
+    "desc_derv": "Utilização de dados e análises para monitorar a gestão e a governança ágil.",
+    "derv_defi": "Painel interativo que consolida métricas de performance e governança para tomada de decisão informada e adaptável.",
+    "derv_comp": "KPIs Estratégicos; Indicadores de Governança; Análise de Tendências; Visualização de Riscos; Recomendações Baseadas em Dados",
+    "derv_metr": "Percentual de Decisões Baseadas em Dados; Tempo de Ciclo de Aprovação; ROI de Projetos Monitorados; Satisfação da Liderança",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 52,
+    "id_bloc": 52,
+    "name_derv": "Plano de Governança de Programas de Intercâmbio e Estágios",
+    "desc_derv": "Estrutura para imersão prática e troca de experiências em rede.",
+    "derv_defi": "Guia abrangente para gerenciar a colaboração externa através de programas de estágio e intercâmbio profissional.",
+    "derv_comp": "Objetivos Estratégicos; Tipos de Programa; Critérios de Seleção; Plano de Aprendizagem e Mentoria; Avaliação de Impacto",
+    "derv_metr": "Taxa de Contratação de Talentos; Geração de Insights/Inovação; Satisfação dos Participantes; Custo-Benefício do Programa",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 53,
+    "id_bloc": 53,
+    "name_derv": "Mapa e Plano Estratégico de Alianças",
+    "desc_derv": "Estabelecimento de alianças estratégicas para inovar e expandir alcance.",
+    "derv_defi": "Documento que mapeia o ecossistema da indústria e define a estratégia para formar alianças colaborativas de alto valor.",
+    "derv_comp": "Objetivos das Alianças; Mapeamento do Ecossistema; Proposta de Valor da Colaboração; Plano de Engajamento e Governança",
+    "derv_metr": "Receita Gerada por Parcerias; Redução de Tempo de Lançamento; ROI de Alianças; Satisfação dos Parceiros",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 54,
+    "id_bloc": 54,
+    "name_derv": "Plano de Engajamento em Associações",
+    "desc_derv": "Participação em redes para benchmarking, troca de conhecimento e influência.",
+    "derv_defi": "Estratégia para extrair valor de associações industriais, fortalecendo a marca e o aprendizado contínuo.",
+    "derv_comp": "Objetivos da Participação; Mapeamento de Associações-Alvo; Plano de Atividades e Representação; Critérios de Investimento",
+    "derv_metr": "ROI de Conhecimento (Insights); Impacto na Reputação da Marca; Geração de Leads/Negócios; Atração de Talentos via Redes",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 55,
+    "id_bloc": 55,
+    "name_derv": "Programa de Mentoria Estratégica",
+    "desc_derv": "Conexão com profissionais experientes para guiar o desenvolvimento de talentos.",
+    "derv_defi": "Programa formal que promove a troca de conhecimento prático da indústria e a construção de rede de contatos.",
+    "derv_comp": "Objetivos do Programa; Plano de Pareamento (Matching); Manual do Mentor/Mentee; Ferramentas de Suporte; Cronograma de Ciclos",
+    "derv_metr": "Evolução de Habilidades do Mentee; Retenção de Talentos-Chave; Índice de Satisfação; Inovação Gerada via Mentoria",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 56,
+    "id_bloc": 56,
+    "name_derv": "Framework de Governança Digital",
+    "desc_derv": "Implementação de frameworks e políticas para segurança e gestão eficaz.",
+    "derv_defi": "Garante que a transformação digital seja conduzida de forma ética e segura, mantendo o controle em ambientes ágeis.",
+    "derv_comp": "Princípios de Governança; Estrutura de Decisão; Políticas e Procedimentos; Gestão de Riscos Digitais",
+    "derv_metr": "Índice de Conformidade; Redução de Incidentes; Tempo de Ciclo de Aprovação; Eficácia do Framework",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 57,
+    "id_bloc": 57,
+    "name_derv": "Diagrama de Mapeamento de Fluxo de Valor (Value Stream Mapping)",
+    "desc_derv": "Representação visual para otimização e automação de fluxos de trabalho.",
+    "derv_defi": "Diagrama que detalha o caminho do valor, identificando gargalos e atividades que não agregam valor.",
+    "derv_comp": "Fluxo de Trabalho Visual; Métricas por Etapa (Lead Time); Identificação de Desperdícios; Visão de Estado Futuro",
+    "derv_metr": "Redução do Tempo de Ciclo; Produtividade da Equipe; ROI de Automação; Qualidade do Produto/Serviço",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 58,
+    "id_bloc": 58,
+    "name_derv": "Modelo de Governança de Financiamento Iterativo",
+    "desc_derv": "Alocação de recursos em ciclos curtos adaptados aos resultados e aprendizados.",
+    "derv_defi": "Substitui orçamentos anuais fixos por financiamento baseado em evidências e marcos de validação.",
+    "derv_comp": "Ciclos de Financiamento; Processo de Pitch e Alocação; Critérios de Decisão; Comitê de Governança Financeira",
+    "derv_metr": "Retorno sobre o Aprendizado (ROL); Flexibilidade Orçamentária; Alinhamento Estratégico; Velocidade de Execução",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 59,
+    "id_bloc": 59,
+    "name_derv": "Plataforma de Gestão de Parcerias (Partnership Management Platform)",
+    "desc_derv": "Plataformas digitais que facilitam a colaboração com parceiros externos.",
+    "derv_defi": "Sistema centralizado para automatizar e simplificar a interação, gestão de contratos e projetos com parceiros.",
+    "derv_comp": "Módulo de Descoberta de Parceiros; Ferramentas de Colaboração; Gestão de Acordos; Análise de Desempenho da Parceria",
+    "derv_metr": "Número de Parcerias Ativas; Tempo para Fechar Parceria; Índice de Engajamento; ROI da Colaboração",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 60,
+    "id_bloc": 60,
+    "name_derv": "Plataforma de Onboarding Digital",
+    "desc_derv": "Processos digitais para integrar talentos à cultura e práticas ágeis.",
+    "derv_defi": "Ferramenta interativa que guia o novo colaborador garantindo agilidade na adaptação e entendimento das ferramentas.",
+    "derv_comp": "Jornada de Onboarding Personalizada; Módulo de Cultura Digital; Treinamento em Ferramentas; Checklist de Integração",
+    "derv_metr": "Taxa de Conclusão do Onboarding; Tempo para Produtividade (TTV); Satisfação do Novo Colaborador",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 61,
+    "id_bloc": 61,
+    "name_derv": "Programa de Aprendizado Baseado em Projetos",
+    "desc_derv": "Implementação de projetos práticos e simulações no ambiente real.",
+    "derv_defi": "Estrutura que reduz o tempo de proficiência funcional através da resolução de desafios reais sob mentoria.",
+    "derv_comp": "Mapeamento de Projetos/Simulações; Definição de Papéis; Metodologia Ágil Aplicada; Ciclo de Feedback e Avaliação",
+    "derv_metr": "Tempo para Proficiência Funcional; Valor Gerado pelo Projeto (ROI); Satisfação de Participantes e Mentores",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 62,
+    "id_bloc": 62,
+    "name_derv": "Programa de Planejamento e Aconselhamento de Carreira",
+    "desc_derv": "Suporte aos colaboradores para identificação de rotas de reskilling e crescimento.",
+    "derv_defi": "Estrutura que capacita o indivíduo a protagonizar seu desenvolvimento alinhado à estratégia digital.",
+    "derv_comp": "Ferramentas de Autoconhecimento; Mapeamento de Oportunidades Internas; Aconselhamento Individual; Plano de Desenvolvimento (PDI)",
+    "derv_metr": "Taxa de Mobilidade Interna; Aumento da Satisfação; Redução da Rotatividade (Churn)",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 63,
+    "id_bloc": 63,
+    "name_derv": "Centro de Apoio à Carreira e Colocação",
+    "desc_derv": "Suporte ativo para busca e aplicação em oportunidades internas e externas.",
+    "derv_defi": "Serviço digitalizado que atua como ponte entre talentos em transição e vagas no mercado digital.",
+    "derv_comp": "Plataforma de Vagas Centralizada; Aconselhamento de Carreira; Workshops de Busca de Emprego; Simulações de Entrevista",
+    "derv_metr": "Taxa de Colocação/Recolocação; Tempo Médio de Recolocação; Satisfação dos Usuários do Centro",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 64,
+    "id_bloc": 64,
+    "name_derv": "Plataforma de Mobilidade e Alocação Interna",
+    "desc_derv": "Processos para otimizar o uso de habilidades e promover desenvolvimento interno.",
+    "derv_defi": "Mercado interno de talentos que conecta competências dos colaboradores às necessidades de projetos e equipes.",
+    "derv_comp": "Perfil de Habilidades do Colaborador; Módulo de Oportunidades Internas; Sistema de Matching; Governança de Realocação",
+    "derv_metr": "Taxa de Mobilidade Interna; Nível de Engajamento e Uso; Satisfação com Oportunidades Internas",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 65,
+    "id_bloc": 66,
+    "name_derv": "Painel de Validação de Negócios (Business Validation Dashboard)",
+    "desc_derv": "Métricas para validar a viabilidade e impacto de novos modelos e iniciativas.",
+    "derv_defi": "Ferramenta de governança financeira e operacional para decidir escala, pivô ou interrupção de iniciativas.",
+    "derv_comp": "Métricas de Viabilidade (MRR, CAC, LTV); Métricas de Engajamento (Churn, NPS); Análise Comparativa; Recomendações Estratégicas",
+    "derv_metr": "Melhoria nas Métricas de Viabilidade; Crescimento de Usuários Ativos; Eficácia na Tomada de Decisão",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 66,
+    "id_bloc": 67,
+    "name_derv": "Framework de Curadoria de Aprendizagem (Learning Curation Framework)",
+    "desc_derv": "Metodologia estratégica para escolha e priorização de ações educacionais.",
+    "derv_defi": "Framework que estabelece critérios para selecionar e avaliar programas alinhados à estratégia digital e às necessidades de capital humano.",
+    "derv_comp": "Pilar de Alinhamento Estratégico; Avaliação de Qualidade e Reputação; Mapeamento de Necessidades do Público; Análise de ROI e Impacto esperado",
+    "derv_metr": "Alinhamento do Portfólio; Satisfação dos Participantes; Impacto no Desempenho Profissional",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 67,
+    "id_bloc": 68,
+    "name_derv": "Plano de Marketing e Comunicação para Eventos Educacionais",
+    "desc_derv": "Desenvolvimento de planos para divulgar e atrair participantes para ações de aprendizagem.",
+    "derv_defi": "Plano que define canais, mensagens e táticas para garantir que as iniciativas de aprendizagem cheguem ao público-alvo correto.",
+    "derv_comp": "Objetivos da Campanha; Segmentação de Público; Proposta de Valor do Evento; Canais de Promoção (Internos/Externos); Cronograma de Divulgação",
+    "derv_metr": "Taxa de Engajamento e Alcance; Taxa de Conversão em Inscrições; Custo por Participante; Feedback sobre a Comunicação",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 68,
+    "id_bloc": 69,
+    "name_derv": "Relatório de Diagnóstico de Habilidades e Necessidades (Skills Gap Analysis)",
+    "desc_derv": "Identificação de lacunas de conhecimento para direcionar programas educacionais.",
+    "derv_defi": "Diagnóstico estratégico que mapeia as competências atuais versus as necessárias para a transformação digital da organização.",
+    "derv_comp": "Visão Estratégica de Competências; Mapeamento de Habilidades Atuais; Análise de Lacunas (Gap Analysis); Recomendações de Treinamento",
+    "derv_metr": "Taxa de Preenchimento de Lacunas Críticas; Relevância Percebida pelos Colaboradores; Eficiência do Investimento em Treinamento",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 69,
+    "id_bloc": 70,
+    "name_derv": "Plano de Design Instrucional e de Negócios",
+    "desc_derv": "Design de projetos educacionais que podem ser oferecidos como modelos de negócio.",
+    "derv_defi": "Documento que integra o design pedagógico com a estratégia comercial, visando a criação de valor e receita através de produtos digitais.",
+    "derv_comp": "Design Pedagógico; Objetivos de Aprendizagem; Modelo de Precificação; Estratégia de Mercado; Plano de Produção e Lançamento",
+    "derv_metr": "Receita Gerada; Custo de Aquisição de Aluno (CAA); ROI do Produto Educacional; Taxa de Conclusão do Curso",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 70,
+    "id_bloc": 71,
+    "name_derv": "Estrutura de Programa de Aprendizagem Experiencial",
+    "desc_derv": "Metodologia de ensino focada na prática e na reflexão sobre a experiência.",
+    "derv_defi": "Framework que coloca o aluno no centro de desafios reais, incentivando a experimentação segura e o aprendizado pela prática.",
+    "derv_comp": "Experiência Concreta (Projeto/Simulação); Reflexão Observacional; Conceituação Teórica; Experimentação Ativa (Novo Ciclo)",
+    "derv_metr": "Nível de Engajamento Prático; Habilidades Desenvolvidas (Antes vs Depois); Aplicação no Trabalho Real",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 71,
+    "id_bloc": 72,
+    "name_derv": "Plano de Design de Experiência de Aprendizagem (LXD Plan)",
+    "desc_derv": "Design de interações e ambientes digitais para tornar o processo envolvente.",
+    "derv_defi": "Documento que integra princípios de UX e pedagogia para criar ambientes de aprendizado digitais eficazes e motivadores.",
+    "derv_comp": "Jornada do Aprendiz (Learner Journey Map); Arquitetura da Informação; Estratégias de Engajamento (Gamificação); Plano de Feedback",
+    "derv_metr": "NPS dos Aprendizes; Tempo em Plataforma; Taxa de Retenção de Conhecimento; Interação Social",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 72,
+    "id_bloc": 73,
+    "name_derv": "Sistema de Avaliação Digital e Feedback",
+    "desc_derv": "Utilização de ferramentas digitais para avaliação eficiente do aprendizado.",
+    "derv_defi": "Estrutura que automatiza e inova nos processos avaliativos formativos e somativos através de tecnologia.",
+    "derv_comp": "Módulo de Criação de Testes; Ferramentas de Automação de Correção; Painel de Desempenho em Tempo Real; Ciclo de Feedback Individualizado",
+    "derv_metr": "Redução do Tempo de Correção; Índice de Evolução da Aprendizagem; Engajamento com o Feedback Recebido",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 73,
+    "id_bloc": 74,
+    "name_derv": "Plataforma de Analítica de Aprendizagem (Learning Analytics)",
+    "desc_derv": "Coleta e análise de dados dos alunos para otimizar o ambiente de ensino.",
+    "derv_defi": "Sistema que transforma dados brutos em insights pedagógicos para permitir intervenções precisas e melhoria contínua dos programas.",
+    "derv_comp": "Dashboard de Progresso; Análise Preditiva de Risco (Evasão); Visualização de Engajamento; Recomendações Personalizadas via IA",
+    "derv_metr": "Taxa de Conclusão; Redução de Evasão; Melhora no Desempenho Geral; Adoção por Instrutores",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 74,
+    "id_bloc": 75,
+    "name_derv": "Framework de Curadoria e Análise de Conteúdo",
+    "desc_derv": "Processos para integrar fontes e formatos unificados de conteúdo educacional.",
+    "derv_defi": "Metodologia que analisa a interseção entre objetivos, público e affordances da mídia para garantir acesso colaborativo e de qualidade.",
+    "derv_comp": "Processo de Coleta e Indexação; Validação de Qualidade; Análise de Interseção (Objetivo/Público/Mídia); Matriz de Recomendações de Mídia",
+    "derv_metr": "Satisfação com a Biblioteca de Conteúdo; Taxa de Reuso de Recursos; Eficiência na Curadoria",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 75,
+    "id_bloc": 76,
+    "name_derv": "Plataforma de Inscrição e Admissão Digital",
+    "desc_derv": "Processos digitais para gerenciar a entrada de participantes em programas.",
+    "derv_defi": "Sistema que automatiza a governança da admissão, visando agilidade na captação de talentos e fluidez na experiência do candidato.",
+    "derv_comp": "Portal de Inscrição Responsivo; Avaliação Automatizada de Pré-requisitos; Gestão de Fluxo (Kanban de Admissão); Comunicação Automatizada",
+    "derv_metr": "Tempo de Ciclo de Admissão; Taxa de Conclusão de Inscrição; Satisfação do Candidato; Taxa de Conversão",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 76,
+    "id_bloc": 77,
+    "name_derv": "Manual de Governança de Reconhecimento de Aprendizagem Prévia",
+    "desc_derv": "Processos para validar conhecimentos adquiridos previamente.",
+    "derv_defi": "Diretrizes formais para avaliar proficiências informais e converter experiências passadas em equivalência acadêmica ou profissional.",
+    "derv_comp": "Critérios de Elegibilidade; Tipos de Evidência Aceitáveis; Fluxo de Avaliação por Especialistas; Comitê de Validação",
+    "derv_metr": "Tempo Médio de Validação; Índice de Equivalência Concedida; Satisfação dos Candidatos",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 77,
+    "id_bloc": null,
+    "name_derv": "Manual de Governança de Conteúdo Educacional e OER",
+    "desc_derv": "Gestão do licenciamento de Recursos Educacionais Abertos e proprietários.",
+    "derv_defi": "Framework de conformidade legal e ética para aquisição e distribuição de conteúdos educacionais licenciados.",
+    "derv_comp": "Política de Licenciamento (Creative Commons); Inventário de Direitos Autorais; Fluxo de Aquisição; Treinamento em Direitos Digitais",
+    "derv_metr": "Índice de Conformidade Legal; Redução de Custos (Uso de OER); Proteção Jurídica da Instituição",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 78,
+    "id_bloc": 79,
+    "name_derv": "Plano de Implementação de Ecossistema de Aprendizagem Digital",
+    "desc_derv": "Estratégia para seleção, implementação e gestão de plataformas LMS/AVA.",
+    "derv_defi": "Plano que detalha a arquitetura tecnológica para criar um ecossistema robusto que suporte os objetivos educacionais corporativos.",
+    "derv_comp": "Análise de Necessidades; Seleção de LMS/AVA; Arquitetura de Integração (API/LTI); Estratégia de Adoção e Suporte; Governança de Manutenção",
+    "derv_metr": "Taxa de Adoção (Instrutores/Alunos); Engajamento em Plataforma; Satisfação com Usabilidade",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 79,
+    "id_bloc": 80,
+    "name_derv": "Framework de Design Instrucional e Curadoria Híbrida",
+    "desc_derv": "Desenvolvimento de programas que equilibram modalidades presenciais e digitais.",
+    "derv_defi": "Estrutura pedagógica que define o mix ideal entre síncrono e assíncrono para maximizar a retenção e a experiência do aluno.",
+    "derv_comp": "Modelo de Design Instrucional (Híbrido); Estratégia de Interação Síncrona/Assíncrona; Curadoria de Conteúdo Multimodal; Padronização de UX do Aluno",
+    "derv_metr": "Taxa de Conclusão; Resultados de Aprendizagem; NPS do Curso; Engajamento em Atividades Híbridas",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 80,
+    "id_bloc": 81,
+    "name_derv": "Estratégia de Integração de Experiências Imersivas (XR Strategy)",
+    "desc_derv": "Criação de recursos que utilizam RV, RA e simulações complexas.",
+    "derv_defi": "Plano para utilizar tecnologias de imersão que aceleram a proficiência técnica e comportamental através da experimentação segura.",
+    "derv_comp": "Mapeamento de Necessidades de Simulação; Design de Cenários de Alto Risco; Integração Tecnológica (Hardware/Software); Gestão de Logística XR",
+    "derv_metr": "Transferência de Habilidade para o Trabalho; Redução de Custos de Treinamento; Engajamento Imersivo",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 81,
+    "id_bloc": 82,
+    "name_derv": "Manual de Produção de Conteúdo Digital",
+    "desc_derv": "Habilidades e processos para desenvolver materiais educacionais multimídia.",
+    "derv_defi": "Guia de padrões de qualidade e fluxos de trabalho para a produção interna de vídeos, e-books e módulos interativos.",
+    "derv_comp": "Fases da Produção (Pré/Prod/Pós); Padrões de Qualidade Visual e Pedagógica; Guia de Ferramentas e Softwares; Fluxo de Aprovação",
+    "derv_metr": "Tempo de Produção; Custo por Objeto de Aprendizagem; Engajamento com o Conteúdo",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 82,
+    "id_bloc": 83,
+    "name_derv": "Manual de Metodologias e Didáticas Digitais",
+    "desc_derv": "Aplicação de métodos pedagógicos otimizados para o ambiente tecnológico.",
+    "derv_defi": "Roteiro prático para instrutores adaptarem a didática ao contexto digital, utilizando metodologias ativas mediadas por TI.",
+    "derv_comp": "Catálogo de Metodologias Digitais (PBL, Gamificação); Guia de Ferramentas para Interatividade; Estudos de Caso; Checklist de Design de Aula",
+    "derv_metr": "Adoção de Metodologias Ativas; Satisfação dos Alunos com a Didática; Impacto no Desempenho Acadêmico",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 83,
+    "id_bloc": 84,
+    "name_derv": "Plano de Design de Experiência de Aprendizagem Adaptativa",
+    "desc_derv": "Design de experiências que se ajustam ao ritmo e necessidades individuais.",
+    "derv_defi": "Estrutura que utiliza tecnologia para individualizar a abordagem pedagógica, otimizando o aprendizado de acordo com o perfil do aluno.",
+    "derv_comp": "Algoritmo de Adaptação de Conteúdo; Biblioteca Modular de Objetos; Sistema de Feedback Preditivo; Diagnóstico de Perfil de Aprendizado",
+    "derv_metr": "Redução do Tempo para Proficiência; Taxa de Sucesso Individual; Retenção de Conhecimento",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 84,
+    "id_bloc": 85,
+    "name_derv": "Painel de Desempenho de Produto Educacional",
+    "desc_derv": "Utilização de métricas para avaliar a eficácia dos produtos digitais.",
+    "derv_defi": "Dashboard que monitora se os produtos educacionais estão entregando o valor pedagógico e de negócio esperado.",
+    "derv_comp": "Métricas de Uso e Retenção; Resultados de Aprendizagem; NPS do Produto; Análise de Conversão/Sucesso",
+    "derv_metr": "ROI do Produto Educacional; Evolução da Qualidade Pedagógica; Satisfação do Usuário",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 85,
+    "id_bloc": 86,
+    "name_derv": "Framework de Avaliação e Feedback Contínuo",
+    "desc_derv": "Processos contínuos de avaliação durante o percurso de aprendizagem.",
+    "derv_defi": "Estratégia de monitoramento do progresso em tempo real para ajuste imediato da rota pedagógica.",
+    "derv_comp": "Checkpoints de Aprendizagem; Ferramentas de Feedback em Tempo Real; Análise de Dados de Progresso; Guia de Intervenção Pedagógica",
+    "derv_metr": "Evolução do Desempenho durante o curso; Engajamento com Feedback; Satisfação do Aluno com o suporte",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 86,
+    "id_bloc": 87,
+    "name_derv": "Sistema de Gestão de Feedback Acadêmico",
+    "desc_derv": "Mecanismos para coletar e fornecer feedback customizado sobre o desempenho.",
+    "derv_defi": "Framework que garante que o feedback seja uma ferramenta de desenvolvimento, fechando o ciclo de aprendizagem de forma personalizada.",
+    "derv_comp": "Protocolos de Feedback Customizado; Ferramentas de Coleta de Percepção; Dashboards de Resposta Acadêmica; Plano de Melhoria Contínua",
+    "derv_metr": "Velocidade de Resposta ao Aluno; Qualidade Percebida do Feedback; Melhora no Desempenho Pós-Feedback",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 87,
+    "id_bloc": 88,
+    "name_derv": "Blueprint da Arquitetura Organizacional (Organizational Architecture Blueprint)",
+    "desc_derv": "Mapeamento da lógica dos processos de negócio integrada à infraestrutura de TI.",
+    "derv_defi": "Diagrama estratégico que descreve como sistemas e processos se conectam para suportar o modelo operacional desejado.",
+    "derv_comp": "Camada de Processos de Negócio; Camada de Infraestrutura de TI; Fluxo de Informação entre Unidades; Requisitos de Integração e Padronização",
+    "derv_metr": "Consistência de Processos; Taxa de Erro em Sistemas Integrados; Satisfação com a Experiência Digital Unificada",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 88,
+    "id_bloc": 89,
+    "name_derv": "Plano de Gerenciamento de Dívida Técnica (Technical Debt Management Plan)",
+    "desc_derv": "Estratégia para gerenciar e reduzir o acúmulo de obsolescência em sistemas legados.",
+    "derv_defi": "Roteiro para identificar e priorizar a resolução de débitos técnicos, garantindo a sustentabilidade da arquitetura a longo prazo.",
+    "derv_comp": "Inventário da Dívida Técnica; Análise de Impacto e Risco; Matriz de Priorização (Esforço x Valor); Cronograma de Refatoração e Modernização",
+    "derv_metr": "Índice de Dívida Técnica; Redução do Custo de Manutenção; Ganho de Velocidade de Desenvolvimento",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 89,
+    "id_bloc": 90,
+    "name_derv": "Manual de Padrões Arquiteturais para Projetos de Aprendizagem",
+    "desc_derv": "Definição de padrões tecnológicos para portabilidade e integração de recursos educacionais.",
+    "derv_defi": "Diretrizes técnicas (como SCORM e xAPI) que garantem que o conteúdo educacional seja interoperável entre diferentes plataformas.",
+    "derv_comp": "Princípios Arquiteturais; Padrões de Empacotamento de Conteúdo (SCORM); Padrões de Rastreamento (xAPI); Protocolos de Integração LTI",
+    "derv_metr": "Taxa de Portabilidade de Conteúdo; Tempo de Integração em Novo LMS; Reuso de Objetos de Aprendizagem",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 90,
+    "id_bloc": 91,
+    "name_derv": "Plano de P&D e Roteiro Tecnológico (R&D Plan & Technology Roadmap)",
+    "desc_derv": "Investimento em exploração tecnológica para impulsionar a inovação corporativa.",
+    "derv_defi": "Documento que estabelece prioridades e cronogramas para testar tecnologias emergentes que suportem a estratégia de longo prazo.",
+    "derv_comp": "Prioridades Estratégicas de P&D; Roteiro Tecnológico (Horizontes); Portfólio de Projetos de Exploração; Gestão de Propriedade Intelectual",
+    "derv_metr": "Retorno sobre Investimento em Inovação; Número de Novas Tecnologias Adotadas; Velocidade de Desenvolvimento de Protótipos",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 91,
+    "id_bloc": 92,
+    "name_derv": "Manual de Governança e Arquitetura de Dados",
+    "desc_derv": "Diretrizes técnicas para coleta, armazenamento e análise de grandes volumes de dados.",
+    "derv_defi": "Padronização do ciclo de vida dos dados para garantir qualidade, consistência e segurança nas análises corporativas.",
+    "derv_comp": "Política de Governança de Dados; Padrões de Coleta e Armazenamento; Blueprint de Arquitetura (Data Lake/Warehouse); Padrões de Processamento",
+    "derv_metr": "Percentual de Dados em Conformidade; Qualidade dos Dados (DQA); Velocidade para Geração de Insights",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 92,
+    "id_bloc": 93,
+    "name_derv": "Manual de Metodologias Ágeis e Boas Práticas",
+    "desc_derv": "Implementação de práticas (Scrum, Kanban, Lean) para entrega contínua de software.",
+    "derv_defi": "Guia prático que formaliza rituais e papéis ágeis, promovendo colaboração e agilidade no desenvolvimento de soluções digitais.",
+    "derv_comp": "Princípios do Manifesto Ágil; Guia de Rituais Scrum; Fluxos Kanban; Definição de Pronto (DoD); Ferramentas de Gestão (Jira/Azure DevOps)",
+    "derv_metr": "Velocidade do Time (Velocity); Lead Time e Cycle Time; Satisfação do Cliente com Entregas Incrementais",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 93,
+    "id_bloc": 94,
+    "name_derv": "Manual de Governança de Segurança e Resiliência",
+    "desc_derv": "Medidas para proteger sistemas e dados, garantindo continuidade dos serviços.",
+    "derv_defi": "Framework de segurança cibernética e planos de contingência para proteger ativos digitais contra falhas ou ataques.",
+    "derv_comp": "Política de Segurança Cibernética; Plano de Resposta a Incidentes; Arquitetura de Redundância e Backup; Plano de Recuperação de Desastres (DRP)",
+    "derv_metr": "Tempo de Uptime dos Sistemas; Tempo de Recuperação (RTO/RPO); Número de Incidentes Reportados",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 94,
+    "id_bloc": 95,
+    "name_derv": "Manual de Governança e Diretrizes de Acessibilidade Digital",
+    "desc_derv": "Garantia de acesso igualitário aos ambientes digitais para todos os usuários.",
+    "derv_defi": "Conjunto de normas técnicas e políticas para promover inclusão digital através de design acessível e tecnologias assistivas.",
+    "derv_comp": "Política de Acessibilidade; Diretrizes de Design Inclusivo (WCAG); Formatos Alternativos de Conteúdo; Testes de Usabilidade com PCD",
+    "derv_metr": "Índice de Conformidade de Acessibilidade; Taxa de Uso de Tecnologias Assistivas; Satisfação de Usuários com Necessidades Específicas",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 95,
+    "id_bloc": 96,
+    "name_derv": "Manual de Governança de Acesso e Identidade (IAM)",
+    "desc_derv": "Diretrizes para controle de acesso autorizado baseado na identidade do usuário.",
+    "derv_defi": "Processos para garantir que cada usuário acesse apenas o que é necessário, seguindo normas de segurança e conformidade.",
+    "derv_comp": "Política de Menor Privilégio; Padrões de Autenticação (MFA/SSO); Gestão do Ciclo de Vida da Identidade; Auditoria de Acessos",
+    "derv_metr": "Redução de Acessos Não Autorizados; Tempo de Provisionamento; Conformidade em Auditorias de Acesso",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 96,
+    "id_bloc": 97,
+    "name_derv": "Manual de Governança de Privacidade de Dados (LGPD)",
+    "desc_derv": "Políticas para garantir a privacidade dos usuários em conformidade com a lei.",
+    "derv_defi": "Diretrizes para manipulação ética e legal de dados pessoais, assegurando o cumprimento da LGPD e a confiança do usuário.",
+    "derv_comp": "Política de Privacidade; Mapeamento de Dados Pessoais; Gestão de Direitos dos Titulares; Relatório de Impacto à Proteção de Dados (RIPD)",
+    "derv_metr": "Índice de Conformidade Legal; Número de Violações de Dados; Nível de Confiança do Usuário",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 97,
+    "id_bloc": 98,
+    "name_derv": "Mapa de Tecnologia e Plano de Transição (Technology Roadmap)",
+    "desc_derv": "Inventário visual e plano de evolução da arquitetura tecnológica corporativa.",
+    "derv_defi": "Documento que registra o estado atual e as necessidades futuras, priorizando intervenções e transições tecnológicas.",
+    "derv_comp": "Inventário As-Is e To-Be; Análise de Gaps Tecnológicos; Matriz Construir vs Comprar; Plano de Jornada de Transição",
+    "derv_metr": "Adoção de Novas Tecnologias; Redução de Sistemas Obsoletos; ROI de Projetos de Infraestrutura",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 98,
+    "id_bloc": 101,
+    "name_derv": "Plano de Governança e Arquitetura de Interoperabilidade",
+    "desc_derv": "Padrões para comunicação e troca de dados entre diferentes sistemas e parceiros.",
+    "derv_defi": "Definição técnica que permite a integração fluida via APIs e microserviços, suportando parcerias de mercado.",
+    "derv_comp": "Princípios de Integração; Catálogo de APIs e Serviços; Padrões de Troca de Dados; Governança de Gateways de Integração",
+    "derv_metr": "Taxa de Reuso de APIs; Tempo Médio de Integração de Novos Parceiros; Estabilidade das Conexões Externas",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 99,
+    "id_bloc": 102,
+    "name_derv": "Plano e Padrões de Arquitetura de Microserviços",
+    "desc_derv": "Design de sistemas em módulos independentes para escalabilidade e autonomia.",
+    "derv_defi": "Estratégia para decompor sistemas monolíticos em serviços independentes que podem ser implantados de forma autônoma.",
+    "derv_comp": "Análise de Decomposição de Monolitos; Padrões de Comunicação entre Serviços; Estratégia de Dados Descentralizados; Governança de CI/CD",
+    "derv_metr": "Velocidade de Deploy; Escalabilidade Independente de Módulos; Redução de Impacto em Falhas",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 100,
+    "id_bloc": 103,
+    "name_derv": "Manual de Governança e Padrões de Relatórios de Analítica",
+    "desc_derv": "Padronização de visualização e processos para geração de relatórios de dados.",
+    "derv_defi": "Diretrizes que uniformizam KPIs e dashboards em toda a organização para garantir uma única versão da verdade.",
+    "derv_comp": "Manual de Estilo de Visualização de Dados; Glossário de KPIs Corporativos; Governança de Ferramentas de BI; Processo de Validação de Dados",
+    "derv_metr": "Consistência de Métricas entre Áreas; Satisfação dos Usuários de Negócio; Redução de Relatórios Duplicados",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 101,
+    "id_bloc": 104,
+    "name_derv": "Matriz de Competências Tecnológicas",
+    "desc_derv": "Mapeamento de habilidades técnicas para gerenciar arquitetura e plataformas.",
+    "derv_defi": "Ferramenta para identificar lacunas técnicas e planejar o desenvolvimento de talentos em áreas críticas como DevOps, Cloud e Segurança.",
+    "derv_comp": "Mapeamento de Habilidades por Área; Níveis de Proficiência (Básico a Especialista); Plano de Capacitação Técnica; Estratégia de Recrutamento",
+    "derv_metr": "Redução de Gaps Técnicos Críticos; Tempo Médio de Onboarding Técnico; Evolução da Maturidade de Engenharia",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 102,
+    "id_bloc": 105,
+    "name_derv": "Painel de Validação de Soluções e Valor de Negócio",
+    "desc_derv": "Métricas para avaliar a eficácia técnica e o desempenho das soluções digitais.",
+    "derv_defi": "Sistema de indicadores que garante que a arquitetura digital está entregando o valor esperado aos processos de negócio.",
+    "derv_comp": "Métricas de Desempenho Técnico (Uptime/Latência); Métricas de Uso e Engajamento; Indicadores de ROI Tecnológico; Feedback de Usuários Chave",
+    "derv_metr": "Frequência de Uso para Tomada de Decisão; Melhoria na Performance de Processos; Redução de Custos Operacionais via Tecnologia",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 104,
+    "id_bloc": null,
+    "name_derv": "Manual de Governança de Conteúdo Educacional e OER",
+    "desc_derv": "Gestão do licenciamento de Recursos Educacionais Abertos e proprietários.",
+    "derv_defi": "Framework de conformidade legal e ética para a aquisição, criação e distribuição de conteúdos educacionais sob diversas licenças.",
+    "derv_comp": "Política de Licenciamento (Creative Commons); Inventário de Direitos Autorais; Fluxo de Validação Jurídica de Conteúdos; Guia de Uso de OER para Docentes",
+    "derv_metr": "Índice de Conformidade Legal; Redução de Custos via uso de OER; Proteção de Propriedade Intelectual da Instituição",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 105,
+    "id_bloc": 99,
+    "name_derv": "Guia de Padrões e Convenções de Dados e Tecnologia",
+    "desc_derv": "Definição de normas técnicas para garantir a consistência de dados e pilhas tecnológicas.",
+    "derv_defi": "Documento que estabelece as linguagens, frameworks e estruturas de dados aceitas, evitando a fragmentação da arquitetura digital.",
+    "derv_comp": "Dicionário de Dados Corporativo; Padrões de Nomenclatura e Tipagem; Lista de Tecnologias Homologadas (Stack); Protocolos de Documentação Técnica",
+    "derv_metr": "Redução da Fragmentação Tecnológica; Velocidade de Integração entre Sistemas; Facilidade de Manutenção (Lead Time)",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  },
+  {
+    "id_derv": 106,
+    "id_bloc": 100,
+    "name_derv": "Estratégia de Infraestrutura de Nuvem e Conectividade",
+    "desc_derv": "Planejamento da escalabilidade e disponibilidade via serviços de Cloud Computing.",
+    "derv_defi": "Blueprint que define como a organização utiliza infraestrutura em nuvem e redes de alta velocidade para suportar a demanda digital.",
+    "derv_comp": "Arquitetura de Nuvem (Pública/Híbrida); Plano de Escalabilidade Sob Demanda; Acordos de Nível de Serviço (SLA) de Conectividade; Monitoramento de Disponibilidade",
+    "derv_metr": "Tempo de Uptime (Disponibilidade); ROI de Infraestrutura Cloud; Latência de Acesso do Usuário Final",
+    "criteria_dod": {
+      "required": [
+        "Artefato finalizado e disponibilizado no Portal",
+        "Validação técnica realizada pelo Consultor",
+        "Aprovação formal do Ponto Focal do cliente"
+      ],
+      "context_education": [
+        "Aderência aos objetivos pedagógicos/acadêmicos verificada",
+        "Impacto na comunidade escolar avaliado"
+      ]
+    }
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "id_dime": 1,
+    "name_dime": "Visão Compartilhada (SV)",
+    "desc_dime": "Dimensão Estratégica",
+    "long_description": "Representa a necessidade de uma perspectiva de alto nível e projeção do futuro digital organizacional. Segundo a abordagem de padrões de mercado, foca no alinhamento estratégico onde o compartilhamento da visão por toda a organização garante que a jornada de mudança seja um esforço coletivo e consciente.",
+    "code_dime": "SV",
+    "perspective_dime": "Dimensão Estratégica"
+  },
+  {
+    "id_dime": 2,
+    "name_dime": "Coração e Conexão (HC)",
+    "desc_dime": "Dimensão Humana",
+    "long_description": "Enfatiza o aspecto humano, motivacional e as relações interpessoais e culturais. Conecta-se à visão de padrões de mercado através do design empático e foco na experiência do estudante (UX/LX), priorizando as pessoas como o centro do êxito da transformação digital.",
+    "code_dime": "HC",
+    "perspective_dime": "Dimensão Humana"
+  },
+  {
+    "id_dime": 3,
+    "name_dime": "Estrutura Fluida (FS)",
+    "desc_dime": "Dimensão Organizacional",
+    "long_description": "Remete à necessidade de agilidade, adaptabilidade e novos modelos organizacionais na era digital. Foca na quebra de rigidezes hierárquicas em prol de fluxos dinâmicos, permitindo que a instituição responda rapidamente às mudanças tecnológicas.",
+    "code_dime": "FS",
+    "perspective_dime": "Dimensão Organizacional"
+  },
+  {
+    "id_dime": 4,
+    "name_dime": "Aprendizagem em Ação (LA)",
+    "desc_dime": "Dimensão de Ensino-Aprendizagem",
+    "long_description": "Destaca a ampliação das possibilidades pedagógicas proporcionadas pela tecnologia. Sob a ótica de padrões de mercado, foca na curadoria de conteúdos e metodologias ativas, onde o digital atua como mediador de uma aprendizagem significativa e centrada na prática.",
+    "code_dime": "LA",
+    "perspective_dime": "Dimensão de Ensino-Aprendizagem"
+  },
+  {
+    "id_dime": 5,
+    "name_dime": "Arquitetura Digital (DA)",
+    "desc_dime": "Dimensão Tecnológica",
+    "long_description": "Evidencia o papel da tecnologia como motor e ferramenta inteligente da transformação. Representa a infraestrutura e as ferramentas que dão sustentação técnica para que as outras dimensões operem de forma integrada e holística.",
+    "code_dime": "DA",
+    "perspective_dime": "Dimensão Tecnológica"
+  }
+]

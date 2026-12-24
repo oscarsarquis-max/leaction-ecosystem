@@ -1,0 +1,49 @@
+{
+  "origin": {
+    "host": "127.0.0.1",
+    "port": 5433,
+    "database": "LeAction_SysF",
+    "note": "Cópia só leitura do banco legado apontado pelo .env do Chamelleon."
+  },
+  "exported_at": "2026-12-24T19:07:33Z",
+  "tables": [
+    "ctdi_quest",
+    "ctdi_rubricas",
+    "leaf_dime",
+    "leaf_doma",
+    "leaf_bloc",
+    "leaf_derv"
+  ],
+  "files": {
+    "ctdi_quest": {
+      "rows": 162,
+      "sha256": "838dda2995d6c9cdecfc10254a117833c7330921191fafc0c67ca679a6c96704",
+      "file": "ctdi_quest.json"
+    },
+    "ctdi_rubricas": {
+      "rows": 972,
+      "sha256": "9b0015ff510938969f2a0f4703d70f7d46d1edb84d453b965e28c70562e06f5c",
+      "file": "ctdi_rubricas.json"
+    },
+    "leaf_dime": {
+      "rows": 5,
+      "sha256": "4b911f7e5d113a925aab4c4ef2d6ab6f0d792c57987b20fd598a79676b57d386",
+      "file": "leaf_dime.json"
+    },
+    "leaf_doma": {
+      "rows": 9,
+      "sha256": "c0372dc6a653f5c06cfcfc865e7c82e1138cbe9484732e1bca028c8eb242ccf2",
+      "file": "leaf_doma.json"
+    },
+    "leaf_bloc": {
+      "rows": 105,
+      "sha256": "1d0d960091153eacbcab7b8c8918894e3baf4aa62d4ddc2c556b62d4d3098aaa",
+      "file": "leaf_bloc.json"
+    },
+    "leaf_derv": {
+      "rows": 105,
+      "sha256": "e6db936554d21fc2e76f74b30e1f49fc093a71c523f3ace90e3359949999c4fb",
+      "file": "leaf_derv.json"
+    }
+  }
+}

@@ -21,16 +21,6 @@ export const DEV_STANDARD_USERS = {
     password: 'LeAction1!',
     role: ROLE_SYSADMIN,
   },
-  leadTest: {
-    email: 'engenharia@paneldx.com.br',
-    accessCode: 'LA-ENG1',
-    role: ROLE_LED,
-  },
-  executor: {
-    email: 'executor@paneldx.com.br',
-    password: 'PanelDX1!',
-    role: ROLE_EXECUTOR,
-  },
 };
 
 /** Rotas e papéis permitidos (sem bypass automático de sysadmin no menu). */

@@ -16,7 +16,6 @@ from app.infrastructure.email_service import dispatch_access_code_email
 from app.services.lead_auth_service import LeadAuthService
 
 _DEV_PASSWORD_HINTS = {
-    "executor@paneldx.com.br": "PanelDX1!",
     "sysadmin@leaction.com.br": "LeAction1!",
 }
 

@@ -33,7 +33,7 @@ def import_taxonomy_from_legacy(framework_id: str) -> dict[str, int]:
     if not payload:
         raise RuntimeError(
             "Não foi possível importar a taxonomia. "
-            "Verifique LEGACY_QUEST_DATABASE_URL."
+            "Snapshot legado indisponível."
         )
     return _persist_taxonomy_payload(framework_id, payload)
 

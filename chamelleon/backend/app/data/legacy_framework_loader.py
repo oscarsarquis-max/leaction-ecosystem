@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 from typing import Any
-from urllib.parse import unquote, urlparse
 
 from app.core.framework_definitions import (
     DOMAIN_NAMES_BY_KEY,
@@ -17,6 +15,13 @@ from app.core.framework_definitions import (
 )
 from app.core.sector_constants import SECTOR_LEGACY_DIME_ID
 from app.data.legacy_quest_loader import LEGACY_DOMA_TO_KEY, LEGACY_DIME_TO_KEY
+from app.data.legacy_snapshot import (
+    methodology_rows,
+    snapshot_available,
+    taxonomy_block_rows,
+    taxonomy_dimensions,
+    taxonomy_domains,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -24,35 +29,6 @@ UNIVERSAL_LEGACY_DIME_IDS = (1, 2, 3, 5)
 
 _LEGACY_DIME_KEY_TO_ID = {v: k for k, v in LEGACY_DIME_TO_KEY.items()}
 _LEGACY_DOMAIN_KEY_TO_ID = {v: k for k, v in LEGACY_DOMA_TO_KEY.items()}
-
-
-def _legacy_connect():
-    database_url = os.getenv("LEGACY_QUEST_DATABASE_URL")
-    if not database_url:
-        return None
-
-    try:
-        import psycopg2
-    except ImportError:
-        return None
-
-    parsed = urlparse(database_url)
-    dbname = (parsed.path or "/LeAction_SysF").lstrip("/")
-    if "?" in dbname:
-        dbname = dbname.split("?", 1)[0]
-
-    try:
-        return psycopg2.connect(
-            host=parsed.hostname or "127.0.0.1",
-            port=parsed.port or 5432,
-            dbname=dbname,
-            user=unquote(parsed.username or "postgres"),
-            password=unquote(parsed.password or ""),
-            client_encoding="UTF8",
-        )
-    except Exception as exc:
-        logger.warning("Conexão legado indisponível para leaf_bloc/leaf_derv: %s", exc)
-        return None
 
 
 def _parse_framework_knowledge_deliverable(markdown: str) -> dict[str, str]:
@@ -264,46 +240,12 @@ def _structure_from_framework_knowledge() -> list[dict[str, Any]]:
 
 
 def load_universal_methodology_from_legacy() -> list[dict[str, Any]] | None:
-    conn = _legacy_connect()
-    if not conn:
+    if not snapshot_available():
+        logger.error("Snapshot legado ausente. Metodologia universal não foi montada a partir do legado.")
         return None
 
     try:
-        from psycopg2.extras import RealDictCursor
-
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            SELECT
-                dime.id_dime,
-                dime.name_dime,
-                dime.desc_dime,
-                dime.code_dime,
-                dime.long_description,
-                doma.id_doma,
-                doma.name_doma,
-                doma.desc_doma,
-                bloc.id_bloc,
-                bloc.name_bloc,
-                bloc.desc_bloc,
-                bloc.level_bloc,
-                bloc.quali_bloc,
-                derv.id_derv,
-                derv.name_derv,
-                derv.desc_derv,
-                derv.derv_defi,
-                derv.derv_comp,
-                derv.derv_metr
-            FROM public.leaf_bloc bloc
-            JOIN public.leaf_dime dime ON bloc.id_dime = dime.id_dime
-            JOIN public.leaf_doma doma ON bloc.id_doma = doma.id_doma
-            LEFT JOIN public.leaf_derv derv ON derv.id_bloc = bloc.id_bloc
-            WHERE dime.id_dime = ANY(%s)
-            ORDER BY dime.id_dime, doma.id_doma, bloc.level_bloc NULLS LAST, bloc.id_bloc, derv.id_derv
-            """,
-            (list(UNIVERSAL_LEGACY_DIME_IDS),),
-        )
-        rows = cur.fetchall()
+        rows = methodology_rows(UNIVERSAL_LEGACY_DIME_IDS)
         if not rows:
             return None
 
@@ -372,40 +314,18 @@ def load_universal_methodology_from_legacy() -> list[dict[str, Any]] | None:
 
         return [by_dim[i] for i in sorted(by_dim)]
     except Exception as exc:
-        logger.warning("Falha ao carregar leaf_bloc/leaf_derv: %s", exc)
+        logger.warning("Falha ao carregar leaf_bloc/leaf_derv do snapshot: %s", exc)
         return None
-    finally:
-        conn.close()
 
 
 def load_la_methodology_from_legacy() -> dict[str, Any] | None:
-    """Dimensão LA completa com leaf_bloc/leaf_derv do banco PanelDX."""
-    conn = _legacy_connect()
-    if not conn:
+    """Dimensão LA completa com leaf_bloc/leaf_derv do snapshot legado."""
+    if not snapshot_available():
+        logger.error("Snapshot legado ausente. Metodologia LA não foi montada a partir do legado.")
         return None
 
     try:
-        from psycopg2.extras import RealDictCursor
-
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            SELECT
-                dime.id_dime, dime.name_dime, dime.desc_dime, dime.code_dime,
-                doma.id_doma, doma.name_doma, doma.desc_doma,
-                bloc.id_bloc, bloc.name_bloc, bloc.desc_bloc, bloc.level_bloc, bloc.quali_bloc,
-                derv.id_derv, derv.name_derv, derv.desc_derv, derv.derv_defi,
-                derv.derv_comp, derv.derv_metr
-            FROM public.leaf_bloc bloc
-            JOIN public.leaf_dime dime ON bloc.id_dime = dime.id_dime
-            JOIN public.leaf_doma doma ON bloc.id_doma = doma.id_doma
-            LEFT JOIN public.leaf_derv derv ON derv.id_bloc = bloc.id_bloc
-            WHERE dime.id_dime = %s
-            ORDER BY doma.id_doma, bloc.level_bloc NULLS LAST, bloc.id_bloc, derv.id_derv
-            """,
-            (SECTOR_LEGACY_DIME_ID,),
-        )
-        rows = cur.fetchall()
+        rows = methodology_rows((SECTOR_LEGACY_DIME_ID,))
         if not rows:
             return None
 
@@ -466,10 +386,8 @@ def load_la_methodology_from_legacy() -> dict[str, Any] | None:
             "domains": [by_domain[i] for i in sorted(by_domain)],
         }
     except Exception as exc:
-        logger.warning("Falha ao carregar metodologia LA: %s", exc)
+        logger.warning("Falha ao carregar metodologia LA do snapshot: %s", exc)
         return None
-    finally:
-        conn.close()
 
 
 def load_la_methodology_structure() -> dict[str, Any]:
@@ -477,21 +395,25 @@ def load_la_methodology_structure() -> dict[str, Any]:
     from_db = load_la_methodology_from_legacy()
     if from_db:
         logger.info(
-            "Metodologia LA: %d domínios via leaf_bloc/leaf_derv.",
+            "Metodologia LA: %d domínios via snapshot leaf_bloc/leaf_derv.",
             len(from_db.get("domains") or []),
         )
         return from_db
+    logger.warning("Template genérico usado na metodologia LA: snapshot legado indisponível.")
     return load_la_template_methodology_structure()
 
 
 def load_universal_methodology_structure() -> list[dict[str, Any]]:
     from_db = load_universal_methodology_from_legacy()
     if from_db:
-        logger.info("Metodologia universal: %d dimensões via leaf_bloc/leaf_derv.", len(from_db))
+        logger.info("Metodologia universal: %d dimensões via snapshot leaf_bloc/leaf_derv.", len(from_db))
         return from_db
 
     static = _structure_from_framework_knowledge()
-    logger.info("Metodologia universal: %d dimensões via FRAMEWORK_KNOWLEDGE.", len(static))
+    logger.warning(
+        "Template genérico usado na metodologia universal: %d dimensões via FRAMEWORK_KNOWLEDGE.",
+        len(static),
+    )
     return static
 
 
@@ -571,25 +493,14 @@ def methodology_summary_counts(structure: dict[str, Any]) -> dict[str, int]:
 
 
 def load_full_taxonomy_from_legacy() -> dict[str, Any] | None:
-    """Importa leaf_dime, leaf_doma, leaf_bloc e leaf_derv completos do PanelDX."""
-    conn = _legacy_connect()
-    if not conn:
+    """Importa leaf_dime, leaf_doma, leaf_bloc e leaf_derv completos do snapshot."""
+    if not snapshot_available():
+        logger.error("Snapshot legado ausente. Taxonomia não foi importada.")
         return None
 
     try:
-        from psycopg2.extras import RealDictCursor
-
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-
-        cur.execute(
-            """
-            SELECT id_dime, name_dime, desc_dime, long_description, code_dime, perspective_dime
-            FROM public.leaf_dime
-            ORDER BY id_dime
-            """
-        )
         dimensions: list[dict[str, Any]] = []
-        for row in cur.fetchall():
+        for row in taxonomy_dimensions():
             id_dime = int(row["id_dime"])
             dimensions.append(
                 {
@@ -603,15 +514,8 @@ def load_full_taxonomy_from_legacy() -> dict[str, Any] | None:
                 }
             )
 
-        cur.execute(
-            """
-            SELECT id_doma, name_doma, desc_doma, vetor_estrategico
-            FROM public.leaf_doma
-            ORDER BY id_doma
-            """
-        )
         domains: list[dict[str, Any]] = []
-        for row in cur.fetchall():
+        for row in taxonomy_domains():
             id_doma = int(row["id_doma"])
             domains.append(
                 {
@@ -623,19 +527,7 @@ def load_full_taxonomy_from_legacy() -> dict[str, Any] | None:
                 }
             )
 
-        cur.execute(
-            """
-            SELECT
-                b.id_bloc, b.name_bloc, b.desc_bloc, b.id_dime, b.id_doma,
-                b.level_bloc, b.quali_bloc,
-                d.id_derv, d.name_derv, d.desc_derv, d.derv_defi, d.derv_comp,
-                d.derv_metr, d.criteria_dod
-            FROM public.leaf_bloc b
-            LEFT JOIN public.leaf_derv d ON d.id_bloc = b.id_bloc
-            ORDER BY b.id_dime, b.id_doma, b.level_bloc NULLS LAST, b.id_bloc, d.id_derv
-            """
-        )
-        rows = cur.fetchall()
+        rows = taxonomy_block_rows()
         if not rows:
             return None
 
@@ -675,7 +567,5 @@ def load_full_taxonomy_from_legacy() -> dict[str, Any] | None:
             "deliverables": deliverables,
         }
     except Exception as exc:
-        logger.warning("Falha ao carregar taxonomia completa PanelDX: %s", exc)
+        logger.warning("Falha ao carregar taxonomia completa do snapshot: %s", exc)
         return None
-    finally:
-        conn.close()

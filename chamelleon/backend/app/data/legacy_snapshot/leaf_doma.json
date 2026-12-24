@@ -1,0 +1,56 @@
+[
+  {
+    "id_doma": 1,
+    "name_doma": "Estratégia Digital (ds)",
+    "desc_doma": "Direcionadores Estratégicos",
+    "vetor_estrategico": "Visão e Ambição Digital"
+  },
+  {
+    "id_doma": 2,
+    "name_doma": "Modelo de Negócio Digital (bm)",
+    "desc_doma": "Criar e Capturar Valor",
+    "vetor_estrategico": "Sustentabilidade e Diferenciação"
+  },
+  {
+    "id_doma": 3,
+    "name_doma": "Cultura de Inovação (ic)",
+    "desc_doma": "Fomento da Inovação",
+    "vetor_estrategico": "Agilidade e Tolerância ao Erro"
+  },
+  {
+    "id_doma": 4,
+    "name_doma": "Cultura de Dados (dc)",
+    "desc_doma": "Data Driven",
+    "vetor_estrategico": "Inteligência Decisória"
+  },
+  {
+    "id_doma": 5,
+    "name_doma": "Cultura de Colaboração (cc)",
+    "desc_doma": "Trabalho em Rede",
+    "vetor_estrategico": "Sinergia e Capital Social"
+  },
+  {
+    "id_doma": 6,
+    "name_doma": "Governança Digital (dg)",
+    "desc_doma": "Processos Organizacionais",
+    "vetor_estrategico": "Fluidez Operacional"
+  },
+  {
+    "id_doma": 7,
+    "name_doma": "Plataformas Digitais (dp)",
+    "desc_doma": "Uso de Tecnologia",
+    "vetor_estrategico": "Ecossistema de Experiência"
+  },
+  {
+    "id_doma": 8,
+    "name_doma": "Capacidades Digitais (dc)",
+    "desc_doma": "Competências e Habilidades",
+    "vetor_estrategico": "Alfabetização e Fluência Digital"
+  },
+  {
+    "id_doma": 9,
+    "name_doma": "Métricas Digitais (dm)",
+    "desc_doma": "Métricas e Indicadores",
+    "vetor_estrategico": "Monitoramento de Performance"
+  }
+]

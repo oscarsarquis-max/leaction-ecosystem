@@ -1,0 +1,5834 @@
+[
+  {
+    "id_ques": 1,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há estratégia de TD formalizada ou discutida."
+  },
+  {
+    "id_ques": 1,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Estratégia citada apenas pela alta gestão, sem planos acessíveis."
+  },
+  {
+    "id_ques": 1,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Esboço de estratégia existe, mas a comunicação é falha e confusa."
+  },
+  {
+    "id_ques": 1,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecido",
+    "desc_rubr": "Estratégia documentada e comunicada oficialmente a todos."
+  },
+  {
+    "id_ques": 1,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidado",
+    "desc_rubr": "Todos entendem como suas metas se conectam ao plano digital."
+  },
+  {
+    "id_ques": 1,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizado",
+    "desc_rubr": "Estratégia co-criada e revisada dinamicamente com base em dados."
+  },
+  {
+    "id_ques": 2,
+    "grad_rubr": 0,
+    "label_rubr": "Tradicional",
+    "desc_rubr": "A entrega de valor é estritamente analógica e convencional."
+  },
+  {
+    "id_ques": 2,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Estudos iniciais sobre como digitalizar a entrega de valor."
+  },
+  {
+    "id_ques": 2,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Projetos pilotos digitais em áreas isoladas da instituição."
+  },
+  {
+    "id_ques": 2,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecido",
+    "desc_rubr": "Modelos digitais de valor integrados ao portfólio anual."
+  },
+  {
+    "id_ques": 2,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidado",
+    "desc_rubr": "Digital é a principal alavanca de geração de valor percebido."
+  },
+  {
+    "id_ques": 2,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizado",
+    "desc_rubr": "Modelo de negócio se reinventa continuamente via inovação digital."
+  },
+  {
+    "id_ques": 3,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Inovação é vista como risco desnecessário ou custo extra."
+  },
+  {
+    "id_ques": 3,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Inovação permitida apenas em setores técnicos específicos."
+  },
+  {
+    "id_ques": 3,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Premiações pontuais para sugestões de melhoria digital."
+  },
+  {
+    "id_ques": 3,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecido",
+    "desc_rubr": "Inovação é incentivada formalmente por metas de liderança."
+  },
+  {
+    "id_ques": 3,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidado",
+    "desc_rubr": "Sistema formal de recompensas para projetos inovadores de sucesso."
+  },
+  {
+    "id_ques": 3,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizado",
+    "desc_rubr": "Cultura de inovação estratégica é o DNA central da organização."
+  },
+  {
+    "id_ques": 4,
+    "grad_rubr": 0,
+    "label_rubr": "Intuição",
+    "desc_rubr": "Decisões da liderança baseadas apenas em experiência subjetiva."
+  },
+  {
+    "id_ques": 4,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Dados citados em reuniões mas raramente influenciam a visão."
+  },
+  {
+    "id_ques": 4,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Uso de dados históricos estáticos para justificar planos futuros."
+  },
+  {
+    "id_ques": 4,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecido",
+    "desc_rubr": "Dashboards de BI guiam a definição das metas de TD."
+  },
+  {
+    "id_ques": 4,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidado",
+    "desc_rubr": "Liderança utiliza indicadores em tempo real para pivotar a visão."
+  },
+  {
+    "id_ques": 4,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizado",
+    "desc_rubr": "Análise preditiva e IA moldam proativamente a visão de futuro."
+  },
+  {
+    "id_ques": 5,
+    "grad_rubr": 0,
+    "label_rubr": "Silos",
+    "desc_rubr": "Departamentos trabalham de forma isolada e sem troca."
+  },
+  {
+    "id_ques": 5,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Áreas conversam sobre planos, mas não executam juntas."
+  },
+  {
+    "id_ques": 5,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Forças-tarefa temporárias para problemas digitais específicos."
+  },
+  {
+    "id_ques": 5,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecido",
+    "desc_rubr": "Colaboração entre áreas é formalizada nos ritos de TD."
+  },
+  {
+    "id_ques": 5,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidado",
+    "desc_rubr": "Comitês multidisciplinares gerem a visão digital da casa."
+  },
+  {
+    "id_ques": 5,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizado",
+    "desc_rubr": "Redes orgânicas de colaboração definem o rumo da estratégia."
+  },
+  {
+    "id_ques": 6,
+    "grad_rubr": 0,
+    "label_rubr": "Ausente",
+    "desc_rubr": "Não há processos para monitorar a execução da TD."
+  },
+  {
+    "id_ques": 6,
+    "grad_rubr": 1,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "Governança foca em controle financeiro, não em agilidade."
+  },
+  {
+    "id_ques": 6,
+    "grad_rubr": 2,
+    "label_rubr": "Reativa",
+    "desc_rubr": "Processos de ajuste ocorrem apenas quando algo dá errado."
+  },
+  {
+    "id_ques": 6,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecida",
+    "desc_rubr": "Ritos de governança garantem o cumprimento do roadmap de TD."
+  },
+  {
+    "id_ques": 6,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidada",
+    "desc_rubr": "Governança ágil integrada ao fluxo de valor de cada área."
+  },
+  {
+    "id_ques": 6,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizada",
+    "desc_rubr": "Governança invisível e automatizada focada em resultados reais."
+  },
+  {
+    "id_ques": 7,
+    "grad_rubr": 0,
+    "label_rubr": "Ad-hoc",
+    "desc_rubr": "Plataformas compradas por urgência ou menor preço pontual."
+  },
+  {
+    "id_ques": 7,
+    "grad_rubr": 1,
+    "label_rubr": "Técnica",
+    "desc_rubr": "TI escolhe ferramentas sem considerar as metas de negócio."
+  },
+  {
+    "id_ques": 7,
+    "grad_rubr": 2,
+    "label_rubr": "Funcional",
+    "desc_rubr": "Escolha baseada em resolver dores imediatas e isoladas."
+  },
+  {
+    "id_ques": 7,
+    "grad_rubr": 3,
+    "label_rubr": "Estratégica",
+    "desc_rubr": "Plataformas avaliadas pelo alinhamento com o roadmap de TD."
+  },
+  {
+    "id_ques": 7,
+    "grad_rubr": 4,
+    "label_rubr": "Ecossistema",
+    "desc_rubr": "Integração e escalabilidade futura são pré-requisitos de compra."
+  },
+  {
+    "id_ques": 7,
+    "grad_rubr": 5,
+    "label_rubr": "Pioneira",
+    "desc_rubr": "Tecnologia antecipa e habilita novas visões estratégicas."
+  },
+  {
+    "id_ques": 8,
+    "grad_rubr": 0,
+    "label_rubr": "Nenhum",
+    "desc_rubr": "Não há plano de capacitação para a era digital."
+  },
+  {
+    "id_ques": 8,
+    "grad_rubr": 1,
+    "label_rubr": "Reativo",
+    "desc_rubr": "Treinamentos ocorrem apenas quando uma ferramenta nova chega."
+  },
+  {
+    "id_ques": 8,
+    "grad_rubr": 2,
+    "label_rubr": "Genérico",
+    "desc_rubr": "Cursos básicos de informática oferecidos sem foco estratégico."
+  },
+  {
+    "id_ques": 8,
+    "grad_rubr": 3,
+    "label_rubr": "Estruturado",
+    "desc_rubr": "Plano claro de Upskilling alinhado às necessidades da TD."
+  },
+  {
+    "id_ques": 8,
+    "grad_rubr": 4,
+    "label_rubr": "Contínuo",
+    "desc_rubr": "Trilhas de aprendizado digital personalizadas por função."
+  },
+  {
+    "id_ques": 8,
+    "grad_rubr": 5,
+    "label_rubr": "Auto-aprendizado",
+    "desc_rubr": "Organização é referência em desenvolvimento de talentos digitais."
+  },
+  {
+    "id_ques": 9,
+    "grad_rubr": 0,
+    "label_rubr": "Nenhuma",
+    "desc_rubr": "O progresso da TD não é medido."
+  },
+  {
+    "id_ques": 9,
+    "grad_rubr": 1,
+    "label_rubr": "Financeira",
+    "desc_rubr": "Métricas focadas apenas em redução de custos ou ROI."
+  },
+  {
+    "id_ques": 9,
+    "grad_rubr": 2,
+    "label_rubr": "Manual",
+    "desc_rubr": "Indicadores coletados esporadicamente via planilhas soltas."
+  },
+  {
+    "id_ques": 9,
+    "grad_rubr": 3,
+    "label_rubr": "Definida",
+    "desc_rubr": "KPIs claros de progresso digital monitorados mensalmente."
+  },
+  {
+    "id_ques": 9,
+    "grad_rubr": 4,
+    "label_rubr": "Visível",
+    "desc_rubr": "Dashboards de performance digital acessíveis a toda a gestão."
+  },
+  {
+    "id_ques": 9,
+    "grad_rubr": 5,
+    "label_rubr": "Preditiva",
+    "desc_rubr": "Métricas em tempo real orientam ajustes imediatos na visão."
+  },
+  {
+    "id_ques": 10,
+    "grad_rubr": 0,
+    "label_rubr": "Exclusão",
+    "desc_rubr": "Colaboradores apenas obedecem ordens sem entender o porquê."
+  },
+  {
+    "id_ques": 10,
+    "grad_rubr": 1,
+    "label_rubr": "Informativo",
+    "desc_rubr": "Equipes são comunicadas da estratégia após ela estar pronta."
+  },
+  {
+    "id_ques": 10,
+    "grad_rubr": 2,
+    "label_rubr": "Consulta",
+    "desc_rubr": "Pesquisas pontuais feitas, mas sem impacto real na decisão."
+  },
+  {
+    "id_ques": 10,
+    "grad_rubr": 3,
+    "label_rubr": "Participativo",
+    "desc_rubr": "Colaboradores opinam ativamente no \"como\" executar a TD."
+  },
+  {
+    "id_ques": 10,
+    "grad_rubr": 4,
+    "label_rubr": "Engajado",
+    "desc_rubr": "Grupos de trabalho da base co-constroem partes da estratégia."
+  },
+  {
+    "id_ques": 10,
+    "grad_rubr": 5,
+    "label_rubr": "Protagonista",
+    "desc_rubr": "Estratégia emerge organicamente da inteligência coletiva."
+  },
+  {
+    "id_ques": 11,
+    "grad_rubr": 0,
+    "label_rubr": "Punitiva",
+    "desc_rubr": "Erros são punidos; as pessoas têm medo de tentar o novo."
+  },
+  {
+    "id_ques": 11,
+    "grad_rubr": 1,
+    "label_rubr": "Cautelosa",
+    "desc_rubr": "Inovação só é permitida se o sucesso for 100% garantido."
+  },
+  {
+    "id_ques": 11,
+    "grad_rubr": 2,
+    "label_rubr": "Contida",
+    "desc_rubr": "Pequenos testes permitidos em ambientes muito controlados."
+  },
+  {
+    "id_ques": 11,
+    "grad_rubr": 3,
+    "label_rubr": "Segura",
+    "desc_rubr": "Cultura de \"fail fast\" incentivada e erro visto como aprendizado."
+  },
+  {
+    "id_ques": 11,
+    "grad_rubr": 4,
+    "label_rubr": "Inovadora",
+    "desc_rubr": "Experimentação constante é esperada como parte da rotina."
+  },
+  {
+    "id_ques": 11,
+    "grad_rubr": 5,
+    "label_rubr": "Evolutiva",
+    "desc_rubr": "Fracassos são celebrados publicamente como etapas da evolução."
+  },
+  {
+    "id_ques": 12,
+    "grad_rubr": 0,
+    "label_rubr": "Retentiva",
+    "desc_rubr": "Conhecimento é guardado como instrumento de poder individual."
+  },
+  {
+    "id_ques": 12,
+    "grad_rubr": 1,
+    "label_rubr": "Passiva",
+    "desc_rubr": "Troca de informação ocorre apenas se solicitada formalmente."
+  },
+  {
+    "id_ques": 12,
+    "grad_rubr": 2,
+    "label_rubr": "Informal",
+    "desc_rubr": "Uso de canais não oficiais (WhatsApp) para ajuda mútua."
+  },
+  {
+    "id_ques": 12,
+    "grad_rubr": 3,
+    "label_rubr": "Ativa",
+    "desc_rubr": "Cultura institucional de partilha de boas práticas e lições."
+  },
+  {
+    "id_ques": 12,
+    "grad_rubr": 4,
+    "label_rubr": "Sistêmica",
+    "desc_rubr": "Plataformas de gestão do conhecimento são usadas e nutridas."
+  },
+  {
+    "id_ques": 12,
+    "grad_rubr": 5,
+    "label_rubr": "Fluida",
+    "desc_rubr": "O conhecimento flui livremente em uma rede de troca contínua."
+  },
+  {
+    "id_ques": 13,
+    "grad_rubr": 0,
+    "label_rubr": "Comando",
+    "desc_rubr": "Liderança foca em controle rígido e microgerenciamento."
+  },
+  {
+    "id_ques": 13,
+    "grad_rubr": 1,
+    "label_rubr": "Operacional",
+    "desc_rubr": "Líderes focados em tarefas, negligenciando o lado humano."
+  },
+  {
+    "id_ques": 13,
+    "grad_rubr": 2,
+    "label_rubr": "Direcional",
+    "desc_rubr": "Liderança dá suporte, mas centraliza todas as decisões."
+  },
+  {
+    "id_ques": 13,
+    "grad_rubr": 3,
+    "label_rubr": "Facilitadora",
+    "desc_rubr": "Líderes removem barreiras e empoderam os times para a TD."
+  },
+  {
+    "id_ques": 13,
+    "grad_rubr": 4,
+    "label_rubr": "Coach",
+    "desc_rubr": "Liderança foca no desenvolvimento da autonomia das equipes."
+  },
+  {
+    "id_ques": 13,
+    "grad_rubr": 5,
+    "label_rubr": "Inspiradora",
+    "desc_rubr": "Líderes são catalisadores culturais de transformação humana."
+  },
+  {
+    "id_ques": 14,
+    "grad_rubr": 0,
+    "label_rubr": "Técnico",
+    "desc_rubr": "Apenas competências \"hard\" (ferramentas) são valorizadas."
+  },
+  {
+    "id_ques": 14,
+    "grad_rubr": 1,
+    "label_rubr": "Sensibilizado",
+    "desc_rubr": "Reconhece-se o valor das soft skills, mas sem treinamento."
+  },
+  {
+    "id_ques": 14,
+    "grad_rubr": 2,
+    "label_rubr": "Pontual",
+    "desc_rubr": "Palestras ocasionais sobre inteligência emocional ou ética."
+  },
+  {
+    "id_ques": 14,
+    "grad_rubr": 3,
+    "label_rubr": "Estruturado",
+    "desc_rubr": "Trilhas de soft skills integradas ao plano de carreira."
+  },
+  {
+    "id_ques": 14,
+    "grad_rubr": 4,
+    "label_rubr": "Prioritário",
+    "desc_rubr": "Habilidades humanas são critério central de promoção na TD."
+  },
+  {
+    "id_ques": 14,
+    "grad_rubr": 5,
+    "label_rubr": "Diferencial",
+    "desc_rubr": "Empatia, criatividade e resiliência são o motor do negócio."
+  },
+  {
+    "id_ques": 15,
+    "grad_rubr": 0,
+    "label_rubr": "Barreira",
+    "desc_rubr": "Ferramentas são complexas e geram rejeição e estresse."
+  },
+  {
+    "id_ques": 15,
+    "grad_rubr": 1,
+    "label_rubr": "Obrigatório",
+    "desc_rubr": "Uso das plataformas ocorre apenas por imposição do cargo."
+  },
+  {
+    "id_ques": 15,
+    "grad_rubr": 2,
+    "label_rubr": "Utilitário",
+    "desc_rubr": "Sistemas ajudam na tarefa, mas não conectam as pessoas."
+  },
+  {
+    "id_ques": 15,
+    "grad_rubr": 3,
+    "label_rubr": "Confortável",
+    "desc_rubr": "Colaboradores se sentem proficientes e engajados no uso."
+  },
+  {
+    "id_ques": 15,
+    "grad_rubr": 4,
+    "label_rubr": "Facilitador",
+    "desc_rubr": "Plataformas reduzem atrito e aumentam a colaboração real."
+  },
+  {
+    "id_ques": 15,
+    "grad_rubr": 5,
+    "label_rubr": "Simbiótico",
+    "desc_rubr": "Tecnologia é uma extensão invisível e fluida do trabalho humano."
+  },
+  {
+    "id_ques": 16,
+    "grad_rubr": 0,
+    "label_rubr": "Rígida",
+    "desc_rubr": "Estratégia é um plano estático que não muda por imprevistos."
+  },
+  {
+    "id_ques": 16,
+    "grad_rubr": 1,
+    "label_rubr": "Lenta",
+    "desc_rubr": "Ajustes estratégicos levam meses de burocracia interna."
+  },
+  {
+    "id_ques": 16,
+    "grad_rubr": 2,
+    "label_rubr": "Reativa",
+    "desc_rubr": "Mudança ocorre apenas sob pressão externa crítica."
+  },
+  {
+    "id_ques": 16,
+    "grad_rubr": 3,
+    "label_rubr": "Adaptativa",
+    "desc_rubr": "Revisões periódicas permitem pivotar planos conforme o mercado."
+  },
+  {
+    "id_ques": 16,
+    "grad_rubr": 4,
+    "label_rubr": "Ágil",
+    "desc_rubr": "Estratégia revisada em ciclos curtos (Quarterly Reviews)."
+  },
+  {
+    "id_ques": 16,
+    "grad_rubr": 5,
+    "label_rubr": "Antifrágil",
+    "desc_rubr": "Organização se fortalece com o caos e muda instantaneamente."
+  },
+  {
+    "id_ques": 17,
+    "grad_rubr": 0,
+    "label_rubr": "Travada",
+    "desc_rubr": "A estrutura atual impede qualquer teste de novo negócio."
+  },
+  {
+    "id_ques": 17,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Novos modelos exigem autorização especial da diretoria."
+  },
+  {
+    "id_ques": 17,
+    "grad_rubr": 2,
+    "label_rubr": "Sandbox",
+    "desc_rubr": "Área isolada da empresa pode testar inovações (sem escala)."
+  },
+  {
+    "id_ques": 17,
+    "grad_rubr": 3,
+    "label_rubr": "Habilitada",
+    "desc_rubr": "Processos internos permitem lançar MVPs em poucas semanas."
+  },
+  {
+    "id_ques": 17,
+    "grad_rubr": 4,
+    "label_rubr": "Fluida",
+    "desc_rubr": "Organização gira em torno da criação constante de novos valores."
+  },
+  {
+    "id_ques": 17,
+    "grad_rubr": 5,
+    "label_rubr": "Incubadora",
+    "desc_rubr": "A estrutura é uma plataforma contínua de inovação de modelos."
+  },
+  {
+    "id_ques": 18,
+    "grad_rubr": 0,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "Processos lentos, redundantes e baseados em papel/assinatura."
+  },
+  {
+    "id_ques": 18,
+    "grad_rubr": 1,
+    "label_rubr": "Digitalizada",
+    "desc_rubr": "Burocracia migrou para o digital, mas continua lenta."
+  },
+  {
+    "id_ques": 18,
+    "grad_rubr": 2,
+    "label_rubr": "Simplificada",
+    "desc_rubr": "Eliminação de algumas etapas desnecessárias em processos-chave."
+  },
+  {
+    "id_ques": 18,
+    "grad_rubr": 3,
+    "label_rubr": "Ágil",
+    "desc_rubr": "Fluxos de trabalho otimizados focados na jornada do cliente."
+  },
+  {
+    "id_ques": 18,
+    "grad_rubr": 4,
+    "label_rubr": "Lean",
+    "desc_rubr": "Cultura de melhoria contínua e eliminação total de desperdício."
+  },
+  {
+    "id_ques": 18,
+    "grad_rubr": 5,
+    "label_rubr": "Automática",
+    "desc_rubr": "Processos evoluem organicamente para remover qualquer atrito."
+  },
+  {
+    "id_ques": 19,
+    "grad_rubr": 0,
+    "label_rubr": "Estanque",
+    "desc_rubr": "Dados ficam presos em sistemas isolados por departamento."
+  },
+  {
+    "id_ques": 19,
+    "grad_rubr": 1,
+    "label_rubr": "Manual",
+    "desc_rubr": "Troca de dados entre áreas exige extração manual e e-mail."
+  },
+  {
+    "id_ques": 19,
+    "grad_rubr": 2,
+    "label_rubr": "Intermediária",
+    "desc_rubr": "Algumas planilhas compartilhadas entre gerências de áreas."
+  },
+  {
+    "id_ques": 19,
+    "grad_rubr": 3,
+    "label_rubr": "Integrada",
+    "desc_rubr": "Dados fluem entre sistemas através de integrações (APIs)."
+  },
+  {
+    "id_ques": 19,
+    "grad_rubr": 4,
+    "label_rubr": "Democrática",
+    "desc_rubr": "Acesso único e confiável aos dados para todas as áreas (SSOT)."
+  },
+  {
+    "id_ques": 19,
+    "grad_rubr": 5,
+    "label_rubr": "Simbiótica",
+    "desc_rubr": "Dados são o sistema nervoso que conecta toda a organização."
+  },
+  {
+    "id_ques": 20,
+    "grad_rubr": 0,
+    "label_rubr": "Feudos",
+    "desc_rubr": "Trabalho estritamente departamental; áreas não se misturam."
+  },
+  {
+    "id_ques": 20,
+    "grad_rubr": 1,
+    "label_rubr": "Pontual",
+    "desc_rubr": "Reuniões ocasionais entre áreas para resolver conflitos."
+  },
+  {
+    "id_ques": 20,
+    "grad_rubr": 2,
+    "label_rubr": "Colaborativa",
+    "desc_rubr": "Projetos conjuntos com representantes de vários setores."
+  },
+  {
+    "id_ques": 20,
+    "grad_rubr": 3,
+    "label_rubr": "Multidisciplinar",
+    "desc_rubr": "Squads mistos são criados para projetos de média duração."
+  },
+  {
+    "id_ques": 20,
+    "grad_rubr": 4,
+    "label_rubr": "Estrutural",
+    "desc_rubr": "Organização baseada em Tribos/Squads multidisciplinares."
+  },
+  {
+    "id_ques": 20,
+    "grad_rubr": 5,
+    "label_rubr": "Líquida",
+    "desc_rubr": "Times se formam e dissolvem organicamente conforme o valor."
+  },
+  {
+    "id_ques": 21,
+    "grad_rubr": 0,
+    "label_rubr": "Centralizada",
+    "desc_rubr": "Todas as decisões dependem exclusivamente do topo da pirâmide."
+  },
+  {
+    "id_ques": 21,
+    "grad_rubr": 1,
+    "label_rubr": "Hierárquica",
+    "desc_rubr": "Decisões passam por muitos níveis de aprovação lenta."
+  },
+  {
+    "id_ques": 21,
+    "grad_rubr": 2,
+    "label_rubr": "Consultiva",
+    "desc_rubr": "Liderança ouve a base, mas mantém a palavra final absoluta."
+  },
+  {
+    "id_ques": 21,
+    "grad_rubr": 3,
+    "label_rubr": "Delegada",
+    "desc_rubr": "Gerências têm autonomia clara para decidir em seus âmbitos."
+  },
+  {
+    "id_ques": 21,
+    "grad_rubr": 4,
+    "label_rubr": "Autônoma",
+    "desc_rubr": "Times têm poder de decisão real sobre o produto/processo."
+  },
+  {
+    "id_ques": 21,
+    "grad_rubr": 5,
+    "label_rubr": "Distribuída",
+    "desc_rubr": "Decisões ocorrem na ponta, onde a informação é gerada."
+  },
+  {
+    "id_ques": 22,
+    "grad_rubr": 0,
+    "label_rubr": "Monolítica",
+    "desc_rubr": "Sistemas velhos, rígidos e impossíveis de integrar."
+  },
+  {
+    "id_ques": 22,
+    "grad_rubr": 1,
+    "label_rubr": "Frágil",
+    "desc_rubr": "Qualquer mudança em um sistema quebra outros processos."
+  },
+  {
+    "id_ques": 22,
+    "grad_rubr": 2,
+    "label_rubr": "Hibridizada",
+    "desc_rubr": "Sistemas legados convivendo com algumas soluções cloud."
+  },
+  {
+    "id_ques": 22,
+    "grad_rubr": 3,
+    "label_rubr": "Modular",
+    "desc_rubr": "Arquitetura baseada em serviços que podem crescer separadamente."
+  },
+  {
+    "id_ques": 22,
+    "grad_rubr": 4,
+    "label_rubr": "Cloud-Native",
+    "desc_rubr": "Estrutura 100% elástica, escalável e de alta disponibilidade."
+  },
+  {
+    "id_ques": 22,
+    "grad_rubr": 5,
+    "label_rubr": "Componível",
+    "desc_rubr": "TI funciona como blocos de Lego, montáveis conforme o negócio."
+  },
+  {
+    "id_ques": 23,
+    "grad_rubr": 0,
+    "label_rubr": "Estática",
+    "desc_rubr": "Pessoas entram e morrem no mesmo cargo por décadas."
+  },
+  {
+    "id_ques": 23,
+    "grad_rubr": 1,
+    "label_rubr": "Rígida",
+    "desc_rubr": "Processos de RH lentos que demoram meses para contratar/mover."
+  },
+  {
+    "id_ques": 23,
+    "grad_rubr": 2,
+    "label_rubr": "Básica",
+    "desc_rubr": "Alguma movimentação interna quando há vagas abertas."
+  },
+  {
+    "id_ques": 23,
+    "grad_rubr": 3,
+    "label_rubr": "Ágil",
+    "desc_rubr": "Capacidade de mover pessoas rápido para projetos prioritários."
+  },
+  {
+    "id_ques": 23,
+    "grad_rubr": 4,
+    "label_rubr": "Dinâmica",
+    "desc_rubr": "Gestão baseada em habilidades (skills) e não em cargos."
+  },
+  {
+    "id_ques": 23,
+    "grad_rubr": 5,
+    "label_rubr": "Fluida",
+    "desc_rubr": "O talento flui naturalmente para os desafios de maior impacto."
+  },
+  {
+    "id_ques": 24,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não se mede o tempo de entrega de novos processos/produtos."
+  },
+  {
+    "id_ques": 24,
+    "grad_rubr": 1,
+    "label_rubr": "Financeira",
+    "desc_rubr": "Métricas de eficiência focadas apenas em custo homem-hora."
+  },
+  {
+    "id_ques": 24,
+    "grad_rubr": 2,
+    "label_rubr": "Subjetiva",
+    "desc_rubr": "Sensação de que \"estamos mais rápidos\", mas sem dados."
+  },
+  {
+    "id_ques": 24,
+    "grad_rubr": 3,
+    "label_rubr": "Operacional",
+    "desc_rubr": "Acompanhamento do tempo de ciclo de projetos de TI."
+  },
+  {
+    "id_ques": 24,
+    "grad_rubr": 4,
+    "label_rubr": "Estratégica",
+    "desc_rubr": "Time-to-Market é indicador chave da saúde do negócio."
+  },
+  {
+    "id_ques": 24,
+    "grad_rubr": 5,
+    "label_rubr": "Preditiva",
+    "desc_rubr": "Análise de fluxo em tempo real otimiza a entrega continuamente."
+  },
+  {
+    "id_ques": 25,
+    "grad_rubr": 0,
+    "label_rubr": "Analógica",
+    "desc_rubr": "Educação baseada 100% em quadro, giz e livros físicos."
+  },
+  {
+    "id_ques": 25,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Uso de projetores para transpor slides físicos para a tela."
+  },
+  {
+    "id_ques": 25,
+    "grad_rubr": 2,
+    "label_rubr": "Digitalizada",
+    "desc_rubr": "Uso de PDF e repositórios de arquivos como apoio ao presencial."
+  },
+  {
+    "id_ques": 25,
+    "grad_rubr": 3,
+    "label_rubr": "Híbrida",
+    "desc_rubr": "Metodologias que integram tempo online e offline estrategicamente."
+  },
+  {
+    "id_ques": 25,
+    "grad_rubr": 4,
+    "label_rubr": "Digital-First",
+    "desc_rubr": "Estratégia pedagógica desenhada a partir do potencial digital."
+  },
+  {
+    "id_ques": 25,
+    "grad_rubr": 5,
+    "label_rubr": "Inovadora",
+    "desc_rubr": "Tecnologia dita novas fronteiras do saber (IA, VR, Simulação)."
+  },
+  {
+    "id_ques": 26,
+    "grad_rubr": 0,
+    "label_rubr": "Tradicional",
+    "desc_rubr": "Apenas cursos de longa duração (Graduação/Pós) padrão."
+  },
+  {
+    "id_ques": 26,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Réplicas online dos cursos presenciais (mesmo formato)."
+  },
+  {
+    "id_ques": 26,
+    "grad_rubr": 2,
+    "label_rubr": "Exploratória",
+    "desc_rubr": "Oferta de alguns cursos livres gravados e desvinculados."
+  },
+  {
+    "id_ques": 26,
+    "grad_rubr": 3,
+    "label_rubr": "Empilhável",
+    "desc_rubr": "Certificações modulares (badges) que somam para o diploma."
+  },
+  {
+    "id_ques": 26,
+    "grad_rubr": 4,
+    "label_rubr": "Vitalícia",
+    "desc_rubr": "Modelo de negócio focado em Life Long Learning recorrente."
+  },
+  {
+    "id_ques": 26,
+    "grad_rubr": 5,
+    "label_rubr": "Ecossistêmica",
+    "desc_rubr": "Plataforma de conteúdo sob demanda e parcerias corporativas."
+  },
+  {
+    "id_ques": 27,
+    "grad_rubr": 0,
+    "label_rubr": "Passiva",
+    "desc_rubr": "Aulas expositivas onde o aluno apenas ouve o professor."
+  },
+  {
+    "id_ques": 27,
+    "grad_rubr": 1,
+    "label_rubr": "Tímida",
+    "desc_rubr": "Uso de quiz (Kahoot) esporádico para \"quebrar o gelo\"."
+  },
+  {
+    "id_ques": 27,
+    "grad_rubr": 2,
+    "label_rubr": "Localizada",
+    "desc_rubr": "Alguns professores usam metodologias ativas em suas salas."
+  },
+  {
+    "id_ques": 27,
+    "grad_rubr": 3,
+    "label_rubr": "Institucional",
+    "desc_rubr": "PBL e sala de aula invertida são a norma apoiada por tech."
+  },
+  {
+    "id_ques": 27,
+    "grad_rubr": 4,
+    "label_rubr": "Avançada",
+    "desc_rubr": "Uso sistemático de laboratórios virtuais e simulações complexas."
+  },
+  {
+    "id_ques": 27,
+    "grad_rubr": 5,
+    "label_rubr": "Disruptiva",
+    "desc_rubr": "O aluno co-cria sua jornada através de experimentação digital."
+  },
+  {
+    "id_ques": 28,
+    "grad_rubr": 0,
+    "label_rubr": "Cega",
+    "desc_rubr": "Não há rastro digital do comportamento de estudo do aluno."
+  },
+  {
+    "id_ques": 28,
+    "grad_rubr": 1,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "Apenas registro de notas e faltas para fins de diploma."
+  },
+  {
+    "id_ques": 28,
+    "grad_rubr": 2,
+    "label_rubr": "Reativa",
+    "desc_rubr": "Uso de dados para identificar alunos em risco de evasão."
+  },
+  {
+    "id_ques": 28,
+    "grad_rubr": 3,
+    "label_rubr": "Informativa",
+    "desc_rubr": "Dashboards para professores sobre o desempenho das turmas."
+  },
+  {
+    "id_ques": 28,
+    "grad_rubr": 4,
+    "label_rubr": "Preditiva",
+    "desc_rubr": "Sistemas que sugerem reforço antes da dificuldade se consolidar."
+  },
+  {
+    "id_ques": 28,
+    "grad_rubr": 5,
+    "label_rubr": "Adaptativa",
+    "desc_rubr": "A plataforma ajusta o conteúdo em tempo real ao perfil do aluno."
+  },
+  {
+    "id_ques": 29,
+    "grad_rubr": 0,
+    "label_rubr": "Isolada",
+    "desc_rubr": "Comunicação restrita ao momento da aula presencial."
+  },
+  {
+    "id_ques": 29,
+    "grad_rubr": 1,
+    "label_rubr": "Unidirecional",
+    "desc_rubr": "Uso de e-mail ou fóruns apenas para avisos e entrega de tarefas."
+  },
+  {
+    "id_ques": 29,
+    "grad_rubr": 2,
+    "label_rubr": "Social",
+    "desc_rubr": "Grupos informais de troca fora das plataformas oficiais."
+  },
+  {
+    "id_ques": 29,
+    "grad_rubr": 3,
+    "label_rubr": "Colaborativa",
+    "desc_rubr": "Uso intenso de ferramentas de co-criação (Office 365/Google)."
+  },
+  {
+    "id_ques": 29,
+    "grad_rubr": 4,
+    "label_rubr": "Integrada",
+    "desc_rubr": "A gestão participa ativamente dos ciclos de feedback digital."
+  },
+  {
+    "id_ques": 29,
+    "grad_rubr": 5,
+    "label_rubr": "Em Rede",
+    "desc_rubr": "Aprendizagem ocorre em comunidades de prática interconectadas."
+  },
+  {
+    "id_ques": 30,
+    "grad_rubr": 0,
+    "label_rubr": "Travada",
+    "desc_rubr": "Novas tecnologias são vistas como distração e evitadas."
+  },
+  {
+    "id_ques": 30,
+    "grad_rubr": 1,
+    "label_rubr": "Lenta",
+    "desc_rubr": "Aprovação de um software novo leva um ano letivo inteiro."
+  },
+  {
+    "id_ques": 30,
+    "grad_rubr": 2,
+    "label_rubr": "Desordenada",
+    "desc_rubr": "Cada professor contrata ou usa o que quer sem padrão."
+  },
+  {
+    "id_ques": 30,
+    "grad_rubr": 3,
+    "label_rubr": "Organizada",
+    "desc_rubr": "Processo claro de curadoria e teste de novas EdTechs."
+  },
+  {
+    "id_ques": 30,
+    "grad_rubr": 4,
+    "label_rubr": "Estratégica",
+    "desc_rubr": "Adoção de tech baseada em evidências de impacto na aprendizagem."
+  },
+  {
+    "id_ques": 30,
+    "grad_rubr": 5,
+    "label_rubr": "Ágil",
+    "desc_rubr": "Sandbox permanente para testes rápidos de novas ferramentas."
+  },
+  {
+    "id_ques": 31,
+    "grad_rubr": 0,
+    "label_rubr": "Nenhum",
+    "desc_rubr": "Não possuímos Ambiente Virtual de Aprendizagem."
+  },
+  {
+    "id_ques": 31,
+    "grad_rubr": 1,
+    "label_rubr": "Depósito",
+    "desc_rubr": "LMS usado apenas para postar PDFs e links de vídeo."
+  },
+  {
+    "id_ques": 31,
+    "grad_rubr": 2,
+    "label_rubr": "Básico",
+    "desc_rubr": "Interface confusa que dificulta a navegação do aluno."
+  },
+  {
+    "id_ques": 31,
+    "grad_rubr": 3,
+    "label_rubr": "Funcional",
+    "desc_rubr": "LMS amigável que permite atividades interativas e trilhas."
+  },
+  {
+    "id_ques": 31,
+    "grad_rubr": 4,
+    "label_rubr": "Envolvente",
+    "desc_rubr": "Plataforma com UX de alto nível, gamificação e engajamento."
+  },
+  {
+    "id_ques": 31,
+    "grad_rubr": 5,
+    "label_rubr": "Ecossistema",
+    "desc_rubr": "O LMS é o hub central de toda a experiência educativa fluida."
+  },
+  {
+    "id_ques": 32,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Conteúdos são apenas apostilas digitalizadas."
+  },
+  {
+    "id_ques": 32,
+    "grad_rubr": 1,
+    "label_rubr": "Visual",
+    "desc_rubr": "Uso de templates bonitos, mas sem estratégia instrucional."
+  },
+  {
+    "id_ques": 32,
+    "grad_rubr": 2,
+    "label_rubr": "Funcional",
+    "desc_rubr": "Adaptação básica de conteúdos para o formato online."
+  },
+  {
+    "id_ques": 32,
+    "grad_rubr": 3,
+    "label_rubr": "Instrucional",
+    "desc_rubr": "Aulas desenhadas com foco em objetivos de aprendizagem claros."
+  },
+  {
+    "id_ques": 32,
+    "grad_rubr": 4,
+    "label_rubr": "Experiencial",
+    "desc_rubr": "Foco no \"Student Experience\" com jornadas ricas e multimeios."
+  },
+  {
+    "id_ques": 32,
+    "grad_rubr": 5,
+    "label_rubr": "Master",
+    "desc_rubr": "Design instrucional de ponta focado em competências do futuro."
+  },
+  {
+    "id_ques": 33,
+    "grad_rubr": 0,
+    "label_rubr": "Oculta",
+    "desc_rubr": "Não se mede se a tecnologia ajudou o aluno a aprender melhor."
+  },
+  {
+    "id_ques": 33,
+    "grad_rubr": 1,
+    "label_rubr": "Satisfação",
+    "desc_rubr": "Mede-se apenas se o aluno \"gostou\" da aula ou da ferramenta."
+  },
+  {
+    "id_ques": 33,
+    "grad_rubr": 2,
+    "label_rubr": "Desempenho",
+    "desc_rubr": "Comparação básica de notas entre turmas presenciais e online."
+  },
+  {
+    "id_ques": 33,
+    "grad_rubr": 3,
+    "label_rubr": "Impacto",
+    "desc_rubr": "Indicadores claros que comprovam a retenção de conhecimento."
+  },
+  {
+    "id_ques": 33,
+    "grad_rubr": 4,
+    "label_rubr": "Proficiência",
+    "desc_rubr": "Métricas de domínio de habilidades reais via dados digitais."
+  },
+  {
+    "id_ques": 33,
+    "grad_rubr": 5,
+    "label_rubr": "Sucesso",
+    "desc_rubr": "O sucesso do aluno é a métrica principal da arquitetura de ensino."
+  },
+  {
+    "id_ques": 34,
+    "grad_rubr": 0,
+    "label_rubr": "Reativa",
+    "desc_rubr": "TI compra hardware apenas quando o antigo quebra."
+  },
+  {
+    "id_ques": 34,
+    "grad_rubr": 1,
+    "label_rubr": "Suporte",
+    "desc_rubr": "Infra vista como custo necessário, sem olhar a estratégia."
+  },
+  {
+    "id_ques": 34,
+    "grad_rubr": 2,
+    "label_rubr": "Tática",
+    "desc_rubr": "Projetos de infra atendem demandas de médio prazo das áreas."
+  },
+  {
+    "id_ques": 34,
+    "grad_rubr": 3,
+    "label_rubr": "Estratégica",
+    "desc_rubr": "Arquitetura desenhada para suportar o crescimento da TD."
+  },
+  {
+    "id_ques": 34,
+    "grad_rubr": 4,
+    "label_rubr": "Enabler",
+    "desc_rubr": "TI antecipa necessidades e sugere novos caminhos estratégicos."
+  },
+  {
+    "id_ques": 34,
+    "grad_rubr": 5,
+    "label_rubr": "Pioneira",
+    "desc_rubr": "Arquitetura de TI dita o ritmo da inovação do negócio."
+  },
+  {
+    "id_ques": 35,
+    "grad_rubr": 0,
+    "label_rubr": "Travada",
+    "desc_rubr": "Sistemas impedem a criação de novos tipos de cobrança."
+  },
+  {
+    "id_ques": 35,
+    "grad_rubr": 1,
+    "label_rubr": "Manual",
+    "desc_rubr": "Qualquer novo serviço exige gambiarras técnicas lentas."
+  },
+  {
+    "id_ques": 35,
+    "grad_rubr": 2,
+    "label_rubr": "Limitada",
+    "desc_rubr": "Arquitetura aceita mudanças simples (ex: novos descontos)."
+  },
+  {
+    "id_ques": 35,
+    "grad_rubr": 3,
+    "label_rubr": "Habilitada",
+    "desc_rubr": "Plataformas prontas para integrar novos modelos de receita."
+  },
+  {
+    "id_ques": 35,
+    "grad_rubr": 4,
+    "label_rubr": "Scalable",
+    "desc_rubr": "Capacidade de lançar e cobrar novos serviços em dias."
+  },
+  {
+    "id_ques": 35,
+    "grad_rubr": 5,
+    "label_rubr": "Digital-Economy",
+    "desc_rubr": "A tecnologia é o próprio canal de faturamento automatizado."
+  },
+  {
+    "id_ques": 36,
+    "grad_rubr": 0,
+    "label_rubr": "Distante",
+    "desc_rubr": "TI e Negócio só se falam através de chamados de suporte."
+  },
+  {
+    "id_ques": 36,
+    "grad_rubr": 1,
+    "label_rubr": "Hierárquica",
+    "desc_rubr": "O Negócio manda o que quer e a TI tenta obedecer."
+  },
+  {
+    "id_ques": 36,
+    "grad_rubr": 2,
+    "label_rubr": "Alinhada",
+    "desc_rubr": "Reuniões mensais para alinhar o cronograma de projetos."
+  },
+  {
+    "id_ques": 36,
+    "grad_rubr": 3,
+    "label_rubr": "Parceira",
+    "desc_rubr": "Equipes de TI e Negócio desenham as soluções em conjunto."
+  },
+  {
+    "id_ques": 36,
+    "grad_rubr": 4,
+    "label_rubr": "Integrada",
+    "desc_rubr": "Squads mistos trabalham diariamente na mesma meta."
+  },
+  {
+    "id_ques": 36,
+    "grad_rubr": 5,
+    "label_rubr": "Unificada",
+    "desc_rubr": "Não há distinção; TI é parte inseparável do time de Negócio."
+  },
+  {
+    "id_ques": 37,
+    "grad_rubr": 0,
+    "label_rubr": "Vulnerável",
+    "desc_rubr": "Dados espalhados, sem backup e fáceis de perder."
+  },
+  {
+    "id_ques": 37,
+    "grad_rubr": 1,
+    "label_rubr": "Básica",
+    "desc_rubr": "Backups manuais e acesso por senhas simples compartilhadas."
+  },
+  {
+    "id_ques": 37,
+    "grad_rubr": 2,
+    "label_rubr": "Organizada",
+    "desc_rubr": "Servidor de banco de dados centralizado com acesso restrito."
+  },
+  {
+    "id_ques": 37,
+    "grad_rubr": 3,
+    "label_rubr": "Segura",
+    "desc_rubr": "Políticas de criptografia, backup e controle de acesso rígidos."
+  },
+  {
+    "id_ques": 37,
+    "grad_rubr": 4,
+    "label_rubr": "Governada",
+    "desc_rubr": "Arquitetura de dados resiliente com auditoria total de acesso."
+  },
+  {
+    "id_ques": 37,
+    "grad_rubr": 5,
+    "label_rubr": "Inviolável",
+    "desc_rubr": "Segurança por design e alta disponibilidade geográfica."
+  },
+  {
+    "id_ques": 38,
+    "grad_rubr": 0,
+    "label_rubr": "Cega",
+    "desc_rubr": "Não há coleta de dados para análise de performance."
+  },
+  {
+    "id_ques": 38,
+    "grad_rubr": 1,
+    "label_rubr": "Histórica",
+    "desc_rubr": "Relatórios baseados no que aconteceu no mês passado."
+  },
+  {
+    "id_ques": 38,
+    "grad_rubr": 2,
+    "label_rubr": "Descritiva",
+    "desc_rubr": "BI básico que mostra o que está acontecendo \"hoje\"."
+  },
+  {
+    "id_ques": 38,
+    "grad_rubr": 3,
+    "label_rubr": "Tempo-Real",
+    "desc_rubr": "Dashboards que atualizam instantaneamente conforme os eventos."
+  },
+  {
+    "id_ques": 38,
+    "grad_rubr": 4,
+    "label_rubr": "Preditiva",
+    "desc_rubr": "Modelos que sugerem ações futuras baseadas no passado."
+  },
+  {
+    "id_ques": 38,
+    "grad_rubr": 5,
+    "label_rubr": "Prescritiva",
+    "desc_rubr": "IA que toma decisões autônomas para otimizar o sistema."
+  },
+  {
+    "id_ques": 39,
+    "grad_rubr": 0,
+    "label_rubr": "Estanque",
+    "desc_rubr": "Cada sistema é uma ilha que não envia dados para outros."
+  },
+  {
+    "id_ques": 39,
+    "grad_rubr": 1,
+    "label_rubr": "Manual",
+    "desc_rubr": "Integração via exportação de CSV/Excel entre softwares."
+  },
+  {
+    "id_ques": 39,
+    "grad_rubr": 2,
+    "label_rubr": "Ponto-a-Ponto",
+    "desc_rubr": "Integrações feitas \"sob medida\" e difíceis de manter."
+  },
+  {
+    "id_ques": 39,
+    "grad_rubr": 3,
+    "label_rubr": "Conectada",
+    "desc_rubr": "Uso de APIs e webhooks para fluxo automático de dados."
+  },
+  {
+    "id_ques": 39,
+    "grad_rubr": 4,
+    "label_rubr": "Ecossistêmica",
+    "desc_rubr": "Arquitetura orientada a serviços totalmente integrados."
+  },
+  {
+    "id_ques": 39,
+    "grad_rubr": 5,
+    "label_rubr": "Orquestrada",
+    "desc_rubr": "Barramento de dados inteligente que sincroniza a empresa toda."
+  },
+  {
+    "id_ques": 40,
+    "grad_rubr": 0,
+    "label_rubr": "Irregular",
+    "desc_rubr": "Nenhuma preocupação com privacidade ou leis de dados."
+  },
+  {
+    "id_ques": 40,
+    "grad_rubr": 1,
+    "label_rubr": "Consciente",
+    "desc_rubr": "Termos de uso escritos, mas sem controle técnico real."
+  },
+  {
+    "id_ques": 40,
+    "grad_rubr": 2,
+    "label_rubr": "Defensiva",
+    "desc_rubr": "Implementação básica de LGPD (cookies e consentimento)."
+  },
+  {
+    "id_ques": 40,
+    "grad_rubr": 3,
+    "label_rubr": "Conforme",
+    "desc_rubr": "Processos claros de proteção de dados auditáveis."
+  },
+  {
+    "id_ques": 40,
+    "grad_rubr": 4,
+    "label_rubr": "Auditora",
+    "desc_rubr": "Governança ativa de privacidade em todos os sistemas."
+  },
+  {
+    "id_ques": 40,
+    "grad_rubr": 5,
+    "label_rubr": "Privacidade por Design",
+    "desc_rubr": "A proteção de dados é a base da construção de qualquer código."
+  },
+  {
+    "id_ques": 41,
+    "grad_rubr": 0,
+    "label_rubr": "Obsoleta",
+    "desc_rubr": "Hardware físico antigo que trava constantemente."
+  },
+  {
+    "id_ques": 41,
+    "grad_rubr": 1,
+    "label_rubr": "Instável",
+    "desc_rubr": "Frequentes quedas de sistema por falta de recursos."
+  },
+  {
+    "id_ques": 41,
+    "grad_rubr": 2,
+    "label_rubr": "Funcional",
+    "desc_rubr": "Atende ao volume atual, mas não suportaria crescimento."
+  },
+  {
+    "id_ques": 41,
+    "grad_rubr": 3,
+    "label_rubr": "Moderna",
+    "desc_rubr": "Uso de virtualização e cloud para escalabilidade básica."
+  },
+  {
+    "id_ques": 41,
+    "grad_rubr": 4,
+    "label_rubr": "Alta-Escala",
+    "desc_rubr": "Preparada para picos de tráfego sem perda de performance."
+  },
+  {
+    "id_ques": 41,
+    "grad_rubr": 5,
+    "label_rubr": "Elástica",
+    "desc_rubr": "Infraestrutura que cresce e encolhe sozinha conforme a demanda."
+  },
+  {
+    "id_ques": 42,
+    "grad_rubr": 0,
+    "label_rubr": "Nenhuma",
+    "desc_rubr": "Nenhum profissional técnico qualificado na equipe."
+  },
+  {
+    "id_ques": 42,
+    "grad_rubr": 1,
+    "label_rubr": "Básica",
+    "desc_rubr": "Equipe sabe apenas operar o que já está instalado."
+  },
+  {
+    "id_ques": 42,
+    "grad_rubr": 2,
+    "label_rubr": "Operacional",
+    "desc_rubr": "Capacidade de resolver problemas técnicos do dia a dia."
+  },
+  {
+    "id_ques": 42,
+    "grad_rubr": 3,
+    "label_rubr": "Evolutiva",
+    "desc_rubr": "Time capaz de implementar novas tecnologias e arquiteturas."
+  },
+  {
+    "id_ques": 42,
+    "grad_rubr": 4,
+    "label_rubr": "Especialista",
+    "desc_rubr": "Domínio de Cloud, Segurança e Engenharia de Dados."
+  },
+  {
+    "id_ques": 42,
+    "grad_rubr": 5,
+    "label_rubr": "Visionária",
+    "desc_rubr": "Equipe interna desenvolve soluções que viram referência."
+  },
+  {
+    "id_ques": 43,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Só descobrimos que algo caiu quando o usuário reclama."
+  },
+  {
+    "id_ques": 43,
+    "grad_rubr": 1,
+    "label_rubr": "Reativo",
+    "desc_rubr": "Ferramentas básicas de \"ping\" que avisam se o site caiu."
+  },
+  {
+    "id_ques": 43,
+    "grad_rubr": 2,
+    "label_rubr": "Monitorado",
+    "desc_rubr": "Acompanhamento de uso de CPU/Memória dos servidores."
+  },
+  {
+    "id_ques": 43,
+    "grad_rubr": 3,
+    "label_rubr": "Observável",
+    "desc_rubr": "Dashboards em tempo real de saúde técnica e segurança."
+  },
+  {
+    "id_ques": 43,
+    "grad_rubr": 4,
+    "label_rubr": "Proativo",
+    "desc_rubr": "Alertas inteligentes que avisam falhas antes de ocorrerem."
+  },
+  {
+    "id_ques": 43,
+    "grad_rubr": 5,
+    "label_rubr": "Auto-Cura",
+    "desc_rubr": "Sistemas que se recuperam sozinhos de falhas (Self-healing)."
+  },
+  {
+    "id_ques": 44,
+    "grad_rubr": 0,
+    "label_rubr": "Rígida",
+    "desc_rubr": "Cultura avessa a qualquer mudança ou risco de inovação."
+  },
+  {
+    "id_ques": 44,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Algumas ideias de inovação permitidas em setores específicos."
+  },
+  {
+    "id_ques": 44,
+    "grad_rubr": 2,
+    "label_rubr": "Exploratória",
+    "desc_rubr": "Incentivo ocasional a sugestões inovadoras dos colaboradores."
+  },
+  {
+    "id_ques": 44,
+    "grad_rubr": 3,
+    "label_rubr": "Estruturada",
+    "desc_rubr": "Processos claros para testar e escalar novas ideias."
+  },
+  {
+    "id_ques": 44,
+    "grad_rubr": 4,
+    "label_rubr": "Ágil",
+    "desc_rubr": "Inovação faz parte do ritmo de entregas de todas as áreas."
+  },
+  {
+    "id_ques": 44,
+    "grad_rubr": 5,
+    "label_rubr": "Liderança",
+    "desc_rubr": "Organização é líder em inovação no seu segmento."
+  },
+  {
+    "id_ques": 45,
+    "grad_rubr": 0,
+    "label_rubr": "Ausentes",
+    "desc_rubr": "Não há KPIs organizacionais definidos ou medidos."
+  },
+  {
+    "id_ques": 45,
+    "grad_rubr": 1,
+    "label_rubr": "Básicas",
+    "desc_rubr": "Acompanhamento apenas de faturamento e lucro mensal."
+  },
+  {
+    "id_ques": 45,
+    "grad_rubr": 2,
+    "label_rubr": "Setoriais",
+    "desc_rubr": "Cada área mede o que quer sem alinhamento central."
+  },
+  {
+    "id_ques": 45,
+    "grad_rubr": 3,
+    "label_rubr": "Alinhadas",
+    "desc_rubr": "KPIs claros que conectam o operacional à estratégia."
+  },
+  {
+    "id_ques": 45,
+    "grad_rubr": 4,
+    "label_rubr": "Visíveis",
+    "desc_rubr": "Dashboards de OKRs/KPIs atualizados para toda a empresa."
+  },
+  {
+    "id_ques": 45,
+    "grad_rubr": 5,
+    "label_rubr": "Orientadas a Valor",
+    "desc_rubr": "Métricas de sucesso focadas na experiência do cliente final."
+  },
+  {
+    "id_ques": 46,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 46,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 46,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 46,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 46,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 46,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 47,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 47,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 47,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 47,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 47,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 47,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 48,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 48,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 48,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 48,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 48,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 48,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 49,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 49,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 49,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 49,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 49,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 49,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 50,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 50,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 50,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 50,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 50,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 50,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 51,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 51,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 51,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 51,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 51,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 51,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 52,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 52,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 52,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 52,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 52,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 52,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 53,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 53,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 53,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 53,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 53,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 53,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 54,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 54,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 54,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 54,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 54,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 54,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 55,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 55,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 55,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 55,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 55,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 55,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 56,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 56,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 56,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 56,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 56,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 56,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 57,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 57,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 57,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 57,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 57,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 57,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 58,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 58,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 58,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 58,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 58,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 58,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 59,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 59,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 59,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 59,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 59,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 59,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 60,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 60,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 60,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 60,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 60,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 60,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 61,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 61,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 61,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 61,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 61,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 61,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 62,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 62,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 62,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 62,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 62,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 62,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 63,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 63,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 63,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 63,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 63,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 63,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 64,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 64,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 64,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 64,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 64,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 64,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 65,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 65,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 65,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 65,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 65,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 65,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 66,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 66,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 66,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 66,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 66,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 66,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 67,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 67,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 67,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 67,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 67,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 67,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 68,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 68,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 68,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 68,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 68,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 68,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 69,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 69,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 69,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 69,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 69,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 69,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 70,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 70,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 70,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 70,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 70,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 70,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 71,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 71,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 71,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 71,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 71,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 71,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 72,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 72,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 72,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 72,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 72,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 72,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 73,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 73,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 73,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 73,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 73,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 73,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 74,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 74,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 74,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 74,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 74,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 74,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 75,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 75,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 75,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 75,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 75,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 75,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 76,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 76,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 76,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 76,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 76,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 76,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 77,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 77,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 77,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 77,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 77,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 77,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 78,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 78,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 78,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 78,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 78,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 78,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 79,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 79,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 79,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 79,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 79,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 79,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 80,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 80,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 80,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 80,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 80,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 80,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 81,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 81,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 81,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 81,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 81,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 81,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 82,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 82,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 82,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 82,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 82,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 82,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 83,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 83,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 83,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 83,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 83,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 83,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 84,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 84,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 84,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 84,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 84,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 84,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 85,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Nenhuma prática ou uso de tecnologia neste aspecto pedagógico ou acadêmico."
+  },
+  {
+    "id_ques": 85,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Uso básico ou administrativo, sem integração efetiva no processo de ensino-aprendizagem."
+  },
+  {
+    "id_ques": 85,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Uso por professores entusiastas em projetos isolados, sem padronização institucional."
+  },
+  {
+    "id_ques": 85,
+    "grad_rubr": 3,
+    "label_rubr": "Estabelecido",
+    "desc_rubr": "Prática pedagógica digital institucionalizada e presente em parte significativa dos cursos."
+  },
+  {
+    "id_ques": 85,
+    "grad_rubr": 4,
+    "label_rubr": "Consolidado",
+    "desc_rubr": "O digital é parte essencial do design instrucional e da rotina acadêmica regular."
+  },
+  {
+    "id_ques": 85,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizado",
+    "desc_rubr": "Inovação pedagógica contínua, servindo de referência e diferencial competitivo no mercado."
+  },
+  {
+    "id_ques": 86,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 86,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 86,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 86,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 86,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 86,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 87,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 87,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 87,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 87,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 87,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 87,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 88,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 88,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 88,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 88,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 88,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 88,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 89,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 89,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 89,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 89,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 89,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 89,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 90,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 90,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 90,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 90,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 90,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 90,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 91,
+    "grad_rubr": 0,
+    "label_rubr": "Tradicional Rígido",
+    "desc_rubr": "Nenhuma prática de modelos híbridos ou flexibilização curricular; entrega 100% analógica e presencial."
+  },
+  {
+    "id_ques": 91,
+    "grad_rubr": 1,
+    "label_rubr": "Digitalizado",
+    "desc_rubr": "Uso de plataformas apenas como repositório de materiais, sem alterar o modelo de entrega ou a estrutura do currículo."
+  },
+  {
+    "id_ques": 91,
+    "grad_rubr": 2,
+    "label_rubr": "Exploratório",
+    "desc_rubr": "Experiências isoladas de ensino híbrido ou currículo flexível conduzidas por entusiastas, sem padrão institucional."
+  },
+  {
+    "id_ques": 91,
+    "grad_rubr": 3,
+    "label_rubr": "Hibridizado",
+    "desc_rubr": "Modelos híbridos institucionalizados e presentes em parte significativa da oferta acadêmica."
+  },
+  {
+    "id_ques": 91,
+    "grad_rubr": 4,
+    "label_rubr": "Flexível",
+    "desc_rubr": "Modelos de entrega flexíveis e digitais são parte integrante do design instrucional e da rotina acadêmica."
+  },
+  {
+    "id_ques": 91,
+    "grad_rubr": 5,
+    "label_rubr": "Disruptivo",
+    "desc_rubr": "Inovação contínua em novos modelos de valor (híbrido/flexível), servindo de referência competitiva no mercado."
+  },
+  {
+    "id_ques": 92,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há estímulo à inovação; a cultura institucional é rígida e não prevê uso de tecnologia ou novos processos."
+  },
+  {
+    "id_ques": 92,
+    "grad_rubr": 1,
+    "label_rubr": "Indiferente",
+    "desc_rubr": "A tecnologia é usada apenas para tarefas administrativas básicas, sem incentivos para a melhoria do ensino-aprendizagem."
+  },
+  {
+    "id_ques": 92,
+    "grad_rubr": 2,
+    "label_rubr": "Voluntariosa",
+    "desc_rubr": "Inovações dependem exclusivamente da iniciativa pessoal de professores entusiastas, sem recompensas ou suporte formal."
+  },
+  {
+    "id_ques": 92,
+    "grad_rubr": 3,
+    "label_rubr": "Formalizada",
+    "desc_rubr": "A instituição institucionalizou o apoio à inovação, oferecendo suporte e reconhecimento para projetos digitais em parte dos cursos."
+  },
+  {
+    "id_ques": 92,
+    "grad_rubr": 4,
+    "label_rubr": "Engajadora",
+    "desc_rubr": "A inovação pedagógica digital é incentivada como parte essencial da rotina e é recompensada através de políticas claras."
+  },
+  {
+    "id_ques": 92,
+    "grad_rubr": 5,
+    "label_rubr": "Inspiradora",
+    "desc_rubr": "Cultura de inovação contínua com sistemas avançados de recompensa e estímulo, servindo de modelo competitivo no mercado."
+  },
+  {
+    "id_ques": 93,
+    "grad_rubr": 0,
+    "label_rubr": "Intuitiva",
+    "desc_rubr": "As decisões estratégicas sobre tecnologia não utilizam dados; baseiam-se apenas na intuição da liderança ou em pressões externas pontuais."
+  },
+  {
+    "id_ques": 93,
+    "grad_rubr": 1,
+    "label_rubr": "Reativa",
+    "desc_rubr": "Dados acadêmicos básicos (notas/faltas) são usados apenas para relatórios administrativos, sem impacto na estratégia de transformação."
+  },
+  {
+    "id_ques": 93,
+    "grad_rubr": 2,
+    "label_rubr": "Fragmentada",
+    "desc_rubr": "Existem dados de mercado e acadêmicos, mas são analisados de forma isolada por departamentos, sem uma visão estratégica integrada."
+  },
+  {
+    "id_ques": 93,
+    "grad_rubr": 3,
+    "label_rubr": "Analítica",
+    "desc_rubr": "A liderança utiliza indicadores de desempenho e tendências de mercado de forma institucionalizada para guiar a estratégia digital."
+  },
+  {
+    "id_ques": 93,
+    "grad_rubr": 4,
+    "label_rubr": "Preditiva",
+    "desc_rubr": "O uso de dados é essencial para o design estratégico, permitindo antecipar necessidades acadêmicas e ajustar o roadmap de inovação."
+  },
+  {
+    "id_ques": 93,
+    "grad_rubr": 5,
+    "label_rubr": "Data-Driven",
+    "desc_rubr": "Inteligência de dados avançada e contínua orienta todas as decisões, servindo como diferencial competitivo e motor de inovação no mercado."
+  },
+  {
+    "id_ques": 94,
+    "grad_rubr": 0,
+    "label_rubr": "Silos Isolados",
+    "desc_rubr": "Não há colaboração entre as áreas; acadêmico, TI e administrativo operam de forma independente, sem uma visão digital comum."
+  },
+  {
+    "id_ques": 94,
+    "grad_rubr": 1,
+    "label_rubr": "Fragmentada",
+    "desc_rubr": "A colaboração é mínima e reativa, ocorrendo apenas em situações de suporte ou necessidades operacionais urgentes."
+  },
+  {
+    "id_ques": 94,
+    "grad_rubr": 2,
+    "label_rubr": "Informal",
+    "desc_rubr": "Existem iniciativas isoladas de colaboração baseadas em afinidades pessoais, sem processos ou comitês formalizados pela instituição."
+  },
+  {
+    "id_ques": 94,
+    "grad_rubr": 3,
+    "label_rubr": "Comitê Ativo",
+    "desc_rubr": "A colaboração é formalizada através de reuniões ou comitês periódicos que alinham a visão acadêmica às capacidades de TI e administrativas."
+  },
+  {
+    "id_ques": 94,
+    "grad_rubr": 4,
+    "label_rubr": "Sincronizada",
+    "desc_rubr": "O planejamento digital é co-construído pelas três áreas de forma integrada, sendo parte essencial da rotina estratégica institucional."
+  },
+  {
+    "id_ques": 94,
+    "grad_rubr": 5,
+    "label_rubr": "Ecossistema Fluido",
+    "desc_rubr": "A colaboração interdepartamental é a base da inovação contínua; as áreas operam em simbiose total para liderar a transformação digital."
+  },
+  {
+    "id_ques": 95,
+    "grad_rubr": 0,
+    "label_rubr": "Descentralizada",
+    "desc_rubr": "Não há processos de governança; cada curso ou área decide de forma autônoma como executar sua própria estratégia digital."
+  },
+  {
+    "id_ques": 95,
+    "grad_rubr": 1,
+    "label_rubr": "Centralizada/Burocrática",
+    "desc_rubr": "Existem processos formais, mas focados apenas em conformidade administrativa, sem garantir a consistência pedagógica entre os cursos."
+  },
+  {
+    "id_ques": 95,
+    "grad_rubr": 2,
+    "label_rubr": "Desigual",
+    "desc_rubr": "A governança é eficaz em projetos ou cursos específicos, mas falha em garantir a execução consistente da estratégia em toda a instituição."
+  },
+  {
+    "id_ques": 95,
+    "grad_rubr": 3,
+    "label_rubr": "Padronizada",
+    "desc_rubr": "Processos de governança formalizados garantem que a estratégia de transformação digital seja executada com um padrão comum na maioria dos cursos."
+  },
+  {
+    "id_ques": 95,
+    "grad_rubr": 4,
+    "label_rubr": "Consistente",
+    "desc_rubr": "A governança assegura que o design instrucional e a rotina acadêmica digital sejam aplicados de forma equilibrada e regular em todos os níveis."
+  },
+  {
+    "id_ques": 95,
+    "grad_rubr": 5,
+    "label_rubr": "Autoajustável",
+    "desc_rubr": "Processos avançados de governança garantem inovação contínua e consistência absoluta, servindo de diferencial competitivo e referência de mercado."
+  },
+  {
+    "id_ques": 96,
+    "grad_rubr": 0,
+    "label_rubr": "Acidental",
+    "desc_rubr": "As plataformas são adotadas sem critérios definidos ou relação com o projeto pedagógico; uso inexistente ou desordenado."
+  },
+  {
+    "id_ques": 96,
+    "grad_rubr": 1,
+    "label_rubr": "Utilitária",
+    "desc_rubr": "A escolha de plataformas foca apenas em funcionalidades básicas ou administrativas, sem integração com a estratégia de ensino."
+  },
+  {
+    "id_ques": 96,
+    "grad_rubr": 2,
+    "label_rubr": "Oportunista",
+    "desc_rubr": "Adoção de plataformas baseada em tendências de mercado ou ofertas comerciais, com pouco alinhamento ao projeto pedagógico de longo prazo."
+  },
+  {
+    "id_ques": 96,
+    "grad_rubr": 3,
+    "label_rubr": "Alinhada",
+    "desc_rubr": "As plataformas de aprendizagem são selecionadas com base em critérios que buscam atender aos objetivos pedagógicos institucionalizados."
+  },
+  {
+    "id_ques": 96,
+    "grad_rubr": 4,
+    "label_rubr": "Potencializadora",
+    "desc_rubr": "As ferramentas são escolhidas especificamente pela sua capacidade de enriquecer o design instrucional e a rotina acadêmica regular."
+  },
+  {
+    "id_ques": 96,
+    "grad_rubr": 5,
+    "label_rubr": "Transformadora",
+    "desc_rubr": "A escolha tecnológica é parte de uma estratégia de inovação contínua, onde as plataformas potencializam diferenciais competitivos e pedagógicos únicos."
+  },
+  {
+    "id_ques": 97,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há planos ou ações voltadas ao desenvolvimento de competências digitais de professores e tutores na organização."
+  },
+  {
+    "id_ques": 97,
+    "grad_rubr": 1,
+    "label_rubr": "Instrumental",
+    "desc_rubr": "Ações de capacitação limitadas ao uso técnico básico de ferramentas administrativas, sem foco na prática pedagógica digital."
+  },
+  {
+    "id_ques": 97,
+    "grad_rubr": 2,
+    "label_rubr": "Reativa",
+    "desc_rubr": "Formação esporádica e isolada, atendendo apenas a grupos de professores entusiastas ou necessidades técnicas imediatas."
+  },
+  {
+    "id_ques": 97,
+    "grad_rubr": 3,
+    "label_rubr": "Estruturada",
+    "desc_rubr": "Plano de capacitação institucionalizado e aplicado a uma parte significativa do corpo docente para execução da visão digital."
+  },
+  {
+    "id_ques": 97,
+    "grad_rubr": 4,
+    "label_rubr": "Proficiente",
+    "desc_rubr": "Desenvolvimento de competências digitais é parte essencial da rotina e está integrado ao design instrucional regular da instituição."
+  },
+  {
+    "id_ques": 97,
+    "grad_rubr": 5,
+    "label_rubr": "Inovadora",
+    "desc_rubr": "Programa de formação contínua e avançada que serve de referência no mercado, promovendo inovação pedagógica e diferenciação competitiva."
+  },
+  {
+    "id_ques": 98,
+    "grad_rubr": 0,
+    "label_rubr": "Subjetiva",
+    "desc_rubr": "Não existem indicadores ou processos para monitorar o progresso da transformação digital; o sucesso é avaliado de forma intuitiva."
+  },
+  {
+    "id_ques": 98,
+    "grad_rubr": 1,
+    "label_rubr": "Administrativa",
+    "desc_rubr": "Os indicadores limitam-se a aspectos técnicos ou burocráticos básicos, sem medir o impacto real no ensino-aprendizagem."
+  },
+  {
+    "id_ques": 98,
+    "grad_rubr": 2,
+    "label_rubr": "Silo de Dados",
+    "desc_rubr": "Existem indicadores isolados em diferentes áreas (TI ou Acadêmico), mas não há um conjunto de KPIs que monitore a visão digital de forma integrada."
+  },
+  {
+    "id_ques": 98,
+    "grad_rubr": 3,
+    "label_rubr": "Monitorada",
+    "desc_rubr": "A instituição estabeleceu KPIs claros e institucionalizados para acompanhar a execução da transformação digital em parte significativa dos processos."
+  },
+  {
+    "id_ques": 98,
+    "grad_rubr": 4,
+    "label_rubr": "Estratégica",
+    "desc_rubr": "Indicadores de sucesso são essenciais para a rotina acadêmica, monitorando a eficácia pedagógica e o progresso da visão digital consolidada."
+  },
+  {
+    "id_ques": 98,
+    "grad_rubr": 5,
+    "label_rubr": "Otimizada",
+    "desc_rubr": "Uso avançado de KPIs para inovação contínua e monitoramento em tempo real, servindo como modelo de excelência e diferencial competitivo no mercado."
+  },
+  {
+    "id_ques": 99,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Nenhuma prática ou uso de tecnologia neste aspecto pedagógico ou acadêmico."
+  },
+  {
+    "id_ques": 99,
+    "grad_rubr": 1,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "A estratégia existe apenas como documento formal, sem comunicação efetiva ou aplicação no dia a dia."
+  },
+  {
+    "id_ques": 99,
+    "grad_rubr": 2,
+    "label_rubr": "Fragmentada",
+    "desc_rubr": "A estratégia é comunicada apenas para grupos específicos (ex: TI ou Coordenação), gerando ações isoladas."
+  },
+  {
+    "id_ques": 99,
+    "grad_rubr": 3,
+    "label_rubr": "Institucionalizada",
+    "desc_rubr": "Estratégia claramente definida e comunicada para a maioria do corpo docente e administrativo."
+  },
+  {
+    "id_ques": 99,
+    "grad_rubr": 4,
+    "label_rubr": "Integrada",
+    "desc_rubr": "Estratégia e propósito digital são amplamente compreendidos e guiam as decisões em todos os níveis."
+  },
+  {
+    "id_ques": 99,
+    "grad_rubr": 5,
+    "label_rubr": "Referencial",
+    "desc_rubr": "A estratégia digital é o pilar da identidade da marca e serve de modelo de excelência no mercado educacional."
+  },
+  {
+    "id_ques": 100,
+    "grad_rubr": 0,
+    "label_rubr": "Excludente",
+    "desc_rubr": "O corpo docente e administrativo não participa das definições do modelo digital; as decisões são centralizadas e impostas sem diálogo."
+  },
+  {
+    "id_ques": 100,
+    "grad_rubr": 1,
+    "label_rubr": "Comunicada",
+    "desc_rubr": "As definições do modelo digital são apenas comunicadas após serem decididas pela liderança, sem espaço para contribuições das áreas."
+  },
+  {
+    "id_ques": 100,
+    "grad_rubr": 2,
+    "label_rubr": "Consultiva",
+    "desc_rubr": "A instituição realiza consultas esporádicas, mas o envolvimento das bases é limitado e tem pouco impacto real no modelo final de educação digital."
+  },
+  {
+    "id_ques": 100,
+    "grad_rubr": 3,
+    "label_rubr": "Participativa",
+    "desc_rubr": "Corpo docente e administrativo participam formalmente de grupos de trabalho ou comitês para ajudar a definir o modelo de educação digital."
+  },
+  {
+    "id_ques": 100,
+    "grad_rubr": 4,
+    "label_rubr": "Co-construída",
+    "desc_rubr": "O modelo digital é resultado de um esforço conjunto e contínuo, onde o corpo docente se sente ativamente envolvido e representado."
+  },
+  {
+    "id_ques": 100,
+    "grad_rubr": 5,
+    "label_rubr": "Autogerida",
+    "desc_rubr": "Existe uma cultura de protagonismo onde as equipes colaboram e inovam ativamente na evolução do modelo digital, servindo de referência de mercado."
+  },
+  {
+    "id_ques": 101,
+    "grad_rubr": 0,
+    "label_rubr": "Processual",
+    "desc_rubr": "A cultura institucional é focada apenas em processos internos; não há busca por novas formas de gerar valor ou engajamento digital para o aluno."
+  },
+  {
+    "id_ques": 101,
+    "grad_rubr": 1,
+    "label_rubr": "Passiva",
+    "desc_rubr": "A busca por engajamento digital é reativa e limitada a ferramentas básicas, sem integração real com a proposta de valor acadêmico."
+  },
+  {
+    "id_ques": 101,
+    "grad_rubr": 2,
+    "label_rubr": "Iniciativa Individual",
+    "desc_rubr": "Novas formas de gerar valor dependem de professores entusiastas; a cultura institucional ainda não padronizou o engajamento digital."
+  },
+  {
+    "id_ques": 101,
+    "grad_rubr": 3,
+    "label_rubr": "Padronizada",
+    "desc_rubr": "A motivação para criar valor e engajamento através do digital é institucionalizada e praticada em parte significativa dos cursos."
+  },
+  {
+    "id_ques": 101,
+    "grad_rubr": 4,
+    "label_rubr": "Empática",
+    "desc_rubr": "A cultura estimula ativamente a inovação pedagógica para que o digital seja essencial na entrega de valor e no engajamento regular do aluno."
+  },
+  {
+    "id_ques": 101,
+    "grad_rubr": 5,
+    "label_rubr": "Referencial",
+    "desc_rubr": "Inovação contínua focada no aluno, onde a cultura de gerar valor digital é um diferencial competitivo absoluto e referência no mercado."
+  },
+  {
+    "id_ques": 102,
+    "grad_rubr": 0,
+    "label_rubr": "Punitiva",
+    "desc_rubr": "Não há encorajamento à experimentação; o erro no uso de novas ferramentas é desencorajado ou punido pela cultura institucional."
+  },
+  {
+    "id_ques": 102,
+    "grad_rubr": 1,
+    "label_rubr": "Rígida",
+    "desc_rubr": "O uso de novas ferramentas é limitado a processos administrativos rígidos, com pouca ou nenhuma abertura para o erro no processo pedagógico."
+  },
+  {
+    "id_ques": 102,
+    "grad_rubr": 2,
+    "label_rubr": "Resiliente",
+    "desc_rubr": "A experimentação ocorre apenas por iniciativa de professores entusiastas que assumem o risco do erro por conta própria, sem suporte formal."
+  },
+  {
+    "id_ques": 102,
+    "grad_rubr": 3,
+    "label_rubr": "Segura",
+    "desc_rubr": "A cultura institucional estimula a experimentação de ferramentas digitais e oferece suporte básico quando ocorrem falhas no processo inicial."
+  },
+  {
+    "id_ques": 102,
+    "grad_rubr": 4,
+    "label_rubr": "Aprendente",
+    "desc_rubr": "A experimentação sem medo de errar é parte essencial da rotina acadêmica, sendo vista como uma etapa necessária para a consolidação digital."
+  },
+  {
+    "id_ques": 102,
+    "grad_rubr": 5,
+    "label_rubr": "Inovação Aberta",
+    "desc_rubr": "Cultura de inovação contínua onde a experimentação e o aprendizado com o erro são diferenciais competitivos e referências de mercado."
+  },
+  {
+    "id_ques": 103,
+    "grad_rubr": 0,
+    "label_rubr": "Impessoal",
+    "desc_rubr": "Não há incentivo ao uso de dados; as interações com os estudantes são padronizadas e não consideram comportamentos específicos."
+  },
+  {
+    "id_ques": 103,
+    "grad_rubr": 1,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "O uso de dados limita-se a registros administrativos básicos, sem impacto real na compreensão do comportamento ou aprimoramento das interações."
+  },
+  {
+    "id_ques": 103,
+    "grad_rubr": 2,
+    "label_rubr": "Intuitiva",
+    "desc_rubr": "O uso de dados para entender o estudante depende de iniciativas individuais e isoladas, sem suporte ou cultura institucional estabelecida."
+  },
+  {
+    "id_ques": 103,
+    "grad_rubr": 3,
+    "label_rubr": "Apoiada",
+    "desc_rubr": "Colaboradores são incentivados e utilizam dados de forma institucionalizada para compreender o estudante e guiar parte das interações acadêmicas."
+  },
+  {
+    "id_ques": 103,
+    "grad_rubr": 4,
+    "label_rubr": "Preditiva",
+    "desc_rubr": "O uso de dados para aprimorar a interação com o estudante é rotineiro e essencial para a manutenção da qualidade e do design instrucional."
+  },
+  {
+    "id_ques": 103,
+    "grad_rubr": 5,
+    "label_rubr": "Analítica Avançada",
+    "desc_rubr": "Cultura de dados onipresente que permite interações personalizadas e proativas, servindo de referência competitiva e diferencial de mercado."
+  },
+  {
+    "id_ques": 104,
+    "grad_rubr": 0,
+    "label_rubr": "Isolada",
+    "desc_rubr": "Não existe cultura de troca; educadores trabalham de forma isolada, sem compartilhar práticas digitais ou recursos educacionais."
+  },
+  {
+    "id_ques": 104,
+    "grad_rubr": 1,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "O compartilhamento limita-se a arquivos administrativos e burocráticos básicos, sem foco na troca de experiências pedagógicas digitais."
+  },
+  {
+    "id_ques": 104,
+    "grad_rubr": 2,
+    "label_rubr": "Informal",
+    "desc_rubr": "Existem trocas pontuais de boas práticas baseadas na iniciativa pessoal de alguns professores, mas sem organização institucional."
+  },
+  {
+    "id_ques": 104,
+    "grad_rubr": 3,
+    "label_rubr": "Colaborativa",
+    "desc_rubr": "A instituição promove formalmente espaços e momentos para que os educadores compartilhem práticas digitais e recursos educacionais em parte dos cursos."
+  },
+  {
+    "id_ques": 104,
+    "grad_rubr": 4,
+    "label_rubr": "Sistêmica",
+    "desc_rubr": "A troca de boas práticas digitais e o uso de recursos abertos são essenciais e estão integrados à rotina de planejamento acadêmico."
+  },
+  {
+    "id_ques": 104,
+    "grad_rubr": 5,
+    "label_rubr": "Hub de Inovação",
+    "desc_rubr": "Cultura de troca contínua e avançada, servindo de referência no mercado para o desenvolvimento coletivo de recursos educacionais digitais."
+  },
+  {
+    "id_ques": 105,
+    "grad_rubr": 0,
+    "label_rubr": "Obstrutiva",
+    "desc_rubr": "Líderes acadêmicos não atuam no suporte à tecnologia; processos internos dificultam ou impedem a inovação em sala de aula."
+  },
+  {
+    "id_ques": 105,
+    "grad_rubr": 1,
+    "label_rubr": "Passiva",
+    "desc_rubr": "A liderança tem atuação limitada ou puramente administrativa, não se envolvendo na remoção de barreiras para a adoção digital pedagógica."
+  },
+  {
+    "id_ques": 105,
+    "grad_rubr": 2,
+    "label_rubr": "Intermediária",
+    "desc_rubr": "Ações de facilitação dependem de solicitações pontuais dos professores entusiastas; não há uma postura proativa da liderança acadêmica."
+  },
+  {
+    "id_ques": 105,
+    "grad_rubr": 3,
+    "label_rubr": "Facilitadora",
+    "desc_rubr": "Líderes acadêmicos atuam formalmente como facilitadores, removendo barreiras e apoiando a execução da visão digital em parte dos cursos."
+  },
+  {
+    "id_ques": 105,
+    "grad_rubr": 4,
+    "label_rubr": "Mobilizadora",
+    "desc_rubr": "A liderança é parte essencial do design instrucional, atuando continuamente para garantir que a tecnologia potencialize a rotina acadêmica."
+  },
+  {
+    "id_ques": 105,
+    "grad_rubr": 5,
+    "label_rubr": "Visionária",
+    "desc_rubr": "Líderes atuam como catalisadores de inovação contínua, servindo de referência no mercado pela eficácia na gestão da transformação digital."
+  },
+  {
+    "id_ques": 106,
+    "grad_rubr": 0,
+    "label_rubr": "Rejeitada",
+    "desc_rubr": "Professores e alunos não utilizam ou rejeitam as plataformas digitais adotadas devido à falta de utilidade percebida ou dificuldades técnicas."
+  },
+  {
+    "id_ques": 106,
+    "grad_rubr": 1,
+    "label_rubr": "Obrigatória",
+    "desc_rubr": "O uso das plataformas é puramente administrativo e obrigatório, gerando baixo engajamento e insatisfação entre professores e estudantes."
+  },
+  {
+    "id_ques": 106,
+    "grad_rubr": 2,
+    "label_rubr": "Irregular",
+    "desc_rubr": "O engajamento é restrito a grupos isolados de entusiastas; a maioria dos usuários apresenta satisfação limitada com o ecossistema digital."
+  },
+  {
+    "id_ques": 106,
+    "grad_rubr": 3,
+    "label_rubr": "Funcional",
+    "desc_rubr": "Existe um nível satisfatório de engajamento e uso das plataformas, que estão integradas de forma estável na rotina acadêmica da maioria."
+  },
+  {
+    "id_ques": 106,
+    "grad_rubr": 4,
+    "label_rubr": "Fluida",
+    "desc_rubr": "Professores e alunos sentem-se altamente engajados e satisfeitos; o digital é essencial para o design instrucional e a experiência acadêmica."
+  },
+  {
+    "id_ques": 106,
+    "grad_rubr": 5,
+    "label_rubr": "Entusiasta",
+    "desc_rubr": "A satisfação com as plataformas é um diferencial competitivo; a inovação contínua gera alto engajamento e serve de referência no mercado."
+  },
+  {
+    "id_ques": 107,
+    "grad_rubr": 0,
+    "label_rubr": "Mecanicista",
+    "desc_rubr": "Não há desenvolvimento de competências de empatia ou mentoria; o papel do professor é focado exclusivamente na entrega de conteúdo analógico."
+  },
+  {
+    "id_ques": 107,
+    "grad_rubr": 1,
+    "label_rubr": "Tecnicista",
+    "desc_rubr": "O desenvolvimento profissional é focado apenas em habilidades técnicas básicas, ignorando as soft skills necessárias para o papel de mentor digital."
+  },
+  {
+    "id_ques": 107,
+    "grad_rubr": 2,
+    "label_rubr": "Intuitiva",
+    "desc_rubr": "Competências de empatia e mentoria digital dependem de características pessoais de educadores entusiastas, sem incentivo formal da organização."
+  },
+  {
+    "id_ques": 107,
+    "grad_rubr": 3,
+    "label_rubr": "Humanizada",
+    "desc_rubr": "A organização desenvolve formalmente competências de empatia e mentoria digital para parte significativa do seu corpo docente e administrativo."
+  },
+  {
+    "id_ques": 107,
+    "grad_rubr": 4,
+    "label_rubr": "Mediadora",
+    "desc_rubr": "Mentoria digital e soft skills são essenciais e estão integradas à rotina acadêmica regular e ao desenvolvimento contínuo dos educadores."
+  },
+  {
+    "id_ques": 107,
+    "grad_rubr": 5,
+    "label_rubr": "Inspiradora",
+    "desc_rubr": "Referência no mercado pelo desenvolvimento avançado de empatia e mentoria digital, transformando o papel do professor em um diferencial competitivo."
+  },
+  {
+    "id_ques": 108,
+    "grad_rubr": 0,
+    "label_rubr": "Invisível",
+    "desc_rubr": "Não existem métricas ou preocupação formal com o bem-estar dos colaboradores em relação ao uso de tecnologias digitais."
+  },
+  {
+    "id_ques": 108,
+    "grad_rubr": 1,
+    "label_rubr": "Produtivista",
+    "desc_rubr": "Métricas de TD focam exclusivamente em produtividade e tarefas administrativas, ignorando a percepção de valor ou o cansaço do colaborador."
+  },
+  {
+    "id_ques": 108,
+    "grad_rubr": 2,
+    "label_rubr": "Anedótica",
+    "desc_rubr": "A percepção de valor e bem-estar é captada de forma isolada e informal, sem indicadores que guiem a estratégia institucional."
+  },
+  {
+    "id_ques": 108,
+    "grad_rubr": 3,
+    "label_rubr": "Atenta",
+    "desc_rubr": "A organização monitora formalmente a satisfação e o bem-estar dos colaboradores com as ferramentas digitais em parte significativa das áreas."
+  },
+  {
+    "id_ques": 108,
+    "grad_rubr": 4,
+    "label_rubr": "Equilibrada",
+    "desc_rubr": "Métricas de bem-estar digital são essenciais e utilizadas para ajustar o design instrucional e a rotina acadêmica regular."
+  },
+  {
+    "id_ques": 108,
+    "grad_rubr": 5,
+    "label_rubr": "Sustentabilidade Plena",
+    "desc_rubr": "O bem-estar digital é um KPI central; a inovação contínua garante que a tecnologia seja um fator de satisfação e diferencial no mercado."
+  },
+  {
+    "id_ques": 109,
+    "grad_rubr": 0,
+    "label_rubr": "Estática",
+    "desc_rubr": "A estratégia é rígida e não prevê a adaptação de currículos ou formatos de curso frente a novas demandas educacionais."
+  },
+  {
+    "id_ques": 109,
+    "grad_rubr": 1,
+    "label_rubr": "Reativa Lenta",
+    "desc_rubr": "Adaptações curriculares ocorrem apenas para conformidade administrativa ou legal, de forma lenta e sem foco em agilidade digital."
+  },
+  {
+    "id_ques": 109,
+    "grad_rubr": 2,
+    "label_rubr": "Pontual",
+    "desc_rubr": "A adaptação de currículos ocorre de forma experimental em projetos isolados, sem que a estratégia institucional suporte mudanças rápidas."
+  },
+  {
+    "id_ques": 109,
+    "grad_rubr": 3,
+    "label_rubr": "Adaptável",
+    "desc_rubr": "Processos institucionalizados permitem adaptar currículos e formatos de cursos com agilidade em parte significativa da oferta acadêmica."
+  },
+  {
+    "id_ques": 109,
+    "grad_rubr": 4,
+    "label_rubr": "Dinâmica",
+    "desc_rubr": "A estratégia de transformação digital garante que a adaptação de currículos seja ágil, frequente e integrada à rotina acadêmica regular."
+  },
+  {
+    "id_ques": 109,
+    "grad_rubr": 5,
+    "label_rubr": "Vanguarda Adaptativa",
+    "desc_rubr": "Capacidade superior de adaptar modelos de valor em tempo real, servindo de referência no mercado pela agilidade e inovação constante."
+  },
+  {
+    "id_ques": 110,
+    "grad_rubr": 0,
+    "label_rubr": "Engessada",
+    "desc_rubr": "A estrutura organizacional e técnica não permite a criação de novos produtos acadêmicos; foco exclusivo no modelo tradicional."
+  },
+  {
+    "id_ques": 110,
+    "grad_rubr": 1,
+    "label_rubr": "Burocrática",
+    "desc_rubr": "A criação de novos produtos é lenta e dificultada por processos administrativos complexos, sem suporte tecnológico para agilidade."
+  },
+  {
+    "id_ques": 110,
+    "grad_rubr": 2,
+    "label_rubr": "Artesanal",
+    "desc_rubr": "Novos produtos (workshops, cursos livres) são criados de forma isolada e experimental, sem uma estrutura de suporte institucional."
+  },
+  {
+    "id_ques": 110,
+    "grad_rubr": 3,
+    "label_rubr": "Padronizada",
+    "desc_rubr": "A estrutura permite criar e lançar novos produtos acadêmicos digitais de forma institucionalizada e eficiente em parte das áreas."
+  },
+  {
+    "id_ques": 110,
+    "grad_rubr": 4,
+    "label_rubr": "Escalável",
+    "desc_rubr": "A criação rápida de novos produtos acadêmicos é parte essencial da rotina e está integrada ao design instrucional regular da instituição."
+  },
+  {
+    "id_ques": 110,
+    "grad_rubr": 5,
+    "label_rubr": "Exponencial",
+    "desc_rubr": "Capacidade superior de gerar e lançar novos produtos acadêmicos em tempo real, servindo como motor de inovação e diferencial de mercado."
+  },
+  {
+    "id_ques": 111,
+    "grad_rubr": 0,
+    "label_rubr": "Obstrutiva",
+    "desc_rubr": "Processos internos impedem qualquer inovação; a burocracia é uma barreira intransponível para a atualização tecnológica."
+  },
+  {
+    "id_ques": 111,
+    "grad_rubr": 1,
+    "label_rubr": "Rígida",
+    "desc_rubr": "A burocracia administrativa é o foco principal, dificultando a atualização tecnológica e tornando a inovação um processo lento e ineficiente."
+  },
+  {
+    "id_ques": 111,
+    "grad_rubr": 2,
+    "label_rubr": "Complexa",
+    "desc_rubr": "Existem fluxos para inovação, mas são excessivamente complexos e dependem de iniciativas isoladas para superar as travas burocráticas."
+  },
+  {
+    "id_ques": 111,
+    "grad_rubr": 3,
+    "label_rubr": "Simplificada",
+    "desc_rubr": "Processos institucionalizados facilitam a inovação contínua e reduzem burocracias em parte significativa da operação acadêmica."
+  },
+  {
+    "id_ques": 111,
+    "grad_rubr": 4,
+    "label_rubr": "Ágil",
+    "desc_rubr": "A redução de burocracias é uma diretriz consolidada, permitindo que a atualização tecnológica seja parte essencial da rotina regular."
+  },
+  {
+    "id_ques": 111,
+    "grad_rubr": 5,
+    "label_rubr": "Fluida",
+    "desc_rubr": "Processos de governança ultra-agilizados que fomentam a inovação pedagógica contínua, servindo de referência e diferencial no mercado."
+  },
+  {
+    "id_ques": 112,
+    "grad_rubr": 0,
+    "label_rubr": "Desconectada",
+    "desc_rubr": "Não há integração; dados acadêmicos e financeiros são geridos de forma totalmente isolada em silos departamentais."
+  },
+  {
+    "id_ques": 112,
+    "grad_rubr": 1,
+    "label_rubr": "Fragmentada",
+    "desc_rubr": "O uso de dados é básico e administrativo; o cruzamento entre o acadêmico e o financeiro é raro e feito de forma manual."
+  },
+  {
+    "id_ques": 112,
+    "grad_rubr": 2,
+    "label_rubr": "Parcial",
+    "desc_rubr": "Existem iniciativas isoladas de integração de dados para projetos específicos, mas sem uma estrutura organizacional que suporte a visão holística."
+  },
+  {
+    "id_ques": 112,
+    "grad_rubr": 3,
+    "label_rubr": "Integrada",
+    "desc_rubr": "A estrutura organizacional permite a integração estável de dados acadêmicos e financeiros em grande parte da instituição."
+  },
+  {
+    "id_ques": 112,
+    "grad_rubr": 4,
+    "label_rubr": "Holística",
+    "desc_rubr": "A visão integrada da jornada do aluno é parte essencial da rotina acadêmica e financeira, consolidada no design estratégico regular."
+  },
+  {
+    "id_ques": 112,
+    "grad_rubr": 5,
+    "label_rubr": "Analítica Preditiva",
+    "desc_rubr": "Uso avançado de dados integrados para inovação contínua e inteligência de mercado, permitindo uma visão holística e proativa da jornada do aluno."
+  },
+  {
+    "id_ques": 113,
+    "grad_rubr": 0,
+    "label_rubr": "Unilateral",
+    "desc_rubr": "Não há colaboração multidisciplinar; as experiências de ensino são criadas apenas pela área acadêmica, sem apoio de UX ou tecnologia."
+  },
+  {
+    "id_ques": 113,
+    "grad_rubr": 1,
+    "label_rubr": "Instrucional",
+    "desc_rubr": "A colaboração é básica e administrativa, focada apenas em dar suporte técnico ao acadêmico para uso das plataformas existentes."
+  },
+  {
+    "id_ques": 113,
+    "grad_rubr": 2,
+    "label_rubr": "Experimental",
+    "desc_rubr": "Equipes multidisciplinares trabalham apenas em projetos isolados ou experimentais, sem que essa colaboração seja um padrão da instituição."
+  },
+  {
+    "id_ques": 113,
+    "grad_rubr": 3,
+    "label_rubr": "Colaborativa",
+    "desc_rubr": "A criação de novas experiências de ensino conta formalmente com a integração entre acadêmico, UX e tecnologia em parte dos cursos."
+  },
+  {
+    "id_ques": 113,
+    "grad_rubr": 4,
+    "label_rubr": "Squads de Ensino",
+    "desc_rubr": "O trabalho multidisciplinar é essencial e está consolidado na rotina de design instrucional e criação de experiências digitais regulares."
+  },
+  {
+    "id_ques": 113,
+    "grad_rubr": 5,
+    "label_rubr": "Ecossistema de Inovação",
+    "desc_rubr": "Inovação pedagógica contínua através de integração multidisciplinar absoluta, servindo de referência global em design de experiência de ensino."
+  },
+  {
+    "id_ques": 114,
+    "grad_rubr": 0,
+    "label_rubr": "Centralizadora",
+    "desc_rubr": "Decisões sobre ferramentas são totalmente centralizadas, sem qualquer participação ou autonomia das coordenações de curso."
+  },
+  {
+    "id_ques": 114,
+    "grad_rubr": 1,
+    "label_rubr": "Hierárquica",
+    "desc_rubr": "O processo decisório é lento e burocrático, dificultando que as coordenações consigam adotar tecnologias aderentes às suas necessidades."
+  },
+  {
+    "id_ques": 114,
+    "grad_rubr": 2,
+    "label_rubr": "Permissiva",
+    "desc_rubr": "A autonomia existe de forma informal e desorganizada, dependendo de iniciativas isoladas para contornar a lentidão da governança central."
+  },
+  {
+    "id_ques": 114,
+    "grad_rubr": 3,
+    "label_rubr": "Subsidiária",
+    "desc_rubr": "A governança é ágil e permite que decisões sobre ferramentas pedagógicas sejam tomadas pelas coordenações em parte significativa da instituição."
+  },
+  {
+    "id_ques": 114,
+    "grad_rubr": 4,
+    "label_rubr": "Empoderada",
+    "desc_rubr": "A estrutura de decisão na ponta é consolidada, garantindo que as ferramentas tecnológicas acompanhem a rotina e as necessidades acadêmicas."
+  },
+  {
+    "id_ques": 114,
+    "grad_rubr": 5,
+    "label_rubr": "Ecossistema em Rede",
+    "desc_rubr": "Governança ultra-ágil e distribuída que fomenta a inovação contínua na ponta, servindo de referência em agilidade de gestão educacional."
+  },
+  {
+    "id_ques": 115,
+    "grad_rubr": 0,
+    "label_rubr": "Monolítica",
+    "desc_rubr": "A arquitetura de sistemas é fechada e não permite a integração de ferramentas externas ou soluções EdTech."
+  },
+  {
+    "id_ques": 115,
+    "grad_rubr": 1,
+    "label_rubr": "Rígida",
+    "desc_rubr": "Integrações com ferramentas externas são complexas e lentas, exigindo desenvolvimentos customizados para cada nova adoção."
+  },
+  {
+    "id_ques": 115,
+    "grad_rubr": 2,
+    "label_rubr": "Artesanal",
+    "desc_rubr": "A integração ocorre de forma manual ou isolada em projetos específicos, sem padrões técnicos que facilitem a expansão do ecossistema."
+  },
+  {
+    "id_ques": 115,
+    "grad_rubr": 3,
+    "label_rubr": "Padronizada",
+    "desc_rubr": "A arquitetura de sistemas utiliza padrões que permitem integrar facilmente ferramentas externas em parte significativa da instituição."
+  },
+  {
+    "id_ques": 115,
+    "grad_rubr": 4,
+    "label_rubr": "Orquestrada",
+    "desc_rubr": "A facilidade de integração de EdTechs é parte essencial da infraestrutura, garantindo um ecossistema digital fluido e integrado."
+  },
+  {
+    "id_ques": 115,
+    "grad_rubr": 5,
+    "label_rubr": "Plataforma Aberta",
+    "desc_rubr": "Arquitetura de vanguarda que funciona como um hub de inovação, permitindo integração instantânea de ferramentas e diferencial competitivo."
+  },
+  {
+    "id_ques": 116,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há processos para atrair profissionais com perfil híbrido (educação + tecnologia)."
+  },
+  {
+    "id_ques": 116,
+    "grad_rubr": 1,
+    "label_rubr": "Reativo",
+    "desc_rubr": "Atração de talentos focada apenas em necessidades técnicas básicas ou administrativas urgentes."
+  },
+  {
+    "id_ques": 116,
+    "grad_rubr": 2,
+    "label_rubr": "Ocasional",
+    "desc_rubr": "Talentos EdTech surgem por sorte ou iniciativas isoladas, sem uma política de retenção clara."
+  },
+  {
+    "id_ques": 116,
+    "grad_rubr": 3,
+    "label_rubr": "Estruturado",
+    "desc_rubr": "Processos formais de RH para atrair e manter profissionais que dominam a tecnologia educacional."
+  },
+  {
+    "id_ques": 116,
+    "grad_rubr": 4,
+    "label_rubr": "Especializado",
+    "desc_rubr": "Cultura de talentos focada em inovação; equipes híbridas são a base do design instrucional."
+  },
+  {
+    "id_ques": 116,
+    "grad_rubr": 5,
+    "label_rubr": "Hub de Talentos",
+    "desc_rubr": "Referência no mercado; atrai os melhores profissionais de EdTech pela cultura de inovação."
+  },
+  {
+    "id_ques": 117,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "A instituição não monitora ou reage tardiamente a mudanças regulatórias ou tecnológicas."
+  },
+  {
+    "id_ques": 117,
+    "grad_rubr": 1,
+    "label_rubr": "Lenta",
+    "desc_rubr": "Respostas burocráticas e demoradas a novas exigências (ex: portarias do MEC ou novas tecnologias)."
+  },
+  {
+    "id_ques": 117,
+    "grad_rubr": 2,
+    "label_rubr": "Pontual",
+    "desc_rubr": "Reage a mudanças apenas em áreas específicas, sem uma visão sistêmica de agilidade."
+  },
+  {
+    "id_ques": 117,
+    "grad_rubr": 3,
+    "label_rubr": "Ágil",
+    "desc_rubr": "Processos estabelecidos para adaptar a operação rapidamente a novas realidades do setor."
+  },
+  {
+    "id_ques": 117,
+    "grad_rubr": 4,
+    "label_rubr": "Antecipatória",
+    "desc_rubr": "Monitora tendências e se antecipa a mudanças antes que se tornem obrigações ou gargalos."
+  },
+  {
+    "id_ques": 117,
+    "grad_rubr": 5,
+    "label_rubr": "Resiliente",
+    "desc_rubr": "Agilidade extrema; utiliza mudanças regulatórias como oportunidade de diferenciação competitiva."
+  },
+  {
+    "id_ques": 118,
+    "grad_rubr": 0,
+    "label_rubr": "Instável",
+    "desc_rubr": "Arquitetura obsoleta; falhas frequentes impedem a execução de qualquer objetivo pedagógico."
+  },
+  {
+    "id_ques": 118,
+    "grad_rubr": 1,
+    "label_rubr": "Frágil",
+    "desc_rubr": "Sistemas básicos funcionam, mas não suportam inovações ou planos de longo prazo."
+  },
+  {
+    "id_ques": 118,
+    "grad_rubr": 2,
+    "label_rubr": "Em Manutenção",
+    "desc_rubr": "Sustentada por correções constantes; estabilidade garantida apenas para o básico."
+  },
+  {
+    "id_ques": 118,
+    "grad_rubr": 3,
+    "label_rubr": "Robusta",
+    "desc_rubr": "Arquitetura sólida que suporta a rotina e permite planejar o futuro digital com segurança."
+  },
+  {
+    "id_ques": 118,
+    "grad_rubr": 4,
+    "label_rubr": "Escalável",
+    "desc_rubr": "Estrutura estável e preparada para suportar o crescimento e novas metodologias de ensino."
+  },
+  {
+    "id_ques": 118,
+    "grad_rubr": 5,
+    "label_rubr": "Perene",
+    "desc_rubr": "Arquitetura de vanguarda que evolui continuamente, garantindo longevidade ao projeto pedagógico."
+  },
+  {
+    "id_ques": 119,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há capacidade técnica para criar novos portais ou serviços digitais para o aluno."
+  },
+  {
+    "id_ques": 119,
+    "grad_rubr": 1,
+    "label_rubr": "Lenta",
+    "desc_rubr": "Lançar um novo serviço leva meses devido a travas na arquitetura ou dependência de fornecedores."
+  },
+  {
+    "id_ques": 119,
+    "grad_rubr": 2,
+    "label_rubr": "Manual",
+    "desc_rubr": "Serviços novos exigem muitos processos manuais e integrações \"gambiarras\" para funcionar."
+  },
+  {
+    "id_ques": 119,
+    "grad_rubr": 3,
+    "label_rubr": "Padronizada",
+    "desc_rubr": "Estrutura permite o lançamento de portais e serviços de forma organizada e eficiente."
+  },
+  {
+    "id_ques": 119,
+    "grad_rubr": 4,
+    "label_rubr": "Dinâmica",
+    "desc_rubr": "Arquitetura \"ready-to-go\"; novos serviços são lançados com foco total na experiência do aluno."
+  },
+  {
+    "id_ques": 119,
+    "grad_rubr": 5,
+    "label_rubr": "Instantânea",
+    "desc_rubr": "Ecossistema modular que permite lançar e testar novos serviços para o aluno em tempo recorde."
+  },
+  {
+    "id_ques": 120,
+    "grad_rubr": 0,
+    "label_rubr": "Suporte Técnico",
+    "desc_rubr": "A TI é vista apenas como área que \"conserta máquinas\", sem contato com o pedagógico."
+  },
+  {
+    "id_ques": 120,
+    "grad_rubr": 1,
+    "label_rubr": "Reativa",
+    "desc_rubr": "Atende chamados dos professores, mas não participa da concepção de soluções de ensino."
+  },
+  {
+    "id_ques": 120,
+    "grad_rubr": 2,
+    "label_rubr": "Colaborativa",
+    "desc_rubr": "Participa de projetos isolados com professores entusiastas para testar novas ferramentas."
+  },
+  {
+    "id_ques": 120,
+    "grad_rubr": 3,
+    "label_rubr": "Parceira",
+    "desc_rubr": "TI e coordenações trabalham juntas para prototipar soluções que melhorem o ensino."
+  },
+  {
+    "id_ques": 120,
+    "grad_rubr": 4,
+    "label_rubr": "Estratégica",
+    "desc_rubr": "A TI propõe soluções inovadoras baseadas nas necessidades pedagógicas de longo prazo."
+  },
+  {
+    "id_ques": 120,
+    "grad_rubr": 5,
+    "label_rubr": "Co-criadora",
+    "desc_rubr": "Simbiose total; TI e Docentes são uma única força de inovação na experiência de aprendizagem."
+  },
+  {
+    "id_ques": 121,
+    "grad_rubr": 0,
+    "label_rubr": "Crítica",
+    "desc_rubr": "Não há garantia de segurança ou integridade; dados estão dispersos e vulneráveis."
+  },
+  {
+    "id_ques": 121,
+    "grad_rubr": 1,
+    "label_rubr": "Básica",
+    "desc_rubr": "Segurança limitada a senhas simples; integridade dos dados é frequentemente questionada."
+  },
+  {
+    "id_ques": 121,
+    "grad_rubr": 2,
+    "label_rubr": "Fragmentada",
+    "desc_rubr": "Segurança em alguns sistemas, mas vácuos em outros (planilhas soltas com dados de alunos)."
+  },
+  {
+    "id_ques": 121,
+    "grad_rubr": 3,
+    "label_rubr": "Confiável",
+    "desc_rubr": "Protocolos de segurança e backup garantem a integridade das informações em quase toda a rede."
+  },
+  {
+    "id_ques": 121,
+    "grad_rubr": 4,
+    "label_rubr": "Certificada",
+    "desc_rubr": "Infraestrutura robusta com auditoria de dados e foco total na proteção da jornada do aluno."
+  },
+  {
+    "id_ques": 121,
+    "grad_rubr": 5,
+    "label_rubr": "Inviolável",
+    "desc_rubr": "Padrão bancário de segurança; integridade absoluta e disponibilidade total de dados acadêmicos."
+  },
+  {
+    "id_ques": 122,
+    "grad_rubr": 0,
+    "label_rubr": "Desconexa",
+    "desc_rubr": "AVA, Acadêmico e Financeiro não conversam; dados precisam ser migrados manualmente."
+  },
+  {
+    "id_ques": 122,
+    "grad_rubr": 1,
+    "label_rubr": "Manual",
+    "desc_rubr": "Sincronização básica via arquivos CSV, gerando atrasos e erros de informação."
+  },
+  {
+    "id_ques": 122,
+    "grad_rubr": 2,
+    "label_rubr": "Sincronizada",
+    "desc_rubr": "Dados básicos (matricula) fluem entre sistemas, mas com falhas frequentes de atualização."
+  },
+  {
+    "id_ques": 122,
+    "grad_rubr": 3,
+    "label_rubr": "Integrada",
+    "desc_rubr": "Integração estável; informações de engajamento e financeiro são consistentes entre as plataformas."
+  },
+  {
+    "id_ques": 122,
+    "grad_rubr": 4,
+    "label_rubr": "Fluida",
+    "desc_rubr": "Ecossistema único; o aluno transita entre sistemas sem perceber barreiras de dados ou login."
+  },
+  {
+    "id_ques": 122,
+    "grad_rubr": 5,
+    "label_rubr": "Unificada",
+    "desc_rubr": "Arquitetura de dados em tempo real; visão 360º imediata do aluno para todas as áreas."
+  },
+  {
+    "id_ques": 123,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Nenhuma política de LGPD ou cibersegurança; risco legal e técnico elevado."
+  },
+  {
+    "id_ques": 123,
+    "grad_rubr": 1,
+    "label_rubr": "Incipiente",
+    "desc_rubr": "Ações básicas (firewall) sem processos claros de governança de dados ou privacidade."
+  },
+  {
+    "id_ques": 123,
+    "grad_rubr": 2,
+    "label_rubr": "Em Adequação",
+    "desc_rubr": "Existem políticas escritas, mas a aplicação prática na rotina de ensino ainda é falha."
+  },
+  {
+    "id_ques": 123,
+    "grad_rubr": 3,
+    "label_rubr": "Conforme",
+    "desc_rubr": "Processos claros de proteção e privacidade (LGPD) estabelecidos e respeitados."
+  },
+  {
+    "id_ques": 123,
+    "grad_rubr": 4,
+    "label_rubr": "Resiliente",
+    "desc_rubr": "Segurança ativa; treinamentos constantes e monitoramento de riscos no ambiente digital."
+  },
+  {
+    "id_ques": 123,
+    "grad_rubr": 5,
+    "label_rubr": "Referência",
+    "desc_rubr": "A cibersegurança é diferencial competitivo; proteção total e transparência absoluta no uso de dados."
+  },
+  {
+    "id_ques": 124,
+    "grad_rubr": 0,
+    "label_rubr": "Instável",
+    "desc_rubr": "O sistema cai ou trava em períodos de matrícula ou provas, gerando crise constante."
+  },
+  {
+    "id_ques": 124,
+    "grad_rubr": 1,
+    "label_rubr": "Limitada",
+    "desc_rubr": "Sistemas ficam lentos e instáveis sob carga, exigindo escalonamento manual exaustivo."
+  },
+  {
+    "id_ques": 124,
+    "grad_rubr": 2,
+    "label_rubr": "Suficiente",
+    "desc_rubr": "Suporta picos com dificuldade, mas sem quedas totais; experiência do usuário é prejudicada."
+  },
+  {
+    "id_ques": 124,
+    "grad_rubr": 3,
+    "label_rubr": "Escalável",
+    "desc_rubr": "Arquitetura em nuvem que suporta picos de acesso de forma automática e estável."
+  },
+  {
+    "id_ques": 124,
+    "grad_rubr": 4,
+    "label_rubr": "Elástica",
+    "desc_rubr": "Performance constante independente do número de acessos; sem gargalos em datas críticas."
+  },
+  {
+    "id_ques": 124,
+    "grad_rubr": 5,
+    "label_rubr": "Infinita",
+    "desc_rubr": "Arquitetura de alta performance que garante fluidez total mesmo em picos extremos de demanda."
+  },
+  {
+    "id_ques": 125,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há especialistas em EdTech; a TI é generalista e ignora as nuances do ensino."
+  },
+  {
+    "id_ques": 125,
+    "grad_rubr": 1,
+    "label_rubr": "Escassa",
+    "desc_rubr": "Poucos profissionais com visão educacional; a evolução da infraestrutura é lenta."
+  },
+  {
+    "id_ques": 125,
+    "grad_rubr": 2,
+    "label_rubr": "Técnica",
+    "desc_rubr": "Equipe domina a tecnologia, mas tem dificuldade em traduzi-la para a prática pedagógica."
+  },
+  {
+    "id_ques": 125,
+    "grad_rubr": 3,
+    "label_rubr": "Capacitada",
+    "desc_rubr": "Especialistas que equilibram TI e Educação, evoluindo a infraestrutura com foco pedagógico."
+  },
+  {
+    "id_ques": 125,
+    "grad_rubr": 4,
+    "label_rubr": "Estrategista",
+    "desc_rubr": "Equipe de alto nível que antecipa necessidades e desenha o futuro digital da instituição."
+  },
+  {
+    "id_ques": 125,
+    "grad_rubr": 5,
+    "label_rubr": "Vanguarda",
+    "desc_rubr": "Líderes de pensamento em EdTech que inovam continuamente a infraestrutura e o setor."
+  },
+  {
+    "id_ques": 126,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente",
+    "desc_rubr": "Não há monitoramento; a TI só descobre problemas quando alguém reclama."
+  },
+  {
+    "id_ques": 126,
+    "grad_rubr": 1,
+    "label_rubr": "Técnico",
+    "desc_rubr": "Monitora apenas se o servidor está on-line, sem olhar para a velocidade ou uso do aluno."
+  },
+  {
+    "id_ques": 126,
+    "grad_rubr": 2,
+    "label_rubr": "Reativo",
+    "desc_rubr": "Métricas básicas de acesso, mas sem foco na experiência de uso ou satisfação técnica."
+  },
+  {
+    "id_ques": 126,
+    "grad_rubr": 3,
+    "label_rubr": "Focado",
+    "desc_rubr": "Monitoramento da disponibilidade e resposta com foco na jornada do aluno e professor."
+  },
+  {
+    "id_ques": 126,
+    "grad_rubr": 4,
+    "label_rubr": "Proativo",
+    "desc_rubr": "Alertas de lentidão ou erros de UX são tratados antes de afetarem a percepção do usuário."
+  },
+  {
+    "id_ques": 126,
+    "grad_rubr": 5,
+    "label_rubr": "Centrado no Humano",
+    "desc_rubr": "Monitoramento em tempo real de performance e satisfação técnica como KPI de sucesso pedagógico."
+  },
+  {
+    "id_ques": 127,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 127,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 127,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 127,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 127,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 127,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 128,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 128,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 128,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 128,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 128,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 128,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 129,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 129,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 129,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 129,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 129,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 129,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 130,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 130,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 130,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 130,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 130,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 130,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 131,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 131,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 131,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 131,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 131,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 131,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 132,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 132,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 132,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 132,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 132,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 132,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 133,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 133,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 133,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 133,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 133,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 133,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 134,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 134,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 134,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 134,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 134,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 134,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 135,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 135,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 135,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 135,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 135,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 135,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 136,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 136,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 136,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 136,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 136,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 136,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 137,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 137,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 137,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 137,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 137,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 137,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 138,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 138,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 138,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 138,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 138,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 138,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 139,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 139,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 139,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 139,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 139,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 139,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 140,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 140,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 140,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 140,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 140,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 140,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 141,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 141,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 141,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 141,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 141,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 141,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 142,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 142,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 142,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 142,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 142,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 142,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 143,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 143,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 143,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 143,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 143,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 143,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 144,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 144,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 144,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 144,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 144,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 144,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 145,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 145,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 145,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 145,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 145,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 145,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 146,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 146,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 146,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 146,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 146,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 146,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 147,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 147,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 147,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 147,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 147,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 147,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 148,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 148,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 148,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 148,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 148,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 148,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 149,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 149,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 149,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 149,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 149,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 149,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 150,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 150,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 150,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 150,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 150,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 150,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 151,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 151,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 151,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 151,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 151,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 151,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 152,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 152,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 152,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 152,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 152,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 152,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 153,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 153,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 153,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 153,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 153,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 153,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 154,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 154,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 154,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 154,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 154,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 154,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 155,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 155,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 155,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 155,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 155,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 155,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 156,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 156,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 156,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 156,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 156,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 156,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 157,
+    "grad_rubr": 0,
+    "label_rubr": "Inexistente no Horizonte",
+    "desc_rubr": "Não há planos para estruturar a coleta segura ou garantir a integridade dos dados no futuro."
+  },
+  {
+    "id_ques": 157,
+    "grad_rubr": 1,
+    "label_rubr": "Visão Administrativa",
+    "desc_rubr": "Almejamos uma infraestrutura que suporte o básico administrativo, mas sem planos de integração total de segurança."
+  },
+  {
+    "id_ques": 157,
+    "grad_rubr": 2,
+    "label_rubr": "Visão Evolutiva",
+    "desc_rubr": "O objetivo é eliminar silos de dados futuros, garantindo que novos projetos já nasçam com protocolos básicos de integridade."
+  },
+  {
+    "id_ques": 157,
+    "grad_rubr": 3,
+    "label_rubr": "Visão Consolidada",
+    "desc_rubr": "A meta é estabelecer uma infraestrutura onde a integridade e a segurança sejam garantidas institucionalmente em todos os pontos de coleta."
+  },
+  {
+    "id_ques": 157,
+    "grad_rubr": 4,
+    "label_rubr": "Visão Resiliente",
+    "desc_rubr": "Busca-se uma arquitetura de dados que garantirá integridade absoluta e proteção proativa contra vulnerabilidades em toda a rotina futura."
+  },
+  {
+    "id_ques": 157,
+    "grad_rubr": 5,
+    "label_rubr": "Visão de Excelência",
+    "desc_rubr": "Almejamos um ecossistema de dados inviolável e autoajustável, que será referência de confiança e pilar da estratégia digital de longo prazo."
+  },
+  {
+    "id_ques": 158,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 158,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 158,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 158,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 158,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 158,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 159,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 159,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 159,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 159,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 159,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 159,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 160,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 160,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 160,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 160,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 160,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 160,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 161,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 161,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 161,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 161,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 161,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 161,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  },
+  {
+    "id_ques": 162,
+    "grad_rubr": 0,
+    "label_rubr": "Sem Previsão",
+    "desc_rubr": "Não há expectativa ou plano para a adoção desta prática ou tecnologia."
+  },
+  {
+    "id_ques": 162,
+    "grad_rubr": 1,
+    "label_rubr": "Longo Prazo",
+    "desc_rubr": "Adoção ou evolução prevista apenas para um horizonte superior a 24 meses."
+  },
+  {
+    "id_ques": 162,
+    "grad_rubr": 2,
+    "label_rubr": "Médio Prazo (P)",
+    "desc_rubr": "Adoção parcialmente prevista ou em planejamento para o médio prazo (12-24 meses)."
+  },
+  {
+    "id_ques": 162,
+    "grad_rubr": 3,
+    "label_rubr": "Médio Prazo (E)",
+    "desc_rubr": "Adoção totalmente prevista e orçamentada para o médio prazo (até 12 meses)."
+  },
+  {
+    "id_ques": 162,
+    "grad_rubr": 4,
+    "label_rubr": "Curto Prazo (P)",
+    "desc_rubr": "Adoção parcialmente iniciada com previsão de conclusão no curto prazo (6 meses)."
+  },
+  {
+    "id_ques": 162,
+    "grad_rubr": 5,
+    "label_rubr": "Curto Prazo (T)",
+    "desc_rubr": "Prioridade total para adoção imediata (próximos 90 dias)."
+  }
+]

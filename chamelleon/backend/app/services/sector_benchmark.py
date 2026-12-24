@@ -44,7 +44,7 @@ REFB_JSON = DATA_DIR / "ctdi_refb-original.json"
 MOVI_JSON = DATA_DIR / "ctdi_movi-original.json"
 SHA_FILE = DATA_DIR / "SHA256SUMS"
 
-INITIAL_LABEL = "Referencial inicial (PanelDX) — ainda não calculado com escolas reais"
+INITIAL_LABEL = "Referência inicial do setor — ainda não calculado com escolas reais"
 DIMENSION_NAMES = {
     "SV": "Visão Compartilhada",
     "HC": "Coração e Conexão",
