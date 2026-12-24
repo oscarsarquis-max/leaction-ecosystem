@@ -99,13 +99,18 @@ def temporal_label(prefu: str | None, axis: str | None = None) -> str:
     return "Hoje"
 
 
-def describe_item(item, catalog: LabelCatalog) -> dict[str, str]:
+def describe_item(item, catalog: LabelCatalog, glossary: dict | None = None) -> dict[str, str]:
     meta = item.item_metadata or {}
     dimension_key = str(meta.get("dimension_key") or "")
     domain_key = str(meta.get("domain_key") or "")
     prefu = str(meta.get("prefu_ques") or "")
     dimension = dimension_label(dimension_key, catalog.dimension_names.get(dimension_key))
-    domain = domain_label(domain_key, catalog.domain_names.get(domain_key), meta.get("domain_name"))
+    labels = (glossary or {}).get("domain_labels") or {}
+    override = labels.get(domain_key)
+    if isinstance(override, str) and override.strip():
+        domain = override.strip()
+    else:
+        domain = domain_label(domain_key, catalog.domain_names.get(domain_key), meta.get("domain_name"))
     temporal = temporal_label(prefu, getattr(item, "axis", None))
     if not dimension_key and not domain_key:
         dimension = dimension or "Tema"

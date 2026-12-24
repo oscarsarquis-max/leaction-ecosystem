@@ -452,14 +452,26 @@ class AssessmentService:
         items = items_for_submission(draft or completed, stored_items)
 
         from app.services.assessment_language import catalog_for, describe_item
+        from app.services.manager_language import apply_swaps
+        from app.services.sector_glossary import glossary_for_framework
 
         catalog = catalog_for(framework_id)
+        glossary = glossary_for_framework(db.session.get(Framework, framework_id))
         rows: list[tuple[dict[str, str], dict[str, Any]]] = []
         for item in items:
             meta = item.item_metadata or {}
             prefu = str(meta.get("prefu_ques") or "").upper()
             temporal_key = "future" if prefu == "F" else "present"
-            grades = item.rubric_grades or []
+            grades = [
+                {
+                    **grade,
+                    "label": apply_swaps(grade.get("label") or "", glossary),
+                    "description": apply_swaps(grade.get("description") or "", glossary),
+                }
+                if isinstance(grade, dict)
+                else grade
+                for grade in (item.rubric_grades or [])
+            ]
             if grades:
                 options = [
                     {
@@ -476,7 +488,11 @@ class AssessmentService:
                 ]
             else:
                 options = repair_rubric_options(item.options or [], temporal_key=temporal_key)
-            info = describe_item(item, catalog)
+                for option in options:
+                    for key in ("text", "label", "label_rubr", "description", "desc_rubr"):
+                        if option.get(key):
+                            option[key] = apply_swaps(option[key], glossary)
+            info = describe_item(item, catalog, glossary)
             rows.append(
                 (
                     info,
@@ -488,7 +504,7 @@ class AssessmentService:
                         "dimension_label": info["dimension_label"],
                         "domain_label": info["domain_label"],
                         "temporal_label": info["temporal_label"],
-                        "question_text": item.question_text,
+                        "question_text": apply_swaps(item.question_text, glossary),
                         "question_type": item.question_type,
                         "prefu_ques": prefu if prefu in ("P", "F") else ("F" if temporal_key == "future" else "P"),
                         "options": options,

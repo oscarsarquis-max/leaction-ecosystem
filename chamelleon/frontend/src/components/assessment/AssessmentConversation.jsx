@@ -20,6 +20,16 @@ function themeTitle(item) {
   return item.theme_label || 'Tema';
 }
 
+function renderChat(content) {
+  const parts = String(content || '').split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 function stateCopy(row) {
   if (row.state === 'inferida') return 'A DeXter entendeu';
   if (row.state === 'confirmada') return 'Confirmada';
@@ -184,7 +194,7 @@ export default function AssessmentConversation({
                 : 'mr-8 whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-slate-700 shadow-sm'
             }
           >
-            {turn.content}
+            {renderChat(turn.content)}
           </p>
         ))}
       </div>
@@ -198,7 +208,7 @@ export default function AssessmentConversation({
           Ouvindo. {status || 'Fale e corrija o texto antes de enviar.'}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <input
           id="assessment-conversation-draft"
           value={draft}
@@ -216,7 +226,7 @@ export default function AssessmentConversation({
           enterKeyHint="send"
           aria-label="Resposta para a DeXter"
           className={[
-            'min-w-[8rem] flex-1 rounded-lg border px-3 py-2 text-base sm:text-sm',
+            'w-full rounded-lg border px-3 py-2 text-base sm:min-w-[8rem] sm:flex-1 sm:text-sm',
             listening
               ? 'border-violet-500 bg-white shadow-[0_0_0_3px_rgba(124,58,237,0.15)]'
               : fieldHighlight?.id === DRAFT_FIELD && fieldHighlight?.flash
@@ -224,21 +234,23 @@ export default function AssessmentConversation({
                 : 'border-slate-200',
           ].join(' ')}
         />
-        {speechSupported && (
-          <DictationMicButton
-            listening={listening}
-            disabled={sending || micDenied}
-            onClick={() => toggleDictation(DRAFT_FIELD, draft)}
-          />
-        )}
-        <button
-          type="button"
-          disabled={sending}
-          onClick={() => send()}
-          className="min-h-[44px] rounded-lg bg-chameleon px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chameleon disabled:opacity-60 sm:min-h-0"
-        >
-          {sending ? 'Enviando' : 'Enviar'}
-        </button>
+        <div className="flex gap-2">
+          {speechSupported && (
+            <DictationMicButton
+              listening={listening}
+              disabled={sending || micDenied}
+              onClick={() => toggleDictation(DRAFT_FIELD, draft)}
+            />
+          )}
+          <button
+            type="button"
+            disabled={sending}
+            onClick={() => send()}
+            className="min-h-[44px] rounded-lg bg-chameleon px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chameleon disabled:opacity-60 sm:min-h-0"
+          >
+            {sending ? 'Enviando' : 'Enviar'}
+          </button>
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {awaitingConfirm && (

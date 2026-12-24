@@ -28,6 +28,8 @@ from app.services.assessment_conversation_service import (
 )
 from app.services.assessment_language import LabelCatalog, describe_item
 from app.services.assessment_service import AssessmentService
+from app.services.manager_language import apply_swaps
+from app.services.sector_glossary import glossary_for_framework
 
 
 FRAMEWORK_ID = "p69-entrevista"
@@ -491,4 +493,105 @@ class AssessmentInterviewTests(unittest.TestCase):
             result = service.handle_message(message="quero detalhar mais esse ponto", history=[])
             agent.assert_not_called()
             self.assertIn("Confere?", result["reply"])
+            self.assertIn("Anotei o que você contou neste tema.", result["reply"])
+            self.assertIn("Estratégia digital hoje: **Estruturada (3)**", result["reply"])
+            self.assertIn("a equipe conhece a estratégia e comenta ela nas reuniões", result["reply"])
+            self.assertNotIn("A equipe conhece a estratégia digital da escola?", result["reply"])
             self.assertEqual(result["coverage"]["theme_label"], "Visão Compartilhada · Estratégia Digital")
+
+    def test_accepts_excerpt_from_an_earlier_message_in_the_same_theme(self):
+        earlier = "a coordenação tem uma direção escrita, mas os professores não conhecem o papel de cada um"
+        service = AssessmentConversationService()
+        silent = json.dumps({"reply": "Pode me contar mais um pouco?", "proposals": []})
+        noted = json.dumps({
+            "reply": "Vou anotar.",
+            "proposals": [{
+                "assessment_item_id": str(self.strategy_id),
+                "selected_value": 2,
+                "justification": earlier,
+            }],
+        })
+        with self._session(), patch(
+            "app.services.assessment_conversation_service.run_agent",
+            side_effect=[silent, silent, noted],
+        ):
+            service.handle_message(message="", history=[])
+            service.handle_message(message=earlier, history=[])
+            result = service.handle_message(message="pode anotar o que eu disse antes", history=[])
+            stored = AssessmentResponse.query.filter_by(assessment_item_id=self.strategy_id).one()
+            self.assertEqual(stored.raw_response["justification"], earlier)
+            self.assertEqual(result["updated_items"][0]["assessment_item_id"], str(self.strategy_id))
+
+    def test_rejects_excerpt_spoken_in_another_theme(self):
+        earlier = "a coordenação tem uma direção escrita, mas os professores não conhecem o papel de cada um"
+        service = AssessmentConversationService()
+        silent = json.dumps({"reply": "Como isso acontece hoje?", "proposals": []})
+        borrowed = json.dumps({
+            "reply": "Vou anotar.",
+            "proposals": [{
+                "assessment_item_id": str(self.collaboration_id),
+                "selected_value": 1,
+                "justification": earlier,
+            }],
+        })
+        with self._session(), patch(
+            "app.services.assessment_conversation_service.run_agent",
+            side_effect=[silent, silent, silent, borrowed],
+        ):
+            service.handle_message(message="", history=[])
+            service.handle_message(message=earlier, history=[])
+            service.handle_message(message="", history=[], dimension_key="HC", domain_key="cc")
+            result = service.handle_message(
+                message="a colaboração fica por conta de cada professor",
+                history=[],
+            )
+            self.assertEqual(result["rejected"][0]["reason"], "sem trecho da fala")
+            self.assertIsNone(
+                AssessmentResponse.query.filter_by(assessment_item_id=self.collaboration_id).one_or_none()
+            )
+
+
+class GlossaryDisplayTests(unittest.TestCase):
+    def test_education_question_is_rewritten_only_on_display(self):
+        glossary = glossary_for_framework(type("Framework", (), {"industry": "Educacao", "rules_metadata": {}})())
+        source = (
+            "Nossa estratégia de TD educacional usa o modelo de negócio digital "
+            "e quer ser referência no mercado."
+        )
+        shown = apply_swaps(source, glossary)
+        self.assertIn("TD", source)
+        self.assertIn("transformação digital", shown)
+        self.assertNotIn(" TD ", f" {shown} ")
+        self.assertIn("jeito da escola se organizar", shown)
+        self.assertNotIn("modelo de negócio", shown)
+        self.assertIn("referência entre as escolas", shown)
+        self.assertNotIn("mercado", shown)
+
+    def test_education_domain_labels_come_from_the_sector(self):
+        glossary = glossary_for_framework(type("Framework", (), {"industry": "Educacao", "rules_metadata": {}})())
+        item = type("Item", (), {
+            "axis": "",
+            "item_metadata": {
+                "dimension_key": "SV",
+                "domain_key": "bm",
+                "domain_name": "Modelo de Negócio Digital",
+            },
+        })()
+        info = describe_item(item, LabelCatalog.empty(), glossary)
+        self.assertEqual(info["domain_label"], "Novas ofertas educacionais")
+        self.assertEqual(item.item_metadata["domain_name"], "Modelo de Negócio Digital")
+
+    def test_construction_keeps_the_stored_domain_label(self):
+        glossary = glossary_for_framework(type("Framework", (), {"industry": "Construcao", "rules_metadata": {}})())
+        item = type("Item", (), {
+            "axis": "",
+            "item_metadata": {
+                "dimension_key": "SV",
+                "domain_key": "bm",
+                "domain_name": "Modelo de Negócio Digital",
+            },
+        })()
+        info = describe_item(item, LabelCatalog.empty(), glossary)
+        self.assertEqual(info["domain_label"], "Modelo de Negócio Digital")
+        shown = apply_swaps("estratégia de TD", glossary)
+        self.assertEqual(shown, "estratégia de TD")

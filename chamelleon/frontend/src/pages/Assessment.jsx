@@ -494,7 +494,7 @@ export default function Assessment() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-44">
+    <div className="mx-auto max-w-6xl space-y-8 pb-28 sm:pb-44">
       {cycleNotice && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Este ciclo começou no framework {cycleNotice.cycle} e será concluído nele. O próximo ciclo usará {cycleNotice.current}.
@@ -762,9 +762,9 @@ export default function Assessment() {
       ))}
 
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:left-64">
-        <div className="mx-auto max-w-6xl space-y-3 px-4 py-4 sm:px-8">
+        <div className="mx-auto max-w-6xl px-3 py-2 sm:space-y-3 sm:px-8 sm:py-4">
           <div>
-            <div className="mb-2 flex justify-between text-xs font-medium text-slate-600">
+            <div className="mb-1 flex justify-between text-xs font-medium text-slate-600 sm:mb-2">
               <span>
                 Progresso: {answeredCount} / {totalQuestions}
                 {isCompleted && (
@@ -785,7 +785,7 @@ export default function Assessment() {
               </span>
               <span>{progressPct}%</span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 sm:h-2.5">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-chameleon-light to-chameleon transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
@@ -793,8 +793,8 @@ export default function Assessment() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-500">
+          <div className="mt-2 flex items-center justify-end gap-3 sm:justify-between">
+            <p className="hidden text-sm text-slate-500 sm:block">
               {isCompleted
                 ? 'Atualize Realidade (Presente) para refletir o progresso do projeto. O relatório compara com o diagnóstico original.'
                 : answeredCount === totalQuestions
@@ -805,7 +805,7 @@ export default function Assessment() {
               type="button"
               onClick={handleSubmit}
               disabled={submitting || answeredCount === 0}
-              className="shrink-0 rounded-lg bg-chameleon px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-chameleon-dark disabled:cursor-not-allowed disabled:opacity-60 touch-manipulation"
+              className="shrink-0 rounded-lg bg-chameleon px-4 py-2 text-sm font-semibold text-white transition hover:bg-chameleon-dark disabled:cursor-not-allowed disabled:opacity-60 touch-manipulation sm:px-6 sm:py-2.5"
             >
               {submitting
                 ? 'Salvando...'

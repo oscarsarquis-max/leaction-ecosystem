@@ -52,6 +52,10 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
             "modelo de negocio",
         ],
         "preferred_swaps": [
+            {"from": "modelo de negócio digital", "to": "jeito da escola se organizar"},
+            {"from": "modelo de negocio digital", "to": "jeito da escola se organizar"},
+            {"from": "referência no mercado", "to": "referência entre as escolas"},
+            {"from": "referencia no mercado", "to": "referência entre as escolas"},
             {"from": "framework", "to": "estrutura ou método"},
             {"from": "onboarding", "to": "acolhimento"},
             {"from": "sprint", "to": "desafio"},
@@ -63,7 +67,20 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
             {"from": "mercado", "to": "realidade da escola"},
             {"from": "lead", "to": "família interessada"},
             {"from": "modelo de negócio", "to": "jeito da escola se organizar"},
+            {"from": "modelo de negocio", "to": "jeito da escola se organizar"},
+            {"from": "TD", "to": "transformação digital"},
         ],
+        "domain_labels": {
+            "ds": "Estratégia da escola",
+            "bm": "Novas ofertas educacionais",
+            "ic": "Inovação pedagógica",
+            "dc": "Cultura de dados",
+            "cc": "Colaboração",
+            "dg": "Governança da escola",
+            "dp": "Ferramentas da escola",
+            "cap": "Competências da equipe",
+            "dm": "Indicadores da escola",
+        },
         "safe_swaps": [
             {"from": "este bloco", "to": "este desafio"},
             {"from": "framework", "to": "estrutura"},
@@ -101,6 +118,7 @@ _EMPTY: dict[str, Any] = {
     "manager_text_terms": [],
     "preferred_swaps": [],
     "safe_swaps": [],
+    "domain_labels": {},
 }
 
 

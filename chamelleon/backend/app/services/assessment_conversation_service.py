@@ -14,6 +14,7 @@ from app.agents import mark_fallback, run_agent
 from app.database.models import AssessmentItem, AssessmentResponse, Framework, db
 from app.services.assessment_language import catalog_for, describe_item
 from app.services.assessment_service import AssessmentService
+from app.services.manager_language import apply_swaps
 from app.services.sector_glossary import glossary_for_framework
 
 logger = logging.getLogger(__name__)
@@ -188,6 +189,30 @@ def speech_excerpt_ok(justification: str, message: str) -> bool:
     return excerpt in _norm(message)
 
 
+def _remember_utterance(state: dict[str, Any], theme_key: str, speech: str) -> None:
+    text = (speech or "").strip()
+    if not text or not theme_key or interpret_command(text):
+        return
+    spoken = dict(state.get("utterances") or {})
+    bucket = [str(line) for line in (spoken.get(theme_key) or []) if str(line).strip()]
+    if not bucket or bucket[-1] != text:
+        bucket.append(text)
+    spoken[theme_key] = bucket
+    state["utterances"] = spoken
+
+
+def _theme_corpus(state: dict[str, Any], theme_key: str) -> str:
+    lines = (state.get("utterances") or {}).get(theme_key) or []
+    return "\n".join(str(line) for line in lines if str(line).strip())
+
+
+def _compact_subject(info: dict[str, str], item: AssessmentItem) -> str:
+    name = (info.get("domain_label") or "Tema").strip()
+    pretty = name[:1].upper() + name[1:].lower() if name else "Tema"
+    when = "urgência" if _is_future(item) else "hoje"
+    return f"{pretty} {when}"
+
+
 def _soften(text: str) -> str:
     cleaned = re.sub(r"\bTD\b", "tecnologia", text or "")
     cleaned = re.sub(r"\borganiza[cç][aã]o\b", "escola", cleaned, flags=re.IGNORECASE)
@@ -220,6 +245,7 @@ def _blank_script() -> dict[str, Any]:
         "confirmed": [],
         "visited": [],
         "last_question": None,
+        "utterances": {},
     }
 
 
@@ -279,7 +305,10 @@ class AssessmentConversationService:
             .all(),
         )
         catalog = catalog_for(framework_id)
-        themes = self._ordered_themes(items, catalog)
+        framework = db.session.get(Framework, framework_id)
+        glossary = glossary_for_framework(framework)
+        self._glossary = glossary
+        themes = self._ordered_themes(items, catalog, glossary)
         state = dict(submission.conversation_script or _blank_script())
         for key in ("skipped", "confirmed", "visited"):
             state[key] = list(state.get(key) or [])
@@ -364,6 +393,8 @@ class AssessmentConversationService:
             state["current"] = theme["key"] if theme else None
         if theme is not None and (not state["visited"] or state["visited"][-1] != theme["key"]):
             state["visited"].append(theme["key"])
+        if theme is not None and command is None and speech.strip():
+            _remember_utterance(state, theme["key"], speech)
 
         if theme is None:
             return self._finish(
@@ -387,7 +418,7 @@ class AssessmentConversationService:
             if speech.strip() and command is None:
                 state["paused"] = False
             state["awaiting_confirm"] = True
-            reply = self._summary(theme, submission.id)
+            reply = self._summary(theme, submission.id, catalog, glossary)
             if disagreement:
                 reply = (
                     "Ajuste a nota no formulário ao lado. "
@@ -453,8 +484,6 @@ class AssessmentConversationService:
                 catalog=catalog,
             )
 
-        framework = db.session.get(Framework, framework_id)
-        glossary = glossary_for_framework(framework)
         present_left = [item for item in pending if not _is_future(item)]
         phase = "hoje" if present_left else "urgencia"
         turn = self._converse(
@@ -477,7 +506,7 @@ class AssessmentConversationService:
             tenant_id=tenant_id,
             theme_items=theme["items"],
             proposals=turn["proposals"],
-            speech=speech,
+            speech=_theme_corpus(state, theme["key"]),
             history=history,
         )
         if clarifications:
@@ -494,7 +523,7 @@ class AssessmentConversationService:
         if focus not in {str(item.id) for item in theme["items"]}:
             focus = str(pending_after[0].id) if pending_after else None
         if not pending_after:
-            reply = self._summary(theme, submission.id)
+            reply = self._summary(theme, submission.id, catalog, glossary)
             state["awaiting_confirm"] = True
             focus = None
         elif not present_after and not attempted_future:
@@ -516,10 +545,10 @@ class AssessmentConversationService:
             catalog=catalog,
         )
 
-    def _ordered_themes(self, items: list[AssessmentItem], catalog) -> list[dict[str, Any]]:
+    def _ordered_themes(self, items: list[AssessmentItem], catalog, glossary=None) -> list[dict[str, Any]]:
         buckets: dict[str, dict[str, Any]] = {}
         for item in items:
-            info = describe_item(item, catalog)
+            info = describe_item(item, catalog, glossary)
             key = f"{info['dimension_key']}|{info['domain_key']}"
             bucket = buckets.get(key)
             if bucket is None:
@@ -600,23 +629,24 @@ class AssessmentConversationService:
                 return theme
         return None
 
-    def _summary(self, theme: dict[str, Any], submission_id) -> str:
+    def _summary(self, theme: dict[str, Any], submission_id, catalog, glossary) -> str:
         rows = {
             row.assessment_item_id: row
             for row in AssessmentResponse.query.filter_by(submission_id=submission_id).all()
         }
-        lines = ["Entendi assim:"]
+        lines = ["Anotei o que você contou neste tema."]
         for item in theme["items"]:
             row = rows.get(item.id)
             if row is None or row.selected_value is None:
                 continue
-            temporal = "Urgência" if _is_future(item) else "Hoje"
-            label = _grade_label(item, int(row.selected_value)) or "sem rótulo"
+            info = describe_item(item, catalog, glossary)
+            grade = int(row.selected_value)
+            label = _grade_label(item, grade) or "sem rótulo"
             excerpt = ""
             if isinstance(row.raw_response, dict):
                 excerpt = str(row.raw_response.get("justification") or "").strip()
-            quote = f' "{excerpt}"' if excerpt else ""
-            lines.append(f"{temporal}: {item.question_text} — nível {int(row.selected_value)} · {label}.{quote}")
+            quote = f' — "{excerpt}"' if excerpt else ""
+            lines.append(f"{_compact_subject(info, item)}: **{label} ({grade})**{quote}")
         lines.append("Confere?")
         return "\n".join(lines)
 
@@ -653,6 +683,7 @@ class AssessmentConversationService:
             "confirmed": list(state.get("confirmed") or []),
             "visited": list(state.get("visited") or []),
             "last_question": state.get("last_question"),
+            "utterances": dict(state.get("utterances") or {}),
         }
         db.session.commit()
         theme = self._find_theme_by_key(themes, state.get("current"))
@@ -680,18 +711,20 @@ class AssessmentConversationService:
                 "dimension_key": theme["dimension_key"] if theme else "",
                 "domain_key": theme["domain_key"] if theme else "",
             },
-            "theme_form": self._theme_form(theme, submission.id, focus_item_id, catalog) if theme else [],
+            "theme_form": self._theme_form(
+                theme, submission.id, focus_item_id, catalog, getattr(self, "_glossary", None)
+            ) if theme else [],
             "submission_id": str(submission.id),
         }
 
-    def _theme_form(self, theme: dict[str, Any], submission_id, focus_item_id: str | None, catalog) -> list[dict[str, Any]]:
+    def _theme_form(self, theme: dict[str, Any], submission_id, focus_item_id: str | None, catalog, glossary=None) -> list[dict[str, Any]]:
         rows = {
             row.assessment_item_id: row
             for row in AssessmentResponse.query.filter_by(submission_id=submission_id).all()
         }
         form = []
         for item in theme["items"]:
-            info = describe_item(item, catalog)
+            info = describe_item(item, catalog, glossary)
             row = rows.get(item.id)
             raw = row.raw_response if row is not None and isinstance(row.raw_response, dict) else {}
             origem = raw.get("origem")
@@ -709,7 +742,7 @@ class AssessmentConversationService:
             form.append(
                 {
                     "id": str(item.id),
-                    "question_text": item.question_text,
+                    "question_text": apply_swaps(item.question_text, glossary),
                     "temporal_label": info["temporal_label"],
                     "state": state_name,
                     "selected_value": selected,
@@ -836,8 +869,9 @@ class AssessmentConversationService:
             "Devolva um único JSON com reply, proposals, focus_item_id e theme_done. "
             "proposals é uma lista de {assessment_item_id, selected_value, justification}. "
             "selected_value é o grau inteiro da rubrica, de 0 a 5. "
-            "justification é um trecho literal da mensagem mais recente do gestor, copiado sem reescrever. "
-            "Não use uma fala de tema anterior. "
+            "justification é um trecho literal de uma mensagem do gestor neste tema, copiado sem reescrever. "
+            "Pode ser a mensagem atual ou uma anterior do mesmo tema. "
+            "Não use uma fala de outro tema. "
             "Exemplo: se o gestor disse 'a matrícula continua presencial', "
             "justification é exatamente esse trecho, não um resumo. "
             "Sem esse trecho, não inclua a proposta. "
