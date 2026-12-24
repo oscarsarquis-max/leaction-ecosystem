@@ -1,4 +1,4 @@
-"""Estados da jornada do cliente — espelho PanelDX status_ia (ctdi_matu)."""
+"""Estados da jornada do cliente — espelho legado status_ia (ctdi_matu)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ JOURNEY_ERRO_IA = "ERRO_IA"
 
 JOURNEY_DEFAULT = JOURNEY_AGUARDANDO_CONTEXTO
 
-# Kanban / Gênese (PanelDX sprint_governance.py)
+# Kanban / Gênese (legado sprint_governance.py)
 GENESE_KANBAN_MAX = 12
 GENESE_ONDA1_ATIVAS = 3
 

@@ -448,7 +448,7 @@ class AssessmentSubmission(db.Model):
     score_global: Mapped[float | None] = mapped_column(Float)
     maturity_level_name: Mapped[str | None] = mapped_column(String(255))
     scores_por_eixo: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    # Scores PanelDX (ctdi_matu) — Presente / Futuro / Gap
+    # Scores legado (ctdi_matu) — Presente / Futuro / Gap
     pdom_pres: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     pdim_pres: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     pgen_pres: Mapped[float | None] = mapped_column(Float)

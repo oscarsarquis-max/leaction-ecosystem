@@ -1,4 +1,4 @@
-"""Motor de scoring — integração Chamelleon ↔ rotinas PanelDX (ctdi_matu)."""
+"""Motor de scoring — integração Chamelleon ↔ rotinas legado (ctdi_matu)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from app.core.sector_constants import (
 )
 from app.database.models import AssessmentItem, AssessmentResponse, AssessmentSubmission
 from app.services.diagnostic_completeness import validate_diagnostic_completeness
-from app.services.paneldx_maturity_calculator import (
+from app.services.legacy_maturity_calculator import (
     DIAGNOSTIC_STATUS_EVALUATED,
     finalize_maturity_calculation,
     normalize_prefu,
@@ -112,11 +112,11 @@ def _is_sector_item(item: AssessmentItem, id_dime: int | None) -> bool:
     )
 
 
-def responses_to_paneldx_answers(
+def responses_to_legacy_answers(
     responses: list[AssessmentResponse],
     items_by_id: dict[Any, AssessmentItem],
 ) -> list[dict[str, Any]]:
-    """Converte respostas Chamelleon para o formato de cálculo PanelDX (ctdi_surv + ctdi_quest)."""
+    """Converte respostas Chamelleon para o formato de cálculo legado (ctdi_surv + ctdi_quest)."""
     answers: list[dict[str, Any]] = []
     for resp in responses:
         item = items_by_id.get(resp.assessment_item_id)
@@ -148,14 +148,14 @@ def build_scoring_payload(
     *,
     catalog_items: list[AssessmentItem] | None = None,
 ) -> dict[str, Any]:
-    """Calcula matriz completa via rotinas PanelDX (ctdi_matu)."""
+    """Calcula matriz completa via rotinas legado (ctdi_matu)."""
     if catalog_items is not None:
         allowed = {item.id for item in catalog_items}
         responses = [row for row in responses if row.assessment_item_id in allowed]
         items_by_id = {item_id: item for item_id, item in items_by_id.items() if item_id in allowed}
         validate_diagnostic_completeness(catalog_items, responses, items_by_id)
 
-    all_answers = responses_to_paneldx_answers(responses, items_by_id)
+    all_answers = responses_to_legacy_answers(responses, items_by_id)
     maturity = finalize_maturity_calculation(all_answers, require_present_and_future=True)
 
     scores_por_eixo: dict[str, float] = {}
@@ -201,7 +201,7 @@ def apply_maturity_scores_to_submission(
 
 
 def maturity_scores_snapshot(submission: AssessmentSubmission) -> dict[str, Any]:
-    """Lê scores persistidos no formato PanelDX."""
+    """Lê scores persistidos no formato legado."""
     return {
         column: getattr(submission, column, None)
         for column in MATURITY_SCORE_COLUMNS

@@ -13,7 +13,7 @@
 [CmdletBinding()]
 param(
     [string]$ServerHost,
-    [string]$KeyFile = 'C:\Projetos\Chaves\paneldx-bastion-key.pem',
+    [string]$KeyFile,
     [switch]$PackageOnly
 )
 
@@ -23,6 +23,7 @@ $ErrorActionPreference = 'Stop'
 $cfg = $script:ChamelleonAws
 $RepoRoot = Get-ChamelleonRepoRoot
 $StateFile = Join-Path $RepoRoot 'infra/aws/state.json'
+if (-not $KeyFile) { $KeyFile = $cfg.KeyFile }
 
 function New-ChamelleonBenchmarkPackage {
     param(
@@ -62,7 +63,11 @@ function New-ChamelleonBenchmarkPackage {
 $packageDir = Join-Path $env:TEMP 'chamelleon-benchmarks-package'
 New-ChamelleonBenchmarkPackage -RepoRoot $RepoRoot -Destination $packageDir | Out-Null
 if ($PackageOnly) {
+    if (-not (Test-Path $KeyFile)) {
+        throw "Chave SSH nao encontrada: $KeyFile"
+    }
     Write-Host "Pacote da baseline conferido em $packageDir" -ForegroundColor Green
+    Write-Host "Chave SSH encontrada: $KeyFile"
     Write-Host "Nada foi enviado."
     return
 }

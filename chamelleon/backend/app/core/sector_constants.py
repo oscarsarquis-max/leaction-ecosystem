@@ -10,7 +10,7 @@ DEFAULT_SECTOR_ACTION_NAME = "Aprendizagem em Ação"
 DEFAULT_SECTOR_FULL_LABEL = "Aprendizagem em Ação - LA"
 DEFAULT_SECTOR_LEGACY_SETOR = "EDUCACAO"
 
-# Dimensões universais (imutáveis) — id_dime legado PanelDX
+# Dimensões universais (imutáveis) — id_dime do legado
 UNIVERSAL_LEGACY_DIME_IDS = (1, 2, 3, 5)
 SECTOR_LEGACY_DIME_ID = 4  # LA
 

@@ -61,7 +61,7 @@ def get_framework_block_catalog(framework_id: str) -> list[dict[str, Any]]:
 
 
 def get_all_blocks_mapping(framework_id: str) -> list[dict[str, Any]]:
-    """Compatível com PanelDX get_all_blocks_mapping — campos id_bloc, name_bloc, id_dime, id_doma."""
+    """Compatível com legado get_all_blocks_mapping — campos id_bloc, name_bloc, id_dime, id_doma."""
     return [
         {
             "id_bloc": b.get("id_bloc"),

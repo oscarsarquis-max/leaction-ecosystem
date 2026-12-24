@@ -1,4 +1,4 @@
-"""Módulo Transformação Digital Inteligente (PanelDX) — Plano e Sprints."""
+"""Módulo Transformação Digital Inteligente (legado) — Plano e Sprints."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ TD_KANBAN_BOARD_STAGES = (
 
 
 class TdPlan(db.Model):
-    """Plano ativo de Transformação Digital do tenant (snapshot PanelDX + sprints)."""
+    """Plano ativo de Transformação Digital do tenant (snapshot legado + sprints)."""
 
     __tablename__ = "td_plans"
 
@@ -111,7 +111,7 @@ class TdSprint(db.Model):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    paneldx_domain: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    area_tematica: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     framework_block_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("framework_blocks.id", ondelete="SET NULL"),
@@ -186,7 +186,7 @@ class TdSprint(db.Model):
             "plan_id": str(self.plan_id),
             "title": self.title,
             "description": self.description,
-            "paneldx_domain": self.paneldx_domain,
+            "area_tematica": self.area_tematica,
             "framework_block_id": str(self.framework_block_id) if self.framework_block_id else None,
             "framework_deliverable_id": (
                 str(self.framework_deliverable_id) if self.framework_deliverable_id else None

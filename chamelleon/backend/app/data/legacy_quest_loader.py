@@ -236,7 +236,7 @@ def _load_from_legacy_database(*, for_new_framework: bool = False) -> list[dict[
         return None
 
 
-# PanelDX legado não cadastrou GERAL Futuro para DA × Cultura de Dados (id_dime=5, id_doma=4).
+# O legado não cadastrou GERAL Futuro para DA × Cultura de Dados (id_dime=5, id_doma=4).
 # Existe apenas id_ques=157 (setor EDUCACAO), filtrado na importação universal.
 LEGACY_DA_DC_FUTURE_QUES_ID = 157
 DA_DC_FUTURE_QUESTION_TEXT = (

@@ -7,7 +7,7 @@ from typing import Any
 
 from flask import g
 
-from app.core.td_constants import TD_GENESE_MAX_SPRINTS
+from app.core.td_constants import TD_GENESE_MAX_SPRINTS, read_area_tematica
 from app.database.models import db
 from app.models.td_models import (
     TD_ATIVIDADE_STATUSES,
@@ -88,7 +88,7 @@ class TdService:
             query = query.filter_by(kanban_stage=kanban_stage)
 
         sprints = query.order_by(
-            TdSprint.paneldx_domain.asc(),
+            TdSprint.area_tematica.asc(),
             TdSprint.updated_at.desc(),
         ).all()
         from app.services.manager_language import present_sprint
@@ -129,11 +129,11 @@ class TdService:
         if "description" in payload:
             sprint.description = self._optional_text(payload.get("description"))
 
-        if "paneldx_domain" in payload:
-            domain = str(payload.get("paneldx_domain") or "").strip()
+        if "area_tematica" in payload or "paneldx_domain" in payload:
+            domain = read_area_tematica(payload)
             if not domain:
-                raise ValueError("paneldx_domain não pode ser vazio.")
-            sprint.paneldx_domain = domain
+                raise ValueError("area_tematica não pode ser vazio.")
+            sprint.area_tematica = domain
 
         if "origin_type" in payload:
             origin = str(payload.get("origin_type") or "").strip()
@@ -189,7 +189,7 @@ class TdService:
         return sprint
 
     def promote_sprint_to_planning(self, sprint_id: str) -> TdSprint:
-        """Backlog do Plano Geral → coluna Planejadas no Kanban (PanelDX)."""
+        """Backlog do Plano Geral → coluna Planejadas no Kanban (legado)."""
         sprint = self._get_sprint_or_404(sprint_id)
         if sprint.kanban_stage != TdKanbanStage.BACKLOG.value:
             raise ValueError("Somente sprints em Backlog podem ser promovidas ao planejamento.")
@@ -236,9 +236,9 @@ class TdService:
         if not title:
             raise ValueError("Campo obrigatório: title.")
 
-        domain = str(payload.get("paneldx_domain") or "").strip()
+        domain = read_area_tematica(payload)
         if not domain:
-            raise ValueError("Campo obrigatório: paneldx_domain.")
+            raise ValueError("Campo obrigatório: area_tematica.")
 
         origin = str(payload.get("origin_type") or TdOriginType.BASELINE.value).strip()
         self._validate_origin(origin)
@@ -261,7 +261,7 @@ class TdService:
             plan_id=plan.id,
             title=title,
             description=self._optional_text(payload.get("description")),
-            paneldx_domain=domain,
+            area_tematica=domain,
             origin_type=origin,
             kanban_stage=stage,
             goals_payload=goals or {},

@@ -216,7 +216,7 @@ def build_framework_proposal():
 @require_auth
 @require_role(ROLE_SYSADMIN)
 def get_framework_taxonomy_route(framework_id: str):
-    """Taxonomia completa PanelDX (dimensões, domínios, blocos, entregáveis)."""
+    """Taxonomia completa legado (dimensões, domínios, blocos, entregáveis)."""
     from app.services.framework_taxonomy_service import (
         ensure_framework_taxonomy,
         get_framework_taxonomy,

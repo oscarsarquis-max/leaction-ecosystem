@@ -292,7 +292,7 @@ class SchoolAndTeamTests(unittest.TestCase):
                     tenant_id=self.edu,
                     plan_id=plan.id,
                     title=f"Desafio {index}",
-                    paneldx_domain="ds",
+                    area_tematica="ds",
                     kanban_stage=TdKanbanStage.PLANEJADA.value,
                     origin_type="kaizen_emergent" if index == 0 else "baseline",
                 )
@@ -305,7 +305,7 @@ class SchoolAndTeamTests(unittest.TestCase):
                 tenant_id=self.edu,
                 plan_id=plan.id,
                 title="Sem squad",
-                paneldx_domain="ds",
+                area_tematica="ds",
                 kanban_stage=TdKanbanStage.PLANEJADA.value,
             )
             db.session.add(lonely)

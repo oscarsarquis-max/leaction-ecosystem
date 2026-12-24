@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from app import create_app
 from app.database.models import AssessmentItem, AssessmentResponse, AssessmentSubmission, db
-from app.services.diagnostic_scoring_service import responses_to_paneldx_answers
+from app.services.diagnostic_scoring_service import responses_to_legacy_answers
 from app.services.education_pairs import (
     CATALOG_PAIRED,
     apply_education_pairs,
@@ -15,7 +15,7 @@ from app.services.education_pairs import (
     pair_map,
     responses_for_catalog,
 )
-from app.services.paneldx_maturity_calculator import (
+from app.services.legacy_maturity_calculator import (
     calculate_scores,
     compute_cell_scores,
     compute_matrix_domain_stats,
@@ -92,8 +92,8 @@ class EducationPairTests(unittest.TestCase):
             SimpleNamespace(framework_id="educacao-v1", catalog_version=CATALOG_PAIRED),
             items,
         )
-        old_answers = responses_to_paneldx_answers(responses_for_catalog(responses, old_items), {i.id: i for i in old_items})
-        new_answers = responses_to_paneldx_answers(responses_for_catalog(responses, new_items), {i.id: i for i in new_items})
+        old_answers = responses_to_legacy_answers(responses_for_catalog(responses, old_items), {i.id: i for i in old_items})
+        new_answers = responses_to_legacy_answers(responses_for_catalog(responses, new_items), {i.id: i for i in new_items})
         _old_dom, old_dim, old_general = calculate_scores([a for a in old_answers if a["prefu_ques"] == "P"])
         _new_dom, new_dim, new_general = calculate_scores([a for a in new_answers if a["prefu_ques"] == "P"])
         self.assertEqual(len(old_items), 162)

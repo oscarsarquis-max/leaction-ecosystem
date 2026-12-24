@@ -1,4 +1,4 @@
-"""Matriz canônica PanelDX — 5 Direcionadores × Objetivos × KRs × KPIs.
+"""Matriz canônica legado — 5 Direcionadores × Objetivos × KRs × KPIs.
 
 Esta matriz é o padrão de onboarding de TODOS os clientes e indústrias:
 aplicada na criação do tenant (cadastro) e em backfill na subida da API.

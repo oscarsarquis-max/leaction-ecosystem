@@ -23,7 +23,7 @@ export default function KaizenEscalatePanel({
     setSubmitting(true);
     setLocalError('');
     try {
-      const payload = { paneldx_domain: domain };
+      const payload = { area_tematica: domain };
       if (rootCauseAnalysis) {
         payload.root_cause_analysis = rootCauseAnalysis;
       }

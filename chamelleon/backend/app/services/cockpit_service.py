@@ -171,7 +171,7 @@ def _days_since(moment: datetime | None, now: datetime) -> int | None:
 def _map_assessment_domain(raw: Any) -> str | None:
     """Chave de pdom_pres/pdom_fut → um dos 6 domínios TD.
 
-    O cálculo PanelDX grava o id do domínio (ds, bm, … ou o id legado 1–9).
+    O cálculo legado grava o id do domínio (ds, bm, … ou o id legado 1–9).
     Também aceita o nome oficial quando o snapshot já veio mapeado.
     """
     text = str(raw or "").strip()
@@ -373,7 +373,7 @@ def _challenges(sprints, activities, squad_ids, key_results):
                 "title": sprint.title,
                 "origin": _origin_label(sprint.origin_type),
                 "origin_type": sprint.origin_type,
-                "domain": sprint.paneldx_domain,
+                "domain": sprint.area_tematica,
                 "stage": stage,
                 "activities_done": done,
                 "activities_total": total,
@@ -412,7 +412,7 @@ def _active_by_domain(sprints) -> Counter:
     for sprint in sprints:
         if sprint.kanban_stage == TdKanbanStage.CONCLUIDA.value:
             continue
-        domain = _map_assessment_domain(sprint.paneldx_domain) or sprint.paneldx_domain
+        domain = _map_assessment_domain(sprint.area_tematica) or sprint.area_tematica
         counts[domain] += 1
     return counts
 

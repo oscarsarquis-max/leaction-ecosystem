@@ -158,7 +158,7 @@ def challenge_from_cause(tenant_id: uuid.UUID, cause: str) -> dict[str, Any]:
         plan_id=plan.id,
         title=title,
         description=description,
-        paneldx_domain=domain,
+        area_tematica=domain,
         origin_type=TdOriginType.KAIZEN_EMERGENT.value,
         kanban_stage=TdKanbanStage.KAIZEN_ENTRADA.value,
         framework_block_id=block_id,

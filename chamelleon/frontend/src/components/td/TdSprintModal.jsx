@@ -88,7 +88,7 @@ function squadResumo(squad) {
 }
 
 /**
- * Painel de Execução Unificada — espelho estrutural do PanelDX (sprint-atual.ejs).
+ * Painel de Execução Unificada — espelho estrutural do legado (sprint-atual.ejs).
  */
 export default function TdSprintModal({ sprint, onClose, onSave, saving = false, onSquadChange }) {
   // Planejamento e Execução: atividades ligadas a um KR, evidências editáveis.

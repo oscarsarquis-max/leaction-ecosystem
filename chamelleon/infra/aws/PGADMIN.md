@@ -1,15 +1,11 @@
-# pgAdmin — acesso aos bancos AWS
+# pgAdmin — Postgres da EC2 do Chamelleon
 
-## Tunéis SSH (duas janelas abertas)
+O banco de produção do Chamelleon fica na EC2 `chamelleon.com.br`, não num RDS.
 
-**Terminal 1 — RDS PanelDX (já existente)**
+## Túnel SSH
+
 ```powershell
-ssh -i "C:\Projetos\Chaves\paneldx-bastion-key.pem" -N -L 5434:paneldx-database.czqyam2auctn.us-east-2.rds.amazonaws.com:5432 ec2-user@3.145.51.253
-```
-
-**Terminal 2 — Chamelleon + Diário de Obra (EC2)**
-```powershell
-ssh -i "C:\Projetos\Chaves\paneldx-bastion-key.pem" -N -L 5435:127.0.0.1:5432 ubuntu@18.227.125.118
+ssh -i "C:\Projetos\Chaves\chamelleon-deploy-ed25519" -N -L 5435:127.0.0.1:5432 ubuntu@18.227.125.118
 ```
 
 Ou: `.\infra\aws\pgadmin-tunnel.ps1`
@@ -18,10 +14,9 @@ Ou: `.\infra\aws\pgadmin-tunnel.ps1`
 
 | Nome no pgAdmin | Host | Porta | Database | Usuário |
 |-----------------|------|-------|----------|---------|
-| RDS_OFICIAL_AWS | 127.0.0.1 | **5434** | LeAction_SysF, etc. | postgres |
 | Chamelleon PROD (AWS) | 127.0.0.1 | **5435** | chamelleon | chamelleon |
 | Diario de Obra PROD (AWS) | 127.0.0.1 | **5435** | diario-obra | chamelleon |
 
-- **Sem SSH tunnel no pgAdmin** — túnel manual no terminal (igual ao RDS).
-- Senha dos dois bancos Chamelleon: mesma do usuário `chamelleon` na EC2 (bootstrap log).
+- **Sem SSH tunnel no pgAdmin** — túnel manual no terminal.
+- Senha dos dois bancos: a do usuário `chamelleon` na EC2 (bootstrap log).
 - Re-registrar após reinstalar pgAdmin: `python infra/aws/register-pgadmin-servers.py`

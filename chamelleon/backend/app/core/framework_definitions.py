@@ -1,4 +1,4 @@
-"""Definições canônicas do framework PanelDX/Chamelleon — dimensões, domínios e taxonomia."""
+"""Definições canônicas do framework legado/Chamelleon — dimensões, domínios e taxonomia."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ OPERATIONAL_DOMAINS: tuple[tuple[str, str], ...] = (
 
 CANONICAL_DOMAIN_KEYS = frozenset(key for key, _ in OPERATIONAL_DOMAINS)
 
-# Alias legado PanelDX presente em FRAMEWORK_KNOWLEDGE (ex.: dc_cap).
+# Alias do legado presente em FRAMEWORK_KNOWLEDGE (ex.: dc_cap).
 DOMAIN_KEY_ALIASES: dict[str, str] = {
     "dc_cap": "cap",
 }

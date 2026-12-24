@@ -1,4 +1,4 @@
-"""Seed CLI — injeta matriz canônica PanelDX de OKRs para um tenant."""
+"""Seed CLI — injeta matriz canônica legado de OKRs para um tenant."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from app.services.okr_service import OkrService
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Seed canônico de OKRs PanelDX")
+    parser = argparse.ArgumentParser(description="Seed canônico de OKRs legado")
     parser.add_argument(
         "--tenant-id",
         help="UUID do tenant. Se omitido, usa o primeiro tenant encontrado.",

@@ -111,7 +111,7 @@ class NoGoodProposalTests(unittest.TestCase):
                 tenant_id=cls.tenant_id,
                 plan_id=plan.id,
                 title="Validação de Problemas",
-                paneldx_domain="bm",
+                area_tematica="bm",
                 origin_type=TdOriginType.BASELINE.value,
                 kanban_stage=TdKanbanStage.EXECUCAO.value,
                 goals_payload={

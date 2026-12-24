@@ -14,8 +14,8 @@
   acontecer antes de desligarem o bastion.
 
 .EXAMPLE
-  .\scripts\legacy\dump-paneldx-rds.ps1
-  .\scripts\legacy\dump-paneldx-rds.ps1 -Port 15434 -User postgres -Database paneldx_db
+  .\infra\aws\legado\dump-paneldx-rds.ps1
+  .\infra\aws\legado\dump-paneldx-rds.ps1 -Port 15434 -User postgres -Database paneldx_db
 #>
 [CmdletBinding()]
 param(

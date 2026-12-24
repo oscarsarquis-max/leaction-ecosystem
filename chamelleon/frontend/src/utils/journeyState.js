@@ -1,6 +1,6 @@
 import { hasRole, ROLE_LED, ROUTE_PERMISSIONS } from '../config/rbac';
 
-/** Máquina de estados da jornada — espelho PanelDX index.ejs */
+/** Máquina de estados da jornada — espelho legado index.ejs */
 
 export const JOURNEY_STATUS = {
   AGUARDANDO_CONTEXTO: 'AGUARDANDO CONTEXTO',

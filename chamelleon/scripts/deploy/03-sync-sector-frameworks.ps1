@@ -8,7 +8,7 @@
 [CmdletBinding()]
 param(
     [string]$ServerHost,
-    [string]$KeyFile = 'C:\Projetos\Chaves\paneldx-bastion-key.pem'
+    [string]$KeyFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,7 @@ $ErrorActionPreference = 'Stop'
 $cfg = $script:ChamelleonAws
 $RepoRoot = Get-ChamelleonRepoRoot
 $StateFile = Join-Path $RepoRoot 'infra/aws/state.json'
+if (-not $KeyFile) { $KeyFile = $cfg.KeyFile }
 $Python = Join-Path $RepoRoot 'backend\.venv\Scripts\python.exe'
 $BundleDir = Join-Path $RepoRoot 'infra\data\bundles'
 

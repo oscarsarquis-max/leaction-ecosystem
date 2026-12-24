@@ -1,6 +1,6 @@
 /**
  * PDF com a definição completa do framework exibida no Estúdio de Criação.
- * Inclui manifesto, dimensões, níveis, 5ª dimensão, building blocks e matriz leaf PanelDX.
+ * Inclui manifesto, dimensões, níveis, 5ª dimensão, building blocks e matriz leaf legado.
  */
 
 function escapeHtml(text) {

@@ -1,4 +1,4 @@
-"""Constantes e contrato do Motor de Decisão Tática PanelDX (Transformação Digital)."""
+"""Constantes e contrato do Motor de Decisão Tática legado (Transformação Digital)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,21 @@ TD_OFFICIAL_DOMAINS: tuple[str, ...] = (
 
 TD_OFFICIAL_DOMAINS_SET = frozenset(TD_OFFICIAL_DOMAINS)
 
-# Mapeamento dos domínios de avaliação PanelDX (9) → taxonomia TD (6).
+# Planos gravados antes do prompt 78 usam o nome antigo deste campo.
+LEGACY_AREA_FIELD = "paneldx_domain"
+
+
+def read_area_tematica(payload, default: str = "") -> str:
+    """Lê a área temática. Aceita o nome antigo em planos já gravados."""
+    if not isinstance(payload, dict):
+        return str(default or "").strip()
+    for key in ("area_tematica", LEGACY_AREA_FIELD):
+        value = payload.get(key)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return str(default or "").strip()
+
+# Mapeamento dos domínios de avaliação legado (9) → taxonomia TD (6).
 ASSESSMENT_DOMAIN_TO_TD: dict[str, str] = {
     "ds": "Estratégia",
     "bm": "Processos",
@@ -47,7 +61,7 @@ ASSESSMENT_DOMAIN_TO_TD: dict[str, str] = {
     "tecnologia": "Tecnologia",
 }
 
-# Materialização no estilo Gênese PanelDX (sprint_governance)
+# Materialização no estilo Gênese legado (sprint_governance)
 TD_GENESE_MAX_SPRINTS = 12
 TD_GENESE_ONDA1_ATIVAS = 3
 TD_BOARD_SLOT_COUNT = 5
@@ -61,7 +75,7 @@ TD_SPRINT_SCHEMA: dict = {
     "required": [
         "id_bloc",
         "nome_sprint",
-        "paneldx_domain",
+        "area_tematica",
         "_analise_gap",
         "_analise_gemba",
         "_analise_contexto",
@@ -75,7 +89,7 @@ TD_SPRINT_SCHEMA: dict = {
         "nome_sprint": {"type": "string", "description": "Título pelo valor que a iniciativa cria, sem nome de tecnologia."},
         "como_poderiamos": {"type": "string", "description": "Pergunta que começa com Como poderíamos."},
         "metrica_de_sucesso": {"type": "string", "description": "Métrica de sucesso da iniciativa."},
-        "paneldx_domain": {
+        "area_tematica": {
             "type": "string",
             "enum": list(TD_OFFICIAL_DOMAINS),
         },
@@ -151,7 +165,7 @@ TD_GENESIS_SYSTEM_CONTRACT = """Você atua como o motor de decisão do roadmap. 
 
 REGRAS:
 1. A prioridade segue os pares de dimensão e domínio do próprio framework, na ordem do catálogo. Não reordene por uma lista genérica de áreas.
-2. O campo paneldx_domain só classifica a sprint em Estratégia, Cultura, Processos, Tecnologia, Dados ou Clientes. Ele não define a ordem e não aparece como título.
+2. O campo area_tematica só classifica a sprint em Estratégia, Cultura, Processos, Tecnologia, Dados ou Clientes. Ele não define a ordem e não aparece como título.
 3. Não invente ocorrência de gemba. Se o resumo disser que não há ocorrências, não crie sprint de gemba.
 4. A justificativa é um parágrafo só. Ela junta a distância do diagnóstico, o que acontece na operação (só se houver ocorrência real) e o contexto da organização. Não escreva a justificativa só com a nota.
 5. Preencha primeiro _analise_gap, _analise_gemba e _analise_contexto. Eles sustentam o parágrafo de justificativa_baseada_no_relatorio.

@@ -283,7 +283,7 @@ class CockpitSchoolDataTests(unittest.TestCase):
                     tenant_id=cls.tenant,
                     plan_id=plan.id,
                     title=f"Sprint {index}",
-                    paneldx_domain="ds",
+                    area_tematica="ds",
                     kanban_stage=TdKanbanStage.PLANEJADA.value,
                 )
                 db.session.add(sprint)

@@ -277,7 +277,7 @@ class AgentInvocationTests(unittest.TestCase):
                 plan_id=td_plan.id,
                 title="Sprint P47",
                 description="Entregar o relatório interno.",
-                paneldx_domain="Processos",
+                area_tematica="Processos",
                 goals_payload={},
             )
             db.session.add(sprint)

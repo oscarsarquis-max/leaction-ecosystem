@@ -115,7 +115,7 @@ class LeadAuthService:
                 access_code=access_code,
             )
         )
-        # Matriz OKR canônica PanelDX — padrão de todo cliente novo (editável depois).
+        # Matriz OKR canônica legado — padrão de todo cliente novo (editável depois).
         from app.services.okr_service import ensure_canonical_okrs_for_tenant
 
         ensure_canonical_okrs_for_tenant(tenant.id, commit=False)

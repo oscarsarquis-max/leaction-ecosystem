@@ -24,8 +24,8 @@ from app.data.legacy_quest_loader import load_universal_assessment_items, univer
 from app.data.maturity_defaults import DEFAULT_MATURITY_LEVELS
 from app.database.models import AssessmentItem, Framework, MaturityLevel, db
 from app.data.rubric_patterns import (
-    PANELDX_FUTURO_GENERIC_DESC,
-    PANELDX_PRESENTE_GENERIC_DESC,
+    LEGADO_FUTURO_GENERIC_DESC,
+    LEGADO_PRESENTE_GENERIC_DESC,
     default_futuro_options,
     default_maturity_options,
     normalize_question_options,
@@ -1073,7 +1073,7 @@ class FrameworkBuilderService:
         operational_gemba: str | None = None,
         research_guidelines: str | None = None,
     ) -> str:
-        """Monta o prompt Claude com definições canônicas PanelDX para a 5ª dimensão setorial."""
+        """Monta o prompt Claude com definições canônicas legado para a 5ª dimensão setorial."""
         references = "\n\n".join(
             f"- Título: {item['title']}\n  URL: {item['url']}\n  Trecho: {item['snippet']}"
             for item in search_results
@@ -1441,7 +1441,7 @@ REGRAS DE VALIDAÇÃO (o JSON será rejeitado se violar):
         if len(options) != 6:
             return True
         generic_descs = (
-            PANELDX_FUTURO_GENERIC_DESC if temporal_key == "future" else PANELDX_PRESENTE_GENERIC_DESC
+            LEGADO_FUTURO_GENERIC_DESC if temporal_key == "future" else LEGADO_PRESENTE_GENERIC_DESC
         )
         generic_hits = 0
         for option in options:
@@ -1589,7 +1589,7 @@ REGRAS DE VALIDAÇÃO (o JSON será rejeitado se violar):
 
     @staticmethod
     def _normalize_meta_building_blocks(payload: dict[str, Any]) -> None:
-        """Mapeia campos meta-framework LeAction F para o schema PanelDX validável."""
+        """Mapeia campos meta-framework LeAction F para o schema legado validável."""
         op_dim = payload.get("operational_dimension")
         if not isinstance(op_dim, dict):
             return

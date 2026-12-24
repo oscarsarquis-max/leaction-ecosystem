@@ -35,7 +35,7 @@ from app.services.diagnostic_report_service import (
     attach_baseline_to_report,
     build_baseline_snapshot,
     build_diagnostic_report,
-    enrich_paneldx_comparative_scores,
+    enrich_legacy_comparative_scores,
     persist_diagnostic_report,
 )
 from app.services.diagnostic_completeness import completeness_summary, _prefu_for_item
@@ -608,7 +608,7 @@ class AssessmentService:
 
         report_data = submission.report_data or {}
         framework = db.session.get(Framework, submission.framework_id)
-        report_data = enrich_paneldx_comparative_scores(dict(report_data), framework=framework)
+        report_data = enrich_legacy_comparative_scores(dict(report_data), framework=framework)
         baseline = report_data.get("baseline_snapshot")
         if not baseline and report_data:
             baseline = build_baseline_snapshot(report_data)
@@ -644,7 +644,7 @@ class AssessmentService:
         }
 
     def get_diagnostic_report(self, submission_id: uuid.UUID | str) -> dict[str, Any]:
-        """Relatório completo de diagnóstico (estilo PanelDX)."""
+        """Relatório completo de diagnóstico (estilo legado)."""
         sub_uuid = self._as_uuid(submission_id, "submission_id")
         submission = db.session.get(AssessmentSubmission, sub_uuid)
         if not submission:
@@ -656,7 +656,7 @@ class AssessmentService:
 
         if submission.report_data:
             framework = db.session.get(Framework, submission.framework_id)
-            report = enrich_paneldx_comparative_scores(
+            report = enrich_legacy_comparative_scores(
                 dict(submission.report_data),
                 framework=framework,
             )
@@ -674,7 +674,7 @@ class AssessmentService:
 
         framework = db.session.get(Framework, submission.framework_id)
         report = build_diagnostic_report(submission, generate_ai_plan=False)
-        return enrich_paneldx_comparative_scores(report, framework=framework)
+        return enrich_legacy_comparative_scores(report, framework=framework)
 
     def list_surveys(self, search: str | None = None) -> list[dict[str, Any]]:
         """Lista surveys realizados por clientes."""

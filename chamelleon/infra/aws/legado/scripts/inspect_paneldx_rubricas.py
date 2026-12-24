@@ -1,4 +1,4 @@
-"""Inspeciona ctdi_rubricas no banco PanelDX legado."""
+"""Inspeciona ctdi_rubricas no banco legado. Não é do Chamelleon."""
 from __future__ import annotations
 
 import os

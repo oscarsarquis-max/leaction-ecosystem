@@ -1,4 +1,4 @@
-"""Re-normaliza rubricas das questões TA (dimensão setorial) para padrão PanelDX.
+"""Re-normaliza rubricas das questões TA (dimensão setorial) para padrão legado.
 
 Uso:
   python scripts/resync_ta_rubrics.py [--framework-id educacao-v1]

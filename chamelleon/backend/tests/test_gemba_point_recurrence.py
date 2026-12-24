@@ -146,7 +146,7 @@ class GembaPointRecurrenceTests(unittest.TestCase):
                 {"root_cause": "Falta de escala interna", "within_local_control": True},
             )
             with self.assertRaises(ValueError) as local_control:
-                service.escalate_to_sprint(str(blocked.id), {"paneldx_domain": "Processos"})
+                service.escalate_to_sprint(str(blocked.id), {"area_tematica": "Processos"})
             self.assertEqual(
                 str(local_control.exception),
                 "A causa está sob controle da unidade: padronize localmente.",
@@ -158,7 +158,7 @@ class GembaPointRecurrenceTests(unittest.TestCase):
                 {"root_cause": "Ainda sem decisão", "within_local_control": None},
             )
             with self.assertRaises(ValueError) as missing:
-                service.escalate_to_sprint(str(unanswered.id), {"paneldx_domain": "Processos"})
+                service.escalate_to_sprint(str(unanswered.id), {"area_tematica": "Processos"})
             self.assertEqual(
                 str(missing.exception),
                 "Responda se a causa está sob controle da unidade antes de escalar.",
@@ -170,10 +170,10 @@ class GembaPointRecurrenceTests(unittest.TestCase):
                 {"root_cause": "A rede não envia professor", "within_local_control": False},
             )
             result = service.escalate_to_sprint(
-                str(allowed.id), {"paneldx_domain": "Processos"}
+                str(allowed.id), {"area_tematica": "Processos"}
             )
             self.assertTrue(result["ticket"]["is_escalated"])
-            self.assertEqual(result["sprint"]["paneldx_domain"], "Processos")
+            self.assertEqual(result["sprint"]["area_tematica"], "Processos")
 
     def test_point_is_unique(self):
         first, created = ensure_gemba_point(

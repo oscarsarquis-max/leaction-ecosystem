@@ -1,4 +1,4 @@
-"""Motor de Gênese TD — Decision Engine PanelDX sobre Bedrock Claude."""
+"""Motor de Gênese TD — Decision Engine legado sobre Bedrock Claude."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ from app.core.td_constants import (
     TD_GENESIS_SYSTEM_CONTRACT,
     TD_OFFICIAL_DOMAINS,
     TD_OFFICIAL_DOMAINS_SET,
+    read_area_tematica,
 )
 from app.database.models import AssessmentSubmission, Tenant, db
 from app.agents import mark_fallback, record_outcome, run_agent
@@ -537,7 +538,7 @@ ORGANIZAÇÃO: {tenant.name}
 SETOR DO FRAMEWORK: {sector or "não informado"}
 {vocabulary}
 
-PRIORIDADE: siga a ordem do catálogo abaixo. Cada linha é um par dimensão × domínio do próprio framework, ordenado pela {distance_word}. O campo paneldx_domain só classifica a sprint e não define a ordem.
+PRIORIDADE: siga a ordem do catálogo abaixo. Cada linha é um par dimensão × domínio do próprio framework, ordenado pela {distance_word}. O campo area_tematica só classifica a sprint e não define a ordem.
 
 {catalog}
 
@@ -768,8 +769,8 @@ REGRAS ADICIONAIS:
         )
 
         domain = resolve_td_domain(
-            ai_item.get("paneldx_domain") or candidate.get("paneldx_domain")
-        ) or candidate.get("paneldx_domain")
+            read_area_tematica(ai_item) or read_area_tematica(candidate)
+        ) or read_area_tematica(candidate)
 
         description = str(
             ai_item.get("descricao")
@@ -817,7 +818,7 @@ REGRAS ADICIONAIS:
             "onda": str(ai_item.get("onda") or "Onda 1 — Prioridade Gap").strip(),
             "gemba_driven": gemba_driven,
             "priority_rank": rank,
-            "paneldx_domain": domain,
+            "area_tematica": domain,
             "framework_block_id": candidate["framework_block_id"],
             "framework_deliverable_id": candidate.get("framework_deliverable_id"),
             "legacy_id_bloc": candidate.get("legacy_id_bloc"),
@@ -842,7 +843,7 @@ REGRAS ADICIONAIS:
         return {
             "title": title,
             "description": description,
-            "paneldx_domain": domain,
+            "area_tematica": domain,
             "origin_type": origin,
             "gemba_driven": gemba_driven,
             "priority_rank": rank,
@@ -870,7 +871,7 @@ REGRAS ADICIONAIS:
                     {
                         "title": title,
                         "description": f"Sprint baseline para elevar maturidade em {domain}.",
-                        "paneldx_domain": domain,
+                        "area_tematica": domain,
                         "origin_type": TdOriginType.BASELINE.value,
                         "gemba_driven": False,
                         "priority_rank": rank,
@@ -897,7 +898,7 @@ REGRAS ADICIONAIS:
                 {
                     "title": title,
                     "description": f"Iniciativa estruturante no domínio {domain}.",
-                    "paneldx_domain": domain,
+                    "area_tematica": domain,
                     "origin_type": TdOriginType.BASELINE.value,
                     "gemba_driven": False,
                     "priority_rank": rank,
@@ -997,7 +998,7 @@ REGRAS ADICIONAIS:
             "dimension_key": dimension.dimension_key if dimension else None,
             "domain_key": domain.domain_key if domain else None,
             "dimension_num": dimension.legacy_id_dime if dimension else 0,
-            "paneldx_domain": "Processos",
+            "area_tematica": "Processos",
             "gap_fp": 0,
             "score_presente": None,
             "score_futuro": None,
@@ -1017,7 +1018,7 @@ REGRAS ADICIONAIS:
         return {
             "title": title,
             "description": f"Sprint estrutural contra impeditivos recorrentes: {detail}",
-            "paneldx_domain": domain,
+            "area_tematica": domain,
             "origin_type": TdOriginType.KAIZEN_EMERGENT.value,
             "gemba_driven": True,
             "priority_rank": 4,
@@ -1075,7 +1076,7 @@ REGRAS ADICIONAIS:
             "onda": "Gemba — Causa Raiz" if gemba else "Onda 1 — Prioridade Gap",
             "gemba_driven": gemba,
             "priority_rank": rank,
-            "paneldx_domain": domain,
+            "area_tematica": domain,
         }
 
     def _materialize_plan(
@@ -1207,7 +1208,7 @@ REGRAS ADICIONAIS:
                 plan_id=plan.id,
                 title=item["title"],
                 description=item.get("description"),
-                paneldx_domain=item["paneldx_domain"],
+                area_tematica=read_area_tematica(item),
                 origin_type=item["origin_type"],
                 kanban_stage=stage,
                 goals_payload=goals,

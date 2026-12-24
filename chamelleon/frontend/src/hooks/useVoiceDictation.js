@@ -1,5 +1,5 @@
 /**
- * Ditado por voz (Web Speech API) — padrão PanelDX, otimizado para mobile (Safari iOS + Chrome).
+ * Ditado por voz (Web Speech API) — padrão legado, otimizado para mobile (Safari iOS + Chrome).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dictationHelpText, getSpeechEnvironment } from '../utils/speechDevice';

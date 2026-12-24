@@ -1,4 +1,4 @@
-"""Gestão global de utilizadores — espelho do PanelDX /admin/usuarios."""
+"""Gestão global de utilizadores — espelho do legado /admin/usuarios."""
 
 from __future__ import annotations
 

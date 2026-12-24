@@ -1,4 +1,4 @@
-"""Níveis de maturidade padrão do framework Chamelleon/PanelDX."""
+"""Níveis de maturidade padrão do framework Chamelleon/legado."""
 
 DEFAULT_MATURITY_LEVELS: list[tuple[int, str, str]] = [
     (1, "Reativo", "Processos ad hoc; baixa visibilidade e reação a incidentes."),

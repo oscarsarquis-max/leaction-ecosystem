@@ -1,4 +1,4 @@
-"""Agente Modulador TD — auditoria de evidência vs Definition of Done (padrão PanelDX)."""
+"""Agente Modulador TD — auditoria de evidência vs Definition of Done (padrão legado)."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _extract_json(raw: str) -> dict[str, Any]:
 
 
 class TdModuladorService:
-    """Avalia evidência de execução de sprint TD contra o DoD (espelho PanelDX)."""
+    """Avalia evidência de execução de sprint TD contra o DoD (espelho legado)."""
 
     def evaluate(self, sprint_id: str, evidencia: str) -> dict[str, Any]:
         tenant_id = g.tenant_id

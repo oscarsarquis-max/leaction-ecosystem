@@ -192,7 +192,7 @@ class KaizenService:
 
     def escalate_to_sprint(self, ticket_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Escala ticket Kaizen para uma Sprint no plano TD ativo do Chamelleon."""
-        from app.core.td_constants import TD_OFFICIAL_DOMAINS_SET
+        from app.core.td_constants import TD_OFFICIAL_DOMAINS_SET, read_area_tematica
         from app.models.td_models import TdKanbanStage, TdOriginType, TdSprint
         from app.services.td_service import TdService
 
@@ -222,7 +222,7 @@ class KaizenService:
                 "Responda se a causa está sob controle da unidade antes de escalar."
             )
 
-        domain = str(payload.get("paneldx_domain") or payload.get("domain") or "").strip()
+        domain = read_area_tematica(payload) or str(payload.get("domain") or "").strip()
         if domain not in TD_OFFICIAL_DOMAINS_SET:
             allowed = ", ".join(sorted(TD_OFFICIAL_DOMAINS_SET))
             raise ValueError(f"Domínio inválido. Escolha um de: {allowed}.")
@@ -242,7 +242,7 @@ class KaizenService:
             plan_id=plan.id,
             title=f"Kaizen Escalado: {ticket.title}",
             description=description,
-            paneldx_domain=domain,
+            area_tematica=domain,
             origin_type=TdOriginType.KAIZEN_EMERGENT.value,
             kanban_stage=TdKanbanStage.KAIZEN_ENTRADA.value,
             origin_ref_id=ticket.id,
@@ -250,7 +250,7 @@ class KaizenService:
             goals_payload={
                 "name_sprn": f"Kaizen Escalado: {ticket.title}",
                 "objetivo": root_cause,
-                "paneldx_domain": domain,
+                "area_tematica": domain,
                 "origin_type": TdOriginType.KAIZEN_EMERGENT.value,
                 "kaizen_ticket_id": str(ticket.id),
                 "stat_sprn": "em_analise",

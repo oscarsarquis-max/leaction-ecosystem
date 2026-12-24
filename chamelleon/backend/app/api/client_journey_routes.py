@@ -1,4 +1,4 @@
-"""Rotas da jornada do cliente — contexto, contrato, estado (PanelDX)."""
+"""Rotas da jornada do cliente — contexto, contrato, estado (legado)."""
 
 import logging
 

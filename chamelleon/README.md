@@ -47,13 +47,13 @@ O seed de demonstração (`/api/seed/*`) só existe com `CHAMELLEON_ENV=developm
 
 A publicação da aplicação é `scripts/deploy/02-deploy-app.ps1`. Ela envia o código e não substitui o `/opt/chamelleon/backend/.env` que já existe no servidor.
 
-Produção usa o papel da EC2 `chamelleon-ec2` para SES e Bedrock. O `.env` de produção não leva `AWS_ACCESS_KEY_ID` nem `AWS_SECRET_ACCESS_KEY`. O desenvolvimento local usa o usuário `chamelleon-local-dev`. O usuário IAM do PanelDX não entra nessa credencial.
+Produção usa o papel da EC2 `chamelleon-ec2` para SES e Bedrock. O `.env` de produção não leva `AWS_ACCESS_KEY_ID` nem `AWS_SECRET_ACCESS_KEY`. O desenvolvimento local usa o usuário `chamelleon-local-dev`. A publicação usa a chave `C:\Projetos\Chaves\chamelleon-deploy-ed25519`.
 
 O e-mail de produção sai pelo SES. Duas variáveis nesse `.env` definem o envio:
 
 | Variável | Papel |
 |---|---|
-| `AWS_SES_REGION` | Região do SES. Em produção é `us-east-2`: a conta está fora do sandbox e o domínio `paneldx.com.br` está verificado. Sem esta variável o código usa `AWS_REGION` da máquina, que nesta EC2 é `us-east-1` (sandbox, sem identidades). |
-| `CHAMELLEON_EMAIL_FROM` | Remetente. O padrão do código é `noreply@chamelleon.com.br`. Enquanto o domínio não estiver verificado, o valor é `consultant@paneldx.com.br`. |
+| `AWS_SES_REGION` | Região do SES. Em produção é `us-east-2`: a conta está fora do sandbox e o domínio `chamelleon.com.br` está verificado. Sem esta variável o código usa `AWS_REGION` da máquina, que nesta EC2 é `us-east-1` (sandbox, sem identidades). |
+| `CHAMELLEON_EMAIL_FROM` | Remetente. O padrão do código é `noreply@chamelleon.com.br`. |
 
 O log do envio registra a região, o remetente e o resultado (MessageId ou o erro). O código de acesso não entra nesse log.

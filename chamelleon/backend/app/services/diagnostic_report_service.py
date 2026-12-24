@@ -1,4 +1,4 @@
-"""Relatório de diagnóstico estilo PanelDX — gaps, sugestões de blocos, plano estruturado."""
+"""Relatório de diagnóstico estilo legado — gaps, sugestões de blocos, plano estruturado."""
 
 from __future__ import annotations
 
@@ -191,8 +191,8 @@ def _sector_dimension_display(framework: Framework | None) -> str:
     return name
 
 
-def _paneldx_comparative_slices(scoring: dict[str, Any]) -> dict[str, Any]:
-    """Fatias Presente/Futuro/Gap no formato PanelDX (scores_detalhe_*)."""
+def _legacy_comparative_slices(scoring: dict[str, Any]) -> dict[str, Any]:
+    """Fatias Presente/Futuro/Gap no formato legado (scores_detalhe_*)."""
     general = scoring.get("general") or {}
     presente = general.get("presente") or {}
     futuro = general.get("futuro") or {}
@@ -238,7 +238,7 @@ def _paneldx_comparative_slices(scoring: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def enrich_paneldx_comparative_scores(
+def enrich_legacy_comparative_scores(
     report: dict[str, Any],
     *,
     framework: Framework | None = None,
@@ -247,7 +247,7 @@ def enrich_paneldx_comparative_scores(
     if not report.get("scores_detalhe_presente") or not report.get("scores_detalhe_futuro"):
         scoring = report.get("scores_detalhe")
         if scoring:
-            report.update(_paneldx_comparative_slices(scoring))
+            report.update(_legacy_comparative_slices(scoring))
     if framework is not None:
         report["sector_dimension_label"] = _sector_dimension_display(framework)
         report["framework_name"] = framework.name
@@ -459,7 +459,7 @@ def build_diagnostic_report(
     rules = (framework.rules_metadata or {}) if framework else {}
     sector_name = rules.get("sector") or framework.industry if framework else ""
 
-    comparative = _paneldx_comparative_slices(scoring)
+    comparative = _legacy_comparative_slices(scoring)
     sector_presente = scoring.get("sector", {}).get("presente") or {}
 
     report: dict[str, Any] = {

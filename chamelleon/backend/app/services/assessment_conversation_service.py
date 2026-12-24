@@ -70,7 +70,7 @@ def futuro_coherence_issue(
     rubric_grades: list[dict[str, Any]] | None,
     question_label: str = "",
 ) -> str | None:
-    """Mesma regra do PanelDX: regex na justificativa, sem segunda chamada de modelo."""
+    """Mesma regra do legado: regex na justificativa, sem segunda chamada de modelo."""
     if not is_futuro_horizon_rubric(prefu, rubric_grades):
         return None
     if grade is None or not (justification or "").strip():

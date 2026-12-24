@@ -4,7 +4,9 @@ from urllib.parse import unquote, urlparse
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
-url = os.getenv("DATABASE_URL", "postgresql://postgres:Cmgv6190!%40@127.0.0.1:5432/chamelleon")
+url = os.getenv("DATABASE_URL")
+if not url:
+    raise SystemExit("DATABASE_URL ausente")
 p = urlparse(url)
 conn = psycopg2.connect(
     host=p.hostname, port=5432, dbname="chamelleon",
@@ -29,8 +31,10 @@ for fw in ("telecomunicacoes-v1", "educacao-v1"):
         print(r["prefu"], r["id"][:8], r["axis"][:60])
         print(" ", r["question_text"][:120])
 
-# Legacy PanelDX
-legacy = os.getenv("LEGACY_QUEST_DATABASE_URL", "postgresql://postgres:Cmgv6190!%40@127.0.0.1:5432/LeAction_SysF")
+# Legacy legado
+legacy = os.getenv("LEGACY_QUEST_DATABASE_URL")
+if not legacy:
+    raise SystemExit("LEGACY_QUEST_DATABASE_URL ausente")
 lp = urlparse(legacy)
 lconn = psycopg2.connect(
     host=lp.hostname, port=5432, dbname=lp.path.lstrip("/").split("?")[0],
@@ -45,7 +49,7 @@ lcur.execute(
     ORDER BY prefu_ques
     """
 )
-print("\n=== Legado PanelDX id_dime=5 (DA), id_doma=4 (dc) ===")
+print("\n=== Legado legado id_dime=5 (DA), id_doma=4 (dc) ===")
 for r in lcur.fetchall():
     print(r)
 

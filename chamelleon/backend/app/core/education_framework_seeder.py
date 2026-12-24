@@ -1,4 +1,4 @@
-"""Seed do framework padrão Educação (educacao-v1) — ingestão completa PanelDX."""
+"""Seed do framework padrão Educação (educacao-v1) — ingestão completa legado."""
 
 from __future__ import annotations
 
@@ -379,7 +379,7 @@ def ensure_education_framework(*, force_refresh: bool = False) -> str:
         else:
             taxonomy_counts = ensure_framework_taxonomy(framework_id)
     except Exception as exc:
-        logger.warning("Taxonomia PanelDX não importada para '%s': %s", framework_id, exc)
+        logger.warning("Taxonomia legado não importada para '%s': %s", framework_id, exc)
         taxonomy_counts = {}
 
     logger.info(

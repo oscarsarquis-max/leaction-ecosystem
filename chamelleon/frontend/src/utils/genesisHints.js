@@ -1,5 +1,5 @@
 /**
- * Hints exibidos durante a Gênese IA — relatório de maturidade + diretrizes PanelDX.
+ * Hints exibidos durante a Gênese IA — relatório de maturidade + diretrizes legado.
  */
 
 const EXECUTIVE_DIRETRIZES = [

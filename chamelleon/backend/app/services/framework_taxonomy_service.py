@@ -1,4 +1,4 @@
-"""Persistência e leitura da taxonomia PanelDX (leaf_dime → leaf_doma → leaf_bloc → leaf_derv)."""
+"""Persistência e leitura da taxonomia legado (leaf_dime → leaf_doma → leaf_bloc → leaf_derv)."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _clear_framework_taxonomy(framework_id: str) -> None:
 
 
 def import_taxonomy_from_legacy(framework_id: str) -> dict[str, int]:
-    """Importa taxonomia completa do banco PanelDX legado."""
+    """Importa taxonomia completa do banco legado."""
     payload = load_full_taxonomy_from_legacy()
     if not payload:
         raise RuntimeError(
@@ -44,6 +44,11 @@ def import_taxonomy_from_methodology_document(
 ) -> dict[str, int]:
     """Persiste taxonomia a partir do documento metodológico (frameworks gerados por IA)."""
     if not methodology_document:
+        return {"dimensions": 0, "domains": 0, "blocks": 0, "deliverables": 0}
+
+    from app.data.legacy_framework_loader import methodology_schema_accepted
+
+    if not methodology_schema_accepted(methodology_document.get("schema")):
         return {"dimensions": 0, "domains": 0, "blocks": 0, "deliverables": 0}
 
     dimensions_in: list[dict[str, Any]] = list(
@@ -284,7 +289,7 @@ def ensure_framework_taxonomy(
     *,
     force: bool = False,
 ) -> dict[str, int]:
-    """Garante taxonomia persistida; educação importa do PanelDX legado."""
+    """Garante taxonomia persistida; educação importa do legado."""
     existing = FrameworkDimension.query.filter_by(framework_id=framework_id).count()
     if existing > 0 and not force:
         return {

@@ -8,7 +8,7 @@ from typing import Any
 from app.core.framework_definitions import CANONICAL_DOMAIN_KEYS, normalize_domain_key
 from app.core.sector_constants import LEGACY_DOMAIN_ID_TO_KEY
 from app.database.models import AssessmentItem, AssessmentResponse
-from app.services.paneldx_maturity_calculator import normalize_prefu
+from app.services.legacy_maturity_calculator import normalize_prefu
 
 REQUIRED_DOMAINS_PER_DIMENSION = len(CANONICAL_DOMAIN_KEYS)  # 9
 REQUIRED_QUESTIONS_PER_DIMENSION = REQUIRED_DOMAINS_PER_DIMENSION * 2  # 18

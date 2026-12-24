@@ -70,6 +70,20 @@ if (-not $sgId -or $sgId -eq 'None') {
     aws ec2 authorize-security-group-ingress --region $Region --group-id $sgId --protocol tcp --port 443 --cidr 0.0.0.0/0 | Out-Null
 }
 
+$pubFile = "$($cfg.KeyFile).pub"
+if (-not (Test-Path $cfg.KeyFile)) {
+    throw "Chave SSH nao encontrada: $($cfg.KeyFile)"
+}
+if (-not (Test-Path $pubFile)) {
+    throw "Chave publica nao encontrada: $pubFile"
+}
+$existingKey = aws ec2 describe-key-pairs --region $Region --key-names $cfg.KeyName --query "KeyPairs[0].KeyName" --output text 2>$null
+if (-not $existingKey -or $existingKey -eq 'None') {
+    Write-Host "Importando chave publica $($cfg.KeyName)..." -ForegroundColor Green
+    $pubUri = "fileb://$($pubFile -replace '\\', '/')"
+    aws ec2 import-key-pair --region $Region --key-name $cfg.KeyName --public-key-material $pubUri | Out-Null
+}
+
 $userDataRaw = Get-Content -Path $UserDataFile -Raw -Encoding UTF8
 $userDataB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($userDataRaw))
 
@@ -184,7 +198,7 @@ Write-Host "  HTTP      : http://$($cfg.Domain)"
 Write-Host "  HTTPS     : https://$($cfg.Domain) (Certbot apos propagacao DNS, 5-15 min)"
 Write-Host ""
 Write-Host "  SSH:"
-Write-Host "    ssh -i C:\Projetos\Chaves\paneldx-bastion-key.pem ubuntu@$publicIp"
+Write-Host "    ssh -i $($cfg.KeyFile) ubuntu@$publicIp"
 Write-Host ""
 Write-Host "  Proximo passo:"
 Write-Host "    .\scripts\deploy\02-deploy-app.ps1"

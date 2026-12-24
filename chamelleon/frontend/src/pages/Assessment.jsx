@@ -34,7 +34,7 @@ function resolveDisplayOrder(option, optionIndex) {
 function usesRubricLayout(item) {
   const options = item?.options || [];
   if (!options.length) return false;
-  // Padrão PanelDX: 6 rubricas com label curto (+ descrição no hover).
+  // Padrão legado: 6 rubricas com label curto (+ descrição no hover).
   if (options.length >= 6) {
     return options.every((option) => Boolean(resolveOptionLabel(option)));
   }

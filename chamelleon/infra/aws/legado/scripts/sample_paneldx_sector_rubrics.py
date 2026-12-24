@@ -1,4 +1,4 @@
-"""Amostra rubricas setoriais no PanelDX legado."""
+"""Amostra rubricas setoriais no banco legado. Não é do Chamelleon."""
 from __future__ import annotations
 
 import os

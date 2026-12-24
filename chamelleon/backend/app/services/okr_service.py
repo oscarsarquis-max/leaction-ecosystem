@@ -44,7 +44,7 @@ def ensure_canonical_okrs_for_tenant(
     *,
     commit: bool = True,
 ) -> bool:
-    """Injeta a matriz PanelDX no tenant se ainda não houver direcionadores."""
+    """Injeta a matriz legado no tenant se ainda não houver direcionadores."""
     return OkrService().ensure_canonical_seed(tenant_id=tenant_id, commit=commit)
 
 
@@ -87,7 +87,7 @@ class OkrService:
         *,
         commit: bool = True,
     ) -> bool:
-        """Injeta a matriz PanelDX se o tenant ainda não possui direcionadores.
+        """Injeta a matriz legado se o tenant ainda não possui direcionadores.
 
         Padrão de onboarding: todo cliente/indústria novo nasce com os 5
         direcionadores canônicos (objetivos, KRs e KPIs sugeridos). O gestor

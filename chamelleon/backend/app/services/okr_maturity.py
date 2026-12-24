@@ -13,7 +13,7 @@ from app.database.models import (
 )
 from app.models.okr_models import OkrCheckin, OkrDriver, OkrKeyResult, OkrObjective
 from app.services.okr_framework_matrix import KEY_TO_LEGACY
-from app.services.paneldx_maturity_calculator import compute_cell_scores
+from app.services.legacy_maturity_calculator import compute_cell_scores
 
 _CELL_CACHE: dict[str, list[dict[str, Any]]] = {}
 

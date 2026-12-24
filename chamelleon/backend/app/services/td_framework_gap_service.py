@@ -1,4 +1,4 @@
-"""Gaps dimensão×domínio e acoplamento a blocos/entregáveis do framework (metodologia PanelDX)."""
+"""Gaps dimensão×domínio e acoplamento a blocos/entregáveis do framework (metodologia legado)."""
 
 from __future__ import annotations
 
@@ -192,7 +192,7 @@ def build_block_candidates(
         derv_list = derv_by_block.get(str(block.id)) or []
         derv = derv_list[0] if derv_list else None
         dim_num = dim.legacy_id_dime if dim.legacy_id_dime is not None else dim.display_order
-        paneldx_domain = _map_domain_to_td(dom)
+        area_tematica = _map_domain_to_td(dom)
 
         candidates.append(
             {
@@ -208,7 +208,7 @@ def build_block_candidates(
                 "dimension_num": dim_num,
                 "domain_key": dom.domain_key,
                 "dimension_key": dim.dimension_key,
-                "paneldx_domain": paneldx_domain,
+                "area_tematica": area_tematica,
                 "gap_fp": gap_row["gap_fp"],
                 "score_presente": gap_row["score_presente"],
                 "score_futuro": gap_row["score_futuro"],
@@ -476,7 +476,7 @@ def build_urgency_catalog(submission: AssessmentSubmission) -> dict[str, Any]:
                 "dimension_num": record["dimension_num"],
                 "domain_key": record["domain_key"],
                 "dimension_key": record["dimension_key"],
-                "paneldx_domain": _map_domain_to_td(dom),
+                "area_tematica": _map_domain_to_td(dom),
                 "gap_fp": gap_row["gap_fp"],
                 "score_presente": record["presente"],
                 "score_futuro": record["urgencia"],

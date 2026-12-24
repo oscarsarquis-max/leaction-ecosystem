@@ -1,4 +1,4 @@
-"""Audita conformidade das rubricas (canônicas + setoriais) com padrão PanelDX."""
+"""Audita conformidade das rubricas (canônicas + setoriais) com padrão legado."""
 from __future__ import annotations
 
 import json

@@ -31,7 +31,7 @@ from app.services.okr_framework_matrix import (
 )
 from app.services.okr_maturity import suggested_maturity_target, sync_maturity_krs
 from app.services.okr_service import OkrService
-from app.services.paneldx_maturity_calculator import compute_cell_scores
+from app.services.legacy_maturity_calculator import compute_cell_scores
 
 BLOCK_NAMES = [
     ("SV", "ds", "Missão Digital"),
@@ -328,7 +328,7 @@ class EducationOkrTests(unittest.TestCase):
                 tenant_id=tenant_id,
                 plan_id=plan.id,
                 title="Desafio ligado",
-                paneldx_domain="ds",
+                area_tematica="ds",
                 linked_kr_id=kr.id,
             )
             db.session.add(sprint)
@@ -541,7 +541,7 @@ class EducationOkrTests(unittest.TestCase):
                 tenant_id=self.edu_tenant,
                 plan_id=plan.id,
                 title="Desafio da missão",
-                paneldx_domain="ds",
+                area_tematica="ds",
                 origin_type="baseline",
                 kanban_stage="Planejada",
             )

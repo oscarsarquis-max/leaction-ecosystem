@@ -1,7 +1,7 @@
-"""Re-sincroniza rubricas universais na base Chamelleon a partir de ctdi_rubricas (PanelDX).
+"""Re-sincroniza rubricas universais na base Chamelleon a partir de ctdi_rubricas (legado).
 
 Uso (na pasta backend):
-  python scripts/resync_rubrics_from_paneldx.py [--framework-id telecomunicacoes-v1]
+  python scripts/resync_rubrics_from_legacy.py [--framework-id telecomunicacoes-v1]
 """
 from __future__ import annotations
 

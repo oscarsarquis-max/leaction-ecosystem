@@ -1,4 +1,4 @@
-"""Amostras de rubricas PanelDX por tipo de questão."""
+"""Amostras de rubricas legado por tipo de questão."""
 from __future__ import annotations
 
 import os

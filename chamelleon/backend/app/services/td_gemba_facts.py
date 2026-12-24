@@ -20,6 +20,7 @@ from app.models.kaizen_models import (
 from app.services.field_operations_profile_service import gemba_for_tenant
 from app.services.operational_service import OperationalService
 from app.services.school_week_service import _cause_of_lesson, _is_interrupted, _is_substitution
+from app.core.td_constants import read_area_tematica
 from app.services.sector_glossary import fold, glossary_for_tenant
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,7 @@ def choose_gemba_block(
         ).lower()
         if any(token in blob for token in ("rotina", "processo", "pedag")):
             return (0, -(candidate.get("gap_fp") or 0))
-        if candidate.get("paneldx_domain") == "Processos":
+        if read_area_tematica(candidate) == "Processos":
             return (1, -(candidate.get("gap_fp") or 0))
         return (2, -(candidate.get("gap_fp") or 0))
 

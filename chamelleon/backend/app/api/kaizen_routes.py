@@ -140,7 +140,7 @@ def escalate_ticket(ticket_id: str):
     """
     Escala um ticket Kaizen para uma Sprint no plano TD ativo do Chamelleon.
 
-    Body: ``{"paneldx_domain": "Processos", "root_cause_analysis": {...}`` (opcional)
+    Body: ``{"area_tematica": "Processos", "root_cause_analysis": {...}`` (opcional)
     """
     payload = request.get_json(silent=True) or {}
     try:

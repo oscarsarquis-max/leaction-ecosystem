@@ -1,4 +1,4 @@
-"""Envio de código de acesso por e-mail — mesma infra SES do PanelDX."""
+"""Envio de código de acesso por e-mail — SES do Chamelleon."""
 
 from __future__ import annotations
 

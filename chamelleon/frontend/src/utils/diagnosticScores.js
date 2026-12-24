@@ -1,4 +1,4 @@
-/** Helpers para tabela comparativa P/F/Gap — espelho PanelDX diagnosticos.ejs */
+/** Helpers para tabela comparativa P/F/Gap — espelho legado diagnosticos.ejs */
 
 export const DIMENSION_ROWS = [
   { id: 1, name: 'Visão Compartilhada (SV)' },

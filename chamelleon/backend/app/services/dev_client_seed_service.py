@@ -1,4 +1,4 @@
-"""Seed de cliente demo por estágio — espelha seed_dev_client.py do PanelDX."""
+"""Seed de cliente demo por estágio — espelha seed_dev_client.py do legado."""
 
 from __future__ import annotations
 

@@ -46,7 +46,7 @@ export function getSprintSelectionAudit(sprint) {
     priorityRank: goals.priority_rank ?? null,
     swotType: formatSwotLabel(goals.swot_type),
     swotJustification: String(goals.swot_justification || '').trim(),
-    pair: block?.pair || sprint?.paneldx_domain || null,
+    pair: block?.pair || sprint?.area_tematica || sprint?.paneldx_domain || null,
     dimBlock: block?.dimBlock || null,
     deliverableName: block?.meta?.deliverableName || goals.name_derv || null,
     originType: sprint?.origin_type || 'baseline',

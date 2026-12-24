@@ -1,4 +1,4 @@
-/** Paleta e helpers de gráficos — espelho PanelDX scripts.js (DIAG_CHART) */
+/** Paleta e helpers de gráficos — espelho legado scripts.js (DIAG_CHART) */
 
 export const DIAG_CHART = {
   realidade: { bg: 'rgba(124, 45, 18, 0.32)', border: '#7c2d12', point: '#7c2d12' },

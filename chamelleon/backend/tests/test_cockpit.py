@@ -206,7 +206,7 @@ class CockpitTests(unittest.TestCase):
                 tenant_id=cls.tenant_a,
                 plan_id=plan.id,
                 title="Formar o time de processos",
-                paneldx_domain="Processos",
+                area_tematica="Processos",
                 origin_type=TdOriginType.BASELINE.value,
                 kanban_stage=TdKanbanStage.PLANEJADA.value,
                 linked_kr_id=kr_fresh.id,
@@ -215,7 +215,7 @@ class CockpitTests(unittest.TestCase):
                 tenant_id=cls.tenant_a,
                 plan_id=plan.id,
                 title="Cultura parada",
-                paneldx_domain="Cultura",
+                area_tematica="Cultura",
                 origin_type=TdOriginType.KAIZEN_EMERGENT.value,
                 kanban_stage=TdKanbanStage.EXECUCAO.value,
             )
@@ -223,7 +223,7 @@ class CockpitTests(unittest.TestCase):
                 tenant_id=cls.tenant_a,
                 plan_id=plan.id,
                 title="Dados já entregues",
-                paneldx_domain="Dados",
+                area_tematica="Dados",
                 origin_type=TdOriginType.BASELINE.value,
                 kanban_stage=TdKanbanStage.CONCLUIDA.value,
             )

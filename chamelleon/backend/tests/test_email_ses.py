@@ -45,7 +45,7 @@ class SesConfigTests(unittest.TestCase):
     def test_region_and_sender_come_from_env(self):
         os.environ["AWS_REGION"] = "us-east-1"
         os.environ["AWS_SES_REGION"] = "us-east-2"
-        os.environ["EMAIL_SENDER"] = "consultant@paneldx.com.br"
+        os.environ["EMAIL_SENDER"] = "remetente-antigo@chamelleon.com.br"
         os.environ["CHAMELLEON_EMAIL_FROM"] = "noreply@chamelleon.com.br"
         captured: dict = {}
 
@@ -75,7 +75,7 @@ class SesConfigTests(unittest.TestCase):
 
     def test_dispatch_log_omits_the_access_code(self):
         os.environ["AWS_SES_REGION"] = "us-east-2"
-        os.environ["CHAMELLEON_EMAIL_FROM"] = "consultant@paneldx.com.br"
+        os.environ["CHAMELLEON_EMAIL_FROM"] = "remetente-antigo@chamelleon.com.br"
         os.environ["FLASK_DEBUG"] = "0"
         with patch.object(ses, "send_access_code_email_ses", return_value=True):
             with self.assertLogs("app.infrastructure.email_service", level="INFO") as logs:
@@ -83,7 +83,7 @@ class SesConfigTests(unittest.TestCase):
         text = "\n".join(logs.output)
         self.assertNotIn("LA-SECRET", text)
         self.assertIn("região=us-east-2", text)
-        self.assertIn("remetente=consultant@paneldx.com.br", text)
+        self.assertIn("remetente=remetente-antigo@chamelleon.com.br", text)
 
     def test_debug_failure_does_not_print_the_access_code(self):
         os.environ["FLASK_DEBUG"] = "1"
@@ -102,8 +102,8 @@ class SesConfigTests(unittest.TestCase):
         self.assertEqual(ses._resolve_email_sender(), "noreply@chamelleon.com.br")
 
     def test_legacy_email_sender_is_used_when_the_new_var_is_empty(self):
-        os.environ["EMAIL_SENDER"] = "consultant@paneldx.com.br"
-        self.assertEqual(ses._resolve_email_sender(), "consultant@paneldx.com.br")
+        os.environ["EMAIL_SENDER"] = "remetente-antigo@chamelleon.com.br"
+        self.assertEqual(ses._resolve_email_sender(), "remetente-antigo@chamelleon.com.br")
 
     def test_ses_region_wins_over_the_machine_region(self):
         os.environ["AWS_REGION"] = "us-east-1"

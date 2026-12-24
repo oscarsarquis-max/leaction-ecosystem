@@ -1,6 +1,10 @@
 import { plainLabel, plainPair, readableLabel } from '../utils/managerText';
 
-/** Estágios e rótulos do módulo Transformação Digital (PanelDX). */
+/** Estágios e rótulos do módulo Transformação Digital (legado). */
+
+export function sprintAreaTematica(sprint) {
+  return sprint?.area_tematica || sprint?.paneldx_domain || '';
+}
 
 export const TD_STAGE = {
   BACKLOG: 'Backlog',
@@ -55,7 +59,7 @@ export function emptyTdKanbanBoard() {
 
 /**
  * Extrai gaps priorizados do survey_snapshot do plano.
- * Aceita formatos flexíveis para integração futura com IA/PanelDX.
+ * Aceita formatos flexíveis para integração futura com IA/legado.
  */
 export function backlogFromSnapshot(snapshot) {
   const items = snapshot?.backlog_geral_relatorio;
@@ -64,7 +68,7 @@ export function backlogFromSnapshot(snapshot) {
     id: item.id || `snapshot-backlog-${idx}`,
     title: item.title || item.name_bloc || 'Sprint',
     kanban_stage: TD_STAGE.BACKLOG,
-    paneldx_domain: item.domain_name,
+    area_tematica: item.domain_name,
     goals_payload: {
       dimension_name: item.dimension_name,
       domain_name: item.domain_name,
@@ -93,7 +97,7 @@ export function extractTopGaps(snapshot, limit = 5) {
       .map((item) => {
         if (typeof item === 'string') return { domain: item, gap: null, score: null };
         const domain =
-          item.domain || item.paneldx_domain || item.name || item.label || 'Domínio';
+          item.domain || item.area_tematica || item.paneldx_domain || item.name || item.label || 'Domínio';
         const gap =
           item.gap ??
           item.gap_score ??
@@ -166,7 +170,7 @@ export function formatKanbanStage(stage) {
 
 export function formatSprintBlockLabel(sprint) {
   const meta = getSprintBlockMeta(sprint);
-  const pair = plainPair(meta.dimensionName, meta.domainName) || readableLabel(meta.domainName) || readableLabel(sprint?.paneldx_domain);
+  const pair = plainPair(meta.dimensionName, meta.domainName) || readableLabel(meta.domainName) || readableLabel(sprintAreaTematica(sprint));
   if (!meta.blockName && !pair) return null;
   const blockName = plainLabel(humanSprintTitle(meta.blockName)) || humanSprintTitle(meta.blockName);
   return { dimBlock: blockName, pair, meta };
@@ -176,11 +180,11 @@ export function groupSprintsByDimensionDomain(sprints) {
   const groups = new Map();
   for (const sprint of sprints || []) {
     const meta = getSprintBlockMeta(sprint);
-    const key = `${meta.dimensionName || '—'}|${meta.domainName || sprint.paneldx_domain || 'Outros'}`;
+    const key = `${meta.dimensionName || '—'}|${meta.domainName || sprintAreaTematica(sprint) || 'Outros'}`;
     if (!groups.has(key)) {
       groups.set(key, {
         dimensionName: meta.dimensionName,
-        domainName: meta.domainName || sprint.paneldx_domain,
+        domainName: meta.domainName || sprintAreaTematica(sprint),
         sprints: [],
       });
     }
@@ -192,7 +196,7 @@ export function groupSprintsByDimensionDomain(sprints) {
 export function groupSprintsByDomain(sprints) {
   const groups = new Map();
   for (const sprint of sprints || []) {
-    const key = sprint.paneldx_domain || 'Outros';
+    const key = sprintAreaTematica(sprint) || 'Outros';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(sprint);
   }

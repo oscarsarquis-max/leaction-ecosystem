@@ -23,7 +23,7 @@ def test_sprint_novo_sem_bloco_e_bloqueado() -> None:
         TdService()._build_sprint(
             plan=plan,
             tenant_id=uuid.uuid4(),
-            payload={"title": "Sprint nova", "paneldx_domain": "Pessoas"},
+            payload={"title": "Sprint nova", "area_tematica": "Pessoas"},
         )
     except ValueError as exc:
         assert "bloco" in str(exc).lower(), exc
@@ -37,7 +37,7 @@ def test_sprint_legado_cai_no_linked_kr() -> None:
         tenant_id=uuid.uuid4(),
         plan_id=uuid.uuid4(),
         title="Sprint antiga",
-        paneldx_domain="Pessoas",
+        area_tematica="Pessoas",
         linked_kr_id=kr_id,
     )
     sprint.atividades = []
@@ -54,7 +54,7 @@ def test_atividades_do_sprint_reportam_cada_kr() -> None:
         tenant_id=tenant_id,
         plan_id=uuid.uuid4(),
         title="Sprint com duas iniciativas",
-        paneldx_domain="Pessoas",
+        area_tematica="Pessoas",
         linked_kr_id=kr_a,
         framework_block_id=uuid.uuid4(),
     )
@@ -83,7 +83,7 @@ def test_atividade_sem_bloco_e_sem_kr() -> None:
         tenant_id=uuid.uuid4(),
         plan_id=uuid.uuid4(),
         title="Sem bloco",
-        paneldx_domain="Pessoas",
+        area_tematica="Pessoas",
     )
     service = TdService()
     service._get_sprint_or_404 = lambda _sprint_id: sprint  # type: ignore[method-assign]

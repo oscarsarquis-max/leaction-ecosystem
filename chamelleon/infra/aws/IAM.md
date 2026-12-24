@@ -9,7 +9,7 @@ Os dois recebem só a política `chamelleon-app-minimo`:
 - `ses:SendEmail` e `ses:SendRawEmail` na identidade `chamelleon.com.br` em `us-east-2`, com remetente `*@chamelleon.com.br`
 - `bedrock:InvokeModel` e `bedrock:InvokeModelWithResponseStream` no perfil `us.anthropic.claude-sonnet-4-6` e nos modelos de fundação `anthropic.claude-sonnet-4-6` em `us-east-1`, `us-east-2` e `us-west-2`
 
-O usuário IAM `paneldx-user-admin` permanece para operar a conta. Ele não é a credencial da aplicação.
+O usuário IAM de operação da conta permanece. Ele não é a credencial da aplicação.
 
 ## Produção
 

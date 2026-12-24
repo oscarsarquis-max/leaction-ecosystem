@@ -1,11 +1,11 @@
-"""Padrão PanelDX (ctdi_rubricas): label_rubr curto + desc_rubr obrigatório."""
+"""Padrão legado (ctdi_rubricas): label_rubr curto + desc_rubr obrigatório."""
 
 from __future__ import annotations
 
 from typing import Any
 
-# Escala Presente PanelDX (grad 0–5) — apenas fallback textual, não como label fixo.
-PANELDX_PRESENTE_SHORT: dict[int, str] = {
+# Escala Presente legado (grad 0–5) — apenas fallback textual, não como label fixo.
+LEGADO_PRESENTE_SHORT: dict[int, str] = {
     0: "Inexistente",
     1: "Incipiente",
     2: "Experimental",
@@ -14,7 +14,7 @@ PANELDX_PRESENTE_SHORT: dict[int, str] = {
     5: "Otimizado",
 }
 
-PANELDX_PRESENTE_GENERIC_DESC: dict[int, str] = {
+LEGADO_PRESENTE_GENERIC_DESC: dict[int, str] = {
     0: "Não há prática formalizada ou estruturada nesta capacidade.",
     1: "Prática incipiente, sem planos estruturados ou comunicação ampla.",
     2: "Prática em experimentação ou estruturação inicial.",
@@ -23,8 +23,8 @@ PANELDX_PRESENTE_GENERIC_DESC: dict[int, str] = {
     5: "Prática otimizada, revisada dinamicamente com base em dados.",
 }
 
-# Escala Futuro PanelDX (grad 0–5) — horizonte de adoção/evolução.
-PANELDX_FUTURO_SHORT: dict[int, str] = {
+# Escala Futuro legado (grad 0–5) — horizonte de adoção/evolução.
+LEGADO_FUTURO_SHORT: dict[int, str] = {
     0: "Sem Previsão",
     1: "Longo Prazo",
     2: "Médio Prazo (P)",
@@ -33,7 +33,7 @@ PANELDX_FUTURO_SHORT: dict[int, str] = {
     5: "Curto Prazo (T)",
 }
 
-PANELDX_FUTURO_GENERIC_DESC: dict[int, str] = {
+LEGADO_FUTURO_GENERIC_DESC: dict[int, str] = {
     0: "Não há expectativa ou plano para a adoção desta prática no setor.",
     1: "Adoção ou evolução prevista apenas para um horizonte de longo prazo.",
     2: "Adoção parcialmente prevista ou em planejamento para o médio prazo.",
@@ -42,11 +42,11 @@ PANELDX_FUTURO_GENERIC_DESC: dict[int, str] = {
     5: "Prioridade total para adoção imediata (próximos 90 dias).",
 }
 
-SHORT_MATURITY_LABELS: dict[int, str] = PANELDX_PRESENTE_SHORT
-LONG_MATURITY_DESCRIPTIONS: dict[int, str] = PANELDX_PRESENTE_GENERIC_DESC
+SHORT_MATURITY_LABELS: dict[int, str] = LEGADO_PRESENTE_SHORT
+LONG_MATURITY_DESCRIPTIONS: dict[int, str] = LEGADO_PRESENTE_GENERIC_DESC
 
-GENERIC_MATURITY_LABELS = frozenset(PANELDX_PRESENTE_SHORT.values())
-GENERIC_FUTURO_LABELS = frozenset(PANELDX_FUTURO_SHORT.values())
+GENERIC_MATURITY_LABELS = frozenset(LEGADO_PRESENTE_SHORT.values())
+GENERIC_FUTURO_LABELS = frozenset(LEGADO_FUTURO_SHORT.values())
 
 _LABEL_PREFIXES = (
     "apenas ",
@@ -140,13 +140,13 @@ def _is_fragment_label(label: str) -> bool:
     return False
 
 
-def _paneldx_short_label(description: str, grad: int) -> str | None:
-    """Retorna label canônico PanelDX quando a descrição é genérica conhecida."""
+def _legado_short_label(description: str, grad: int) -> str | None:
+    """Retorna label canônico legado quando a descrição é genérica conhecida."""
     desc = (description or "").strip()
-    if desc == PANELDX_FUTURO_GENERIC_DESC.get(grad):
-        return PANELDX_FUTURO_SHORT[grad]
-    if desc == PANELDX_PRESENTE_GENERIC_DESC.get(grad):
-        return PANELDX_PRESENTE_SHORT[grad]
+    if desc == LEGADO_FUTURO_GENERIC_DESC.get(grad):
+        return LEGADO_FUTURO_SHORT[grad]
+    if desc == LEGADO_PRESENTE_GENERIC_DESC.get(grad):
+        return LEGADO_PRESENTE_SHORT[grad]
     return None
 
 
@@ -199,7 +199,7 @@ def reconcile_label(
     *,
     temporal_key: str | None = None,
 ) -> str:
-    """Preserva labels contextuais PanelDX; usa escalas Presente/Futuro quando aplicável."""
+    """Preserva labels contextuais legado; usa escalas Presente/Futuro quando aplicável."""
     label = (label or "").strip()
     description = (description or "").strip()
     temporal = temporal_key or _infer_temporal_key(description)
@@ -208,28 +208,28 @@ def reconcile_label(
         description = label
     if not description:
         if temporal == "future":
-            description = PANELDX_FUTURO_GENERIC_DESC.get(grad, f"Descrição do nível {grad}.")
+            description = LEGADO_FUTURO_GENERIC_DESC.get(grad, f"Descrição do nível {grad}.")
         else:
-            description = PANELDX_PRESENTE_GENERIC_DESC.get(grad, f"Descrição do nível {grad}.")
+            description = LEGADO_PRESENTE_GENERIC_DESC.get(grad, f"Descrição do nível {grad}.")
 
-    canonical = _paneldx_short_label(description, grad)
+    canonical = _legado_short_label(description, grad)
     if canonical:
         return canonical
 
     if temporal == "future" and (_is_fragment_label(label) or not label):
-        return PANELDX_FUTURO_SHORT.get(grad, label or f"Nível {grad}")
+        return LEGADO_FUTURO_SHORT.get(grad, label or f"Nível {grad}")
 
     if label and not _label_needs_rederivation(label, description):
         return label
 
     if temporal == "future":
-        return PANELDX_FUTURO_SHORT.get(grad, derive_short_label(description) or f"Nível {grad}")
+        return LEGADO_FUTURO_SHORT.get(grad, derive_short_label(description) or f"Nível {grad}")
 
     derived = derive_short_label(description)
     if derived and not _is_fragment_label(derived) and derived.lower() != description.lower():
         return derived
 
-    return PANELDX_PRESENTE_SHORT.get(grad, label or derived or f"Nível {grad}")
+    return LEGADO_PRESENTE_SHORT.get(grad, label or derived or f"Nível {grad}")
 
 
 def default_maturity_options() -> list[dict[str, Any]]:
@@ -237,15 +237,15 @@ def default_maturity_options() -> list[dict[str, Any]]:
 
 
 def default_futuro_options() -> list[dict[str, Any]]:
-    """Rubricas padrão Futuro (horizonte temporal PanelDX)."""
+    """Rubricas padrão Futuro (horizonte temporal legado)."""
     result: list[dict[str, Any]] = []
     for grad in range(6):
         result.append(
             from_ctdi_rubrica(
                 {
                     "grad_rubr": grad,
-                    "label_rubr": PANELDX_FUTURO_SHORT[grad],
-                    "desc_rubr": PANELDX_FUTURO_GENERIC_DESC[grad],
+                    "label_rubr": LEGADO_FUTURO_SHORT[grad],
+                    "desc_rubr": LEGADO_FUTURO_GENERIC_DESC[grad],
                 },
                 display_order=grad + 1,
             )
@@ -260,7 +260,7 @@ def normalize_question_options(
     pad_to_six: bool = True,
     temporal_key: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Normaliza rubricas para padrão PanelDX: 6 níveis, label curto contextual + desc_rubr."""
+    """Normaliza rubricas para padrão legado: 6 níveis, label curto contextual + desc_rubr."""
     by_grad: dict[int, dict[str, str]] = {}
 
     for index, option in enumerate(options):
@@ -276,10 +276,10 @@ def normalize_question_options(
             if grad in by_grad:
                 continue
             if temporal_key == "future":
-                description = PANELDX_FUTURO_GENERIC_DESC[grad]
-                label = PANELDX_FUTURO_SHORT[grad]
+                description = LEGADO_FUTURO_GENERIC_DESC[grad]
+                label = LEGADO_FUTURO_SHORT[grad]
             else:
-                description = PANELDX_PRESENTE_GENERIC_DESC[grad]
+                description = LEGADO_PRESENTE_GENERIC_DESC[grad]
                 label = reconcile_label("", description, grad, temporal_key=temporal_key)
             by_grad[grad] = {"label_rubr": label, "desc_rubr": description}
 
@@ -358,7 +358,7 @@ def repair_rubric_options(
 
 
 def from_ctdi_rubrica(rub: dict[str, Any], *, display_order: int | None = None) -> dict[str, Any]:
-    """Mapeia uma linha de ctdi_rubricas sem alterar o conteúdo PanelDX."""
+    """Mapeia uma linha de ctdi_rubricas sem alterar o conteúdo legado."""
     label = (rub.get("label_rubr") or rub.get("label") or "").strip()
     description = (rub.get("desc_rubr") or rub.get("description") or "").strip()
 
@@ -405,7 +405,7 @@ def normalize_rubric_option(
     *,
     temporal_key: str | None = None,
 ) -> dict[str, Any]:
-    """Normaliza uma opção na gravação — preserva labels contextuais PanelDX."""
+    """Normaliza uma opção na gravação — preserva labels contextuais legado."""
     grad = _parse_grad(option, index)
     label, description = _extract_label_desc(option)
 
@@ -413,7 +413,7 @@ def normalize_rubric_option(
         description = label
     if not description:
         if temporal_key == "future":
-            description = PANELDX_FUTURO_GENERIC_DESC.get(grad, f"Descrição do nível {grad}.")
+            description = LEGADO_FUTURO_GENERIC_DESC.get(grad, f"Descrição do nível {grad}.")
         else:
             description = LONG_MATURITY_DESCRIPTIONS.get(grad, f"Descrição do nível {grad}.")
 
@@ -449,7 +449,7 @@ def normalize_rubric_options(options: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def validate_rubric_options(options: list[dict[str, Any]]) -> None:
-    """Garante padrão PanelDX: toda rubrica com descrição."""
+    """Garante padrão legado: toda rubrica com descrição."""
     for idx, opt in enumerate(options):
         description = (opt.get("desc_rubr") or opt.get("description") or "").strip()
         label = (opt.get("label_rubr") or opt.get("text") or opt.get("label") or "").strip()

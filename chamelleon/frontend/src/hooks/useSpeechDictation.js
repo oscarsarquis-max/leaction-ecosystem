@@ -1,5 +1,5 @@
 /**
- * Ditado por voz (Web Speech API) — port React do PanelDX voz-ditado.js
+ * Ditado por voz (Web Speech API) — port React do legado voz-ditado.js
  * Parar: botão «Parar», clique no mic ou diga «fim».
  */
 import { useCallback, useEffect, useRef, useState } from 'react';

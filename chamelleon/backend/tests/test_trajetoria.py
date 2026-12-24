@@ -98,7 +98,7 @@ class SuggestionKaizenTest(unittest.TestCase):
                 tenant_id=self.tenant_id,
                 plan_id=plan.id,
                 title="Famílias acompanham a vida escolar sem ligar",
-                paneldx_domain="cap",
+                area_tematica="cap",
                 origin_type=TdOriginType.GESTAO.value,
                 kanban_stage=TdKanbanStage.PLANEJADA.value,
             )
@@ -106,7 +106,7 @@ class SuggestionKaizenTest(unittest.TestCase):
                 tenant_id=self.tenant_id,
                 plan_id=plan.id,
                 title="Professores preparam aulas na metade do tempo",
-                paneldx_domain="cap",
+                area_tematica="cap",
                 origin_type=TdOriginType.GESTAO.value,
                 kanban_stage=TdKanbanStage.EXECUCAO.value,
             )
@@ -179,7 +179,7 @@ class AnalysisAndSelectorTest(unittest.TestCase):
                 tenant_id=cls.tenant_id,
                 plan_id=plan.id,
                 title="A escola escolhe o que vem depois",
-                paneldx_domain="cap",
+                area_tematica="cap",
                 origin_type=TdOriginType.BASELINE.value,
                 kanban_stage=TdKanbanStage.BACKLOG.value,
                 framework_block_id=block.id,
@@ -189,7 +189,7 @@ class AnalysisAndSelectorTest(unittest.TestCase):
                 tenant_id=cls.tenant_id,
                 plan_id=plan.id,
                 title="Entender por que as aulas param",
-                paneldx_domain="gemba",
+                area_tematica="gemba",
                 origin_type=TdOriginType.KAIZEN_EMERGENT.value,
                 kanban_stage=TdKanbanStage.KAIZEN_ENTRADA.value,
                 linked_kr_id=kr.id,
@@ -238,7 +238,7 @@ class AnalysisAndSelectorTest(unittest.TestCase):
                 tenant_id=self.tenant_id,
                 plan_id=sprint.plan_id,
                 title="Padronizar o aviso",
-                paneldx_domain="gemba",
+                area_tematica="gemba",
                 origin_type=TdOriginType.KAIZEN_EMERGENT.value,
                 kanban_stage=TdKanbanStage.KAIZEN_ENTRADA.value,
             )
@@ -246,7 +246,7 @@ class AnalysisAndSelectorTest(unittest.TestCase):
                 tenant_id=self.tenant_id,
                 plan_id=sprint.plan_id,
                 title="Caso pontual",
-                paneldx_domain="gemba",
+                area_tematica="gemba",
                 origin_type=TdOriginType.KAIZEN_EMERGENT.value,
                 kanban_stage=TdKanbanStage.KAIZEN_ENTRADA.value,
             )

@@ -1,4 +1,4 @@
-"""Inspeciona questões TA no Chamelleon e rubricas setoriais no PanelDX."""
+"""Inspeciona questões TA no Chamelleon e rubricas setoriais no legado."""
 from __future__ import annotations
 
 import json
@@ -58,7 +58,7 @@ def main() -> None:
         FROM ctdi_quest WHERE id_dime = 4 GROUP BY UPPER(setor_ques)
         """
     )
-    print("\n=== PanelDX id_dime=4 (LA setorial) setores ===")
+    print("\n=== legado id_dime=4 (LA setorial) setores ===")
     for r in cur2.fetchall():
         print(dict(r))
 
@@ -72,7 +72,7 @@ def main() -> None:
         LIMIT 12
         """
     )
-    print("\n=== PanelDX telecom/LA sample ===")
+    print("\n=== legado telecom/LA sample ===")
     for r in cur2.fetchall():
         print(f"grad={r['grad_rubr']} {r['label_rubr']}: {r['desc']}")
     legacy.close()

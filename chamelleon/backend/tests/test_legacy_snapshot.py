@@ -60,7 +60,7 @@ class LegacySnapshotTests(unittest.TestCase):
         self.assertEqual(_digest(education), "c8961424d1f28221")
         self.assertEqual(_digest(load_universal_methodology_structure()), "1b1eff4405e99eab")
         self.assertEqual(_digest(load_la_methodology_structure()), "ab0eb5e76a8cd136")
-        self.assertEqual(_digest(build_full_methodology_document()), "e19cebf3a7ee7552")
+        self.assertEqual(_digest(build_full_methodology_document()), "6ab1a9b542d42b7a")
         taxonomy = load_full_taxonomy_from_legacy()
         self.assertEqual(len(taxonomy["dimensions"]), 5)
         self.assertEqual(len(taxonomy["domains"]), 9)
@@ -99,7 +99,7 @@ class LegacySnapshotTests(unittest.TestCase):
         self.assertEqual(persisted.status_code, 200)
         self.assertEqual(taxonomy.status_code, 200)
         self.assertEqual(_digest(stored.get_json()), "06cfd1711ec4fac3")
-        self.assertEqual(_digest(live.get_json()), "60cd59a492e6edf4")
+        self.assertEqual(_digest(live.get_json()), "67748dc4e94d1f1b")
         self.assertEqual(_digest(persisted.get_json()), "d9816d93d5fc8033")
         self.assertEqual(_digest(taxonomy.get_json()), "c041ef12a909dcaa")
 

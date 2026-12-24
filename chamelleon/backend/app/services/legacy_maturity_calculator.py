@@ -1,8 +1,8 @@
 """
-Rotinas de cálculo de maturidade copiadas do PanelDX (LeAction_SysF/app.py + seed_dev_client.py).
+Rotinas de cálculo de maturidade copiadas do legado (LeAction_SysF/app.py + seed_dev_client.py).
 
 Referência legada: tabela ctdi_matu — gaps Presente vs Futuro por domínio, dimensão e score geral.
-Não altera o PanelDX; apenas replica a lógica no Chamelleon.
+Não altera o legado; apenas replica a lógica no Chamelleon.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ DIAGNOSTIC_STATUS_EVALUATED = "AVALIACAO OK"
 
 
 def normalize_prefu(prefu_raw: Any) -> str:
-    """Normaliza flag Presente/Futuro (PanelDX: prefu_ques)."""
+    """Normaliza flag Presente/Futuro (legado: prefu_ques)."""
     prefu = str(prefu_raw or "").strip().upper()
     if prefu in ("P", "PRESENTE") or prefu.startswith("P"):
         return "P"
@@ -42,7 +42,7 @@ def calculate_scores(
 ) -> tuple[dict[str, float], dict[str, float], float]:
     """
     Agrega respostas (Presente OU Futuro) → médias por domínio, dimensão e score geral.
-    Cópia de PanelDX calculate_scores (app.py / seed_dev_client.py).
+    Cópia de legado calculate_scores (app.py / seed_dev_client.py).
     """
     respostas_por_dominio: dict[str, list[float]] = {}
     respostas_por_dimensao: dict[str, list[float]] = {}
@@ -81,7 +81,7 @@ def calculate_scores(
 
 
 def filter_education_answers(all_answers: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Subset educacional — dimensão LA (id_dime=4) ou setor EDUCACAO (PanelDX)."""
+    """Subset educacional — dimensão LA (id_dime=4) ou setor EDUCACAO (legado)."""
     subset: list[dict[str, Any]] = []
     for ans in all_answers:
         try:
@@ -98,7 +98,7 @@ def compute_gap_dict(
     pres: dict[str, float],
     fut: dict[str, float],
 ) -> dict[str, float]:
-    """Gap por chave = Futuro − Presente (PanelDX finalize)."""
+    """Gap por chave = Futuro − Presente (legado finalize)."""
     result: dict[str, float] = {}
     for key, score_fut in fut.items():
         score_pres = pres.get(key, 0.0)
@@ -113,7 +113,7 @@ def compute_matrix_domain_stats(
     beta: float | None = None,
 ) -> dict[str, dict[str, Any]]:
     """
-    Estatísticas por domínio para matriz híbrida (PanelDX compute_matrix_domain_stats).
+    Estatísticas por domínio para matriz híbrida (legado compute_matrix_domain_stats).
     """
     alpha = MATRIX_CV_ALPHA if alpha is None else alpha
     beta = MATRIX_WEAKNESS_BETA if beta is None else beta
@@ -214,7 +214,7 @@ def compute_matrix_domain_stats(
 
 
 def build_matrix_meta(matrix_domain_stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Medianas dinâmicas dos domínios para divisão de quadrantes (PanelDX)."""
+    """Medianas dinâmicas dos domínios para divisão de quadrantes (legado)."""
     ambitions = [
         stats["mean_fut"]
         for stats in matrix_domain_stats.values()
@@ -241,7 +241,7 @@ def finalize_maturity_calculation(
     require_present_and_future: bool = True,
 ) -> dict[str, Any]:
     """
-    Replica finalize=true de POST /api/ctdi_surv (PanelDX).
+    Replica finalize=true de POST /api/ctdi_surv (legado).
     Retorna os 18 scores + matriz híbrida por domínio.
     """
     pres = [a for a in all_answers if normalize_prefu(a.get("prefu_ques")) == "P"]

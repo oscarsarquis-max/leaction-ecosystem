@@ -269,7 +269,7 @@ export default function Cockpit() {
     const payload = {
       title: bloco.first_deliverable || bloco.name,
       description: bloco.description || '',
-      paneldx_domain: detalhe.domain_key,
+      area_tematica: detalhe.domain_key,
       origin_type: 'baseline',
       kanban_stage: 'Backlog',
       framework_block_id: bloco.id,

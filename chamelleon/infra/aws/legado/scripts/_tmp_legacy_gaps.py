@@ -6,9 +6,17 @@ from psycopg2.extras import RealDictCursor
 DIME = {1: "SV", 2: "HC", 3: "FS", 5: "DA"}
 DOMA = {1: "ds", 2: "bm", 3: "ic", 4: "dc", 5: "cc", 6: "dg", 7: "dp", 8: "cap", 9: "dm"}
 
-url = "postgresql://postgres:Cmgv6190!%40@127.0.0.1:5432/LeAction_SysF"
+url = os.getenv("LEGACY_QUEST_DATABASE_URL")
+if not url:
+    raise SystemExit("LEGACY_QUEST_DATABASE_URL ausente")
 p = urlparse(url)
-conn = psycopg2.connect(host=p.hostname, port=5432, dbname="LeAction_SysF", user="postgres", password="Cmgv6190!@")
+conn = psycopg2.connect(
+    host=p.hostname,
+    port=p.port or 5432,
+    dbname=(p.path or "/LeAction_SysF").lstrip("/").split("?")[0],
+    user=unquote(p.username or ""),
+    password=unquote(p.password or ""),
+)
 cur = conn.cursor(cursor_factory=RealDictCursor)
 cur.execute(
     """

@@ -1,4 +1,4 @@
-"""API REST do módulo Transformação Digital Inteligente (PanelDX)."""
+"""API REST do módulo Transformação Digital Inteligente (legado)."""
 
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ def update_plan():
 @require_auth
 @require_role(*_TD_ROLES)
 def genesis_status():
-    """Polling da Gênese IA — espelho PanelDX genese-status."""
+    """Polling da Gênese IA — espelho legado genese-status."""
     try:
         from app.core.journey_constants import JOURNEY_CONCLUIDO, JOURNEY_ERRO_IA
         from app.database.models import Tenant, db
@@ -243,7 +243,7 @@ def update_sprint(sprint_id: str):
 @require_auth
 @require_role(*_TD_ROLES)
 def avaliar_modulador_sprint(sprint_id: str):
-    """Agente Modulador — audita evidência vs DoD (padrão PanelDX)."""
+    """Agente Modulador — audita evidência vs DoD (padrão legado)."""
     payload = request.get_json(silent=True) or {}
     evidencia = str(payload.get("evidencia") or "").strip()
     try:

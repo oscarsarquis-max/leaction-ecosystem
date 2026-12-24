@@ -180,7 +180,7 @@ def _from_text(sprint: TdSprint) -> str:
         return "Criado pela gestão, direto no quadro da trajetória."
     dimension = goals.get("dimension_name") or ""
     domain = goals.get("domain_name") or ""
-    pair = plain_pair(dimension, domain) or plain_label(sprint.paneldx_domain) or "o diagnóstico"
+    pair = plain_pair(dimension, domain) or plain_label(sprint.area_tematica) or "o diagnóstico"
     block = plain_label(apply_swaps(goals.get("name_bloc"), glossary)) if goals.get("name_bloc") else ""
     group = f" Grupo: {block}." if block else ""
     why = manager_sentence(sprint.current_state_gap or sprint.description or "Nasceu do diagnóstico.", glossary)
@@ -778,7 +778,7 @@ def _insert_sprint(
         plan_id=plan.id,
         title=title,
         description=description,
-        paneldx_domain=domain,
+        area_tematica=domain,
         origin_type=origin,
         kanban_stage=stage,
         goals_payload=goals,

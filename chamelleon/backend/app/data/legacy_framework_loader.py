@@ -1,4 +1,4 @@
-"""Estrutura metodológica PanelDX — leaf_dime × leaf_doma × leaf_bloc × leaf_derv."""
+"""Estrutura metodológica legado — leaf_dime × leaf_doma × leaf_bloc × leaf_derv."""
 
 from __future__ import annotations
 
@@ -24,6 +24,17 @@ from app.data.legacy_snapshot import (
 )
 
 logger = logging.getLogger(__name__)
+
+METHODOLOGY_SCHEMA = "leaf_taxonomy"
+# Documentos já gravados em produção usam o nome antigo.
+LEGACY_METHODOLOGY_SCHEMA = "paneldx_leaf"
+
+
+def methodology_schema_accepted(schema: str | None) -> bool:
+    """Aceita o nome atual e o nome antigo do documento de metodologia."""
+    value = (schema or "").strip()
+    return value in {"", METHODOLOGY_SCHEMA, LEGACY_METHODOLOGY_SCHEMA}
+
 
 UNIVERSAL_LEGACY_DIME_IDS = (1, 2, 3, 5)
 
@@ -459,7 +470,7 @@ def build_full_methodology_document(
 ) -> dict[str, Any]:
     universal = load_universal_methodology_structure()
     return {
-        "schema": "paneldx_leaf",
+        "schema": "leaf_taxonomy",
         "tables": ["leaf_dime", "leaf_doma", "leaf_bloc", "leaf_derv"],
         "replaces_dimension_key": SECTOR_DIMENSION_TEMPLATE_KEY,
         "canonical_dimensions": universal,

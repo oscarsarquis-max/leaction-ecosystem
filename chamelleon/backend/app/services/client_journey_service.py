@@ -1,4 +1,4 @@
-"""Jornada do cliente — máquina de estados estilo PanelDX (status_ia)."""
+"""Jornada do cliente — máquina de estados estilo legado (status_ia)."""
 
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def _context_is_complete(context_data: dict[str, Any]) -> bool:
 
 
 def _normalize_context_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """Aceita chaves Chamelleon e legado PanelDX; grava ambas quando aplicável."""
+    """Aceita chaves Chamelleon e do legado; grava ambas quando aplicável."""
     clientes = (payload.get("dados_clientes") or payload.get("dados_etnograficos") or "").strip()
     mercado = (payload.get("dados_mercado") or payload.get("mercado_resumo") or "").strip()
     clima = (payload.get("clima_organizacional") or payload.get("clima_resumo") or "").strip()

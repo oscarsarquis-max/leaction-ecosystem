@@ -88,7 +88,7 @@ def create_app() -> Flask:
         from app.core.bootstrap import ensure_published_framework
 
         ensure_published_framework()
-        # OKRs canônicos PanelDX para todo tenant (novos e existentes sem matriz).
+        # OKRs canônicos legado para todo tenant (novos e existentes sem matriz).
         from app.services.okr_service import ensure_canonical_okrs_for_all_tenants
 
         ensure_canonical_okrs_for_all_tenants()
@@ -164,6 +164,13 @@ def _apply_schema_patches() -> None:
 
     inspector = inspect(db.engine)
     tables = inspector.get_table_names()
+
+    if "td_sprints" in tables:
+        from app.core.area_tematica_migration import migrate_sprint_area_tematica
+
+        migrate_sprint_area_tematica()
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
 
     if "assessment_responses" in tables:
         cols = {c["name"] for c in inspector.get_columns("assessment_responses")}
