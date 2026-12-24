@@ -34,8 +34,8 @@ export function plainPair(dimension, domain) {
 export const GENESIS_PHASES = [
   { title: 'Lendo o diagnóstico', detail: 'As respostas e as falas já registradas.' },
   { title: 'Cruzando urgência e prática atual', detail: 'O que precisa de ação e o que já sustenta.' },
-  { title: 'Escrevendo os desafios', detail: 'Título, motivo e resultado-chave.' },
-  { title: 'Organizando o quadro', detail: 'Os mais importantes entram no quadro.' },
+  { title: 'Escrevendo as iniciativas', detail: 'Título pelo valor, pergunta e métrica.' },
+  { title: 'Organizando o quadro', detail: 'As 5 primeiras entram no quadro.' },
 ];
 
 export function genesisPhaseIndex(faseAtual, statusIa) {
@@ -49,7 +49,7 @@ export function genesisPhaseIndex(faseAtual, statusIa) {
 
 export function genesisPhaseSentence(faseAtual, statusIa) {
   const index = genesisPhaseIndex(faseAtual, statusIa);
-  if (index >= GENESIS_PHASES.length) return 'Roadmap organizado.';
+  if (index >= GENESIS_PHASES.length) return 'Trajetória organizada.';
   return `${GENESIS_PHASES[index].title}…`;
 }
 

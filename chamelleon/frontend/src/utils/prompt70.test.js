@@ -24,10 +24,10 @@ test('rótulos de contexto saem do setor', () => {
 });
 
 test('a frase da fase aparece uma vez', () => {
-  const raw = 'A DeXter está montando o roadmap…';
+  const raw = 'A DeXter está montando a trajetória…';
   const sentence = genesisPhaseSentence(raw, 'PROCESSANDO');
-  assert.equal(sentence, 'Escrevendo os desafios…');
-  assert.equal(sentence.includes('A DeXter está montando o roadmap'), false);
+  assert.equal(sentence, 'Escrevendo as iniciativas…');
+  assert.equal(sentence.includes('A DeXter está montando a trajetória'), false);
 });
 
 test('cartão sem sigla nem prefixo de domínio', () => {

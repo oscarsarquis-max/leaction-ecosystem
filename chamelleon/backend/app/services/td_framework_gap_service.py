@@ -263,6 +263,77 @@ def sort_urgency_pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     )
 
 
+def _score(row: dict[str, Any], *keys: str) -> float:
+    for key in keys:
+        if row.get(key) is not None:
+            return float(row[key])
+    return 0.0
+
+
+def _pt(value: float) -> str:
+    text = f"{value:.1f}".replace(".", ",")
+    return text[:-2] if text.endswith(",0") else text
+
+
+def priority_reason_for(ordered: list[dict[str, Any]], index: int, *, threshold: float = DEFAULT_URGENCY_THRESHOLD) -> str:
+    """Texto da posição. Sai da mesma ordem de sort_urgency_pairs, sem a IA."""
+    row = ordered[index]
+    rank = index + 1
+    group = QUADRANT_LABELS.get(str(row.get("quadrante") or ""), "Tema")
+    urgency = _score(row, "urgencia", "score_futuro")
+    present = _score(row, "presente", "score_presente")
+    base = f"Nº {rank} · {group}: urgência {_pt(urgency)}"
+    if index == 0:
+        if row.get("quadrante") == "agir_agora":
+            return (
+                f"{base}, a mais alta entre os temas com prática abaixo de {_pt(threshold)} "
+                f"(hoje {_pt(present)})."
+            )
+        return f"{base} com prática {_pt(present)}."
+    previous = ordered[index - 1]
+    prev_group = QUADRANT_RANK.get(str(previous.get("quadrante") or ""), 9)
+    this_group = QUADRANT_RANK.get(str(row.get("quadrante") or ""), 9)
+    prev_urgency = _score(previous, "urgencia", "score_futuro")
+    prev_present = _score(previous, "presente", "score_presente")
+    if this_group != prev_group:
+        return (
+            f"{base} com prática {_pt(present)}. "
+            f"Entra depois de {QUADRANT_LABELS.get(str(previous.get('quadrante') or ''), 'o grupo anterior')}."
+        )
+    if urgency < prev_urgency:
+        return f"{base} com prática {_pt(present)}. Fica atrás de quem tem urgência maior."
+    if urgency == prev_urgency and present < prev_present:
+        return (
+            f"{base} com prática {_pt(present)}. Empata em urgência com o Nº {index} "
+            "e sobe por ter prática menor."
+        )
+    if urgency == prev_urgency and present == prev_present:
+        return (
+            f"{base} com prática {_pt(present)}. Empata com o Nº {index} "
+            "e sobe por ser de outra dimensão."
+        )
+    return f"{base} com prática {_pt(present)}."
+
+
+def priority_rule_summary(threshold: float = DEFAULT_URGENCY_THRESHOLD) -> str:
+    mark = _pt(float(threshold))
+    return (
+        f"primeiro Agir agora (urgência {mark} ou mais e prática abaixo de {mark}), depois Fortalecer; "
+        "dentro do grupo, maior urgência; empate, menor prática; as 3 recomendadas em dimensões diferentes"
+    )
+
+
+def annotate_priority(rows: list[dict[str, Any]], *, threshold: float = DEFAULT_URGENCY_THRESHOLD) -> list[dict[str, Any]]:
+    ordered = sort_urgency_pairs(rows)
+    annotated = []
+    for index, row in enumerate(ordered):
+        copy = dict(row)
+        copy["priority_rank"] = index + 1
+        copy["priority_reason"] = priority_reason_for(ordered, index, threshold=threshold)
+        annotated.append(copy)
+    return annotated
+
+
 def pick_recommended(rows: list[dict[str, Any]], *, limit: int = 3) -> list[dict[str, Any]]:
     """As primeiras de Agir agora, em dimensões diferentes quando der. O resto vem de Fortalecer."""
     agir = [row for row in rows if row.get("quadrante") == "agir_agora"]

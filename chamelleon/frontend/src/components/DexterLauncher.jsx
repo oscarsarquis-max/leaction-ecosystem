@@ -195,7 +195,7 @@ export default function DexterLauncher() {
               <>
                 <p className="flex items-center gap-2 text-xs text-[#4b5a52]">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#15803d]" aria-hidden="true" />
-                  Estratégico e Tático atuando no diagnóstico e nas sprints
+                  Estratégico e Tático atuando no diagnóstico e na trajetória
                 </p>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Hoje na escola</p>
                 {items.length === 0 ? (
@@ -218,7 +218,7 @@ export default function DexterLauncher() {
                 )}
                 <form onSubmit={enviar} className="flex flex-col gap-2">
                   <label htmlFor="dexter-sugestao" className="text-xs font-bold text-[#33433a]">
-                    Sugira um desafio à DeXter
+                    Sugira uma iniciativa à DeXter
                   </label>
                   {speechSupported && !micDenied ? (
                     <p className="text-xs leading-relaxed text-slate-500">{helpText}</p>

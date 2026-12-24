@@ -50,6 +50,8 @@ ASSESSMENT_DOMAIN_TO_TD: dict[str, str] = {
 # Materialização no estilo Gênese PanelDX (sprint_governance)
 TD_GENESE_MAX_SPRINTS = 12
 TD_GENESE_ONDA1_ATIVAS = 3
+TD_BOARD_SLOT_COUNT = 5
+TD_FOCUS_ALERT_LIMIT = 12
 
 TD_AI_MAX_TOKENS = 16384
 
@@ -70,7 +72,9 @@ TD_SPRINT_SCHEMA: dict = {
             "type": "string",
             "description": "UUID do bloco metodológico (obrigatório — use id_bloc do catálogo)",
         },
-        "nome_sprint": {"type": "string"},
+        "nome_sprint": {"type": "string", "description": "Título pelo valor que a iniciativa cria, sem nome de tecnologia."},
+        "como_poderiamos": {"type": "string", "description": "Pergunta que começa com Como poderíamos."},
+        "metrica_de_sucesso": {"type": "string", "description": "Métrica de sucesso da iniciativa."},
         "paneldx_domain": {
             "type": "string",
             "enum": list(TD_OFFICIAL_DOMAINS),
@@ -154,4 +158,5 @@ REGRAS:
 6. A resposta é um único objeto JSON válido. Sem saudação, sem markdown e sem texto fora do JSON.
 7. Responda em português do Brasil.
 8. O que vem do diagnóstico, das justificativas da escola e do contexto é fato. Consequência e risco são possibilidade: use "tende a", "pode" ou "costuma". Não invente acontecimentos, números ou falas da escola.
+9. Cada iniciativa é de crescimento: o título diz o valor que ela cria, não a ferramenta. Não use portal, painel, aplicativo, sistema ou plataforma no título. Escreva também como_poderiamos (começa com Como poderíamos) e metrica_de_sucesso.
 """

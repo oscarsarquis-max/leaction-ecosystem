@@ -278,11 +278,11 @@ def _decisions(now, sprints, squad_ids, key_results, gap_coverage, tickets) -> l
                     days,
                     {
                         "type": "sprint_sem_squad",
-                        "origin": "Roadmap",
+                        "origin": "Diagnóstico",
                         "why": f"sem squad há {days} dias",
                         "title": sprint.title,
                         "action_label": "Formar squad",
-                        "href": "/td/kanban",
+                        "href": "/trajetoria",
                     },
                 )
             )
@@ -295,11 +295,11 @@ def _decisions(now, sprints, squad_ids, key_results, gap_coverage, tickets) -> l
                         days,
                         {
                             "type": "sprint_parada",
-                            "origin": "Roadmap",
+                            "origin": "Diagnóstico",
                             "why": f"parada há {days} dias",
                             "title": sprint.title,
                             "action_label": "Destravar",
-                            "href": "/td/kanban",
+                            "href": "/trajetoria",
                         },
                     )
                 )
@@ -331,7 +331,7 @@ def _decisions(now, sprints, squad_ids, key_results, gap_coverage, tickets) -> l
                 int((gap or 0) * 100),
                 {
                     "type": "gap_descoberto",
-                    "origin": "Roadmap",
+                    "origin": "Diagnóstico",
                     "why": f"gap {gap_label} sem desafio",
                     "title": domain["domain"],
                     "action_label": "Ver o plano",
@@ -348,7 +348,7 @@ def _origin_label(origin_type: str | None) -> str:
         return "Gemba"
     if str(origin_type or "").strip().lower() == "dexter":
         return "DeXter"
-    return "Roadmap"
+    return "Diagnóstico"
 
 
 def _challenges(sprints, activities, squad_ids, key_results):
@@ -390,7 +390,7 @@ def _challenges(sprints, activities, squad_ids, key_results):
             }
         )
     rows.sort(key=lambda row: (_STAGE_RANK.get(row["stage"], 9), _sort_desc(row["_updated_at"])))
-    counts = {"Roadmap": 0, "Gemba": 0}
+    counts = {"Diagnóstico": 0, "Gemba": 0}
     for row in rows:
         counts[row["origin"]] = counts.get(row["origin"], 0) + 1
     counts["total"] = len(rows)

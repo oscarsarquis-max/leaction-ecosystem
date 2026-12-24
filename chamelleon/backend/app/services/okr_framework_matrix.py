@@ -469,25 +469,29 @@ def replace_untouched_canonical_okrs(tenant_id: uuid.UUID | str) -> dict[str, An
                 "replaced": False,
                 "reason": f"«{driver.name}» tem resultados-chave criados ou removidos pelo gestor.",
             }
-        for kr, description in zip(key_results, spec["key_results"]):
-            if kr.customized or kr.description != description or float(kr.current_value or 0) != 0:
-                return {
-                    "replaced": False,
-                    "reason": "Há resultado-chave editado ou com valor já informado.",
-                }
-            kr_ids.append(kr.id)
+        expected_krs = sorted(spec["key_results"])
+        actual_krs = sorted(kr.description for kr in key_results)
+        if actual_krs != expected_krs or any(
+            kr.customized or float(kr.current_value or 0) != 0 for kr in key_results
+        ):
+            return {
+                "replaced": False,
+                "reason": "Há resultado-chave editado ou com valor já informado.",
+            }
+        kr_ids.extend(kr.id for kr in key_results)
         kpis = list(driver.kpis or [])
         if len(kpis) != len(spec["kpis"]):
             return {
                 "replaced": False,
                 "reason": f"«{driver.name}» tem indicadores criados ou removidos pelo gestor.",
             }
-        for kpi, name in zip(kpis, spec["kpis"]):
-            if kpi.name != name or float(kpi.current_value or 0) != 0:
-                return {
-                    "replaced": False,
-                    "reason": "Há indicador editado ou com valor já informado.",
-                }
+        expected_kpis = sorted(spec["kpis"])
+        actual_kpis = sorted(kpi.name for kpi in kpis)
+        if actual_kpis != expected_kpis or any(float(kpi.current_value or 0) != 0 for kpi in kpis):
+            return {
+                "replaced": False,
+                "reason": "Há indicador editado ou com valor já informado.",
+            }
 
     activity_count = (
         db.session.query(TdAtividade.id)

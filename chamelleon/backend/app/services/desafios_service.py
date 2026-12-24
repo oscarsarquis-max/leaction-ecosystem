@@ -8,28 +8,37 @@ from typing import Any
 
 from flask import g
 
-from app.database.models import User, db
+from app.core.td_constants import TD_FOCUS_ALERT_LIMIT
+from app.database.models import FrameworkBlock, TenantFramework, User, db
 from app.models.capacity_models import SprintSquad
 from app.models.dexter_models import DexterSuggestion
-from app.models.okr_models import OkrKeyResult, OkrObjective
+from app.models.kaizen_models import STAGE_CONCLUIDO, KaizenTicket
+from app.models.okr_models import OkrCheckin, OkrKeyResult, OkrObjective
 from app.models.td_models import TdAtividade, TdKanbanStage, TdOriginType, TdPlan, TdSprint
 from app.services.manager_language import apply_swaps, plain_label, plain_pair, squad_wait_hint
-from app.services.sector_glossary import glossary_for_tenant
+from app.services.sector_glossary import contains_forbidden, glossary_for_tenant
+from app.services.td_framework_gap_service import (
+    DEFAULT_URGENCY_THRESHOLD,
+    annotate_priority,
+    priority_rule_summary,
+)
 from app.services.td_service import TdService
 
 ORIGIN_LABEL = {
-    TdOriginType.BASELINE.value: "Roadmap",
+    TdOriginType.BASELINE.value: "Diagnóstico",
     TdOriginType.KAIZEN_EMERGENT.value: "Gemba",
     TdOriginType.SUGESTAO.value: "Sugestão",
     TdOriginType.GESTAO.value: "Gestão",
 }
 ORIGIN_COLOR = {
-    "Roadmap": ("#dbeafe", "#1d4ed8"),
+    "Diagnóstico": ("#dbeafe", "#1d4ed8"),
     "Gemba": ("#fef3c7", "#b45309"),
     "Sugestão": ("#dcfce7", "#166534"),
     "Gestão": ("#f1f3f0", "#33433a"),
 }
-PLANNED = {TdKanbanStage.PLANEJADA.value, TdKanbanStage.KAIZEN_ENTRADA.value}
+FEITO_RECENTES = 6
+OUT_OF_ORDER = "Escolhido pela escola fora da ordem da DeXter"
+STALE_RULE = "Fora da regra atual: revisar ao atualizar a trajetória"
 ACTIVITY_LABEL = {
     "Backlog": "Backlog",
     "Em_Andamento": "Em andamento",
@@ -129,20 +138,27 @@ def _kr_label(sprint: TdSprint) -> str | None:
 
 
 def _origin_label(origin: str | None) -> str:
-    return ORIGIN_LABEL.get(str(origin or ""), "Roadmap")
+    return ORIGIN_LABEL.get(str(origin or ""), "Diagnóstico")
 
 
-def _column(sprint: TdSprint, now: datetime) -> str | None:
+def _column(sprint: TdSprint, now: datetime | None = None) -> str | None:
+    del now
     stage = sprint.kanban_stage
-    if stage in PLANNED:
-        return "planejado"
+    goals = sprint.goals_payload or {}
+    if (
+        sprint.origin_type == TdOriginType.KAIZEN_EMERGENT.value
+        and stage == TdKanbanStage.PLANEJADA.value
+        and not goals.get("analisado")
+    ):
+        return "kaizen"
+    if stage == TdKanbanStage.KAIZEN_ENTRADA.value:
+        return "kaizen"
+    if stage == TdKanbanStage.PLANEJADA.value:
+        return "fazer"
     if stage == TdKanbanStage.EXECUCAO.value:
-        return "execucao"
+        return "fazendo"
     if stage == TdKanbanStage.CONCLUIDA.value:
-        stamp = sprint.updated_at or sprint.created_at
-        if stamp is not None and stamp >= now - timedelta(days=30):
-            return "concluido"
-        return None
+        return "feito"
     return None
 
 
@@ -158,7 +174,7 @@ def _from_text(sprint: TdSprint) -> str:
             glossary,
         )
     if origin == TdOriginType.GESTAO.value:
-        return "Criado pela gestão, direto no quadro de Desafios."
+        return "Criado pela gestão, direto no quadro da trajetória."
     dimension = goals.get("dimension_name") or ""
     domain = goals.get("domain_name") or ""
     pair = plain_pair(dimension, domain) or plain_label(sprint.paneldx_domain) or "o diagnóstico"
@@ -169,28 +185,59 @@ def _from_text(sprint: TdSprint) -> str:
 
 
 def _flag(sprint: TdSprint, column: str, squad: list[str]) -> str:
-    if sprint.origin_type == TdOriginType.KAIZEN_EMERGENT.value and column == "planejado":
+    if sprint.origin_type == TdOriginType.KAIZEN_EMERGENT.value and column == "kaizen":
         return "Subiu do Gemba"
-    if column == "planejado" and not squad:
+    if column == "fazer" and not squad:
         return "Sem quem conduza"
     return ""
 
 
-def _card_from_sprint(sprint: TdSprint, column: str) -> dict[str, Any]:
+def _block_name(sprint: TdSprint) -> str:
+    if sprint.framework_block_id:
+        block = db.session.get(FrameworkBlock, sprint.framework_block_id)
+        if block is not None and block.name_bloc:
+            return plain_label(apply_swaps(block.name_bloc, glossary_for_tenant(sprint.tenant_id)))
+    goals = sprint.goals_payload or {}
+    raw = goals.get("name_bloc") or goals.get("metodo")
+    return plain_label(apply_swaps(raw, glossary_for_tenant(sprint.tenant_id))) if raw else ""
+
+
+def _card_from_sprint(sprint: TdSprint, column: str, *, out_of_order: bool = False) -> dict[str, Any]:
     squad = _squad_names(sprint)
     goals = sprint.goals_payload or {}
     owner = str(goals.get("owner_name") or (squad[0] if squad else "")).strip() or "Sem dono"
     pct = _progress(sprint)
     kr = _kr_label(sprint)
     origin = _origin_label(sprint.origin_type)
+    glossary = glossary_for_tenant(sprint.tenant_id)
+    reason = str(goals.get("priority_reason") or "").strip()
+    if origin == "Gemba" and not reason:
+        reason = _from_text(sprint)
+    if origin == "Sugestão" and not reason:
+        reason = _from_text(sprint)
+    if goals.get("fora_da_regra"):
+        reason = f"{reason} {STALE_RULE}".strip()
+    if out_of_order:
+        reason = f"{reason} {OUT_OF_ORDER}".strip()
+    question = str(goals.get("como_poderiamos") or "").strip()
+    metric = str(goals.get("metrica_de_sucesso") or "").strip()
     return {
         "id": str(sprint.id),
         "kind": "sprint",
         "column": column,
         "origin": origin,
         "origin_type": sprint.origin_type,
-        "title": apply_swaps(sprint.title, glossary_for_tenant(sprint.tenant_id)),
-        "kr": kr or "Sem KR ainda",
+        "title": apply_swaps(sprint.title, glossary),
+        "question": question,
+        "metric": metric,
+        "block": _block_name(sprint),
+        "block_id": str(sprint.framework_block_id) if sprint.framework_block_id else None,
+        "priority_rank": goals.get("priority_rank"),
+        "priority_reason": reason,
+        "recomendada": bool(goals.get("recomendada_onda1")),
+        "quadrante": goals.get("quadrante"),
+        "theme": plain_pair(goals.get("dimension_name"), goals.get("domain_name")),
+        "kr": kr or "Sem resultado-chave ainda",
         "kr_missing": kr is None,
         "kr_id": str(sprint.linked_kr_id) if sprint.linked_kr_id else None,
         "owner": owner,
@@ -202,6 +249,11 @@ def _card_from_sprint(sprint: TdSprint, column: str) -> dict[str, Any]:
         "squad": squad,
         "activities": _activities(sprint),
         "created_at": sprint.created_at.isoformat() if sprint.created_at else None,
+        "updated_at": sprint.updated_at.isoformat() if sprint.updated_at else None,
+        "execution_open": column in {"fazendo", "feito"},
+        "proposed_title": goals.get("proposed_title"),
+        "proposed_question": goals.get("proposed_question"),
+        "proposed_metric": goals.get("proposed_metric"),
     }
 
 
@@ -211,11 +263,17 @@ def _card_from_suggestion(row: DexterSuggestion, author: str | None) -> dict[str
     return {
         "id": str(row.id),
         "kind": "suggestion",
-        "column": "sugestoes",
+        "column": "kaizen",
         "origin": "Sugestão",
         "origin_type": TdOriginType.SUGESTAO.value,
         "title": row.text,
-        "kr": "Sem KR ainda",
+        "question": "",
+        "metric": "",
+        "block": "",
+        "block_id": None,
+        "priority_rank": None,
+        "priority_reason": f"Sugestão de {who}{f', em {when}' if when else ''}.",
+        "kr": "Sem resultado-chave ainda",
         "kr_missing": True,
         "kr_id": None,
         "owner": who,
@@ -228,7 +286,67 @@ def _card_from_suggestion(row: DexterSuggestion, author: str | None) -> dict[str
         "activities": [],
         "text": row.text,
         "created_at": row.created_at.isoformat() if row.created_at else None,
+        "execution_open": False,
     }
+
+
+def _plain_theme(dimension: Any, domain: Any) -> str:
+    return plain_pair(plain_label(str(dimension or "")), plain_label(str(domain or "")))
+
+
+def _priority_index(tenant_id: uuid.UUID) -> dict[str, dict[str, Any]]:
+    plan = TdPlan.query.filter_by(tenant_id=tenant_id, is_active=True).order_by(TdPlan.created_at.desc()).first()
+    snapshot = (plan.survey_snapshot or {}) if plan else {}
+    pares = [
+        row for row in (snapshot.get("pares") or [])
+        if row.get("quadrante") in {"agir_agora", "fortalecer"}
+    ]
+    if not pares:
+        return {}
+    threshold = snapshot.get("limiar_urgencia")
+    annotated = annotate_priority(
+        pares,
+        threshold=float(threshold) if threshold is not None else DEFAULT_URGENCY_THRESHOLD,
+    )
+    index: dict[str, dict[str, Any]] = {}
+    for row in annotated:
+        index[_plain_theme(row.get("dimension_name"), row.get("domain_name"))] = row
+    return index
+
+
+def _fill_priority(card: dict[str, Any], sprint: TdSprint, index: dict[str, dict[str, Any]]) -> None:
+    if card.get("priority_reason") or sprint.origin_type != TdOriginType.BASELINE.value:
+        return
+    goals = sprint.goals_payload or {}
+    row = index.get(_plain_theme(goals.get("dimension_name"), goals.get("domain_name")))
+    if row is None:
+        row = index.get(str(card.get("theme") or ""))
+    stored = card.get("priority_rank")
+    if row is None:
+        if stored:
+            card["priority_reason"] = f"Nº {stored} · posição gravada na geração. Atualize a trajetória para recalcular o motivo."
+        return
+    computed = row.get("priority_rank")
+    if stored and computed and int(stored) != int(computed):
+        card["priority_reason"] = (
+            f"Nº {stored} · posição gravada na geração. "
+            "Atualize a trajetória para recalcular o motivo pela regra atual."
+        )
+        return
+    if not stored:
+        card["priority_rank"] = computed
+    card["priority_reason"] = row.get("priority_reason") or ""
+    if goals.get("fora_da_regra"):
+        card["priority_reason"] = f"{card['priority_reason']} {STALE_RULE}".strip()
+
+
+def _swap_pair_row(row: dict[str, Any], glossary: dict[str, Any]) -> dict[str, Any]:
+    copy = dict(row)
+    if copy.get("dimension_name"):
+        copy["dimension_name"] = apply_swaps(str(copy["dimension_name"]), glossary)
+    if copy.get("domain_name"):
+        copy["domain_name"] = apply_swaps(str(copy["domain_name"]), glossary)
+    return copy
 
 
 def _active_sprints(tenant_id: uuid.UUID) -> list[TdSprint]:
@@ -244,15 +362,98 @@ def board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
     week_start = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     cards: list[dict[str, Any]] = []
-    backlog = 0
-    for sprint in _active_sprints(tenant_id):
+    backlog_cards: list[dict[str, Any]] = []
+    sprints = _active_sprints(tenant_id)
+    backlog_ranks = [
+        int((sprint.goals_payload or {}).get("priority_rank") or 999)
+        for sprint in sprints
+        if sprint.kanban_stage == TdKanbanStage.BACKLOG.value and sprint.origin_type == TdOriginType.BASELINE.value
+    ]
+    best_waiting = min(backlog_ranks) if backlog_ranks else None
+    for sprint in sprints:
         if sprint.kanban_stage == TdKanbanStage.BACKLOG.value:
-            backlog += 1
+            card = _card_from_sprint(sprint, "backlog")
+            if sprint.origin_type == TdOriginType.BASELINE.value:
+                quadrant = (sprint.goals_payload or {}).get("quadrante")
+                if quadrant not in {"agir_agora", "fortalecer"}:
+                    card["priority_reason"] = f"{card.get('priority_reason') or ''} {STALE_RULE}".strip()
+                    card["fora_da_regra"] = True
+            backlog_cards.append(card)
             continue
         column = _column(sprint, now)
         if column is None:
             continue
-        cards.append(_card_from_sprint(sprint, column))
+        rank = (sprint.goals_payload or {}).get("priority_rank")
+        out = (
+            sprint.origin_type == TdOriginType.BASELINE.value
+            and column in {"fazer", "fazendo"}
+            and best_waiting is not None
+            and rank is not None
+            and int(rank) > best_waiting
+        )
+        cards.append(_card_from_sprint(sprint, column, out_of_order=out))
+    priority_index = _priority_index(tenant_id)
+    sprint_by_id = {str(sprint.id): sprint for sprint in sprints}
+    for card in cards + backlog_cards:
+        sprint = sprint_by_id.get(card["id"])
+        if sprint is not None:
+            _fill_priority(card, sprint, priority_index)
+            if card.get("priority_reason") and OUT_OF_ORDER not in card["priority_reason"]:
+                rank = card.get("priority_rank")
+                waiting = [
+                    int(item.get("priority_rank") or 999)
+                    for item in backlog_cards
+                    if item.get("origin") == "Diagnóstico" and item.get("priority_rank")
+                ]
+                if (
+                    sprint.origin_type == TdOriginType.BASELINE.value
+                    and card.get("column") in {"fazer", "fazendo"}
+                    and waiting
+                    and rank is not None
+                    and int(rank) > min(waiting)
+                ):
+                    card["priority_reason"] = f"{card['priority_reason']} {OUT_OF_ORDER}".strip()
+    backlog_cards.sort(key=lambda card: int(card.get("priority_rank") or 999))
+    tickets = (
+        KaizenTicket.query.filter(
+            KaizenTicket.tenant_id == tenant_id,
+            KaizenTicket.workflow_stage != STAGE_CONCLUIDO,
+            KaizenTicket.escalated_to_sprint_id.is_(None),
+        )
+        .order_by(KaizenTicket.created_at.desc())
+        .all()
+    )
+    for ticket in tickets:
+        when = ticket.created_at.strftime("%d/%m") if ticket.created_at else ""
+        cards.append(
+            {
+                "id": str(ticket.id),
+                "kind": "kaizen",
+                "column": "kaizen",
+                "origin": "Gemba",
+                "origin_type": TdOriginType.KAIZEN_EMERGENT.value,
+                "title": ticket.title,
+                "question": "",
+                "metric": "",
+                "block": "",
+                "block_id": None,
+                "priority_rank": None,
+                "priority_reason": f"Subiu do Gemba{f' em {when}' if when else ''}: {ticket.description or ticket.title}",
+                "kr": "Sem resultado-chave ainda",
+                "kr_missing": True,
+                "kr_id": None,
+                "owner": "Kaizen",
+                "initials": "KZ",
+                "pct": None,
+                "flag": "A analisar",
+                "stage": ticket.workflow_stage,
+                "from": ticket.description or ticket.title,
+                "squad": [],
+                "activities": [],
+                "created_at": ticket.created_at.isoformat() if ticket.created_at else None,
+                "execution_open": False,
+            }
+        )
 
     suggestions = (
         DexterSuggestion.query.filter_by(tenant_id=tenant_id, status="nova")
@@ -278,8 +479,8 @@ def board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
             and (column is None or card["column"] == column)
         )
 
-    execution = [card for card in cards if card["column"] == "execucao"]
-    planned = [card for card in cards if card["column"] == "planejado"]
+    execution = [card for card in cards if card["column"] == "fazendo"]
+    planned = [card for card in cards if card["column"] == "fazer"]
     without_squad = [card for card in planned if not card["squad"]]
     oldest_days = 0
     if without_squad:
@@ -304,23 +505,39 @@ def board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
     origin_hint = ", ".join(
         f"{total} do {label.lower() if label != 'Sugestão' else 'painel'}"
         for label, total in by_origin.items()
-    ) or "Nenhum desafio em execução"
+    ) or "Nenhuma iniciativa em andamento"
     if by_origin:
         parts = []
         for label, total in by_origin.items():
-            name = {"Roadmap": "roadmap", "Gemba": "Gemba", "Sugestão": "sugestão", "Gestão": "gestão"}.get(label, label)
+            name = {"Diagnóstico": "diagnóstico", "Gemba": "Gemba", "Sugestão": "sugestão", "Gestão": "gestão"}.get(label, label)
             parts.append(f"{total} do {name}" if label != "Gemba" else f"{total} do Gemba")
         origin_hint = ", ".join(parts)
 
+    feito = [card for card in cards if card["column"] == "feito"]
+    feito.sort(key=lambda card: card.get("updated_at") or card.get("created_at") or "", reverse=True)
+    focus_count = len(planned) + len(execution)
+    threshold = DEFAULT_URGENCY_THRESHOLD
+    plan = TdPlan.query.filter_by(tenant_id=tenant_id, is_active=True).order_by(TdPlan.created_at.desc()).first()
+    if plan and (plan.survey_snapshot or {}).get("limiar_urgencia") is not None:
+        threshold = float(plan.survey_snapshot["limiar_urgencia"])
+
     return {
         "cards": cards,
-        "backlog_count": backlog,
+        "backlog": backlog_cards,
+        "backlog_count": len(backlog_cards),
+        "feito_recentes": FEITO_RECENTES,
+        "feito_total": len(feito),
+        "focus_alert": focus_count > TD_FOCUS_ALERT_LIMIT,
+        "focus_limit": TD_FOCUS_ALERT_LIMIT,
+        "priority_rule": priority_rule_summary(threshold),
+        "blocks": _blocks_for_tenant(tenant_id),
         "badge": waiting,
         "filters": [
             {"key": "Todos", "label": "Todos", "count": len(cards)},
-            {"key": "Roadmap", "label": "Roadmap", "count": count("Roadmap")},
+            {"key": "Diagnóstico", "label": "Diagnóstico", "count": count("Diagnóstico")},
             {"key": "Gemba", "label": "Gemba", "count": count("Gemba")},
-            {"key": "Sugestão", "label": "Sugestões", "count": count("Sugestão")},
+            {"key": "Sugestão", "label": "Sugestão", "count": count("Sugestão")},
+            {"key": "Gestão", "label": "Gestão", "count": count("Gestão")},
         ],
         "indicators": {
             "execution": {"value": len(execution), "hint": origin_hint},
@@ -334,6 +551,26 @@ def board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
         },
         "krs": _kr_groups(tenant_id),
     }
+
+
+def _blocks_for_tenant(tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+    link = TenantFramework.query.filter_by(tenant_id=tenant_id, status="active").first()
+    if link is None:
+        return []
+    rows = FrameworkBlock.query.filter_by(framework_id=link.framework_id).order_by(FrameworkBlock.name_bloc.asc()).all()
+    items = []
+    for block in rows:
+        dimension = getattr(block, "dimension", None)
+        domain = getattr(block, "domain", None)
+        items.append(
+            {
+                "id": str(block.id),
+                "name": block.name_bloc,
+                "dimension": getattr(dimension, "name_dime", None),
+                "domain": getattr(domain, "name_doma", None),
+            }
+        )
+    return items
 
 
 def _kr_groups(tenant_id: uuid.UUID) -> list[dict[str, Any]]:
@@ -366,6 +603,23 @@ def _suggestion_or_404(tenant_id: uuid.UUID, suggestion_id: str) -> DexterSugges
     return row
 
 
+def _require_block(tenant_id: uuid.UUID, payload: dict[str, Any], kr: OkrKeyResult | None) -> str:
+    block_id = str(payload.get("block_id") or payload.get("framework_block_id") or "").strip()
+    if not block_id and kr is not None and kr.framework_block_id:
+        block_id = str(kr.framework_block_id)
+    if not block_id:
+        raise ValueError("A iniciativa precisa de um bloco de construção.")
+    TdService()._require_framework_block(tenant_id, block_id)
+    return block_id
+
+
+def _assert_value_title(tenant_id: uuid.UUID, title: str) -> None:
+    glossary = glossary_for_tenant(tenant_id)
+    terms = list(glossary.get("forbidden_title_terms") or [])
+    if contains_forbidden(title, terms):
+        raise ValueError("O título diz o valor que a iniciativa cria, sem nome de tecnologia.")
+
+
 def transform_suggestion(suggestion_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     tenant_id = _tenant_id()
     row = _suggestion_or_404(tenant_id, suggestion_id)
@@ -373,20 +627,22 @@ def transform_suggestion(suggestion_id: str, payload: dict[str, Any]) -> dict[st
         raise ValueError("Esta sugestão já foi decidida.")
     title = str(payload.get("title") or row.text).strip()
     if not title:
-        raise ValueError("O desafio precisa de um título.")
+        raise ValueError("A iniciativa precisa de um título.")
+    _assert_value_title(tenant_id, title)
     kr_id = str(payload.get("kr_id") or "").strip() or None
     owner = str(payload.get("owner_name") or "").strip() or None
+    if not kr_id:
+        raise ValueError("A iniciativa precisa de um resultado-chave.")
+    if not owner:
+        raise ValueError("A iniciativa precisa de um dono.")
     author = db.session.get(User, row.user_id)
     when = row.created_at.strftime("%d/%m") if row.created_at else ""
     who = author.name if author else "alguém da equipe"
-    domain = "geral"
-    block_id = None
-    if kr_id:
-        kr = db.session.get(OkrKeyResult, uuid.UUID(kr_id))
-        if kr is None or kr.tenant_id != tenant_id:
-            raise ValueError("Resultado-chave inválido.")
-        domain = kr.domain_key or domain
-        block_id = str(kr.framework_block_id) if kr.framework_block_id else None
+    kr = db.session.get(OkrKeyResult, uuid.UUID(kr_id))
+    if kr is None or kr.tenant_id != tenant_id:
+        raise ValueError("Resultado-chave inválido.")
+    block_id = _require_block(tenant_id, payload, kr)
+    domain = kr.domain_key or "geral"
     sprint = _insert_sprint(
         tenant_id,
         title=title,
@@ -398,9 +654,12 @@ def transform_suggestion(suggestion_id: str, payload: dict[str, Any]) -> dict[st
         block_id=block_id,
         origin_ref_id=row.id,
         goals={
-            "owner_name": owner or who,
+            "owner_name": owner,
             "from_text": f"Sugestão de {who}, pelo painel da DeXter{f' em {when}' if when else ''}.",
             "suggestion_id": str(row.id),
+            "analisado": True,
+            "como_poderiamos": str(payload.get("question") or payload.get("como_poderiamos") or "").strip(),
+            "metrica_de_sucesso": str(payload.get("metric") or payload.get("metrica_de_sucesso") or "").strip(),
         },
     )
     row.status = "transformada"
@@ -431,17 +690,18 @@ def create_challenge(payload: dict[str, Any]) -> dict[str, Any]:
     tenant_id = _tenant_id()
     title = str(payload.get("title") or "").strip()
     if not title:
-        raise ValueError("O desafio precisa de um título.")
+        raise ValueError("A iniciativa precisa de um título.")
+    _assert_value_title(tenant_id, title)
     kr_id = str(payload.get("kr_id") or "").strip() or None
     owner = str(payload.get("owner_name") or "").strip() or None
+    kr = None
     domain = "geral"
-    block_id = None
     if kr_id:
         kr = db.session.get(OkrKeyResult, uuid.UUID(kr_id))
         if kr is None or kr.tenant_id != tenant_id:
             raise ValueError("Resultado-chave inválido.")
         domain = kr.domain_key or domain
-        block_id = str(kr.framework_block_id) if kr.framework_block_id else None
+    block_id = _require_block(tenant_id, payload, kr)
     sprint = _insert_sprint(
         tenant_id,
         title=title,
@@ -452,8 +712,14 @@ def create_challenge(payload: dict[str, Any]) -> dict[str, Any]:
         kr_id=kr_id,
         block_id=block_id,
         origin_ref_id=None,
-        goals={"owner_name": owner} if owner else {},
+        goals={
+            "owner_name": owner,
+            "como_poderiamos": str(payload.get("question") or "").strip(),
+            "metrica_de_sucesso": str(payload.get("metric") or "").strip(),
+            "analisado": True,
+        },
     )
+    db.session.commit()
     return {"sprint": sprint.to_dict()}
 
 
@@ -504,13 +770,16 @@ def _sprint_or_404(tenant_id: uuid.UUID, sprint_id: str) -> TdSprint:
 
 
 def assert_drag(kind: str, current: str, target: str) -> None:
-    if kind == "suggestion" and target in {"execucao", "concluido"}:
-        raise ValueError("Não dá para pular de Sugestões para Em execução.")
-    if kind == "suggestion" and target != "planejado":
-        raise ValueError("Essa passagem não é permitida.")
-    if current == "sugestoes" and target == "execucao":
-        raise ValueError("Não dá para pular de Sugestões para Em execução.")
+    if kind in {"suggestion", "kaizen"} and target in {"fazendo", "feito", "execucao", "concluido"}:
+        raise ValueError("Não dá para pular do Kaizen para Fazendo.")
+    if kind in {"suggestion", "kaizen"}:
+        raise ValueError("Do Kaizen, a iniciativa só sai pela análise.")
+    if current == "kaizen":
+        raise ValueError("Do Kaizen, a iniciativa só sai pela análise.")
     allowed = {
+        ("fazer", "fazendo"),
+        ("fazendo", "fazer"),
+        ("fazendo", "feito"),
         ("planejado", "execucao"),
         ("execucao", "planejado"),
         ("execucao", "concluido"),
@@ -522,35 +791,279 @@ def assert_drag(kind: str, current: str, target: str) -> None:
 def move_challenge(sprint_id: str, target: str, *, confirm: bool = False) -> dict[str, Any]:
     tenant_id = _tenant_id()
     sprint = _sprint_or_404(tenant_id, sprint_id)
-    now = _now()
-    current = _column(sprint, now)
+    current = _column(sprint)
     if current is None:
-        raise ValueError("Este desafio não está no quadro.")
+        raise ValueError("Esta iniciativa não está no quadro.")
+    aliases = {"execucao": "fazendo", "planejado": "fazer", "concluido": "feito"}
+    target = aliases.get(target, target)
     allowed = {
-        ("planejado", "execucao"),
-        ("execucao", "planejado"),
-        ("execucao", "concluido"),
+        ("fazer", "fazendo"),
+        ("fazendo", "fazer"),
+        ("fazendo", "feito"),
     }
+    if current == "kaizen":
+        raise ValueError("Do Kaizen, a iniciativa só sai pela análise.")
     if (current, target) not in allowed:
-        if current == "sugestoes" and target == "execucao":
-            raise ValueError("Não dá para pular de Sugestões para Em execução.")
         raise ValueError("Essa passagem não é permitida.")
-    if target == "planejado" and not confirm:
-        raise ValueError("Confirme para voltar o desafio a Planejado.")
-    if target == "concluido" and not confirm:
-        raise ValueError("Confirme para concluir o desafio.")
+    if target == "fazer" and not confirm:
+        raise ValueError("Confirme para voltar a iniciativa a A fazer.")
+    if target == "feito" and not confirm:
+        raise ValueError("Confirme para concluir a iniciativa.")
     stage = {
-        "execucao": TdKanbanStage.EXECUCAO.value,
-        "planejado": TdKanbanStage.PLANEJADA.value,
-        "concluido": TdKanbanStage.CONCLUIDA.value,
+        "fazendo": TdKanbanStage.EXECUCAO.value,
+        "fazer": TdKanbanStage.PLANEJADA.value,
+        "feito": TdKanbanStage.CONCLUIDA.value,
     }[target]
     updated = TdService().update_sprint(str(sprint.id), {"kanban_stage": stage})
     return {"sprint": updated.to_dict()}
 
 
 def start_challenge(sprint_id: str) -> dict[str, Any]:
-    return move_challenge(sprint_id, "execucao", confirm=True)
+    return move_challenge(sprint_id, "fazendo", confirm=True)
 
 
 def conclude_challenge(sprint_id: str) -> dict[str, Any]:
-    return move_challenge(sprint_id, "concluido", confirm=True)
+    return move_challenge(sprint_id, "feito", confirm=True)
+
+
+def place_on_board(sprint_id: str, on_board: bool) -> dict[str, Any]:
+    tenant_id = _tenant_id()
+    sprint = _sprint_or_404(tenant_id, sprint_id)
+    if sprint.origin_type != TdOriginType.BASELINE.value:
+        raise ValueError("Só a iniciativa do diagnóstico volta ao backlog.")
+    if sprint.kanban_stage not in {TdKanbanStage.BACKLOG.value, TdKanbanStage.PLANEJADA.value}:
+        raise ValueError("Em andamento ou feita, a iniciativa não muda de lugar por esta chave.")
+    sprint.kanban_stage = TdKanbanStage.PLANEJADA.value if on_board else TdKanbanStage.BACKLOG.value
+    db.session.commit()
+    return {"sprint": sprint.to_dict()}
+
+
+def analyze_kaizen(card_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    tenant_id = _tenant_id()
+    exit_name = str(payload.get("exit") or payload.get("saida") or "").strip()
+    if exit_name not in {"iniciativa", "padrao", "descartar"}:
+        raise ValueError("Escolha uma das três saídas da análise.")
+    suggestion = DexterSuggestion.query.filter_by(id=_maybe_uuid(card_id), tenant_id=tenant_id).first()
+    if suggestion is not None:
+        if exit_name == "descartar":
+            return discard_suggestion(card_id, payload)
+        if exit_name != "iniciativa":
+            raise ValueError("A sugestão vira iniciativa ou é descartada.")
+        return transform_suggestion(card_id, payload)
+    ticket = KaizenTicket.query.filter_by(id=_maybe_uuid(card_id), tenant_id=tenant_id).first()
+    if ticket is not None:
+        return _analyze_ticket(ticket, exit_name, payload)
+    sprint = _sprint_or_404(tenant_id, card_id)
+    if _column(sprint) != "kaizen":
+        raise ValueError("Esta iniciativa já saiu do Kaizen.")
+    if exit_name == "descartar":
+        reason = str(payload.get("reason") or "").strip()
+        if not reason:
+            raise ValueError("Diga o motivo para descartar.")
+        goals = dict(sprint.goals_payload or {})
+        goals["descartado"] = True
+        goals["discard_reason"] = reason
+        sprint.goals_payload = goals
+        sprint.kanban_stage = TdKanbanStage.CONCLUIDA.value
+        db.session.commit()
+        return {"sprint": sprint.to_dict()}
+    if exit_name == "padrao":
+        pattern = str(payload.get("pattern") or payload.get("padrao") or "").strip()
+        if not pattern:
+            raise ValueError("Descreva o padrão novo.")
+        goals = dict(sprint.goals_payload or {})
+        goals["padrao"] = pattern
+        goals["analisado"] = True
+        sprint.goals_payload = goals
+        sprint.kanban_stage = TdKanbanStage.CONCLUIDA.value
+        db.session.commit()
+        return {"sprint": sprint.to_dict()}
+    title = str(payload.get("title") or sprint.title).strip()
+    _assert_value_title(tenant_id, title)
+    kr_id = str(payload.get("kr_id") or sprint.linked_kr_id or "").strip() or None
+    owner = str(payload.get("owner_name") or "").strip()
+    if not kr_id or not owner:
+        raise ValueError("Virar iniciativa pede resultado-chave e dono.")
+    kr = db.session.get(OkrKeyResult, uuid.UUID(kr_id))
+    if kr is None or kr.tenant_id != tenant_id:
+        raise ValueError("Resultado-chave inválido.")
+    block_id = _require_block(tenant_id, payload, kr)
+    sprint.title = title
+    sprint.linked_kr_id = kr.id
+    sprint.framework_block_id = uuid.UUID(block_id)
+    sprint.kanban_stage = TdKanbanStage.PLANEJADA.value
+    goals = dict(sprint.goals_payload or {})
+    goals["analisado"] = True
+    goals["owner_name"] = owner
+    goals["como_poderiamos"] = str(payload.get("question") or "").strip()
+    goals["metrica_de_sucesso"] = str(payload.get("metric") or "").strip()
+    sprint.goals_payload = goals
+    db.session.commit()
+    return {"sprint": sprint.to_dict()}
+
+
+def _analyze_ticket(ticket: KaizenTicket, exit_name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    if exit_name == "descartar":
+        reason = str(payload.get("reason") or "").strip()
+        if not reason:
+            raise ValueError("Diga o motivo para descartar.")
+        analysis = dict(ticket.root_cause_analysis or {})
+        analysis["discard_reason"] = reason
+        ticket.root_cause_analysis = analysis
+        ticket.workflow_stage = STAGE_CONCLUIDO
+        db.session.commit()
+        return {"ticket": ticket.to_dict()}
+    if exit_name == "padrao":
+        pattern = str(payload.get("pattern") or "").strip()
+        if not pattern:
+            raise ValueError("Descreva o padrão novo.")
+        ticket.standardization_action = pattern
+        ticket.workflow_stage = STAGE_CONCLUIDO
+        db.session.commit()
+        return {"ticket": ticket.to_dict()}
+    created = create_challenge(
+        {
+            "title": payload.get("title") or ticket.title,
+            "kr_id": payload.get("kr_id"),
+            "owner_name": payload.get("owner_name"),
+            "block_id": payload.get("block_id"),
+            "question": payload.get("question"),
+            "metric": payload.get("metric"),
+        }
+    )
+    ticket.escalated_to_sprint_id = uuid.UUID(created["sprint"]["id"])
+    ticket.workflow_stage = STAGE_CONCLUIDO
+    db.session.commit()
+    return created
+
+
+def _maybe_uuid(value: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def challenge_detail(sprint_id: str) -> dict[str, Any]:
+    tenant_id = _tenant_id()
+    sprint = _sprint_or_404(tenant_id, sprint_id)
+    column = _column(sprint) or ("backlog" if sprint.kanban_stage == TdKanbanStage.BACKLOG.value else None)
+    if column is None:
+        raise ValueError("Iniciativa não encontrada no quadro.")
+    card = _card_from_sprint(sprint, column)
+    _fill_priority(card, sprint, _priority_index(tenant_id))
+    plan = db.session.get(TdPlan, sprint.plan_id) if sprint.plan_id else None
+    threshold = DEFAULT_URGENCY_THRESHOLD
+    if plan and (plan.survey_snapshot or {}).get("limiar_urgencia") is not None:
+        threshold = float(plan.survey_snapshot["limiar_urgencia"])
+    kr = None
+    kr_id = sprint.linked_kr_id
+    if kr_id is None:
+        ids = sprint.resolved_kr_ids()
+        kr_id = uuid.UUID(ids[0]) if ids else None
+    if kr_id is not None:
+        row = db.session.get(OkrKeyResult, kr_id)
+        if row is not None and row.tenant_id == tenant_id:
+            checks = (
+                OkrCheckin.query.filter_by(tenant_id=tenant_id, ref_id=row.id)
+                .order_by(OkrCheckin.recorded_at.asc())
+                .all()
+            )
+            kr = {
+                "id": str(row.id),
+                "description": apply_swaps(row.description, glossary_for_tenant(tenant_id)),
+                "current_value": row.current_value,
+                "start_value": row.start_value,
+                "target_value": row.target_value,
+                "metric_unit": row.metric_unit,
+                "progress_pct": row.progress_pct(),
+                "checkins": [
+                    {
+                        "value": item.value,
+                        "recorded_at": item.recorded_at.isoformat() if item.recorded_at else None,
+                    }
+                    for item in checks
+                ],
+            }
+    goals = sprint.goals_payload or {}
+    return {
+        "card": card,
+        "sprint": sprint.to_dict(),
+        "kr": kr,
+        "deliverable": goals.get("derv_defi") or goals.get("name_derv") or "",
+        "method": goals.get("derv_comp") or goals.get("metodo") or "",
+        "execution_open": column in {"fazendo", "feito"},
+        "priority_rule": priority_rule_summary(threshold),
+    }
+
+
+def propose_value_copy(sprint_id: str) -> dict[str, Any]:
+    tenant_id = _tenant_id()
+    sprint = _sprint_or_404(tenant_id, sprint_id)
+    block = _block_name(sprint) or "o bloco de construção"
+    goals = dict(sprint.goals_payload or {})
+    goals["proposed_title"] = f"A equipe avança em {block} e o resultado aparece no dia a dia"
+    goals["proposed_question"] = f"Como poderíamos fazer {block} criar valor para quem a organização atende?"
+    goals["proposed_metric"] = str(goals.get("metrica_de_sucesso") or _kr_label(sprint) or "O resultado-chave ligado a esta iniciativa")
+    sprint.goals_payload = goals
+    db.session.commit()
+    return {"sprint": sprint.to_dict(), "proposal": {
+        "title": goals["proposed_title"],
+        "question": goals["proposed_question"],
+        "metric": goals["proposed_metric"],
+    }}
+
+
+def accept_value_copy(sprint_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    tenant_id = _tenant_id()
+    sprint = _sprint_or_404(tenant_id, sprint_id)
+    title = str(payload.get("title") or "").strip()
+    if not title:
+        raise ValueError("A iniciativa precisa de um título.")
+    _assert_value_title(tenant_id, title)
+    sprint.title = title
+    goals = dict(sprint.goals_payload or {})
+    goals["como_poderiamos"] = str(payload.get("question") or goals.get("proposed_question") or "").strip()
+    goals["metrica_de_sucesso"] = str(payload.get("metric") or goals.get("proposed_metric") or "").strip()
+    goals.pop("proposed_title", None)
+    goals.pop("proposed_question", None)
+    goals.pop("proposed_metric", None)
+    sprint.goals_payload = goals
+    db.session.commit()
+    return {"sprint": sprint.to_dict()}
+
+
+def plan_board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
+    tenant_id = tenant_id or _tenant_id()
+    board = board_for_tenant(tenant_id)
+    plan = TdPlan.query.filter_by(tenant_id=tenant_id, is_active=True).order_by(TdPlan.created_at.desc()).first()
+    snapshot = (plan.survey_snapshot or {}) if plan else {}
+    items = []
+    for sprint in _active_sprints(tenant_id):
+        if sprint.origin_type != TdOriginType.BASELINE.value:
+            continue
+        column = _column(sprint) or ("backlog" if sprint.kanban_stage == TdKanbanStage.BACKLOG.value else None)
+        if column is None:
+            continue
+        card = _card_from_sprint(sprint, column)
+        _fill_priority(card, sprint, _priority_index(tenant_id))
+        state = {
+            "backlog": "Backlog",
+            "fazer": "No quadro",
+            "fazendo": "Fazendo",
+            "feito": "Feito",
+            "kaizen": "Kaizen",
+        }.get(column, column)
+        card["state"] = state
+        card["selector"] = column in {"backlog", "fazer"}
+        items.append(card)
+    items.sort(key=lambda card: int(card.get("priority_rank") or 999))
+    glossary = glossary_for_tenant(tenant_id)
+    return {
+        "pares": [_swap_pair_row(row, glossary) for row in (snapshot.get("pares") or [])],
+        "pontos_a_sustentar": [_swap_pair_row(row, glossary) for row in (snapshot.get("pontos_a_sustentar") or [])],
+        "sem_urgencia_agora": [_swap_pair_row(row, glossary) for row in (snapshot.get("sem_urgencia_agora") or [])],
+        "items": items,
+        "priority_rule": board.get("priority_rule"),
+        "generated_at": plan.created_at.isoformat() if plan and plan.created_at else None,
+    }

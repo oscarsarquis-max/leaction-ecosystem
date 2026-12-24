@@ -4,9 +4,9 @@
 
 const EXECUTIVE_DIRETRIZES = [
   'Seletividade estratégica: focar nos gaps com maior impacto operacional.',
-  'Cada sprint deve citar gap real, Bússola Presente × Futuro e contexto da organização.',
-  'Roadmap estratégico: no máximo 10 blocos críticos nos domínios oficiais.',
-  'Plano tático: até 3 sprints na Onda 1 ligadas ao problema declarado.',
+  'Cada iniciativa cita o que a escola vive hoje e o bloco de construção.',
+  'A trajetória começa pelas 5 iniciativas mais importantes; o restante espera no backlog.',
+  'As 3 primeiras recomendadas ficam em dimensões diferentes quando der.',
   'Relatório de inteligência cobrindo domínios com densidade sectorial.',
   'Personalização: correlacionar gaps com mercado, clientes e clima organizacional.',
 ];
@@ -87,6 +87,6 @@ export function buildGenesisHints({ result, contextValues, gaps } = {}) {
 
 export const GENESIS_STATUS_LABELS = {
   PENDENTE: 'A DeXter está lendo o seu diagnóstico…',
-  PROCESSANDO: 'A DeXter está montando o roadmap…',
-  CONCLUIDO: 'Roadmap organizado.',
+  PROCESSANDO: 'A DeXter está montando a trajetória…',
+  CONCLUIDO: 'Trajetória organizada.',
 };

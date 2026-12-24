@@ -20,6 +20,7 @@ from app.core.sector_constants import DOMAIN_NAMES_PT, LEGACY_DOMAIN_ID_TO_KEY
 from app.core.td_constants import (
     ASSESSMENT_DOMAIN_TO_TD,
     TD_AI_MAX_TOKENS,
+    TD_BOARD_SLOT_COUNT,
     TD_GENESE_MAX_SPRINTS,
     TD_GENESE_ONDA1_ATIVAS,
     TD_GENESIS_OUTPUT_SCHEMA,
@@ -40,11 +41,13 @@ from app.database.models import FrameworkBlock
 from app.services.sector_glossary import glossary_for_tenant
 from app.services.td_framework_gap_service import (
     build_block_candidates,
+    annotate_priority,
     build_urgency_catalog,
     format_block_catalog_for_prompt,
     future_scale_is_urgency,
     parse_block_id,
     pick_recommended,
+    urgency_threshold_for,
 )
 from app.services.td_genesis_language import (
     accept_school_title,
@@ -559,7 +562,7 @@ REGRAS ADICIONAIS:
 - {forbidden_note}
 - {swaps_note}
 - Saída: somente JSON válido, sem markdown.
-- No máximo {TD_GENESE_MAX_SPRINTS} sprints. Não tente cobrir o catálogo inteiro.
+- Escreva uma iniciativa para cada bloco do catálogo. As 5 primeiras pela ordem de importância vão ao quadro; o restante fica no backlog.
 - Cada campo de texto tem no máximo 400 caracteres. criteria_dod.required tem no máximo 4 itens. atividades_taticas tem no máximo 4 itens.
 - Feche o objeto JSON. Não continue escrevendo depois da última sprint.
 - O título do desafio tem até 70 caracteres, verbo no infinitivo e a língua de quem vive o setor. O nome do bloco não é o título; ele fica como método.
@@ -647,26 +650,52 @@ REGRAS ADICIONAIS:
                 survey_snapshot["gemba_bloco_escolha"] = reason
 
         urgency_scale = survey_snapshot.get("escala_futuro") == "urgencia"
+        gemba_items = [sprint for sprint in normalized if sprint.get("gemba_driven")]
+        ranked_items = [sprint for sprint in normalized if not sprint.get("gemba_driven")]
         if urgency_scale:
-            normalized.sort(
-                key=lambda sprint: (
-                    0 if (sprint.get("goals_payload") or {}).get("quadrante") == "agir_agora" else 1
-                    if (sprint.get("goals_payload") or {}).get("quadrante") == "fortalecer" else 2,
-                    -((sprint.get("goals_payload") or {}).get("score_futuro") or 0),
-                    (sprint.get("goals_payload") or {}).get("score_presente") or 0,
-                    sprint.get("priority_rank") or 999,
+            rows = []
+            for sprint in ranked_items:
+                goals = sprint.get("goals_payload") or {}
+                rows.append(
+                    {
+                        **sprint,
+                        "quadrante": goals.get("quadrante") or sprint.get("quadrante"),
+                        "urgencia": goals.get("score_futuro") if goals.get("score_futuro") is not None else sprint.get("score_futuro"),
+                        "presente": goals.get("score_presente") if goals.get("score_presente") is not None else sprint.get("score_presente"),
+                        "score_futuro": goals.get("score_futuro") if goals.get("score_futuro") is not None else sprint.get("score_futuro"),
+                        "score_presente": goals.get("score_presente") if goals.get("score_presente") is not None else sprint.get("score_presente"),
+                        "dimension_num": goals.get("dimension_num") or sprint.get("dimension_num") or 0,
+                        "domain_name": goals.get("domain_name") or sprint.get("domain_name") or "",
+                    }
                 )
-            )
+            threshold = float(survey_snapshot.get("limiar_urgencia") or urgency_threshold_for(survey_snapshot.get("framework_id")))
+            annotated = annotate_priority(rows, threshold=threshold)
+            ranked_items = []
+            for row in annotated:
+                sprint = {key: row[key] for key in row if key not in {"urgencia", "presente"}}
+                goals = dict(sprint.get("goals_payload") or {})
+                goals["priority_rank"] = row["priority_rank"]
+                goals["priority_reason"] = row["priority_reason"]
+                goals["urgencia"] = row.get("urgencia")
+                goals["presente"] = row.get("presente")
+                goals["quadrante"] = row.get("quadrante")
+                sprint["goals_payload"] = goals
+                sprint["priority_rank"] = row["priority_rank"]
+                ranked_items.append(sprint)
         else:
-            normalized.sort(
+            ranked_items.sort(
                 key=lambda sprint: (
                     -(sprint.get("gap_fp") or 0),
                     sprint.get("priority_rank") or 999,
                 )
             )
-        for index, sprint in enumerate(normalized, start=1):
-            sprint["priority_rank"] = index
-            sprint["goals_payload"]["priority_rank"] = index
+            for index, sprint in enumerate(ranked_items, start=1):
+                sprint["priority_rank"] = index
+                goals = dict(sprint.get("goals_payload") or {})
+                goals["priority_rank"] = index
+                goals["priority_reason"] = f"Nº {index}: posição pela distância entre o que se quer e a prática de hoje."
+                sprint["goals_payload"] = goals
+        normalized = ranked_items + gemba_items
         polish_justifications(normalized)
         report = scrub_manager_text(
             normalized,
@@ -778,6 +807,8 @@ REGRAS ADICIONAIS:
             "motivo": candidate.get("motivo"),
             "metodo": block_name,
             "falas": candidate.get("falas") or [],
+            "como_poderiamos": str(ai_item.get("como_poderiamos") or "").strip(),
+            "metrica_de_sucesso": str(ai_item.get("metrica_de_sucesso") or "").strip(),
         }
 
         return {
@@ -1053,30 +1084,25 @@ REGRAS ADICIONAIS:
                 [item for item in ordered if not item.get("gemba_driven")]
             )
         } if use_matrix else set()
-        kanban_slots = 0
+        board_slots = 0
         recommended = 0
         backlog_reserve: list[dict[str, Any]] = []
 
         for item in ordered:
             goals = item.setdefault("goals_payload", {})
-            if kanban_slots < TD_GENESE_MAX_SPRINTS:
-                if item.get("gemba_driven"):
-                    item["_stage"] = TdKanbanStage.KAIZEN_ENTRADA.value
-                    goals["recomendada_onda1"] = False
-                    kanban_slots += 1
-                elif use_matrix:
-                    item["_stage"] = TdKanbanStage.PLANEJADA.value
+            if item.get("gemba_driven"):
+                item["_stage"] = TdKanbanStage.KAIZEN_ENTRADA.value
+                goals["recomendada_onda1"] = False
+            elif board_slots < TD_BOARD_SLOT_COUNT:
+                item["_stage"] = TdKanbanStage.PLANEJADA.value
+                if use_matrix:
                     goals["recomendada_onda1"] = id(item) in recommended_ids
-                    kanban_slots += 1
                 elif recommended < TD_GENESE_ONDA1_ATIVAS:
-                    item["_stage"] = TdKanbanStage.PLANEJADA.value
                     goals["recomendada_onda1"] = True
                     recommended += 1
-                    kanban_slots += 1
                 else:
-                    item["_stage"] = TdKanbanStage.PLANEJADA.value
                     goals["recomendada_onda1"] = False
-                    kanban_slots += 1
+                board_slots += 1
             else:
                 item["_stage"] = TdKanbanStage.BACKLOG.value
                 goals["recomendada_onda1"] = False
@@ -1092,8 +1118,8 @@ REGRAS ADICIONAIS:
 
         snapshot["ai_meta"] = {
             "sprint_count": len(ordered),
-            "kanban_count": min(len(ordered), TD_GENESE_MAX_SPRINTS),
-            "backlog_count": max(0, len(ordered) - TD_GENESE_MAX_SPRINTS),
+            "kanban_count": sum(1 for item in ordered if item.get("_stage") == TdKanbanStage.PLANEJADA.value),
+            "backlog_count": sum(1 for item in ordered if item.get("_stage") == TdKanbanStage.BACKLOG.value),
             "priority_domains": survey_snapshot.get("priority_domains"),
         }
         if backlog_reserve:
@@ -1172,9 +1198,7 @@ REGRAS ADICIONAIS:
     def _stage_for_rank(index: int, item: dict[str, Any]) -> str:
         if item.get("gemba_driven") or item.get("origin_type") == TdOriginType.KAIZEN_EMERGENT.value:
             return TdKanbanStage.KAIZEN_ENTRADA.value
-        if index < TD_GENESE_ONDA1_ATIVAS:
-            return TdKanbanStage.PLANEJADA.value
-        if index < TD_GENESE_MAX_SPRINTS:
+        if index < TD_BOARD_SLOT_COUNT:
             return TdKanbanStage.PLANEJADA.value
         return TdKanbanStage.BACKLOG.value
 

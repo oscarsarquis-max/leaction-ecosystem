@@ -100,7 +100,7 @@ class CockpitSchoolRulesTests(unittest.TestCase):
         self.assertEqual([item["kind"] for item in cheio], ["gemba", "kaizen", "sprint"])
         self.assertEqual(
             [item["action_label"] for item in cheio],
-            ["Transformar em desafio", "Decidir agora", "Formar squad"],
+            ["Levar ao Kaizen", "Decidir agora", "Formar squad"],
         )
         self.assertTrue(all("Agente" not in item["text"] for item in cheio))
         self.assertNotIn("layer", cheio[0])

@@ -34,7 +34,7 @@ SOON_SOURCES = frozenset({"inove4us", "kaizen"})
 ACTIVITY_STATUSES = ("Backlog", "Em_Andamento", "Concluida", "Bloqueada")
 
 ORIGIN_LABELS = {
-    "baseline": "Roadmap",
+    "baseline": "Diagnóstico",
     "kaizen_emergent": "Gemba",
 }
 STAGE_LABELS = {

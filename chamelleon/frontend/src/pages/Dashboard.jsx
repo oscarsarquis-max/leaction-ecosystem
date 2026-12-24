@@ -59,22 +59,22 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
   if (flags.isPlanoConcluido) {
     return (
       <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-        <h3 className="text-lg font-bold text-emerald-900">Plano de Transformação gerado</h3>
+        <h3 className="text-lg font-bold text-emerald-900">Trajetória gerada</h3>
         <p className="mt-2 text-sm text-emerald-800">
-          Acesse o Plano Diretor e o Kanban de Implementação na Área de Transformação Digital.
+          Abra o plano da trajetória ou o quadro para ver as iniciativas.
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Link
             to="/td/plan"
             className="rounded-lg bg-chameleon px-4 py-2 text-sm font-semibold text-white hover:bg-chameleon-dark"
           >
-            Plano Diretor TD
+            Plano da trajetória
           </Link>
           <Link
-            to="/td/kanban"
+            to="/trajetoria"
             className="rounded-lg border border-chameleon/30 px-4 py-2 text-sm font-semibold text-chameleon-dark hover:bg-chameleon/5"
           >
-            Kanban TD
+            Quadro
           </Link>
         </div>
         {(flags.podeAtualizarPlano || flags.mostrarBotaoGenese) && (
@@ -84,7 +84,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
             disabled={generating}
             className="mt-4 text-sm font-medium text-emerald-900 underline disabled:opacity-50"
           >
-            {generating ? 'Organizando os desafios…' : 'Atualizar roadmap com a DeXter'}
+            {generating ? 'Organizando as iniciativas…' : 'Atualizar a trajetória com a DeXter'}
           </button>
         )}
       </section>
@@ -93,9 +93,9 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
 
   if (flags.isEmProcessamento || generating) {
     return (
-      <section className="rounded-xl border border-violet-200 bg-violet-50 p-6 text-center">
-        <p className="text-sm text-violet-800">
-          A DeXter está montando o roadmap…
+      <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+        <p className="text-sm text-emerald-800">
+          A DeXter está montando a trajetória…
         </p>
       </section>
     );
@@ -104,11 +104,11 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
   if (!flags.isAvaliacaoOk) return null;
 
   return (
-    <section className="rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50 to-amber-50 p-8 text-center shadow-sm">
-      <h3 className="text-xl font-bold text-[#4A2E80]">Avaliação completa registrada</h3>
+    <section className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-8 text-center shadow-sm">
+      <h3 className="text-xl font-bold text-[#0f5132]">Avaliação completa registrada</h3>
       <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600">
         Revise os gráficos acima. Quando o contexto e a contratação estiverem prontos, a DeXter
-        monta o roadmap a partir do diagnóstico.
+        monta a trajetória a partir do diagnóstico.
       </p>
       {!flags.isContextoOk && (
         <p className="mt-3 text-sm text-amber-800">
@@ -125,7 +125,7 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
       )}
       {flags.isErroIa && (
         <p className="mt-3 text-sm text-red-700">
-          A DeXter não conseguiu montar o roadmap. Você pode tentar novamente.
+          A DeXter não conseguiu montar a trajetória. Você pode tentar novamente.
         </p>
       )}
       {error && (
@@ -138,11 +138,11 @@ function GenesisPanel({ flags, onGenerate, generating, error }) {
         className="mt-6 rounded-lg bg-gradient-to-r from-amber-400 to-amber-600 px-8 py-3 text-sm font-bold text-black shadow disabled:cursor-not-allowed disabled:opacity-50"
         title={
           flags.podeGerarPlano || flags.isErroIa
-            ? 'Gerar roadmap com a DeXter'
-            : 'Complete o contexto e a contratação antes do roadmap'
+            ? 'Gerar a trajetória com a DeXter'
+            : 'Complete o contexto e a contratação antes da trajetória'
         }
       >
-        Gerar roadmap com a DeXter
+        Gerar a trajetória com a DeXter
       </button>
     </section>
   );
@@ -188,7 +188,7 @@ export default function Dashboard() {
     if (generatingPlan || genesis.active) return;
     if (journeyFlags.isPlanoConcluido) {
       const confirmed = window.confirm(
-        'Atualizar o roadmap substitui as sugestões ainda não iniciadas. Desafios em execução e concluídos são mantidos.',
+        'Atualizar a trajetória substitui as sugestões ainda não iniciadas. O que já está em Fazendo ou Feito permanece.',
       );
       if (!confirmed) return;
     }
@@ -412,7 +412,7 @@ export default function Dashboard() {
         <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p>
             <strong>Contexto pendente.</strong> Preencha mercado, clientes e clima organizacional
-            para a DeXter montar o roadmap.{' '}
+            para a DeXter montar a trajetória.{' '}
             <button
               type="button"
               onClick={() => setContextModalOpen(true)}

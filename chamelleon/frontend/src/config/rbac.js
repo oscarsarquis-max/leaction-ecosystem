@@ -55,6 +55,7 @@ export const ROUTE_PERMISSIONS = {
   '/professionals-manager': [ROLE_SYSADMIN, ROLE_LED],
   '/td/plan': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR],
   '/desafios': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR],
+  '/trajetoria': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR],
   '/td/kanban': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR],
   '/strategic-planning': [ROLE_SYSADMIN, ROLE_LED, ROLE_CONSULTOR],
   // Compatibilidade com rotas antigas
@@ -250,9 +251,10 @@ export function canAccessRoute(userRole, path) {
   }
   if (path.startsWith('/professionals-manager')) key = '/professionals-manager';
   if (path.startsWith('/strategic-planning')) key = '/strategic-planning';
-  if (path === '/desafios' || path.startsWith('/desafios/')) key = '/desafios';
+  if (path === '/desafios' || path.startsWith('/desafios/')) key = '/trajetoria';
+  if (path === '/trajetoria' || path.startsWith('/trajetoria/')) key = '/trajetoria';
   if (path.startsWith('/td/')) {
-    if (path.startsWith('/td/kanban')) key = '/td/kanban';
+    if (path.startsWith('/td/kanban')) key = '/trajetoria';
     else key = '/td/plan';
   }
   // Redirects legados

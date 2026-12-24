@@ -79,7 +79,7 @@ def _challenge_origin(origin_type: str | None) -> str:
         return "Gemba"
     if value == "dexter":
         return "DeXter"
-    return "Roadmap"
+    return "Diagnóstico"
 
 
 def allocation_status(active_squads: int, limit: int = SQUAD_MAX_EXECUTION_ALLOCATIONS) -> str:
@@ -580,7 +580,7 @@ def collect_dexter_today(hotspot, ticket, unstaffed, stalled, at_risk, gaps) -> 
                     f"{hotspot.get('name') or 'Uma turma'} é a turma com mais ocorrências "
                     f"nesta semana ({int(hotspot.get('count') or 0)})."
                 ),
-                "action_label": "Transformar em desafio",
+                "action_label": "Levar ao Kaizen",
                 "href": "/td/kanban",
             }
         )

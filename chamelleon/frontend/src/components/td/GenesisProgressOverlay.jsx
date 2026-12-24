@@ -41,7 +41,7 @@ export default function GenesisProgressOverlay({
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-[#166534]">Roadmap da {copy.place}</p>
             <h2 id="genesis-progress-title" className="font-display text-[22px] font-bold leading-tight text-[#0c3b22]">
-              A DeXter está montando o roadmap
+              A DeXter está montando a trajetória
             </h2>
           </div>
         </div>

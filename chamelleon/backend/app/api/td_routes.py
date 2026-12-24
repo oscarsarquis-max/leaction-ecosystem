@@ -13,12 +13,18 @@ from app.core.rbac import (
     require_role,
 )
 from app.services.desafios_service import (
+    accept_value_copy,
+    analyze_kaizen,
     assert_drag,
     board_for_tenant,
+    challenge_detail,
     conclude_challenge,
     create_challenge,
     discard_suggestion,
     move_challenge,
+    place_on_board,
+    plan_board_for_tenant,
+    propose_value_copy,
     start_challenge,
     transform_suggestion,
 )
@@ -692,3 +698,84 @@ def post_concluir_desafio(sprint_id: str):
         return _td_value_error(exc)
     except PermissionError as exc:
         return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.get("/desafios/<sprint_id>")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def get_desafio(sprint_id: str):
+    try:
+        return jsonify({"status": "ok", **challenge_detail(sprint_id)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<card_id>/analisar")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_analisar_kaizen(card_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **analyze_kaizen(card_id, payload)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<sprint_id>/quadro")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_quadro_desafio(sprint_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **place_on_board(sprint_id, bool(payload.get("on_board")))}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<sprint_id>/proposta")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_proposta_valor(sprint_id: str):
+    try:
+        return jsonify({"status": "ok", **propose_value_copy(sprint_id)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.post("/desafios/<sprint_id>/aceitar-proposta")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def post_aceitar_proposta(sprint_id: str):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"status": "ok", **accept_value_copy(sprint_id, payload)}), 200
+    except ValueError as exc:
+        return _td_value_error(exc)
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+
+@td_bp.get("/plan/trajetoria")
+@require_tenant_context
+@require_auth
+@require_role(*_TD_ROLES)
+def get_plan_trajetoria():
+    try:
+        return jsonify({"status": "ok", **plan_board_for_tenant()}), 200
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+    except Exception:
+        return jsonify({"error": "Erro ao abrir o plano da trajetória."}), 500

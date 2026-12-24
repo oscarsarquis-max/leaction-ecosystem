@@ -58,13 +58,14 @@ class DesafiosBoardTest(unittest.TestCase):
             domain = FrameworkDomain(framework_id=cls.framework_id, domain_key="cap", name_doma="Capacidade")
             db.session.add(domain)
             db.session.flush()
-            db.session.add(
-                FrameworkBlock(
-                    framework_id=cls.framework_id,
-                    domain_id=domain.id,
-                    name_bloc="AAA Primeiro",
-                )
+            block = FrameworkBlock(
+                framework_id=cls.framework_id,
+                domain_id=domain.id,
+                name_bloc="AAA Primeiro",
             )
+            db.session.add(block)
+            db.session.flush()
+            cls.block_id = block.id
             driver = OkrDriver(tenant_id=cls.tenant_id, name="Aula inteira")
             db.session.add(driver)
             db.session.flush()
@@ -171,17 +172,18 @@ class DesafiosBoardTest(unittest.TestCase):
             board = board_for_tenant()
             by_title = {card["title"]: card for card in board["cards"]}
             self.assertNotIn("Ainda no roadmap", by_title)
-            self.assertEqual(by_title["Esperando squad"]["column"], "planejado")
-            self.assertEqual(by_title["Esperando squad"]["origin"], "Roadmap")
-            self.assertEqual(by_title["Aula no gemba"]["column"], "execucao")
+            self.assertEqual(by_title["Esperando squad"]["column"], "fazer")
+            self.assertEqual(by_title["Esperando squad"]["origin"], "Diagnóstico")
+            self.assertEqual(by_title["Aula no gemba"]["column"], "fazendo")
             self.assertEqual(by_title["Aula no gemba"]["origin"], "Gemba")
-            self.assertEqual(by_title["Fechado no mês"]["column"], "concluido")
-            self.assertEqual(by_title["Quero um recreio mais calmo"]["column"], "sugestoes")
+            self.assertEqual(by_title["Fechado no mês"]["column"], "feito")
+            self.assertEqual(by_title["Quero um recreio mais calmo"]["column"], "kaizen")
             self.assertEqual(by_title["Quero um recreio mais calmo"]["origin"], "Sugestão")
             self.assertNotIn("Desafio da outra escola", by_title)
             self.assertGreaterEqual(board["backlog_count"], 1)
-            planned = [card for card in board["cards"] if card["column"] == "planejado"]
-            running = [card for card in board["cards"] if card["column"] == "execucao"]
+            self.assertTrue(any(item["title"] == "Ainda no roadmap" for item in board["backlog"]))
+            planned = [card for card in board["cards"] if card["column"] == "fazer"]
+            running = [card for card in board["cards"] if card["column"] == "fazendo"]
             self.assertEqual(board["indicators"]["execution"]["value"], len(running))
             self.assertIn("Gemba", board["indicators"]["execution"]["hint"])
             self.assertEqual(board["indicators"]["planned"]["value"], len(planned))
@@ -197,19 +199,19 @@ class DesafiosBoardTest(unittest.TestCase):
 
     def test_transicoes_e_comecar_sem_squad(self):
         with self.assertRaises(ValueError) as forbidden:
-            assert_drag("suggestion", "sugestoes", "execucao")
-        self.assertIn("pular", str(forbidden.exception).lower())
+            assert_drag("suggestion", "kaizen", "fazendo")
+        self.assertIn("kaizen", str(forbidden.exception).lower())
         context = self._open()
         try:
             with self.assertRaises(ValueError) as jump:
-                move_challenge(str(self.planned_id), "concluido", confirm=True)
+                move_challenge(str(self.planned_id), "feito", confirm=True)
             self.assertIn("não é permitida", str(jump.exception).lower())
             with self.assertRaises(ValueError) as squad:
                 start_challenge(str(self.planned_id))
             self.assertIn("SprintSquad", str(squad.exception))
             running = db.session.get(TdSprint, self.running_id)
             with self.assertRaises(ValueError) as back:
-                move_challenge(str(running.id), "planejado", confirm=False)
+                move_challenge(str(running.id), "fazer", confirm=False)
             self.assertIn("Confirme", str(back.exception))
             po = Professional(tenant_id=self.tenant_id, name="Helena Costa", role="PO", email=f"po-{self.suffix}@example.com")
             sm = Professional(tenant_id=self.tenant_id, name="Caio Lima", role="Scrum_Master", email=f"sm-{self.suffix}@example.com")
@@ -241,13 +243,23 @@ class DesafiosBoardTest(unittest.TestCase):
             seen = next(item for item in mine if item["id"] == str(extra.id))
             self.assertEqual(seen["status"], "descartada")
             self.assertEqual(seen["discard_reason"], "Já está no plano")
-            turned = transform_suggestion(str(self.suggestion_id), {"title": "Recreio mais calmo", "kr_id": str(self.kr_id), "owner_name": "Marina Dias"})
+            with self.assertRaises(ValueError):
+                transform_suggestion(str(self.suggestion_id), {"title": "Recreio mais calmo", "kr_id": str(self.kr_id), "owner_name": "Marina Dias"})
+            turned = transform_suggestion(
+                str(self.suggestion_id),
+                {
+                    "title": "O recreio fica mais calmo para quem brinca",
+                    "kr_id": str(self.kr_id),
+                    "owner_name": "Marina Dias",
+                    "block_id": str(self.block_id),
+                },
+            )
             self.assertEqual(turned["suggestion"]["status"], "transformada")
             sprint = db.session.get(TdSprint, uuid.UUID(turned["sprint"]["id"]))
             self.assertEqual(sprint.kanban_stage, TdKanbanStage.PLANEJADA.value)
             self.assertEqual(sprint.origin_type, TdOriginType.SUGESTAO.value)
             self.assertEqual(sprint.origin_ref_id, self.suggestion_id)
-            self.assertEqual(sprint.framework_block_id, None)
+            self.assertEqual(sprint.framework_block_id, self.block_id)
         finally:
             context.pop()
 
@@ -264,7 +276,7 @@ class DesafiosBoardTest(unittest.TestCase):
             self.assertIn("1 aula interrompida nos últimos", sprint.description)
             self.assertNotIn("registro", sprint.description)
             card = next(item for item in board_for_tenant()["cards"] if item["id"] == str(sprint.id))
-            self.assertEqual(card["column"], "planejado")
+            self.assertEqual(card["column"], "kaizen")
             self.assertEqual(card["origin"], "Gemba")
             self.assertEqual(card["flag"], "Subiu do Gemba")
             self.assertEqual(card["kr"], "Aulas sem interrupção")

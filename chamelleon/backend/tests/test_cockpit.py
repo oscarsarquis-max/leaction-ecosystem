@@ -452,13 +452,13 @@ class CockpitTests(unittest.TestCase):
         self.assertEqual(uncovered, ["Dados", "Estratégia"])
 
         self.assertEqual([row["stage"] for row in cockpit["challenges"]], ["Em execução", "Planejado"])
-        self.assertEqual([row["origin"] for row in cockpit["challenges"]], ["Gemba", "Roadmap"])
+        self.assertEqual([row["origin"] for row in cockpit["challenges"]], ["Gemba", "Diagnóstico"])
         planned = cockpit["challenges"][1]
         self.assertEqual(planned["activities_done"], 1)
         self.assertEqual(planned["activities_total"], 2)
         self.assertEqual(planned["kr"], "Aumentar o PPC")
         self.assertFalse(planned["has_squad"])
-        self.assertEqual(cockpit["challenge_counts"], {"Roadmap": 1, "Gemba": 1, "total": 2})
+        self.assertEqual(cockpit["challenge_counts"], {"Diagnóstico": 1, "Gemba": 1, "total": 2})
 
         by_domain = {row["domain"]: row for row in cockpit["gap_coverage"]}
         self.assertEqual(by_domain["Estratégia"]["present"], 3.0)

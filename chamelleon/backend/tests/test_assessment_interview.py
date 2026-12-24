@@ -562,8 +562,9 @@ class GlossaryDisplayTests(unittest.TestCase):
         self.assertIn("TD", source)
         self.assertIn("transformação digital", shown)
         self.assertNotIn(" TD ", f" {shown} ")
-        self.assertIn("jeito da escola se organizar", shown)
+        self.assertIn("forma de a escola criar e oferecer seus programas", shown)
         self.assertNotIn("modelo de negócio", shown)
+        self.assertNotIn("jeito da escola se organizar", shown)
         self.assertIn("referência entre as escolas", shown)
         self.assertNotIn("mercado", shown)
 

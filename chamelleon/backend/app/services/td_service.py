@@ -144,16 +144,6 @@ class TdService:
             stage = str(payload.get("kanban_stage") or "").strip()
             self._validate_stage(stage)
             if (
-                stage in TD_KANBAN_BOARD_STAGES
-                and sprint.kanban_stage == TdKanbanStage.BACKLOG.value
-                and stage != TdKanbanStage.BACKLOG.value
-            ):
-                if self._count_board_sprints(exclude_sprint_id=sprint.id) >= TD_GENESE_MAX_SPRINTS:
-                    raise ValueError(
-                        f"O Kanban já possui {TD_GENESE_MAX_SPRINTS} sprints ativas. "
-                        "Conclua ou devolva uma sprint antes de promover outra."
-                    )
-            if (
                 stage == TdKanbanStage.EXECUCAO.value
                 and sprint.kanban_stage != TdKanbanStage.EXECUCAO.value
             ):
@@ -203,11 +193,7 @@ class TdService:
         sprint = self._get_sprint_or_404(sprint_id)
         if sprint.kanban_stage != TdKanbanStage.BACKLOG.value:
             raise ValueError("Somente sprints em Backlog podem ser promovidas ao planejamento.")
-        if self._count_board_sprints() >= TD_GENESE_MAX_SPRINTS:
-            raise ValueError(
-                f"Limite de {TD_GENESE_MAX_SPRINTS} sprints no Kanban atingido. "
-                "Conclua ou reorganize o quadro antes de promover outra sprint."
-            )
+        # Sem trava de quantidade: o alerta de foco fica no quadro, acima de TD_FOCUS_ALERT_LIMIT.
         return self.update_sprint(
             sprint_id,
             {"kanban_stage": TdKanbanStage.PLANEJADA.value},

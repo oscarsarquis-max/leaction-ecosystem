@@ -19,6 +19,7 @@ export default function TdSprintSquadSection({
   initialSquad = null,
   onSaved,
   onError,
+  plain = false,
 }) {
   const [professionals, setProfessionals] = useState([]);
   const [poId, setPoId] = useState(initialSquad?.po_id || '');
@@ -101,7 +102,7 @@ export default function TdSprintSquadSection({
         sm_id: smId || null,
         member_ids: memberIds,
       });
-      setLocalMsg('Squad salva com sucesso.');
+      setLocalMsg(plain ? 'Equipe salva.' : 'Squad salva com sucesso.');
       onSaved?.(res.squad);
     } catch (err) {
       const msg = err.message || 'Falha ao salvar a Squad.';
@@ -123,13 +124,19 @@ export default function TdSprintSquadSection({
     <section className="rounded-xl border border-chameleon/40 bg-gradient-to-br from-chameleon/10 to-white p-4">
       <header className="mb-3">
         <h3 className="text-sm font-black uppercase tracking-wide text-chameleon-dark">
-          Formação da Equipe (Squad)
+          {plain ? 'Equipe' : 'Formação da Equipe (Squad)'}
         </h3>
         <p className="mt-1 text-xs text-slate-600">
-          Cada sprint tem uma Squad exclusiva (1:1). Constitui-se no{' '}
-          <strong>planejamento</strong> e pode ser ajustada a qualquer momento na{' '}
-          <strong>execução</strong>. Obrigatório: Product Owner e Scrum Master. Até{' '}
-          {SQUAD_MAX_SPECIALISTS} especialistas · total máximo 8.
+          {plain
+            ? `Cada iniciativa tem a própria equipe. Obrigatório: quem é dono e quem acompanha. Até ${SQUAD_MAX_SPECIALISTS} pessoas de apoio.`
+            : (
+              <>
+                Cada sprint tem uma Squad exclusiva (1:1). Constitui-se no{' '}
+                <strong>planejamento</strong> e pode ser ajustada a qualquer momento na{' '}
+                <strong>execução</strong>. Obrigatório: Product Owner e Scrum Master. Até{' '}
+                {SQUAD_MAX_SPECIALISTS} especialistas · total máximo 8.
+              </>
+            )}
         </p>
       </header>
 
@@ -140,13 +147,13 @@ export default function TdSprintSquadSection({
       ) : (
         <div className="space-y-3">
           <label className="block text-xs font-bold text-slate-700">
-            Product Owner
+            {plain ? 'Dono' : 'Product Owner'}
             <select
               value={poId}
               onChange={(e) => setPoId(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
-              <option value="">Selecione o PO…</option>
+              <option value="">{plain ? 'Escolha o dono' : 'Selecione o PO…'}</option>
               {pos.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -155,19 +162,19 @@ export default function TdSprintSquadSection({
             </select>
             {pos.length === 0 && (
               <span className="mt-1 block text-[11px] font-normal text-amber-700">
-                Nenhum profissional com cargo PO no pool.
+                {plain ? 'Ninguém cadastrado para ser dono.' : 'Nenhum profissional com cargo PO no pool.'}
               </span>
             )}
           </label>
 
           <label className="block text-xs font-bold text-slate-700">
-            Scrum Master
+            {plain ? 'Quem acompanha' : 'Scrum Master'}
             <select
               value={smId}
               onChange={(e) => setSmId(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
-              <option value="">Selecione o SM…</option>
+              <option value="">{plain ? 'Escolha quem acompanha' : 'Selecione o SM…'}</option>
               {sms.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -176,14 +183,14 @@ export default function TdSprintSquadSection({
             </select>
             {sms.length === 0 && (
               <span className="mt-1 block text-[11px] font-normal text-amber-700">
-                Nenhum profissional com cargo Scrum Master no pool.
+                {plain ? 'Ninguém cadastrado para acompanhar.' : 'Nenhum profissional com cargo Scrum Master no pool.'}
               </span>
             )}
           </label>
 
           <div>
             <p className="text-xs font-bold text-slate-700">
-              Equipe técnica ({memberIds.length}/{SQUAD_MAX_SPECIALISTS})
+              {plain ? 'Equipe de apoio' : 'Equipe técnica'} ({memberIds.length}/{SQUAD_MAX_SPECIALISTS})
             </p>
             <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
               {specialists.length === 0 && (
@@ -221,7 +228,7 @@ export default function TdSprintSquadSection({
             onClick={handleSave}
             className="w-full rounded-lg bg-chameleon px-3 py-2 text-sm font-semibold text-white hover:bg-chameleon-dark disabled:opacity-50"
           >
-            {saving ? 'Salvando Squad…' : 'Salvar / atualizar Squad desta sprint'}
+            {saving ? 'Salvando a equipe…' : plain ? 'Salvar a equipe' : 'Salvar / atualizar Squad desta sprint'}
           </button>
           {localMsg && (
             <p className="text-center text-xs font-medium text-emerald-700">{localMsg}</p>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import RequireActiveCompany from './components/RequireActiveCompany';
@@ -30,8 +30,9 @@ import OperationalSitesManager from './pages/OperationalSitesManager';
 import OperationalPlanning from './pages/OperationalPlanning';
 import OperationalReports from './pages/OperationalReports';
 import Desafios from './pages/Desafios';
+import TrajetoriaAnalise from './pages/TrajetoriaAnalise';
+import TrajetoriaIniciativa from './pages/TrajetoriaIniciativa';
 import TdPlanManager from './pages/TdPlanManager';
-import TdKanban from './pages/TdKanban';
 import ProfessionalsManager from './pages/ProfessionalsManager';
 import OkrDashboard from './pages/OkrDashboard';
 import SysadminOverview from './pages/SysadminOverview';
@@ -39,6 +40,11 @@ import SelecionarEmpresa from './pages/SelecionarEmpresa';
 import KaizenPortfolio from './pages/KaizenPortfolio';
 import SysadminAgents from './pages/SysadminAgents';
 import SectorBenchmark from './pages/SectorBenchmark';
+
+function LegacyChallengeRedirect() {
+  const { id } = useParams();
+  return <Navigate to={id ? `/trajetoria/${id}` : '/trajetoria'} replace />;
+}
 
 function KaizenRoute() {
   const { systemRole, loading } = useAuth();
@@ -305,12 +311,34 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="desafios" element={<Navigate to="/trajetoria" replace />} />
+        <Route path="desafios/:id" element={<LegacyChallengeRedirect />} />
         <Route
-          path="desafios"
+          path="trajetoria"
           element={
-            <ProtectedRoute roles={ROUTE_PERMISSIONS['/desafios']}>
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/trajetoria']}>
               <RequireActiveCompany>
                 <Desafios />
+              </RequireActiveCompany>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="trajetoria/kaizen/:id"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/trajetoria']}>
+              <RequireActiveCompany>
+                <TrajetoriaAnalise />
+              </RequireActiveCompany>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="trajetoria/:id"
+          element={
+            <ProtectedRoute roles={ROUTE_PERMISSIONS['/trajetoria']}>
+              <RequireActiveCompany>
+                <TrajetoriaIniciativa />
               </RequireActiveCompany>
             </ProtectedRoute>
           }
@@ -325,16 +353,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="td/kanban"
-          element={
-            <ProtectedRoute roles={ROUTE_PERMISSIONS['/td/kanban']}>
-              <RequireActiveCompany>
-                <TdKanban />
-              </RequireActiveCompany>
-            </ProtectedRoute>
-          }
-        />
+        <Route path="td/kanban" element={<Navigate to="/trajetoria" replace />} />
         {/* Compatibilidade: rotas antigas redirecionam para a Área Operacional */}
         <Route path="operational-planning" element={<Navigate to="/operational/planning" replace />} />
         <Route path="operational-reports" element={<Navigate to="/operational/reports" replace />} />

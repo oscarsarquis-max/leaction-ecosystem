@@ -81,12 +81,6 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
       roles: ROUTE_PERMISSIONS['/'],
     },
     {
-      label: 'Desafios',
-      to: '/desafios',
-      icon: 'desafios',
-      roles: ROUTE_PERMISSIONS['/desafios'],
-    },
-    {
       label: 'Diagnóstico',
       icon: 'diagnostico',
       children: [
@@ -112,18 +106,12 @@ export function buildLeadNavGroups(journey, systemRole = ROLE_LED, options = {})
       ],
     },
     {
-      label: 'Roadmap',
+      label: 'Trajetória',
       icon: 'roadmap',
       children: [
-        child('/td/plan', 'Plano de transformação', ROUTE_PERMISSIONS['/td/plan']),
-        child(
-          '/td/kanban',
-          education ? 'Execução das sprints' : 'Execução',
-          ROUTE_PERMISSIONS['/td/kanban'],
-        ),
-        ...(education
-          ? [child('/professionals-manager', 'Time da transformação', ROUTE_PERMISSIONS['/professionals-manager'])]
-          : []),
+        child('/trajetoria', 'Quadro', ROUTE_PERMISSIONS['/trajetoria']),
+        child('/td/plan', 'Plano da trajetória', ROUTE_PERMISSIONS['/td/plan']),
+        child('/professionals-manager', 'Time da transformação', ROUTE_PERMISSIONS['/professionals-manager']),
       ],
     },
     {

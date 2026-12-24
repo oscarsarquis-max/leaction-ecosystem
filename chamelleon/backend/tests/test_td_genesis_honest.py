@@ -401,6 +401,12 @@ class HonestGenesisTests(unittest.TestCase):
                 sum(1 for row in sprints if (row.goals_payload or {}).get("recomendada_onda1")),
                 3,
             )
+            diagnostic = [row for row in sprints if not (row.goals_payload or {}).get("gemba_driven")]
+            on_board = [row for row in diagnostic if row.kanban_stage == TdKanbanStage.PLANEJADA.value]
+            in_backlog = [row for row in diagnostic if row.kanban_stage == TdKanbanStage.BACKLOG.value]
+            self.assertLessEqual(len(on_board), 5)
+            self.assertEqual(len(on_board) + len(in_backlog), len(diagnostic))
+            self.assertTrue(all((row.goals_payload or {}).get("priority_reason") for row in diagnostic))
             self.assertTrue(all("[DIM" not in row.title and "[TÁTICO" not in row.title for row in sprints))
             prompt = prompts[-1]
             self.assertNotIn("DEVES", prompt)

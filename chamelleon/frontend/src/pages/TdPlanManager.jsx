@@ -2,22 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import GenesisProgressOverlay from '../components/td/GenesisProgressOverlay';
 import TdReadinessChecklist from '../components/td/TdReadinessChecklist';
-import TdSprintModal, { TdToast } from '../components/td/TdSprintModal';
-import TdSprintRationaleModal, {
-  TdSprintRationaleLink,
-} from '../components/td/TdSprintRationaleModal';
-import {
-  extractTopGaps,
-  formatSprintBlockLabel,
-  humanSprintTitle,
-  groupSprintsByDimensionDomain,
-  resolvePlanBacklog,
-  TD_STAGE,
-} from '../constants/td';
 import { useAuth } from '../context/AuthContext';
 import { useGenesisProgress } from '../hooks/useGenesisProgress';
 import { findingsFromSnapshot } from '../utils/managerText';
-import { generateTdPlan, getTdPlan, getTdReadinessStatus, listTdSprints, promoteTdSprintToPlanning } from '../services/tdApi';
+import { apiRequest } from '../services/api';
+import { generateTdPlan, getTdPlan, getTdReadinessStatus } from '../services/tdApi';
+import { plainLabel } from '../utils/managerText';
+
+function fullName(value) {
+  return plainLabel(String(value || '').replace(/\s*\([^)]*\)/g, '').trim());
+}
+
+const GROUPS = [
+  { key: 'agir_agora', name: 'Agir agora', hint: 'Urgência alta e prática ainda abaixo do limiar.', bg: '#fef2f2', bd: '#fecaca', fg: '#991b1b' },
+  { key: 'fortalecer', name: 'Fortalecer', hint: 'A prática já existe e a urgência pede avanço.', bg: '#fff7ed', bd: '#fed7aa', fg: '#9a3412' },
+  { key: 'sustentar', name: 'Sustentar', hint: 'A prática atual já cobre a urgência.', bg: '#f0fdf4', bd: '#bbf7d0', fg: '#166534' },
+  { key: 'acompanhar', name: 'Acompanhar', hint: 'A urgência ainda não pede uma iniciativa.', bg: '#f8fafc', bd: '#e2e8f0', fg: '#334155' },
+];
 
 export default function TdPlanManager() {
   const { journey, refreshProfile } = useAuth();
@@ -26,25 +27,24 @@ export default function TdPlanManager() {
     () => import.meta.env.DEV && new URLSearchParams(location.search).get('preview') === 'geracao',
   );
   const [plan, setPlan] = useState(null);
-  const [backlog, setBacklog] = useState([]);
-  const [allSprints, setAllSprints] = useState([]);
+  const [trajetoria, setTrajetoria] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
-  const [toast, setToast] = useState({ message: '', tone: 'dark' });
-  const [selected, setSelected] = useState(null);
-  const [rationaleSprint, setRationaleSprint] = useState(null);
   const [readiness, setReadiness] = useState(null);
   const [readinessLoading, setReadinessLoading] = useState(true);
+  const [openSustain, setOpenSustain] = useState(false);
+  const [openWatch, setOpenWatch] = useState(false);
 
   const statusIa = (journey?.status_ia || '').toUpperCase();
   const isProcessing = statusIa === 'PENDENTE' || statusIa === 'PROCESSANDO';
   const iaReady = readiness?.is_ready === true;
+
   const loadReadiness = useCallback(async () => {
     setReadinessLoading(true);
     try {
-      const data = await getTdReadinessStatus();
-      setReadiness(data);
+      setReadiness(await getTdReadinessStatus());
     } catch {
       setReadiness(null);
     } finally {
@@ -56,21 +56,13 @@ export default function TdPlanManager() {
     setLoading(true);
     setError('');
     try {
-      const [planRes, backlogRes] = await Promise.all([
-        getTdPlan(),
-        listTdSprints(TD_STAGE.BACKLOG),
-      ]);
-      const activePlan = planRes.plan || null;
-      setPlan(activePlan);
-      const planSprints = activePlan?.sprints || [];
-      setAllSprints(planSprints);
-      setBacklog(
-        resolvePlanBacklog(planSprints, backlogRes, activePlan?.survey_snapshot),
-      );
+      const [planRes, board] = await Promise.all([getTdPlan(), apiRequest('/td/plan/trajetoria')]);
+      setPlan(planRes.plan || null);
+      setTrajetoria(board);
+      const first = (board.pares || [])[0];
+      setSelected((current) => current || first || null);
     } catch (err) {
-      setError(err.message || 'Erro ao carregar o Plano Diretor de TD.');
-      setPlan(null);
-      setBacklog([]);
+      setError(err.message || 'Não foi possível abrir o plano da trajetória.');
     } finally {
       setLoading(false);
     }
@@ -79,23 +71,14 @@ export default function TdPlanManager() {
   const genesis = useGenesisProgress({
     onComplete: async () => {
       setGenerating(false);
-      if (typeof refreshProfile === 'function') {
-        await refreshProfile({ background: true });
-      }
+      if (typeof refreshProfile === 'function') await refreshProfile({ background: true });
       await load();
       await loadReadiness();
-      setToast({
-        message: 'Roadmap organizado pela DeXter.',
-        tone: 'success',
-      });
     },
     onError: async (message) => {
       setError(message);
       setGenerating(false);
-      setToast({ message, tone: 'error' });
-      if (typeof refreshProfile === 'function') {
-        await refreshProfile({ background: true });
-      }
+      if (typeof refreshProfile === 'function') await refreshProfile({ background: true });
     },
   });
 
@@ -103,44 +86,6 @@ export default function TdPlanManager() {
     load();
     loadReadiness();
   }, [load, loadReadiness]);
-
-  const gaps = useMemo(
-    () => extractTopGaps(plan?.survey_snapshot),
-    [plan?.survey_snapshot],
-  );
-  const grouped = useMemo(() => groupSprintsByDimensionDomain(backlog), [backlog]);
-  const kanbanCount = useMemo(
-    () => allSprints.filter((s) => s.kanban_stage !== TD_STAGE.BACKLOG && s.kanban_stage !== TD_STAGE.CONCLUIDA).length,
-    [allSprints],
-  );
-
-  async function handlePromoteToPlanning(sprintId) {
-    setError('');
-    try {
-      await promoteTdSprintToPlanning(sprintId);
-      await load();
-      setToast({
-        message: 'Sprint promovida para a coluna Planejadas no Kanban.',
-        tone: 'success',
-      });
-    } catch (err) {
-      setError(err.message || 'Não foi possível promover a sprint.');
-      setToast({ message: err.message || 'Falha ao promover.', tone: 'error' });
-    }
-  }
-
-  async function handleGenerateAiPlan() {
-    if (generating || genesis.active || isProcessing || !iaReady) return;
-    if (plan) {
-      const confirmed = window.confirm(
-        'Atualizar o roadmap substitui as sugestões ainda não iniciadas. Desafios em execução e concluídos são mantidos.',
-      );
-      if (!confirmed) return;
-    }
-    setGenerating(true);
-    setError('');
-    genesis.start(() => generateTdPlan({ force: true }));
-  }
 
   useEffect(() => {
     if (generating || genesis.active) return;
@@ -150,229 +95,174 @@ export default function TdPlanManager() {
     }
   }, [isProcessing, generating, genesis.active, genesis.resume]);
 
+  const pares = trajetoria?.pares || plan?.survey_snapshot?.pares || [];
+  const grouped = useMemo(() => {
+    const map = Object.fromEntries(GROUPS.map((group) => [group.key, []]));
+    for (const row of pares) {
+      if (map[row.quadrante]) map[row.quadrante].push(row);
+    }
+    return map;
+  }, [pares]);
+
+  async function handleGenerate() {
+    if (generating || genesis.active || isProcessing || !iaReady) return;
+    if (plan) {
+      const confirmed = window.confirm(
+        'Atualizar a trajetória substitui as sugestões ainda não iniciadas. O que já está em Fazendo ou Feito permanece.',
+      );
+      if (!confirmed) return;
+    }
+    setGenerating(true);
+    setError('');
+    genesis.start(() => generateTdPlan({ force: true }));
+  }
+
+  async function toggle(item, onBoard) {
+    setError('');
+    try {
+      await apiRequest(`/td/desafios/${item.id}/quadro`, {
+        method: 'POST',
+        body: JSON.stringify({ on_board: onBoard }),
+      });
+      await load();
+    } catch (err) {
+      setError(err.message || 'Não foi possível mudar o lugar da iniciativa.');
+    }
+  }
+
+  const linked = selected
+    ? (trajetoria?.items || []).find((item) => {
+      const theme = fullName(item.theme);
+      const domain = fullName(selected.domain_name);
+      const dimension = fullName(selected.dimension_name);
+      return theme && domain && theme.includes(domain) && (!dimension || theme.includes(dimension));
+    })
+    : null;
+
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5 px-4 py-6 text-[#0c1a13] md:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Transformação Digital
+        <div className="max-w-3xl">
+          <h1 className="font-display text-3xl tracking-tight">Plano da trajetória</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#4b5a52]">
+            A DeXter cruza o que se faz hoje com o que foi marcado como urgente. Daí saem as iniciativas, em ordem de importância: as 5 primeiras vão para o quadro, as outras ficam no backlog até a escolha.
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Plano Diretor e Backlog
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Cada desafio nasce planejado. Os três primeiros ficam marcados como recomendados
-            para você começar. O que já está em execução ou concluído permanece quando o roadmap
-            é atualizado.
-          </p>
-          {allSprints.length > 0 && (
-            <p className="mt-2 text-xs text-slate-500">
-              {allSprints.length} sprint(s) no plano · {backlog.length} em backlog ·{' '}
-              {kanbanCount} no Kanban
-            </p>
-          )}
-          {statusIa && (
-            <p className="mt-2 text-xs font-medium text-slate-500">
-              status_ia: <span className="text-slate-800">{statusIa}</span>
-            </p>
-          )}
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3 sm:w-auto">
           <TdReadinessChecklist readiness={readiness} loading={readinessLoading} />
           <button
             type="button"
-            onClick={handleGenerateAiPlan}
+            onClick={handleGenerate}
             disabled={generating || genesis.active || isProcessing || !iaReady}
-            className={`rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
-              iaReady
-                ? 'bg-slate-900 ring-2 ring-amber-300 ring-offset-2 hover:bg-slate-800 hover:shadow-md'
-                : 'bg-slate-900'
-            }`}
+            className="rounded-xl bg-[#15803d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             {generating || genesis.active || isProcessing
-              ? 'Organizando os desafios…'
+              ? 'A DeXter está montando a trajetória…'
               : plan
-                ? 'Atualizar roadmap com a DeXter'
-                : 'Gerar roadmap com a DeXter'}
+                ? 'Atualizar a trajetória com a DeXter'
+                : 'Gerar a trajetória com a DeXter'}
           </button>
         </div>
       </header>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error}
-        </div>
-      )}
+      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
-      <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              Maiores gaps da organização
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Domínios oficiais: Estratégia, Cultura, Processos, Tecnologia, Dados e
-              Clientes.
-            </p>
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="rounded-2xl border border-[#e2e7e1] bg-white p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-lg font-bold">Urgência × prática atual</h2>
+            <span className="text-xs text-[#5d6b63]">{pares.length} temas do diagnóstico · clique num tema</span>
           </div>
-          {plan?.created_at && (
-            <p className="text-xs text-slate-500">
-              Plano desde {new Date(plan.created_at).toLocaleDateString('pt-BR')}
-            </p>
+          {loading ? <p className="mt-4 text-sm text-[#5d6b63]">Carregando a matriz…</p> : (
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {GROUPS.map((group) => (
+                <div key={group.key} className="rounded-2xl border p-3" style={{ background: group.bg, borderColor: group.bd }}>
+                  <div className="flex justify-between text-sm font-extrabold" style={{ color: group.fg }}>
+                    <span>{group.name}</span>
+                    <span>{grouped[group.key].length}</span>
+                  </div>
+                  <p className="mt-1 text-[12px] text-[#4b5a52]">{group.hint}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {grouped[group.key].map((row) => (
+                      <button
+                        key={`${row.dimension_name}-${row.domain_name}`}
+                        type="button"
+                        className="rounded-full border border-white bg-white px-2 py-1 text-[11.5px] font-semibold"
+                        onClick={() => setSelected(row)}
+                      >
+                        {fullName(row.dimension_name)} · {fullName(row.domain_name)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
-
-        {loading ? (
-          <p className="mt-6 text-sm text-slate-500">Carregando gaps…</p>
-        ) : gaps.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-            Nenhum roadmap ainda. Conclua o diagnóstico e peça o roadmap à DeXter.
-          </div>
-        ) : (
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {gaps.map((gap) => (
-              <article
-                key={gap.domain}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Domínio
-                </p>
-                <h3 className="mt-1 font-semibold text-slate-900">{gap.domain}</h3>
-                <div className="mt-3 flex items-baseline gap-3">
-                  {gap.gap != null && !Number.isNaN(gap.gap) && (
-                    <p className="text-2xl font-bold text-amber-700">{gap.gap.toFixed(1)}</p>
-                  )}
-                  <p className="text-xs text-slate-500">
-                    {gap.score != null && !Number.isNaN(gap.score)
-                      ? `Score atual: ${gap.score.toFixed(1)}`
-                      : 'Gap priorizado'}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+        <aside className="rounded-2xl border border-[#e2e7e1] bg-white p-5">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-[#5d6b63]">Tema selecionado</p>
+          {selected ? (
+            <>
+              <h3 className="mt-2 font-display text-lg font-bold">{fullName(selected.dimension_name)} · {fullName(selected.domain_name)}</h3>
+              <p className="mt-2 text-sm">Hoje: {selected.presente}</p>
+              <p className="text-sm">Urgência: {selected.urgencia}</p>
+              <p className="mt-3 text-xs font-bold">O que foi dito</p>
+              {(selected.falas || []).map((fala) => (
+                <p key={fala} className="mt-1 rounded-lg bg-[#f0f7f2] px-3 py-2 text-sm">“{fala}”</p>
+              ))}
+              <p className="mt-3 text-xs font-bold">Iniciativa ligada</p>
+              <p className="text-sm">{linked?.title || 'Ainda sem iniciativa ligada.'}</p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-[#5d6b63]">Clique num tema da matriz.</p>
+          )}
+        </aside>
       </section>
 
-      <section>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Backlog geral (todas as pendências)</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Sprints fora do Kanban (após as 12 priorizadas). Use{' '}
-              <span className="font-medium">Colocar em planejamento</span> para enviar à coluna
-              Planejadas quando houver vaga (máx. 12 no quadro).
-            </p>
-          </div>
-          <p className="text-xs font-medium text-slate-500">
-            {backlog.length} sprint{backlog.length === 1 ? '' : 's'}
-          </p>
+      <section className="overflow-hidden rounded-2xl border border-[#e2e7e1] bg-white">
+        <div className="p-4">
+          <h2 className="font-display text-lg font-bold">Iniciativas do plano</h2>
+          <p className="mt-1 text-sm text-[#4b5a52]">Ordem de importância da DeXter. A chave leva ao quadro ou devolve ao backlog; a posição não muda.</p>
+          {trajetoria?.priority_rule && <p className="mt-2 text-[12.5px] text-[#33433a]">{trajetoria.priority_rule}</p>}
         </div>
-
-        {loading ? (
-          <p className="text-sm text-slate-500">Carregando backlog…</p>
-        ) : grouped.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
-            {allSprints.length > 0 ? (
-              <>
-                Nenhuma sprint em Backlog — {kanbanCount} sprint(s) já estão no Kanban.
-                {' '}
-                Use <span className="font-medium">Gerar/Atualizar Plano de TD com IA</span> para
-                materializar o backlog completo por par dimensão×domínio.
-              </>
+        {(trajetoria?.items || []).map((item) => (
+          <div key={item.id} className="grid gap-2 border-t border-[#eef1ed] px-4 py-3 md:grid-cols-[48px_minmax(0,1fr)_120px_160px]">
+            <span className="font-display font-bold text-[#1d4ed8]">{item.priority_rank || '—'}</span>
+            <div>
+              {item.priority_reason && <p className="text-[12px] font-semibold text-[#92400e]">{item.priority_reason}</p>}
+              <p className="text-sm font-bold">{item.title}</p>
+              {item.block && <p className="text-[12px] text-[#0f5132]"><strong>Bloco de construção:</strong> {item.block}</p>}
+              <p className="text-[12px] text-[#4b5a52]">{fullName(item.theme)}</p>
+            </div>
+            <span className="text-sm">{item.kr}</span>
+            {item.selector ? (
+              <button
+                type="button"
+                className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]"
+                onClick={() => toggle(item, item.column !== 'fazer')}
+              >
+                {item.column === 'fazer' ? 'No quadro' : 'No backlog'}
+              </button>
             ) : (
-              <>Nenhum desafio no backlog. Gere o roadmap com a DeXter para organizar os próximos.</>
+              <span className="text-sm font-bold">{item.state}</span>
             )}
           </div>
-        ) : (
-          <div className="space-y-6">
-            {grouped.map(({ dimensionName, domainName, sprints }) => (
-              <div key={`${dimensionName}|${domainName}`}>
-                <div className="mb-3 flex items-center gap-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
-                    {dimensionName ? `${dimensionName} × ` : ''}
-                    {domainName}
-                  </h3>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                    {sprints.length}
-                  </span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {sprints.map((sprint) => {
-                    const block = formatSprintBlockLabel(sprint);
-                    const title = humanSprintTitle(sprint.title) || sprint.title;
-                    const showBlock =
-                      block?.dimBlock &&
-                      block.dimBlock.toLowerCase() !== String(title).trim().toLowerCase();
-                    return (
-                      <article
-                        key={sprint.id}
-                        className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelected(sprint)}
-                          className="w-full text-left"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="font-semibold text-slate-900">{title}</h4>
-                            <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                              {sprint.origin_type === 'kaizen_emergent' ? 'Emergente' : 'Baseline'}
-                            </span>
-                          </div>
-                          {showBlock && (
-                            <p className="mt-2 text-xs font-medium text-chameleon-dark">{block.dimBlock}</p>
-                          )}
-                          {block?.meta?.deliverableName &&
-                            humanSprintTitle(block.meta.deliverableName).toLowerCase() !==
-                              String(title).trim().toLowerCase() && (
-                            <p className="mt-1 text-[11px] text-slate-500">
-                              Entregável: {humanSprintTitle(block.meta.deliverableName)}
-                            </p>
-                          )}
-                          {block?.meta?.gapFp != null && (
-                            <p className="mt-1 text-xs font-semibold text-amber-700">
-                              Gap F−P: {Number(block.meta.gapFp).toFixed(2)}
-                            </p>
-                          )}
-                          {sprint.description && (
-                            <p className="mt-2 line-clamp-3 text-sm text-slate-600">
-                              {sprint.description}
-                            </p>
-                          )}
-                        </button>
-                        <TdSprintRationaleLink
-                          sprint={sprint}
-                          onOpen={setRationaleSprint}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handlePromoteToPlanning(sprint.id)}
-                          className="mt-2 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-                        >
-                          Colocar em planejamento (Kanban)
-                        </button>
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        ))}
       </section>
 
-      <TdSprintModal sprint={selected} onClose={() => setSelected(null)} />
-      <TdSprintRationaleModal
-        sprint={rationaleSprint}
-        onClose={() => setRationaleSprint(null)}
-      />
-      <TdToast
-        message={toast.message}
-        tone={toast.tone}
-        onClose={() => setToast({ message: '', tone: 'dark' })}
-      />
+      <section className="rounded-2xl border border-[#e2e7e1] bg-white p-4">
+        <button type="button" className="text-sm font-bold" onClick={() => setOpenSustain((value) => !value)}>Pontos a sustentar</button>
+        {openSustain && (trajetoria?.pontos_a_sustentar || []).map((row) => (
+          <p key={`${row.dimension_name}-${row.domain_name}`} className="mt-2 text-sm">{fullName(row.dimension_name)} · {fullName(row.domain_name)}</p>
+        ))}
+      </section>
+      <section className="rounded-2xl border border-[#e2e7e1] bg-white p-4">
+        <button type="button" className="text-sm font-bold" onClick={() => setOpenWatch((value) => !value)}>Sem urgência agora</button>
+        {openWatch && (trajetoria?.sem_urgencia_agora || []).map((row) => (
+          <p key={`${row.dimension_name}-${row.domain_name}`} className="mt-2 text-sm">{fullName(row.dimension_name)} · {fullName(row.domain_name)}</p>
+        ))}
+      </section>
+
       <GenesisProgressOverlay
         visible={genesis.visible || showPreview}
         progress={showPreview && !genesis.visible ? 66 : genesis.progress}

@@ -305,7 +305,7 @@ export default function Layout() {
       })
     : null;
   const leadItems = rawLead?.map((item) => (
-    item.to === '/desafios' && pendingSuggestions > 0
+    (item.to === '/trajetoria' || item.children?.some((child) => child.to === '/trajetoria')) && pendingSuggestions > 0
       ? { ...item, badge: pendingSuggestions }
       : item
   )) || null;
