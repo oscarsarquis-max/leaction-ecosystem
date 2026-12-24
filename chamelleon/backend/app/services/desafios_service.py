@@ -8,15 +8,17 @@ from typing import Any
 
 from flask import g
 
+from app.agents import run_agent
 from app.core.td_constants import TD_FOCUS_ALERT_LIMIT
-from app.database.models import AssessmentSubmission, FrameworkBlock, TenantFramework, User, db
+from app.database.models import AssessmentSubmission, FrameworkBlock, FrameworkDomain, TenantFramework, User, db
 from app.models.capacity_models import SprintSquad
 from app.models.dexter_models import DexterSuggestion
 from app.models.kaizen_models import STAGE_CONCLUIDO, KaizenTicket
 from app.models.okr_models import OkrCheckin, OkrKeyResult, OkrObjective
 from app.models.td_models import TdAtividade, TdKanbanStage, TdOriginType, TdPlan, TdSprint
-from app.services.manager_language import apply_swaps, manager_sentence, plain_label, plain_pair, squad_wait_hint
+from app.services.manager_language import apply_swaps, format_decimal, manager_sentence, plain_label, plain_pair, squad_wait_hint
 from app.services.sector_glossary import contains_forbidden, glossary_for_tenant
+from app.services.value_proposal import check_value_proposal, write_value_proposal
 from app.services.td_framework_gap_service import (
     DEFAULT_URGENCY_THRESHOLD,
     _justifications_by_pair,
@@ -222,6 +224,8 @@ def _card_from_sprint(sprint: TdSprint, column: str, *, out_of_order: bool = Fal
         reason = f"{reason} {OUT_OF_ORDER}".strip()
     question = str(goals.get("como_poderiamos") or "").strip()
     metric = str(goals.get("metrica_de_sucesso") or "").strip()
+    block = _block_name(sprint)
+    proposal = _visible_proposal(goals, glossary, block)
     return {
         "id": str(sprint.id),
         "kind": "sprint",
@@ -231,7 +235,7 @@ def _card_from_sprint(sprint: TdSprint, column: str, *, out_of_order: bool = Fal
         "title": apply_swaps(sprint.title, glossary),
         "question": question,
         "metric": metric,
-        "block": _block_name(sprint),
+        "block": block,
         "block_id": str(sprint.framework_block_id) if sprint.framework_block_id else None,
         "priority_rank": goals.get("priority_rank"),
         "priority_reason": reason,
@@ -252,9 +256,10 @@ def _card_from_sprint(sprint: TdSprint, column: str, *, out_of_order: bool = Fal
         "created_at": sprint.created_at.isoformat() if sprint.created_at else None,
         "updated_at": sprint.updated_at.isoformat() if sprint.updated_at else None,
         "execution_open": column in {"fazendo", "feito"},
-        "proposed_title": goals.get("proposed_title"),
-        "proposed_question": goals.get("proposed_question"),
-        "proposed_metric": goals.get("proposed_metric"),
+        "proposed_title": (proposal or {}).get("title"),
+        "proposed_question": (proposal or {}).get("question"),
+        "proposed_metric": (proposal or {}).get("metric"),
+        "proposal_unavailable": goals.get("proposal_status") == "unavailable" and not proposal,
         "needs_value_copy": not question or not metric,
     }
 
@@ -841,6 +846,7 @@ def conclusion_gaps(sprint: TdSprint) -> dict[str, Any]:
     owner = str(goals.get("owner_name") or (squad[0] if squad else "")).strip()
     return {
         "open_activities": len(open_activities),
+        "activities_total": len(activities),
         "unchecked_criteria": len(unchecked),
         "criteria_total": len(criteria),
         "last_checkin": last_checkin,
@@ -1071,21 +1077,109 @@ def challenge_detail(sprint_id: str) -> dict[str, Any]:
     }
 
 
-def propose_value_copy(sprint_id: str) -> dict[str, Any]:
-    tenant_id = _tenant_id()
-    sprint = _sprint_or_404(tenant_id, sprint_id)
-    block = _block_name(sprint) or "o bloco de construção"
+def _visible_proposal(goals: dict[str, Any], glossary: dict[str, Any], block: str) -> dict[str, str] | None:
+    stored = {
+        "title": str(goals.get("proposed_title") or "").strip(),
+        "question": str(goals.get("proposed_question") or "").strip(),
+        "metric": str(goals.get("proposed_metric") or "").strip(),
+    }
+    if not stored["title"]:
+        return None
+    if check_value_proposal(stored, glossary, block_name=block):
+        return None
+    return stored
+
+
+def _proposal_falas(sprint: TdSprint, goals: dict[str, Any]) -> list[str]:
+    falas = [str(item).strip() for item in (goals.get("falas") or []) if str(item).strip()]
+    if falas:
+        return falas
+    dime = goals.get("legacy_id_dime") or goals.get("dimension_num")
+    doma = goals.get("legacy_id_doma")
+    if doma is None and goals.get("domain_key"):
+        domain = FrameworkDomain.query.filter_by(
+            framework_id=_framework_id(sprint.tenant_id),
+            domain_key=goals.get("domain_key"),
+        ).first()
+        if domain is not None:
+            doma = domain.legacy_id_doma
+    try:
+        key = (int(dime), int(doma))
+    except (TypeError, ValueError):
+        return []
+    return list(_falas_index(sprint.tenant_id).get(key) or [])
+
+
+def _framework_id(tenant_id: uuid.UUID) -> str | None:
+    row = TenantFramework.query.filter_by(tenant_id=tenant_id, status="active").first()
+    return row.framework_id if row is not None else None
+
+
+def _proposal_context(sprint: TdSprint) -> dict[str, Any]:
+    goals = sprint.goals_payload or {}
+    glossary = glossary_for_tenant(sprint.tenant_id)
+    urgency = goals.get("score_futuro")
+    practice = goals.get("score_presente")
+    return {
+        "glossary": glossary,
+        "sector": glossary.get("organization_label") or "",
+        "theme": plain_pair(goals.get("dimension_name"), goals.get("domain_name")),
+        "urgency": format_decimal(urgency) if urgency is not None else "",
+        "practice": format_decimal(practice) if practice is not None else "",
+        "title": sprint.title,
+        "why": _from_text(sprint),
+        "deliverable": goals.get("derv_defi") or goals.get("name_derv") or "",
+        "method": goals.get("derv_comp") or goals.get("metodo") or "",
+        "falas": _proposal_falas(sprint, goals),
+        "block": _block_name(sprint),
+    }
+
+
+def _store_proposal(sprint: TdSprint, proposal: dict[str, str] | None, *, unavailable: bool) -> None:
     goals = dict(sprint.goals_payload or {})
-    goals["proposed_title"] = f"A equipe avança em {block} e o resultado aparece no dia a dia"
-    goals["proposed_question"] = f"Como poderíamos fazer {block} criar valor para quem a organização atende?"
-    goals["proposed_metric"] = str(goals.get("metrica_de_sucesso") or _kr_label(sprint) or "O resultado-chave ligado a esta iniciativa")
+    if proposal:
+        goals["proposed_title"] = proposal["title"]
+        goals["proposed_question"] = proposal["question"]
+        goals["proposed_metric"] = proposal["metric"]
+        goals["proposal_status"] = "ok"
+    else:
+        goals.pop("proposed_title", None)
+        goals.pop("proposed_question", None)
+        goals.pop("proposed_metric", None)
+        goals["proposal_status"] = "unavailable" if unavailable else goals.get("proposal_status")
     sprint.goals_payload = goals
     db.session.commit()
-    return {"sprint": sprint.to_dict(), "proposal": {
-        "title": goals["proposed_title"],
-        "question": goals["proposed_question"],
-        "metric": goals["proposed_metric"],
-    }}
+
+
+def propose_value_copy(sprint_id: str, *, again: bool = False, invoke=None) -> dict[str, Any]:
+    tenant_id = _tenant_id()
+    sprint = _sprint_or_404(tenant_id, sprint_id)
+    goals = dict(sprint.goals_payload or {})
+    glossary = glossary_for_tenant(tenant_id)
+    block = _block_name(sprint)
+    cached = _visible_proposal(goals, glossary, block)
+    if cached and not again:
+        return {"sprint": sprint.to_dict(), "proposal": cached, "unavailable": False}
+    if not again and goals.get("proposal_status") == "unavailable":
+        return {"sprint": sprint.to_dict(), "proposal": None, "unavailable": True}
+
+    def _invoke(prompt: str, max_tokens: int = 500, temperature: float = 0.3) -> str:
+        if invoke is not None:
+            return invoke(prompt, max_tokens=max_tokens, temperature=temperature)
+        return run_agent(
+            "estrategico",
+            "proposta_valor",
+            prompt=prompt,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+
+    result = write_value_proposal(_proposal_context(sprint), _invoke)
+    if result["ok"]:
+        _store_proposal(sprint, result["proposal"], unavailable=False)
+        return {"sprint": sprint.to_dict(), "proposal": result["proposal"], "unavailable": False}
+    _store_proposal(sprint, None, unavailable=True)
+    return {"sprint": sprint.to_dict(), "proposal": None, "unavailable": True}
 
 
 def accept_value_copy(sprint_id: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1102,6 +1196,7 @@ def accept_value_copy(sprint_id: str, payload: dict[str, Any]) -> dict[str, Any]
     goals.pop("proposed_title", None)
     goals.pop("proposed_question", None)
     goals.pop("proposed_metric", None)
+    goals.pop("proposal_status", None)
     sprint.goals_payload = goals
     db.session.commit()
     return {"sprint": sprint.to_dict()}

@@ -26,6 +26,17 @@ function when(value) {
   return date.toLocaleDateString('pt-BR');
 }
 
+function concludeLines(conclusion) {
+  const activitiesTotal = conclusion?.activities_total || 0;
+  const criteriaTotal = conclusion?.criteria_total || 0;
+  return {
+    owner: conclusion?.has_owner ? 'Há quem conduza.' : 'Ainda sem quem conduza.',
+    activities: activitiesTotal === 0 ? 'Nenhuma atividade cadastrada.' : `${conclusion?.open_activities || 0} atividades abertas.`,
+    criteria: criteriaTotal === 0 ? 'Nenhum critério de pronto cadastrado.' : `${conclusion?.unchecked_criteria || 0} critérios não marcados de ${criteriaTotal}.`,
+    checkin: `Último check-in: ${conclusion?.last_checkin ? when(conclusion.last_checkin) : 'ainda não houve'}.`,
+  };
+}
+
 export default function TrajetoriaIniciativa() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -117,11 +128,14 @@ export default function TrajetoriaIniciativa() {
     }
   }
 
-  async function proposeValue() {
+  async function proposeValue(again = false) {
     setBusy(true);
     setError('');
     try {
-      const data = await apiRequest(`/td/desafios/${id}/proposta`, { method: 'POST' });
+      const data = await apiRequest(`/td/desafios/${id}/proposta`, {
+        method: 'POST',
+        body: JSON.stringify({ again }),
+      });
       const next = data.proposal || {};
       setProposal({
         title: next.title || card?.title || '',
@@ -136,6 +150,11 @@ export default function TrajetoriaIniciativa() {
     }
   }
 
+  function writeOwn() {
+    setProposal({ title: card?.title || '', question: card?.question || '', metric: card?.metric || '' });
+    setAcceptOpen(true);
+  }
+
   if (!detail && !error) {
     return <p className="px-6 py-8 text-sm text-[#4b5a52]">Abrindo a iniciativa…</p>;
   }
@@ -147,8 +166,12 @@ export default function TrajetoriaIniciativa() {
       {card && (
         <section className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-3xl">
-            {card.priority_reason && <p className="rounded-lg bg-[#fff7ed] px-3 py-2 text-sm text-[#92400e]">{card.priority_reason}</p>}
-            {detail.priority_rule && card.origin === 'Diagnóstico' && <p className="mt-2 text-sm text-[#4b5a52]">{detail.priority_rule}</p>}
+            {(card.priority_reason || (detail.priority_rule && card.origin === 'Diagnóstico')) && (
+              <div className="rounded-lg bg-[#fff7ed] px-3 py-2 text-sm text-[#92400e]">
+                {card.priority_reason && <p>{card.priority_reason}</p>}
+                {detail.priority_rule && card.origin === 'Diagnóstico' && <p className={card.priority_reason ? 'mt-1' : ''}>{detail.priority_rule}</p>}
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
               <span className="rounded-full bg-[#dbeafe] px-2 py-0.5 text-[11px] font-bold text-[#1d4ed8]">{card.origin}</span>
               <span className="rounded-full bg-[#ccfbf1] px-2 py-0.5 text-[11px] font-bold text-[#115e59]">{card.column === 'feito' ? 'Feito' : card.column === 'fazendo' ? 'Fazendo' : 'A fazer'}</span>
@@ -166,24 +189,41 @@ export default function TrajetoriaIniciativa() {
                     <p>{card.proposed_title}</p>
                     <p>{card.proposed_question}</p>
                     <p>{card.proposed_metric}</p>
-                    <button
-                      type="button"
-                      className="mt-2 rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white"
-                      onClick={() => {
-                        setProposal({
-                          title: card.proposed_title || card.title,
-                          question: card.proposed_question || '',
-                          metric: card.proposed_metric || '',
-                        });
-                        setAcceptOpen(true);
-                      }}
-                    >
-                      Aceitar ou editar
-                    </button>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white"
+                        onClick={() => {
+                          setProposal({
+                            title: card.proposed_title || card.title,
+                            question: card.proposed_question || '',
+                            metric: card.proposed_metric || '',
+                          });
+                          setAcceptOpen(true);
+                        }}
+                      >
+                        Aceitar ou editar
+                      </button>
+                      <button type="button" disabled={busy} className="rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => proposeValue(true)}>
+                        Pedir outra
+                      </button>
+                    </div>
+                  </div>
+                ) : card.proposal_unavailable ? (
+                  <div className="mt-2">
+                    <p>A DeXter ainda não tem uma boa proposta para esta iniciativa</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={writeOwn}>
+                        Escrever eu mesma
+                      </button>
+                      <button type="button" disabled={busy} className="rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => proposeValue(true)}>
+                        Pedir outra
+                      </button>
+                    </div>
                   </div>
                 ) : (
-                  <button type="button" className="mt-2 rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={proposeValue}>
-                    Pedir título pelo valor
+                  <button type="button" disabled={busy} className="mt-2 rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => proposeValue(false)}>
+                    {busy ? 'A DeXter está escrevendo a proposta…' : 'Pedir título pelo valor'}
                   </button>
                 )}
               </div>
@@ -404,10 +444,10 @@ export default function TrajetoriaIniciativa() {
           >
             <h3 className="font-display text-lg font-bold">Concluir a iniciativa?</h3>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#4b5a52]">
-              <li>{detail?.conclusion?.has_owner ? 'Há quem conduza.' : 'Ainda sem quem conduza.'}</li>
-              <li>{detail?.conclusion?.open_activities || 0} atividades abertas.</li>
-              <li>{detail?.conclusion?.unchecked_criteria || 0} critérios não marcados de {detail?.conclusion?.criteria_total || 0}.</li>
-              <li>Último check-in: {detail?.conclusion?.last_checkin ? when(detail.conclusion.last_checkin) : 'ainda não houve'}.</li>
+              <li>{concludeLines(detail?.conclusion).owner}</li>
+              <li>{concludeLines(detail?.conclusion).activities}</li>
+              <li>{concludeLines(detail?.conclusion).criteria}</li>
+              <li>{concludeLines(detail?.conclusion).checkin}</li>
             </ul>
             <label className="mt-3 block text-sm font-semibold">Motivo
               <textarea className="mt-1 w-full rounded-lg border px-3 py-2" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} required />

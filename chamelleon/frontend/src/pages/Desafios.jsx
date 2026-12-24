@@ -20,6 +20,17 @@ function colors(origin) {
   return ORIGIN[origin] || ORIGIN.Gestão;
 }
 
+function concludeLines(conclusion) {
+  const activitiesTotal = conclusion?.activities_total || 0;
+  const criteriaTotal = conclusion?.criteria_total || 0;
+  return {
+    owner: conclusion?.has_owner ? 'Há quem conduza.' : 'Ainda sem quem conduza.',
+    activities: activitiesTotal === 0 ? 'Nenhuma atividade cadastrada.' : `${conclusion?.open_activities || 0} atividades abertas.`,
+    criteria: criteriaTotal === 0 ? 'Nenhum critério de pronto cadastrado.' : `${conclusion?.unchecked_criteria || 0} critérios não marcados de ${criteriaTotal}.`,
+    checkin: `Último check-in: ${conclusion?.last_checkin ? new Date(conclusion.last_checkin).toLocaleDateString('pt-BR') : 'ainda não houve'}.`,
+  };
+}
+
 export default function Desafios() {
   const navigate = useNavigate();
   const [board, setBoard] = useState(null);
@@ -236,8 +247,9 @@ export default function Desafios() {
             onAnalyze={() => navigate(`/trajetoria/kaizen/${selected.id}`)}
             onStart={() => run(() => apiRequest(`/td/desafios/${selected.id}/comecar`, { method: 'POST' }))}
             onBacklog={() => run(() => apiRequest(`/td/desafios/${selected.id}/quadro`, { method: 'POST', body: JSON.stringify({ on_board: false }) }))}
-            onPropose={() => run(() => apiRequest(`/td/desafios/${selected.id}/proposta`, { method: 'POST' }))}
+            onPropose={(again = false) => run(() => apiRequest(`/td/desafios/${selected.id}/proposta`, { method: 'POST', body: JSON.stringify({ again }) }))}
             onAccept={() => setDialog({ type: 'accept', card: selected })}
+            onWriteOwn={() => setDialog({ type: 'accept', card: { ...selected, proposed_title: selected.title, proposed_question: selected.question || '', proposed_metric: selected.metric || '' } })}
           />
         </div>
       )}
@@ -321,15 +333,19 @@ function CardButton({ card, selected, onSelect }) {
   );
 }
 
-function Detail({ card, rule, onAnalyze, onStart, onBacklog, onPropose, onAccept }) {
+function Detail({ card, rule, onAnalyze, onStart, onBacklog, onPropose, onAccept, onWriteOwn }) {
   const [bg, fg] = colors(card.origin);
   return (
     <aside>
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: bg, color: fg }}>{card.origin}</span>
       </div>
-      {card.priority_reason && <p className="mt-3 rounded-lg bg-[#fff7ed] px-3 py-2 text-[12.5px] text-[#92400e]">{card.priority_reason}</p>}
-      {rule && card.origin === 'Diagnóstico' && <p className="mt-2 text-[12px] leading-snug text-[#4b5a52]">{rule}</p>}
+      {(card.priority_reason || (rule && card.origin === 'Diagnóstico')) && (
+        <div className="mt-3 rounded-lg bg-[#fff7ed] px-3 py-2 text-[12.5px] text-[#92400e]">
+          {card.priority_reason && <p>{card.priority_reason}</p>}
+          {rule && card.origin === 'Diagnóstico' && <p className={card.priority_reason ? 'mt-1' : ''}>{rule}</p>}
+        </div>
+      )}
       <h2 className="mt-3 font-display text-lg font-bold leading-snug">{card.title}</h2>
       {card.block && <p className="mt-1 text-[13px] text-[#0f5132]"><strong>Bloco de construção:</strong> {card.block}</p>}
       {card.question && <p className="mt-2 text-[13px]">{card.question}</p>}
@@ -345,7 +361,19 @@ function Detail({ card, rule, onAnalyze, onStart, onBacklog, onPropose, onAccept
           <p>{card.proposed_title}</p>
           <p>{card.proposed_question}</p>
           <p>{card.proposed_metric}</p>
-          <button type="button" className="mt-2 rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={onAccept}>Aceitar ou editar</button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={onAccept}>Aceitar ou editar</button>
+            <button type="button" className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => onPropose(true)}>Pedir outra</button>
+          </div>
+        </div>
+      )}
+      {card.proposal_unavailable && !card.proposed_title && (
+        <div className="mt-3 rounded-xl border border-[#cfe3d5] bg-[#f0f7f2] p-3 text-[13px]">
+          <p>A DeXter ainda não tem uma boa proposta para esta iniciativa</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={onWriteOwn}>Escrever eu mesma</button>
+            <button type="button" className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => onPropose(true)}>Pedir outra</button>
+          </div>
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -358,8 +386,8 @@ function Detail({ card, rule, onAnalyze, onStart, onBacklog, onPropose, onAccept
         {card.kind === 'sprint' && card.column === 'fazer' && card.origin === 'Diagnóstico' && (
           <button type="button" className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={onBacklog}>Devolver ao backlog</button>
         )}
-        {card.kind === 'sprint' && !card.proposed_title && (
-          <button type="button" className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={onPropose}>Pedir título pelo valor</button>
+        {card.kind === 'sprint' && !card.proposed_title && !card.proposal_unavailable && (
+          <button type="button" className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => onPropose(false)}>Pedir título pelo valor</button>
         )}
       </div>
     </aside>
@@ -430,10 +458,10 @@ function Dialog({ dialog, krs, blocks, busy, onClose, onSubmit }) {
         {dialog.type === 'confirm-move' && dialog.target === 'feito' && (
           <>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#4b5a52]">
-              <li>{dialog.conclusion?.has_owner ? 'Há quem conduza.' : 'Ainda sem quem conduza.'}</li>
-              <li>{dialog.conclusion?.open_activities || 0} atividades abertas.</li>
-              <li>{dialog.conclusion?.unchecked_criteria || 0} critérios não marcados de {dialog.conclusion?.criteria_total || 0}.</li>
-              <li>Último check-in: {dialog.conclusion?.last_checkin ? new Date(dialog.conclusion.last_checkin).toLocaleDateString('pt-BR') : 'ainda não houve'}.</li>
+              <li>{concludeLines(dialog.conclusion).owner}</li>
+              <li>{concludeLines(dialog.conclusion).activities}</li>
+              <li>{concludeLines(dialog.conclusion).criteria}</li>
+              <li>{concludeLines(dialog.conclusion).checkin}</li>
             </ul>
             <label className="mt-3 block text-sm font-semibold">Motivo
               <textarea className="mt-1 w-full rounded-lg border px-3 py-2" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} required />

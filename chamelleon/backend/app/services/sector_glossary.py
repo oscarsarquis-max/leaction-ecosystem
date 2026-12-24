@@ -28,7 +28,11 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
             "aplicativo",
             "sistema",
             "plataforma",
+            "ferramenta",
+            "toolkit",
         ],
+        "stakeholders": ["alunos", "famílias", "professores"],
+        "organization_label": "escola",
         "gemba_min_occurrences": 3,
         "gemba_min_share": 0.05,
         "gemba_metrics": {
@@ -107,7 +111,11 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
             "aplicativo",
             "sistema",
             "plataforma",
+            "ferramenta",
+            "toolkit",
         ],
+        "stakeholders": ["clientes", "operadores", "equipe da obra"],
+        "organization_label": "empresa",
         "gemba_min_occurrences": 3,
         "gemba_min_share": 0.05,
         "gemba_metrics": {},
@@ -129,7 +137,11 @@ _EMPTY: dict[str, Any] = {
         "aplicativo",
         "sistema",
         "plataforma",
+        "ferramenta",
+        "toolkit",
     ],
+    "stakeholders": ["quem a organização atende"],
+    "organization_label": "organização",
     "gemba_min_occurrences": 3,
     "gemba_min_share": 0.05,
     "gemba_metrics": {},
@@ -139,6 +151,16 @@ _EMPTY: dict[str, Any] = {
     "preferred_swaps": [],
     "safe_swaps": [],
     "domain_labels": {},
+}
+
+_DEFAULTS["Industrial"] = {
+    **copy.deepcopy(_EMPTY),
+    "stakeholders": ["clientes", "operadores"],
+    "organization_label": "empresa",
+    "vocabulary_instruction": (
+        "Responda em português do Brasil, com o vocabulário da operação "
+        "(clientes, operadores, turno, prazo)."
+    ),
 }
 
 
@@ -154,8 +176,15 @@ def glossary_for_framework(framework: Any) -> dict[str, Any]:
         if isinstance(raw, dict):
             override = raw
     base = copy.deepcopy(_DEFAULTS.get(industry or "", _EMPTY))
+    for key, value in _EMPTY.items():
+        base.setdefault(key, copy.deepcopy(value))
     for key, value in override.items():
         base[key] = value
+    terms = list(base.get("forbidden_title_terms") or [])
+    for extra in ("portal", "painel", "aplicativo", "sistema", "plataforma", "ferramenta", "toolkit"):
+        if extra not in terms:
+            terms.append(extra)
+    base["forbidden_title_terms"] = terms
     return base
 
 

@@ -755,8 +755,9 @@ def post_quadro_desafio(sprint_id: str):
 @require_auth
 @require_role(*_TD_ROLES)
 def post_proposta_valor(sprint_id: str):
+    payload = request.get_json(silent=True) or {}
     try:
-        return jsonify({"status": "ok", **propose_value_copy(sprint_id)}), 200
+        return jsonify({"status": "ok", **propose_value_copy(sprint_id, again=bool(payload.get("again")))}), 200
     except ValueError as exc:
         return _td_value_error(exc)
     except PermissionError as exc:

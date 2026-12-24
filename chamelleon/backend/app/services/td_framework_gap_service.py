@@ -318,7 +318,7 @@ def priority_reason_for(ordered: list[dict[str, Any]], index: int, *, threshold:
 def priority_rule_summary(threshold: float = DEFAULT_URGENCY_THRESHOLD) -> str:
     mark = _pt(float(threshold))
     return (
-        f"primeiro Agir agora (urgência {mark} ou mais e prática abaixo de {mark}), depois Fortalecer; "
+        f"Regra da DeXter: primeiro Agir agora (urgência {mark} ou mais e prática abaixo de {mark}), depois Fortalecer; "
         "dentro do grupo, maior urgência; empate, menor prática; as 3 recomendadas em dimensões diferentes"
     )
 
