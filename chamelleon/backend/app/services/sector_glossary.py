@@ -75,6 +75,8 @@ _DEFAULTS: dict[str, dict[str, Any]] = {
             {"from": "modelo de negócio", "to": "forma de a escola criar e oferecer seus programas"},
             {"from": "modelo de negocio", "to": "forma de a escola criar e oferecer seus programas"},
             {"from": "TD", "to": "transformação digital"},
+            {"from": "Problem Validation Toolkit", "to": "pacote de validação de problemas"},
+            {"from": "Pacote de Validação de Problemas", "to": "pacote de validação de problemas"},
         ],
         "domain_labels": {
             "ds": "Estratégia da escola",

@@ -187,7 +187,7 @@ class DesafiosBoardTest(unittest.TestCase):
             self.assertEqual(board["indicators"]["execution"]["value"], len(running))
             self.assertIn("Gemba", board["indicators"]["execution"]["hint"])
             self.assertEqual(board["indicators"]["planned"]["value"], len(planned))
-            self.assertIn("sem squad, há 9 dias", board["indicators"]["planned"]["hint"])
+            self.assertIn("sem quem conduza, há 9 dias", board["indicators"]["planned"]["hint"])
             self.assertEqual(by_title["Esperando squad"]["owner"], "Sem dono")
             self.assertGreaterEqual(board["indicators"]["suggestions_week"]["value"], 1)
             self.assertGreaterEqual(board["indicators"]["concluded_month"]["value"], 1)

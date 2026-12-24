@@ -38,6 +38,7 @@ from app.services.client_journey_service import (
 )
 from app.services.diagnostic_scoring_service import maturity_scores_snapshot
 from app.database.models import FrameworkBlock
+from app.services.manager_language import manager_sentence
 from app.services.sector_glossary import glossary_for_tenant
 from app.services.td_framework_gap_service import (
     build_block_candidates,
@@ -706,6 +707,33 @@ REGRAS ADICIONAIS:
         )
         survey_snapshot["trocas_de_jargao"] = report["trocas"]
         survey_snapshot["jargao_sem_troca"] = report["sem_troca"]
+        glossary = {
+            "preferred_swaps": survey_snapshot.get("trocas_preferidas") or [],
+            "safe_swaps": survey_snapshot.get("trocas_seguras") or [],
+        }
+        for sprint in normalized:
+            goals = sprint.setdefault("goals_payload", {})
+            title = str(sprint.get("title") or "").strip()
+            block_name = str(goals.get("name_bloc") or goals.get("metodo") or "").strip()
+            if title and block_name and title == block_name:
+                sprint["title"] = title[:1].upper() + title[1:]
+            elif title:
+                sprint["title"] = manager_sentence(title, glossary) or title
+            if sprint.get("title"):
+                goals["name_sprn"] = sprint["title"]
+            if sprint.get("description"):
+                sprint["description"] = manager_sentence(sprint.get("description"), glossary)
+            for key in (
+                "justificativa_baseada_no_relatorio",
+                "objetivo",
+                "desc_sprn",
+                "como_poderiamos",
+                "metrica_de_sucesso",
+                "name_derv",
+                "derv_defi",
+            ):
+                if goals.get(key):
+                    goals[key] = manager_sentence(str(goals.get(key)), glossary)
         return normalized
 
     def _sprint_from_block_candidate(

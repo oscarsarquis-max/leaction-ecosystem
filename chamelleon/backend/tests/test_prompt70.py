@@ -70,8 +70,8 @@ class ManagerLanguageTests(unittest.TestCase):
         self.assertEqual(pair, "Coração e Conexão · Plataformas Digitais")
         self.assertNotIn("(HC)", pair)
         self.assertNotIn("(DP)", pair)
-        self.assertEqual(squad_wait_hint(8, 0), "8 sem squad, criado hoje")
-        self.assertEqual(squad_wait_hint(8, 9), "8 sem squad, há 9 dias")
+        self.assertEqual(squad_wait_hint(8, 0), "8 sem quem conduza, criado hoje")
+        self.assertEqual(squad_wait_hint(8, 9), "8 sem quem conduza, há 9 dias")
         swapped = apply_swaps(
             "Onboarding do Aprendiz",
             {"preferred_swaps": [{"from": "onboarding", "to": "acolhimento"}]},

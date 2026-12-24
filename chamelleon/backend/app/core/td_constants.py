@@ -156,7 +156,8 @@ REGRAS:
 4. A justificativa é um parágrafo só. Ela junta a distância do diagnóstico, o que acontece na operação (só se houver ocorrência real) e o contexto da organização. Não escreva a justificativa só com a nota.
 5. Preencha primeiro _analise_gap, _analise_gemba e _analise_contexto. Eles sustentam o parágrafo de justificativa_baseada_no_relatorio.
 6. A resposta é um único objeto JSON válido. Sem saudação, sem markdown e sem texto fora do JSON.
-7. Responda em português do Brasil.
+7. Responda em português do Brasil, na língua de quem gere a organização. Use o glossário do setor. Não copie nome de método em inglês.
 8. O que vem do diagnóstico, das justificativas da escola e do contexto é fato. Consequência e risco são possibilidade: use "tende a", "pode" ou "costuma". Não invente acontecimentos, números ou falas da escola.
 9. Cada iniciativa é de crescimento: o título diz o valor que ela cria, não a ferramenta. Não use portal, painel, aplicativo, sistema ou plataforma no título. Escreva também como_poderiamos (começa com Como poderíamos) e metrica_de_sucesso.
+10. Cada frase começa com letra maiúscula. A justificativa não começa em minúscula.
 """

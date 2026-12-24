@@ -120,7 +120,7 @@ class CockpitSchoolRulesTests(unittest.TestCase):
         self.assertEqual(allocation_status(1), "Alocada")
         self.assertEqual(allocation_status(3), "Sobrecarregada")
         self.assertEqual(display_role("Dev", education=True), "Executor")
-        self.assertEqual(display_role("PO", education=True), "Dono do desafio")
+        self.assertEqual(display_role("PO", education=True), "Quem conduz a iniciativa")
         self.assertEqual(display_role("Gerente_Projeto", education=True), "Coordenação do projeto")
         self.assertEqual(display_role("Analista_Negocio", education=True), "Especialista pedagógico")
         self.assertEqual(display_role("Dev", education=False), "Dev")

@@ -44,7 +44,7 @@ def accept_school_title(proposed: Any, block_name: str, forbidden: list[str] | N
         str(proposed or ""),
         flags=re.IGNORECASE,
     ).strip()
-    fallback = (block_name or "Desafio do diagnóstico").strip()[:255]
+    fallback = (block_name or "Iniciativa do diagnóstico").strip()[:255]
     if not title or len(title) > _TITLE_LIMIT or contains_forbidden(title, forbidden):
         return fallback
     return title[:_TITLE_LIMIT]

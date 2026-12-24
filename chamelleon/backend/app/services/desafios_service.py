@@ -1,4 +1,4 @@
-"""Quadro de Desafios: sprints do plano ativo e sugestões ainda não decididas."""
+"""Quadro da trajetória: iniciativas do plano ativo e sugestões ainda não decididas."""
 
 from __future__ import annotations
 
@@ -9,16 +9,17 @@ from typing import Any
 from flask import g
 
 from app.core.td_constants import TD_FOCUS_ALERT_LIMIT
-from app.database.models import FrameworkBlock, TenantFramework, User, db
+from app.database.models import AssessmentSubmission, FrameworkBlock, TenantFramework, User, db
 from app.models.capacity_models import SprintSquad
 from app.models.dexter_models import DexterSuggestion
 from app.models.kaizen_models import STAGE_CONCLUIDO, KaizenTicket
 from app.models.okr_models import OkrCheckin, OkrKeyResult, OkrObjective
 from app.models.td_models import TdAtividade, TdKanbanStage, TdOriginType, TdPlan, TdSprint
-from app.services.manager_language import apply_swaps, plain_label, plain_pair, squad_wait_hint
+from app.services.manager_language import apply_swaps, manager_sentence, plain_label, plain_pair, squad_wait_hint
 from app.services.sector_glossary import contains_forbidden, glossary_for_tenant
 from app.services.td_framework_gap_service import (
     DEFAULT_URGENCY_THRESHOLD,
+    _justifications_by_pair,
     annotate_priority,
     priority_rule_summary,
 )
@@ -180,7 +181,7 @@ def _from_text(sprint: TdSprint) -> str:
     pair = plain_pair(dimension, domain) or plain_label(sprint.paneldx_domain) or "o diagnóstico"
     block = plain_label(apply_swaps(goals.get("name_bloc"), glossary)) if goals.get("name_bloc") else ""
     group = f" Grupo: {block}." if block else ""
-    why = apply_swaps(sprint.current_state_gap or sprint.description or "Nasceu do diagnóstico.", glossary)
+    why = manager_sentence(sprint.current_state_gap or sprint.description or "Nasceu do diagnóstico.", glossary)
     return f"Nasceu do diagnóstico: {pair}.{group} {why}"
 
 
@@ -254,6 +255,7 @@ def _card_from_sprint(sprint: TdSprint, column: str, *, out_of_order: bool = Fal
         "proposed_title": goals.get("proposed_title"),
         "proposed_question": goals.get("proposed_question"),
         "proposed_metric": goals.get("proposed_metric"),
+        "needs_value_copy": not question or not metric,
     }
 
 
@@ -340,12 +342,38 @@ def _fill_priority(card: dict[str, Any], sprint: TdSprint, index: dict[str, dict
         card["priority_reason"] = f"{card['priority_reason']} {STALE_RULE}".strip()
 
 
-def _swap_pair_row(row: dict[str, Any], glossary: dict[str, Any]) -> dict[str, Any]:
+def _falas_index(tenant_id: uuid.UUID) -> dict[tuple[int, int], list[str]]:
+    rows = (
+        AssessmentSubmission.query.filter_by(tenant_id=tenant_id)
+        .order_by(AssessmentSubmission.created_at.desc())
+        .all()
+    )
+    for submission in rows:
+        found = _justifications_by_pair(submission)
+        if found:
+            return found
+    return {}
+
+
+def _swap_pair_row(
+    row: dict[str, Any],
+    glossary: dict[str, Any],
+    falas_index: dict[tuple[int, int], list[str]] | None = None,
+) -> dict[str, Any]:
     copy = dict(row)
     if copy.get("dimension_name"):
         copy["dimension_name"] = apply_swaps(str(copy["dimension_name"]), glossary)
     if copy.get("domain_name"):
         copy["domain_name"] = apply_swaps(str(copy["domain_name"]), glossary)
+    falas = [str(item).strip() for item in (copy.get("falas") or []) if str(item).strip()]
+    if not falas and falas_index is not None:
+        try:
+            key = (int(copy.get("legacy_id_dime")), int(copy.get("legacy_id_doma")))
+        except (TypeError, ValueError):
+            key = None
+        if key is not None:
+            falas = list(falas_index.get(key) or [])
+    copy["falas"] = [apply_swaps(text, glossary) for text in falas]
     return copy
 
 
@@ -762,10 +790,10 @@ def _sprint_or_404(tenant_id: uuid.UUID, sprint_id: str) -> TdSprint:
     try:
         wanted = uuid.UUID(str(sprint_id))
     except (TypeError, ValueError) as exc:
-        raise ValueError("Desafio inválido.") from exc
+        raise ValueError("Iniciativa inválida.") from exc
     sprint = db.session.get(TdSprint, wanted)
     if sprint is None or sprint.tenant_id != tenant_id:
-        raise ValueError("Desafio não encontrado.")
+        raise ValueError("Iniciativa não encontrada.")
     return sprint
 
 
@@ -788,7 +816,39 @@ def assert_drag(kind: str, current: str, target: str) -> None:
         raise ValueError("Essa passagem não é permitida.")
 
 
-def move_challenge(sprint_id: str, target: str, *, confirm: bool = False) -> dict[str, Any]:
+def conclusion_gaps(sprint: TdSprint) -> dict[str, Any]:
+    goals = sprint.goals_payload or {}
+    dod = goals.get("dod") or {}
+    checks = goals.get("dod_checks") or {}
+    criteria = []
+    for group in ("required", "context_education"):
+        for text in dod.get(group) or []:
+            criteria.append((group, str(text)))
+    unchecked = [text for group, text in criteria if not (checks.get(group) or {}).get(text)]
+    activities = TdAtividade.query.filter_by(sprint_id=sprint.id, tenant_id=sprint.tenant_id).all()
+    open_activities = [row for row in activities if row.status != "Concluida"]
+    last_checkin = None
+    kr_id = sprint.linked_kr_id
+    if kr_id is not None:
+        row = (
+            OkrCheckin.query.filter_by(tenant_id=sprint.tenant_id, ref_id=kr_id)
+            .order_by(OkrCheckin.recorded_at.desc())
+            .first()
+        )
+        if row is not None and row.recorded_at:
+            last_checkin = row.recorded_at.isoformat()
+    squad = _squad_names(sprint)
+    owner = str(goals.get("owner_name") or (squad[0] if squad else "")).strip()
+    return {
+        "open_activities": len(open_activities),
+        "unchecked_criteria": len(unchecked),
+        "criteria_total": len(criteria),
+        "last_checkin": last_checkin,
+        "has_owner": bool(owner),
+    }
+
+
+def move_challenge(sprint_id: str, target: str, *, confirm: bool = False, reason: str = "") -> dict[str, Any]:
     tenant_id = _tenant_id()
     sprint = _sprint_or_404(tenant_id, sprint_id)
     current = _column(sprint)
@@ -809,11 +869,21 @@ def move_challenge(sprint_id: str, target: str, *, confirm: bool = False) -> dic
         raise ValueError("Confirme para voltar a iniciativa a A fazer.")
     if target == "feito" and not confirm:
         raise ValueError("Confirme para concluir a iniciativa.")
+    if target == "feito" and not str(reason or "").strip():
+        raise ValueError("Diga o motivo para concluir a iniciativa.")
     stage = {
         "fazendo": TdKanbanStage.EXECUCAO.value,
         "fazer": TdKanbanStage.PLANEJADA.value,
         "feito": TdKanbanStage.CONCLUIDA.value,
     }[target]
+    if target == "feito":
+        goals = dict(sprint.goals_payload or {})
+        user = db.session.get(User, g.user_id) if getattr(g, "user_id", None) else None
+        goals["concluded_by"] = (user.name if user is not None else "") or "gestor"
+        goals["concluded_reason"] = str(reason).strip()
+        goals["concluded_at"] = datetime.now(timezone.utc).isoformat()
+        sprint.goals_payload = goals
+        db.session.commit()
     updated = TdService().update_sprint(str(sprint.id), {"kanban_stage": stage})
     return {"sprint": updated.to_dict()}
 
@@ -822,8 +892,8 @@ def start_challenge(sprint_id: str) -> dict[str, Any]:
     return move_challenge(sprint_id, "fazendo", confirm=True)
 
 
-def conclude_challenge(sprint_id: str) -> dict[str, Any]:
-    return move_challenge(sprint_id, "feito", confirm=True)
+def conclude_challenge(sprint_id: str, reason: str = "") -> dict[str, Any]:
+    return move_challenge(sprint_id, "feito", confirm=True, reason=reason)
 
 
 def place_on_board(sprint_id: str, on_board: bool) -> dict[str, Any]:
@@ -986,14 +1056,18 @@ def challenge_detail(sprint_id: str) -> dict[str, Any]:
                 ],
             }
     goals = sprint.goals_payload or {}
+    glossary = glossary_for_tenant(tenant_id)
+    deliverable = goals.get("derv_defi") or goals.get("name_derv") or ""
+    method = goals.get("derv_comp") or goals.get("metodo") or ""
     return {
         "card": card,
         "sprint": sprint.to_dict(),
         "kr": kr,
-        "deliverable": goals.get("derv_defi") or goals.get("name_derv") or "",
-        "method": goals.get("derv_comp") or goals.get("metodo") or "",
+        "deliverable": manager_sentence(plain_label(deliverable), glossary) if deliverable else "",
+        "method": manager_sentence(method, glossary) if method else "",
         "execution_open": column in {"fazendo", "feito"},
         "priority_rule": priority_rule_summary(threshold),
+        "conclusion": conclusion_gaps(sprint),
     }
 
 
@@ -1059,10 +1133,11 @@ def plan_board_for_tenant(tenant_id: uuid.UUID | None = None) -> dict[str, Any]:
         items.append(card)
     items.sort(key=lambda card: int(card.get("priority_rank") or 999))
     glossary = glossary_for_tenant(tenant_id)
+    falas_index = _falas_index(tenant_id)
     return {
-        "pares": [_swap_pair_row(row, glossary) for row in (snapshot.get("pares") or [])],
-        "pontos_a_sustentar": [_swap_pair_row(row, glossary) for row in (snapshot.get("pontos_a_sustentar") or [])],
-        "sem_urgencia_agora": [_swap_pair_row(row, glossary) for row in (snapshot.get("sem_urgencia_agora") or [])],
+        "pares": [_swap_pair_row(row, glossary, falas_index) for row in (snapshot.get("pares") or [])],
+        "pontos_a_sustentar": [_swap_pair_row(row, glossary, falas_index) for row in (snapshot.get("pontos_a_sustentar") or [])],
+        "sem_urgencia_agora": [_swap_pair_row(row, glossary, falas_index) for row in (snapshot.get("sem_urgencia_agora") or [])],
         "items": items,
         "priority_rule": board.get("priority_rule"),
         "generated_at": plan.created_at.isoformat() if plan and plan.created_at else None,

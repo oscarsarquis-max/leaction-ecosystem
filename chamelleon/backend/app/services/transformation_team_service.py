@@ -1,4 +1,4 @@
-"""Time da transformação: quem forma os squads, no limite das licenças.
+"""Time da transformação: quem conduz as iniciativas, no limite das licenças.
 
 Não é o quadro de funcionários da escola. A função na escola e o papel no
 projeto ficam em campos diferentes. Construção continua no Meu Time.
@@ -23,7 +23,7 @@ from app.services.school_profile_service import uses_school_screen
 
 ACCESS_TEXT = {
     "Gestora": "Vê tudo da escola e decide: objetivos, roadmap, time e conexões.",
-    "Colaborador": "Vê e atualiza os desafios e atividades em que está. Não muda objetivos nem o time.",
+    "Colaborador": "Vê e atualiza as iniciativas e atividades em que está. Não muda objetivos nem o time.",
     "Sem acesso": "Ainda não entra no Chamelleon.",
 }
 
@@ -33,20 +33,20 @@ ROLE_NOTES = (
         "text": "Conduz a transformação na escola e decide prioridades com a direção.",
     },
     {
-        "title": "Dono do desafio",
-        "text": "Responde por um desafio do começo ao fim e diz o que é pronto.",
+        "title": "Quem conduz a iniciativa",
+        "text": "Responde por uma iniciativa do começo ao fim e diz o que é pronto.",
     },
     {
         "title": "Facilitador",
-        "text": "Organiza o ritmo das sprints e remove o que trava o time.",
+        "text": "Organiza o ritmo da equipe e remove o que trava o time.",
     },
     {
         "title": "Executor / Especialista",
-        "text": "Faz as atividades dos desafios; o especialista traz um saber técnico (TI, dados, pedagogia).",
+        "text": "Faz as atividades das iniciativas; o especialista traz um saber técnico (TI, dados, pedagogia).",
     },
     {
         "title": "Acesso no Chamelleon",
-        "text": "Gestora vê tudo e decide. Colaboradores veem e atualizam os desafios e atividades em que estão.",
+        "text": "Gestora vê tudo e decide. Colaboradores veem e atualizam as iniciativas e atividades em que estão.",
     },
 )
 
@@ -114,20 +114,20 @@ def get_transformation_team(tenant_id) -> dict[str, Any]:
         "indicators": [
             {"label": "No time", "value": used, "hint": f"{used} de {limit} licenças do plano"},
             {
-                "label": "Alocados em desafios",
+                "label": "Alocados em iniciativas",
                 "value": snapshot["allocated"],
-                "hint": "Em pelo menos um desafio ativo",
+                "hint": "Em pelo menos uma iniciativa ativa",
             },
             {
                 "label": "Sobrecarregados",
                 "value": snapshot["overloaded"],
-                "hint": "Em 3 ou mais desafios ao mesmo tempo",
+                "hint": "Em 3 ou mais iniciativas ao mesmo tempo",
             },
-            {"label": "Livres", "value": snapshot["free"], "hint": "Pode entrar em um desafio novo"},
+            {"label": "Livres", "value": snapshot["free"], "hint": "Pode entrar em uma iniciativa nova"},
             {
-                "label": "Desafios sem dono",
+                "label": "Iniciativas sem quem conduza",
                 "value": snapshot["unstaffed"],
-                "hint": f"{hint} precisa de squad" if hint else "Nenhum desafio planejado sem squad",
+                "hint": f"{hint} precisa de quem conduza" if hint else "Nenhuma iniciativa planejada sem quem conduza",
             },
         ],
         "roles": education_role_catalog(),

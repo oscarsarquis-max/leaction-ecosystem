@@ -7,7 +7,7 @@ import { useGenesisProgress } from '../hooks/useGenesisProgress';
 import { findingsFromSnapshot } from '../utils/managerText';
 import { apiRequest } from '../services/api';
 import { generateTdPlan, getTdPlan, getTdReadinessStatus } from '../services/tdApi';
-import { plainLabel } from '../utils/managerText';
+import { formatDecimal, plainLabel } from '../utils/managerText';
 
 function fullName(value) {
   return plainLabel(String(value || '').replace(/\s*\([^)]*\)/g, '').trim());
@@ -204,12 +204,16 @@ export default function TdPlanManager() {
           {selected ? (
             <>
               <h3 className="mt-2 font-display text-lg font-bold">{fullName(selected.dimension_name)} · {fullName(selected.domain_name)}</h3>
-              <p className="mt-2 text-sm">Hoje: {selected.presente}</p>
-              <p className="text-sm">Urgência: {selected.urgencia}</p>
-              <p className="mt-3 text-xs font-bold">O que foi dito</p>
-              {(selected.falas || []).map((fala) => (
-                <p key={fala} className="mt-1 rounded-lg bg-[#f0f7f2] px-3 py-2 text-sm">“{fala}”</p>
-              ))}
+              <p className="mt-2 text-sm">Hoje: {formatDecimal(selected.presente)}</p>
+              <p className="text-sm">Urgência: {formatDecimal(selected.urgencia)}</p>
+              {(selected.falas || []).length > 0 && (
+                <>
+                  <p className="mt-3 text-xs font-bold">O que foi dito</p>
+                  {(selected.falas || []).map((fala) => (
+                    <p key={fala} className="mt-1 rounded-lg bg-[#f0f7f2] px-3 py-2 text-sm">“{fala}”</p>
+                  ))}
+                </>
+              )}
               <p className="mt-3 text-xs font-bold">Iniciativa ligada</p>
               <p className="text-sm">{linked?.title || 'Ainda sem iniciativa ligada.'}</p>
             </>

@@ -91,14 +91,30 @@ def present_sprint(payload: dict[str, Any], glossary: dict[str, Any] | None) -> 
 
 def squad_wait_hint(count: int, days: int) -> str:
     if count <= 0:
-        return "Todos com squad"
+        return "Todas com quem conduza"
     if days <= 0:
         age = "criado hoje"
     elif days == 1:
         age = "há 1 dia"
     else:
         age = f"há {days} dias"
-    return f"{count} sem squad, {age}"
+    return f"{count} sem quem conduza, {age}"
+
+
+def format_decimal(value: Any, digits: int = 1) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    text = f"{number:.{digits}f}".replace(".", ",")
+    return text
+
+
+def manager_sentence(text: str | None, glossary: dict[str, Any] | None = None) -> str:
+    cleaned = apply_swaps(text, glossary).strip()
+    if not cleaned:
+        return ""
+    return cleaned[:1].upper() + cleaned[1:]
 
 
 def occurrence_sentence(label: str, total: int, days: int) -> str:

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import TdSprintSquadSection from '../components/td/TdSprintSquadSection';
 import { apiRequest } from '../services/api';
 import { updateOkrKeyResult } from '../services/okrApi';
+import { formatDecimal, formatMeasure, formatPath } from '../utils/managerText';
 import {
   createTdAtividade,
   evaluateTdModulador,
@@ -37,6 +38,10 @@ export default function TrajetoriaIniciativa() {
   const [evidence, setEvidence] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [concludeOpen, setConcludeOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [acceptOpen, setAcceptOpen] = useState(false);
+  const [proposal, setProposal] = useState({ title: '', question: '', metric: '' });
 
   async function load() {
     const data = await apiRequest(`/td/desafios/${id}`);
@@ -72,7 +77,7 @@ export default function TrajetoriaIniciativa() {
       rows.push({ text: item.notas || 'Registro da equipe.', at: item.data });
     }
     for (const item of detail?.kr?.checkins || []) {
-      rows.push({ text: `Check-in do resultado-chave: ${item.value}`, at: item.recorded_at });
+      rows.push({ text: `Check-in do resultado-chave: ${formatDecimal(item.value)}`, at: item.recorded_at });
     }
     if (goals.modulador_feedback?.feedback) {
       rows.push({ text: goals.modulador_feedback.feedback, at: sprint?.updated_at });
@@ -93,18 +98,39 @@ export default function TrajetoriaIniciativa() {
     }
   }
 
-  async function move(target) {
-    const ok = window.confirm(target === 'feito' ? 'Concluir a iniciativa?' : 'Voltar para A fazer?');
-    if (!ok) return;
+  async function move(target, motivo = '') {
+    if (target === 'fazer') {
+      const ok = window.confirm('Voltar para A fazer?');
+      if (!ok) return;
+    }
     setBusy(true);
     try {
       await apiRequest(`/td/desafios/${id}/mover`, {
         method: 'POST',
-        body: JSON.stringify({ target, confirm: true }),
+        body: JSON.stringify({ target, confirm: true, reason: motivo }),
       });
       navigate('/trajetoria');
     } catch (err) {
       setError(err.message || 'Não foi possível mudar a coluna.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function proposeValue() {
+    setBusy(true);
+    setError('');
+    try {
+      const data = await apiRequest(`/td/desafios/${id}/proposta`, { method: 'POST' });
+      const next = data.proposal || {};
+      setProposal({
+        title: next.title || card?.title || '',
+        question: next.question || '',
+        metric: next.metric || '',
+      });
+      await load();
+    } catch (err) {
+      setError(err.message || 'A DeXter não conseguiu propor o título.');
     } finally {
       setBusy(false);
     }
@@ -131,12 +157,43 @@ export default function TrajetoriaIniciativa() {
             {card.block && <p className="mt-1 text-sm text-[#0f5132]"><strong>Bloco de construção:</strong> {card.block}</p>}
             {card.question && <p className="mt-2">{card.question}</p>}
             {card.metric && <p className="text-sm text-[#4b5a52]">Métrica de sucesso: {card.metric}</p>}
+            {(card.needs_value_copy || !card.question || !card.metric) && (
+              <div className="mt-3 rounded-xl border border-[#cfe3d5] bg-[#f0f7f2] p-3 text-sm">
+                <p>A DeXter pode propor o título pelo valor, a pergunta e a métrica</p>
+                {card.proposed_title ? (
+                  <div className="mt-2">
+                    <p className="font-bold">A DeXter propõe</p>
+                    <p>{card.proposed_title}</p>
+                    <p>{card.proposed_question}</p>
+                    <p>{card.proposed_metric}</p>
+                    <button
+                      type="button"
+                      className="mt-2 rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white"
+                      onClick={() => {
+                        setProposal({
+                          title: card.proposed_title || card.title,
+                          question: card.proposed_question || '',
+                          metric: card.proposed_metric || '',
+                        });
+                        setAcceptOpen(true);
+                      }}
+                    >
+                      Aceitar ou editar
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className="mt-2 rounded-[10px] border border-[#cfe3d5] bg-white px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={proposeValue}>
+                    Pedir título pelo valor
+                  </button>
+                )}
+              </div>
+            )}
             <p className="mt-2 text-sm text-[#4b5a52]">Dono: {card.owner}</p>
           </div>
           {card.column === 'fazendo' && (
             <div className="flex flex-wrap gap-2">
               <button type="button" className="rounded-[10px] border border-[#cfe3d5] px-3 py-2 text-[12.5px] font-bold text-[#0f5132]" onClick={() => move('fazer')}>Voltar para A fazer</button>
-              <button type="button" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={() => move('feito')}>Concluir iniciativa</button>
+              <button type="button" className="rounded-[10px] bg-[#15803d] px-3 py-2 text-[12.5px] font-bold text-white" onClick={() => setConcludeOpen(true)}>Concluir iniciativa</button>
             </div>
           )}
         </section>
@@ -159,7 +216,7 @@ export default function TrajetoriaIniciativa() {
             </article>
             <article className="rounded-2xl border border-[#e2e7e1] bg-white p-4">
               <p className="text-[11px] font-bold uppercase tracking-wide text-[#5d6b63]">Resultado-chave</p>
-              <p className="font-display text-2xl font-bold text-[#15803d]">{detail.kr ? `${Math.round(detail.kr.progress_pct || 0)}%` : '—'}</p>
+              <p className="font-display text-2xl font-bold text-[#15803d]">{detail.kr ? formatPath(detail.kr.current_value, detail.kr.target_value, detail.kr.progress_pct) : '—'}</p>
               <p className="text-sm text-[#4b5a52]">{detail.kr?.description || card?.kr}</p>
             </article>
             <article className="rounded-2xl border border-[#e2e7e1] bg-white p-4">
@@ -285,11 +342,11 @@ export default function TrajetoriaIniciativa() {
                 <p className="mt-2 text-sm font-bold">{detail.kr?.description || card?.kr}</p>
                 {detail.kr && (
                   <p className="mt-1 text-sm text-[#4b5a52]">
-                    Hoje {detail.kr.current_value}{detail.kr.metric_unit} · meta {detail.kr.target_value}{detail.kr.metric_unit}
+                    Hoje {formatMeasure(detail.kr.current_value, detail.kr.metric_unit)} · meta {formatMeasure(detail.kr.target_value, detail.kr.metric_unit)}
                   </p>
                 )}
                 {(detail.kr?.checkins || []).map((item) => (
-                  <p key={`${item.recorded_at}-${item.value}`} className="mt-1 text-xs text-[#5d6b63]">{when(item.recorded_at)} · {item.value}</p>
+                  <p key={`${item.recorded_at}-${item.value}`} className="mt-1 text-xs text-[#5d6b63]">{when(item.recorded_at)} · {formatDecimal(item.value)}</p>
                 ))}
                 {editable && detail.kr && (
                   <form
@@ -333,6 +390,70 @@ export default function TrajetoriaIniciativa() {
             </div>
           </section>
         </>
+      )}
+
+      {concludeOpen && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 p-4 md:items-center">
+          <form
+            className="w-full max-w-md rounded-2xl bg-white p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!reason.trim()) return;
+              move('feito', reason.trim());
+            }}
+          >
+            <h3 className="font-display text-lg font-bold">Concluir a iniciativa?</h3>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#4b5a52]">
+              <li>{detail?.conclusion?.has_owner ? 'Há quem conduza.' : 'Ainda sem quem conduza.'}</li>
+              <li>{detail?.conclusion?.open_activities || 0} atividades abertas.</li>
+              <li>{detail?.conclusion?.unchecked_criteria || 0} critérios não marcados de {detail?.conclusion?.criteria_total || 0}.</li>
+              <li>Último check-in: {detail?.conclusion?.last_checkin ? when(detail.conclusion.last_checkin) : 'ainda não houve'}.</li>
+            </ul>
+            <label className="mt-3 block text-sm font-semibold">Motivo
+              <textarea className="mt-1 w-full rounded-lg border px-3 py-2" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} required />
+            </label>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className="rounded-lg px-3 py-2 text-sm" onClick={() => setConcludeOpen(false)}>Cancelar</button>
+              <button type="submit" disabled={busy || !reason.trim()} className="rounded-lg bg-[#15803d] px-3 py-2 text-sm font-bold text-white">Confirmar conclusão</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {acceptOpen && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 p-4 md:items-center">
+          <form
+            className="w-full max-w-md rounded-2xl bg-white p-5"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setBusy(true);
+              try {
+                await apiRequest(`/td/desafios/${id}/aceitar-proposta`, { method: 'POST', body: JSON.stringify(proposal) });
+                setAcceptOpen(false);
+                await load();
+              } catch (err) {
+                setError(err.message || 'Não foi possível aceitar a proposta.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <h3 className="font-display text-lg font-bold">Aceitar o título pelo valor</h3>
+            <label className="mt-3 block text-sm font-semibold">Título pelo valor
+              <input className="mt-1 w-full rounded-lg border px-3 py-2" value={proposal.title} onChange={(event) => setProposal({ ...proposal, title: event.target.value })} required />
+            </label>
+            <label className="mt-3 block text-sm font-semibold">Como poderíamos…?
+              <input className="mt-1 w-full rounded-lg border px-3 py-2" value={proposal.question} onChange={(event) => setProposal({ ...proposal, question: event.target.value })} />
+            </label>
+            <label className="mt-3 block text-sm font-semibold">Métrica de sucesso
+              <input className="mt-1 w-full rounded-lg border px-3 py-2" value={proposal.metric} onChange={(event) => setProposal({ ...proposal, metric: event.target.value })} />
+            </label>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className="rounded-lg px-3 py-2 text-sm" onClick={() => setAcceptOpen(false)}>Cancelar</button>
+              <button type="submit" disabled={busy} className="rounded-lg bg-[#15803d] px-3 py-2 text-sm font-bold text-white">Confirmar</button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

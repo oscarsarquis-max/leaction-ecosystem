@@ -12,7 +12,7 @@ const SUGGESTION_FIELD = 'dexter-sugestao';
 const STATUS_LABEL = {
   nova: 'Nova',
   analisada: 'Analisada',
-  virou_desafio: 'Virou desafio',
+  virou_desafio: 'Virou iniciativa',
   descartada: 'Descartada',
 };
 

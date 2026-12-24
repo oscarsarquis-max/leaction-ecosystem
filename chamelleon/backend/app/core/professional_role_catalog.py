@@ -37,7 +37,7 @@ BASE_ROLE_LABELS: dict[str, str] = {
 
 # Papel no projeto, em linguagem de escola. O valor gravado continua o de ProfessionalRole.
 EDUCATION_PROJECT_LABELS: dict[str, str] = {
-    "PO": "Dono do desafio",
+    "PO": "Quem conduz a iniciativa",
     "Scrum_Master": "Facilitador",
     "Dev": "Executor",
     "QA": "Revisor de qualidade",

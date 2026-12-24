@@ -47,6 +47,27 @@ export function genesisPhaseIndex(faseAtual, statusIa) {
   return 0;
 }
 
+export function formatDecimal(value, digits) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '';
+  const places = digits ?? (Number.isInteger(number) ? 1 : Math.min(2, String(value).split('.')[1]?.length || 1));
+  return number.toLocaleString('pt-BR', {
+    minimumFractionDigits: places,
+    maximumFractionDigits: places,
+  });
+}
+
+export function formatMeasure(value, unit) {
+  const formatted = formatDecimal(value);
+  const suffix = String(unit || '').trim();
+  return suffix ? `${formatted} ${suffix}` : formatted;
+}
+
+export function formatPath(current, target, pct) {
+  const progress = Number.isFinite(Number(pct)) ? Math.round(Number(pct)) : 0;
+  return `${formatDecimal(current, 2)} de ${formatDecimal(target, 1)} (${progress}% do caminho)`;
+}
+
 export function genesisPhaseSentence(faseAtual, statusIa) {
   const index = genesisPhaseIndex(faseAtual, statusIa);
   if (index >= GENESIS_PHASES.length) return 'Trajetória organizada.';

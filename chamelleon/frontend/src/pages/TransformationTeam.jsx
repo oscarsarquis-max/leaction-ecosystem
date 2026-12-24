@@ -127,7 +127,7 @@ export default function TransformationTeam() {
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Roadmap</p>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Time da transformação</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Quem conduz os desafios da escola. Não é o quadro de funcionários.
+            Quem conduz as iniciativas da escola. Não é o quadro de funcionários.
           </p>
         </div>
         <div className="text-sm">
@@ -204,7 +204,7 @@ export default function TransformationTeam() {
             <h2 className="text-lg font-semibold">{selected.name}</h2>
             <p className="text-sm text-slate-500">{selected.school_function_label} · {selected.role_label}</p>
             <p className={`mt-2 w-fit rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[selected.status] || ''}`}>{selected.status}</p>
-            {selected.challenge_count === 0 ? <p className="mt-3 text-sm font-medium text-blue-800">Livre para um novo desafio</p> : null}
+            {selected.challenge_count === 0 ? <p className="mt-3 text-sm font-medium text-blue-800">Livre para uma nova iniciativa</p> : null}
             <ul className="mt-3 space-y-2">
               {selected.challenges.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-2 text-sm">
@@ -240,15 +240,15 @@ export default function TransformationTeam() {
               </div>
             ) : null}
             <div className="mt-4 space-y-2">
-              <p className="text-sm font-semibold">Alocar em desafio</p>
+              <p className="text-sm font-semibold">Alocar em iniciativa</p>
               <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={sprintId} onChange={(event) => setSprintId(event.target.value)}>
-                <option value="">Escolha o desafio</option>
+                <option value="">Escolha a iniciativa</option>
                 {(data.open_sprints || []).map((sprint) => (
                   <option key={sprint.id} value={sprint.id}>{sprint.title}</option>
                 ))}
               </select>
               {sprintId ? (
-                <TdSprintSquadSection sprintId={sprintId} onSaved={() => void load()} onError={setError} />
+                <TdSprintSquadSection plain sprintId={sprintId} onSaved={() => void load()} onError={setError} />
               ) : null}
             </div>
             <div className="mt-4 space-y-2">

@@ -598,7 +598,7 @@ def get_desafios():
     except PermissionError as exc:
         return jsonify({"error": str(exc)}), 403
     except Exception:
-        return jsonify({"error": "Erro ao abrir os desafios."}), 500
+        return jsonify({"error": "Erro ao abrir as iniciativas."}), 500
 
 
 @td_bp.get("/desafios/badge")
@@ -667,7 +667,15 @@ def post_mover_desafio(sprint_id: str):
     try:
         if payload.get("kind") == "suggestion":
             assert_drag("suggestion", "sugestoes", target)
-        return jsonify({"status": "ok", **move_challenge(sprint_id, target, confirm=bool(payload.get("confirm")))}), 200
+        return jsonify({
+            "status": "ok",
+            **move_challenge(
+                sprint_id,
+                target,
+                confirm=bool(payload.get("confirm")),
+                reason=str(payload.get("reason") or ""),
+            ),
+        }), 200
     except ValueError as exc:
         return _td_value_error(exc)
     except PermissionError as exc:
@@ -693,7 +701,8 @@ def post_comecar_desafio(sprint_id: str):
 @require_role(*_TD_ROLES)
 def post_concluir_desafio(sprint_id: str):
     try:
-        return jsonify({"status": "ok", **conclude_challenge(sprint_id)}), 200
+        payload = request.get_json(silent=True) or {}
+        return jsonify({"status": "ok", **conclude_challenge(sprint_id, reason=str(payload.get("reason") or ""))}), 200
     except ValueError as exc:
         return _td_value_error(exc)
     except PermissionError as exc:

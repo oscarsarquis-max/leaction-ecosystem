@@ -84,8 +84,13 @@ export default function Desafios() {
         setError('Do Kaizen, a iniciativa só sai pela análise.');
         return;
       }
-      if (card.column === 'fazendo' && (target === 'fazer' || target === 'feito')) {
+      if (card.column === 'fazendo' && target === 'fazer') {
         setDialog({ type: 'confirm-move', card, target });
+        return;
+      }
+      if (card.column === 'fazendo' && target === 'feito') {
+        const detail = await apiRequest(`/td/desafios/${card.id}`);
+        setDialog({ type: 'confirm-move', card, target, conclusion: detail.conclusion });
         return;
       }
       if (card.column === 'fazer' && target === 'fazendo') {
@@ -252,7 +257,7 @@ export default function Desafios() {
               return run(() => apiRequest(`/td/desafios/${dialog.card.id}/aceitar-proposta`, { method: 'POST', body: JSON.stringify(body) }));
             }
             if (dialog.type === 'confirm-move') {
-              return run(() => apiRequest(`/td/desafios/${dialog.card.id}/mover`, { method: 'POST', body: JSON.stringify({ target: dialog.target, confirm: true }) }));
+              return run(() => apiRequest(`/td/desafios/${dialog.card.id}/mover`, { method: 'POST', body: JSON.stringify({ target: dialog.target, confirm: true, reason: body.reason || '' }) }));
             }
             return null;
           }}
@@ -308,6 +313,9 @@ function CardButton({ card, selected, onSelect }) {
       {card.block && <span className="text-[11.5px] text-[#0f5132]"><strong>Bloco de construção:</strong> {card.block}</span>}
       {card.question && <span className="text-[11.5px] text-[#4b5a52]">{card.question}</span>}
       {card.metric && <span className="text-[11.5px] text-[#4b5a52]">Métrica: {card.metric}</span>}
+      {(card.needs_value_copy || (!card.question && !card.metric && card.kind === 'sprint')) && (
+        <span className="text-[11.5px] text-[#92400e]">A DeXter pode propor o título pelo valor, a pergunta e a métrica</span>
+      )}
       <span className={`text-[11.5px] leading-snug ${card.kr_missing ? 'text-amber-700' : 'text-[#4b5a52]'}`}>{card.kr}</span>
     </button>
   );
@@ -326,6 +334,9 @@ function Detail({ card, rule, onAnalyze, onStart, onBacklog, onPropose, onAccept
       {card.block && <p className="mt-1 text-[13px] text-[#0f5132]"><strong>Bloco de construção:</strong> {card.block}</p>}
       {card.question && <p className="mt-2 text-[13px]">{card.question}</p>}
       {card.metric && <p className="mt-1 text-[13px] text-[#4b5a52]">Métrica de sucesso: {card.metric}</p>}
+      {(card.needs_value_copy || !card.question || !card.metric) && card.kind === 'sprint' && (
+        <p className="mt-2 text-[13px] text-[#92400e]">A DeXter pode propor o título pelo valor, a pergunta e a métrica</p>
+      )}
       <p className="mt-3 text-[13px] leading-snug">{card.from}</p>
       <p className={`mt-2 text-[13px] ${card.kr_missing ? 'text-amber-700' : ''}`}>{card.kr}</p>
       {card.proposed_title && (
@@ -362,6 +373,7 @@ function Dialog({ dialog, krs, blocks, busy, onClose, onSubmit }) {
   const [krId, setKrId] = useState('');
   const [blockId, setBlockId] = useState('');
   const [owner, setOwner] = useState('');
+  const [reason, setReason] = useState('');
   const heading = {
     new: 'Nova iniciativa',
     accept: 'Aceitar o título pelo valor',
@@ -373,7 +385,7 @@ function Dialog({ dialog, krs, blocks, busy, onClose, onSubmit }) {
         className="w-full max-w-md rounded-2xl bg-white p-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (dialog.type === 'confirm-move') onSubmit({});
+          if (dialog.type === 'confirm-move') onSubmit({ reason });
           else onSubmit({ title, question, metric, kr_id: krId, block_id: blockId, owner_name: owner });
         }}
       >
@@ -414,7 +426,20 @@ function Dialog({ dialog, krs, blocks, busy, onClose, onSubmit }) {
             )}
           </>
         )}
-        {dialog.type === 'confirm-move' && <p className="mt-2 text-sm text-[#4b5a52]">A mudança segue a regra do quadro.</p>}
+        {dialog.type === 'confirm-move' && dialog.target !== 'feito' && <p className="mt-2 text-sm text-[#4b5a52]">A mudança segue a regra do quadro.</p>}
+        {dialog.type === 'confirm-move' && dialog.target === 'feito' && (
+          <>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#4b5a52]">
+              <li>{dialog.conclusion?.has_owner ? 'Há quem conduza.' : 'Ainda sem quem conduza.'}</li>
+              <li>{dialog.conclusion?.open_activities || 0} atividades abertas.</li>
+              <li>{dialog.conclusion?.unchecked_criteria || 0} critérios não marcados de {dialog.conclusion?.criteria_total || 0}.</li>
+              <li>Último check-in: {dialog.conclusion?.last_checkin ? new Date(dialog.conclusion.last_checkin).toLocaleDateString('pt-BR') : 'ainda não houve'}.</li>
+            </ul>
+            <label className="mt-3 block text-sm font-semibold">Motivo
+              <textarea className="mt-1 w-full rounded-lg border px-3 py-2" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} required />
+            </label>
+          </>
+        )}
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className="rounded-lg px-3 py-2 text-sm" onClick={onClose}>Cancelar</button>
           <button type="submit" disabled={busy} className="rounded-lg bg-[#15803d] px-3 py-2 text-sm font-bold text-white">Confirmar</button>

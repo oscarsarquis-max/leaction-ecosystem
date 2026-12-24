@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ROLE_PO,
   ROLE_SM,
@@ -12,7 +13,7 @@ import {
 } from '../../services/tdApi';
 
 /**
- * Montagem 1:1 da Squad (Task Force) dedicada à sprint.
+ * Equipe da iniciativa.
  */
 export default function TdSprintSquadSection({
   sprintId,
@@ -51,7 +52,7 @@ export default function TdSprintSquadSection({
           setMemberIds(squad.member_ids || []);
         }
       } catch (err) {
-        onError?.(err.message || 'Erro ao carregar pool / squad.');
+        onError?.(err.message || 'Erro ao carregar a equipe.');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -102,10 +103,10 @@ export default function TdSprintSquadSection({
         sm_id: smId || null,
         member_ids: memberIds,
       });
-      setLocalMsg(plain ? 'Equipe salva.' : 'Squad salva com sucesso.');
+      setLocalMsg('Equipe salva.');
       onSaved?.(res.squad);
     } catch (err) {
-      const msg = err.message || 'Falha ao salvar a Squad.';
+      const msg = err.message || 'Falha ao salvar a equipe.';
       onError?.(msg);
     } finally {
       setSaving(false);
@@ -124,17 +125,17 @@ export default function TdSprintSquadSection({
     <section className="rounded-xl border border-chameleon/40 bg-gradient-to-br from-chameleon/10 to-white p-4">
       <header className="mb-3">
         <h3 className="text-sm font-black uppercase tracking-wide text-chameleon-dark">
-          {plain ? 'Equipe' : 'Formação da Equipe (Squad)'}
+          {plain ? 'Equipe' : 'Formação da equipe'}
         </h3>
         <p className="mt-1 text-xs text-slate-600">
           {plain
             ? `Cada iniciativa tem a própria equipe. Obrigatório: quem é dono e quem acompanha. Até ${SQUAD_MAX_SPECIALISTS} pessoas de apoio.`
             : (
               <>
-                Cada sprint tem uma Squad exclusiva (1:1). Constitui-se no{' '}
+                Cada iniciativa tem a própria equipe. Constitui-se no{' '}
                 <strong>planejamento</strong> e pode ser ajustada a qualquer momento na{' '}
-                <strong>execução</strong>. Obrigatório: Product Owner e Scrum Master. Até{' '}
-                {SQUAD_MAX_SPECIALISTS} especialistas · total máximo 8.
+                <strong>execução</strong>. Obrigatório: quem conduz e quem acompanha. Até{' '}
+                {SQUAD_MAX_SPECIALISTS} pessoas de apoio · total máximo 8.
               </>
             )}
         </p>
@@ -162,7 +163,17 @@ export default function TdSprintSquadSection({
             </select>
             {pos.length === 0 && (
               <span className="mt-1 block text-[11px] font-normal text-amber-700">
-                {plain ? 'Ninguém cadastrado para ser dono.' : 'Nenhum profissional com cargo PO no pool.'}
+                {plain
+                  ? 'Só quem está cadastrado para conduzir iniciativas pode ser dono. A equipe de apoio não entra nessa lista.'
+                  : 'Nenhum profissional com cargo PO no pool.'}
+                {plain ? (
+                  <>
+                    {' '}
+                    <Link to="/professionals-manager" className="font-semibold underline">
+                      Cadastre no Time da transformação quem pode conduzir iniciativas
+                    </Link>
+                  </>
+                ) : null}
               </span>
             )}
           </label>
@@ -214,7 +225,9 @@ export default function TdSprintSquadSection({
                     />
                     <span className="font-medium text-slate-800">{p.name}</span>
                     <span className="text-[11px] text-slate-500">
-                      {professionalRoleLabel(p.role)}
+                      {plain
+                        ? (p.role === ROLE_PO ? 'Quem conduz a iniciativa' : p.role === ROLE_SM ? 'Quem acompanha' : 'Apoio')
+                        : professionalRoleLabel(p.role)}
                     </span>
                   </label>
                 );
@@ -228,7 +241,7 @@ export default function TdSprintSquadSection({
             onClick={handleSave}
             className="w-full rounded-lg bg-chameleon px-3 py-2 text-sm font-semibold text-white hover:bg-chameleon-dark disabled:opacity-50"
           >
-            {saving ? 'Salvando a equipe…' : plain ? 'Salvar a equipe' : 'Salvar / atualizar Squad desta sprint'}
+            {saving ? 'Salvando a equipe…' : 'Salvar a equipe'}
           </button>
           {localMsg && (
             <p className="text-center text-xs font-medium text-emerald-700">{localMsg}</p>
