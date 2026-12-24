@@ -38,8 +38,9 @@ DATABASE_URL=postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:5432/${DB_NAME}
 CHAMELLEON_PUBLIC_URL=https://${DOMAIN}
 AWS_REGION=us-east-2
 AWS_SES_REGION=us-east-2
-CHAMELLEON_EMAIL_FROM=consultant@paneldx.com.br
+CHAMELLEON_EMAIL_FROM=noreply@chamelleon.com.br
 BEDROCK_REGION=us-east-1
+# Sem AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY: produção usa o papel chamelleon-ec2.
 EOF
 chmod 600 "${APP_ROOT}/backend/.env.production"
 chown ubuntu:ubuntu "${APP_ROOT}/backend/.env.production"

@@ -90,6 +90,29 @@ $instanceId = aws ec2 run-instances --region $Region `
 Write-Host "Aguardando instancia running ($instanceId)..." -ForegroundColor Yellow
 aws ec2 wait instance-running --region $Region --instance-ids $instanceId
 
+# Papel da EC2: SES e Bedrock sem chave fixa no .env.
+# A maquina atual chamelleon-web-01 ja recebeu este perfil no prompt 76.
+# Este bloco so vale para uma maquina nova. Nao rode o script so para reaplicar o papel.
+$roleName = $cfg.InstanceRole
+$profileName = $cfg.InstanceProfile
+$policyArn = $cfg.AppPolicyArn
+$trustFile = Join-Path $RepoRoot 'infra/aws/chamelleon-ec2-trust.json'
+aws iam get-role --role-name $roleName 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Criando papel $roleName..." -ForegroundColor Green
+    aws iam create-role --role-name $roleName --assume-role-policy-document "file://$trustFile" --description "Papel da EC2 Chamelleon para SES e Bedrock" | Out-Null
+}
+aws iam attach-role-policy --role-name $roleName --policy-arn $policyArn | Out-Null
+aws iam get-instance-profile --instance-profile-name $profileName 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Criando perfil de instancia $profileName..." -ForegroundColor Green
+    aws iam create-instance-profile --instance-profile-name $profileName | Out-Null
+    aws iam add-role-to-instance-profile --instance-profile-name $profileName --role-name $roleName | Out-Null
+    Start-Sleep -Seconds 8
+}
+Write-Host "Associando perfil $profileName a $instanceId..." -ForegroundColor Green
+aws ec2 associate-iam-instance-profile --region $Region --instance-id $instanceId --iam-instance-profile "Name=$profileName" | Out-Null
+
 $eipAlloc = $null
 $publicIp = $null
 if (Test-Path $StateFile) {

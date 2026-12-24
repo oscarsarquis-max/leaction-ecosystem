@@ -47,6 +47,8 @@ O seed de demonstração (`/api/seed/*`) só existe com `CHAMELLEON_ENV=developm
 
 A publicação da aplicação é `scripts/deploy/02-deploy-app.ps1`. Ela envia o código e não substitui o `/opt/chamelleon/backend/.env` que já existe no servidor.
 
+Produção usa o papel da EC2 `chamelleon-ec2` para SES e Bedrock. O `.env` de produção não leva `AWS_ACCESS_KEY_ID` nem `AWS_SECRET_ACCESS_KEY`. O desenvolvimento local usa o usuário `chamelleon-local-dev`. O usuário IAM do PanelDX não entra nessa credencial.
+
 O e-mail de produção sai pelo SES. Duas variáveis nesse `.env` definem o envio:
 
 | Variável | Papel |
