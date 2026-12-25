@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { Marca } from "./Marca";
 import { Ponto } from "./Ponto";
 import { useGestao } from "../contexto";
-import { ETAPAS_BASE, activeNavId, trailFor } from "./nav";
+import { ETAPAS_BASE, MENU_NOVO, activeMenuNovo, activeNavId, trailFor, trailMenuNovo } from "./nav";
 
 type Props = {
   path: string;
@@ -162,10 +162,13 @@ export function Topbar({
   onTrocarOrganizacao,
   menuButtonRef,
 }: Props) {
-  const trail = trailFor(path);
-  const { tituloPagina } = useGestao();
+  const { tituloPagina, funcoes } = useGestao();
+  const menuNovo = (funcoes ?? []).includes("menu_novo");
+  const trail = menuNovo ? trailMenuNovo(path) : trailFor(path);
   const pagina = trail.group && tituloPagina ? tituloPagina : trail.page;
-  const id = activeNavId(path);
+  const idNovo = menuNovo ? activeMenuNovo(path) : null;
+  const pontoNovo = idNovo ? MENU_NOVO.flatMap((g) => g.itens).find((i) => i.id === idNovo)?.ponto : undefined;
+  const id = menuNovo ? (pontoNovo ?? "") : activeNavId(path);
   const etapa = (etapas ?? ETAPAS_BASE).find((e) => e.id === id) ?? null;
 
   if (narrow) {
@@ -177,7 +180,7 @@ export function Topbar({
             <Button
               ref={menuButtonRef}
               className="gestao-etapa-botao"
-              aria-label={`${trail.secao}. Abrir a lista de etapas`}
+              aria-label={menuNovo ? `${trail.secao}. Abrir o menu` : `${trail.secao}. Abrir a lista de etapas`}
               aria-expanded={menuOpen}
               aria-controls="gestao-menu"
               onClick={onToggleMenu}

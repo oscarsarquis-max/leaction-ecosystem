@@ -480,7 +480,7 @@ function PainelProduto({ item, onFechar }: { item: ItemResumo | null; onFechar: 
 
 type LinhaKit = { item_id: string; nome: string; tipo: TipoItem; quantidade: string };
 
-function PainelKit({
+export function PainelKit({
   id,
   itens,
   onFechar,

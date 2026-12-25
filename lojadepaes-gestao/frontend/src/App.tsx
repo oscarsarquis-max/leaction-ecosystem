@@ -35,6 +35,9 @@ import { Custos } from "./pages/Custos";
 import { FichaImpressao, FichaProduto, Fichas } from "./pages/Ficha";
 import { Itens } from "./pages/Itens";
 import { Clientes, Fornecedores } from "./pages/Cadastros";
+import { Catalogo, ProdutoPagina } from "./pages/Catalogo";
+import { Parceiros } from "./pages/Parceiros";
+import { Vendas } from "./pages/Vendas";
 import { Login } from "./pages/Login";
 import { Usuarios } from "./pages/Usuarios";
 import { AbrirModelo } from "./relatorios/AbrirModelo";
@@ -60,7 +63,9 @@ const ROTA_MODELO = /^\/relatorios\/[0-9a-f-]{36}(?:\/editar)?$/;
 /** FICHA: telas da ficha técnica (só com a função "ficha_tecnica" ligada na padaria). */
 const ROTA_FICHA = /^\/ficha(?:\/imprimir|\/[^/]+)?$/;
 /** FICHA-05: telas do menu novo (só com a função "menu_novo"). */
-const ROTAS_MENU_NOVO = ["/itens", "/unidades", "/clientes", "/fornecedores"];
+const ROTAS_MENU_NOVO = ["/itens", "/unidades", "/clientes", "/fornecedores", "/parceiros", "/vendas", "/financeiro/margens", "/financeiro/regras"];
+/** RECIPO-12: a página do produto (abas Ingredientes, Receita e Ficha técnica), só no menu novo. */
+const ROTA_PRODUTO = /^\/produtos\/[^/]+$/;
 
 function enderecoAtual(): { path: string; search: string } {
   return { path: window.location.pathname || "/", search: window.location.search || "" };
@@ -177,7 +182,7 @@ export function App() {
   useEffect(() => {
     if (!operando || !sessao) return;
     const ficha = ROTA_FICHA.test(local.path);
-    const novo = ROTAS_MENU_NOVO.includes(local.path);
+    const novo = ROTAS_MENU_NOVO.includes(local.path) || ROTA_PRODUTO.test(local.path);
     if ((ficha || novo) && funcoes === null) return; // espera saber se a função está ligada
     const conhecida =
       ROTAS.includes(local.path) || ROTA_MODELO.test(local.path) || /^\/receitas\/[^/]+$/.test(local.path) || (ficha && temFicha) || (novo && temMenuNovo);
@@ -326,6 +331,18 @@ export function App() {
     case "/fornecedores":
       pagina = temMenuNovo ? <Fornecedores /> : <Hoje />;
       break;
+    case "/parceiros":
+      pagina = temMenuNovo ? <Parceiros /> : <Hoje />;
+      break;
+    case "/vendas":
+      pagina = temMenuNovo ? <Vendas /> : <Hoje />;
+      break;
+    case "/financeiro/margens":
+      pagina = temMenuNovo ? <Custos key="margens" parte="margens" /> : <Hoje />;
+      break;
+    case "/financeiro/regras":
+      pagina = temMenuNovo ? <Custos key="regras" parte="regras" /> : <Hoje />;
+      break;
     case "/entradas":
       // Entrada é só manual: links antigos com ?nova=1 abrem direto a nova entrada.
       pagina = new URLSearchParams(local.search).get("nova") ? <EntradaSemNota /> : <Entradas />;
@@ -338,7 +355,7 @@ export function App() {
       pagina = <Ingredientes />;
       break;
     case "/produtos":
-      pagina = <Produtos />;
+      pagina = temMenuNovo ? <Catalogo /> : <Produtos />;
       break;
     case "/receitas":
       pagina = <Receitas />;
@@ -375,7 +392,11 @@ export function App() {
       pagina = <Plano />;
       break;
     default:
-      pagina = local.path.startsWith("/receitas/") ? (
+      pagina = ROTA_PRODUTO.test(local.path) && temMenuNovo ? (
+        <ProdutoPagina key={local.path} produtoId={decodeURIComponent(local.path.slice("/produtos/".length))} />
+      ) : local.path.startsWith("/receitas/") && temMenuNovo ? (
+        <ProdutoPagina key={local.path} produtoId={decodeURIComponent(local.path.slice("/receitas/".length))} abaFixa="receita" />
+      ) : local.path.startsWith("/receitas/") ? (
         <EditorReceita produtoId={decodeURIComponent(local.path.slice("/receitas/".length))} />
       ) : ROTA_MODELO.test(local.path) ? (
         local.path.endsWith("/editar") ? (
@@ -383,6 +404,8 @@ export function App() {
         ) : (
           <AbrirModelo key={local.path} id={local.path.split("/")[2]} />
         )
+      ) : local.path.startsWith("/ficha/") && temFicha && temMenuNovo ? (
+        <ProdutoPagina key={local.path} produtoId={decodeURIComponent(local.path.slice("/ficha/".length))} abaFixa="ficha" />
       ) : local.path.startsWith("/ficha/") && temFicha ? (
         <FichaProduto produtoId={decodeURIComponent(local.path.slice("/ficha/".length))} />
       ) : (

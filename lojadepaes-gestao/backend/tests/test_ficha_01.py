@@ -91,7 +91,9 @@ def _centavos(valor):
 
 def test_ficha_desligada_responde_404_e_ligada_repete_custos_e_receita(client):
     api = Api(client, entrar(client, "padeiro", "dono"))
-    assert api.get("/funcoes").json() == {"chaves": [], "funcoes": []}
+    # RECIPO-12: sem linha a ficha vale para todos; o cliente que desliga a chave volta ao Recipo de antes
+    _ligar("loja", ligada=False)
+    assert api.get("/funcoes").json() == {"chaves": ["menu_novo"], "funcoes": ["menu_novo"]}
     assert api.get("/fichas").status_code == 404
 
     farinha_id = api.ingrediente("Farinha de trigo", "g", "Farinhas")
@@ -128,7 +130,7 @@ def test_ficha_desligada_responde_404_e_ligada_repete_custos_e_receita(client):
     assert api.get("/receitas").json() == receitas_antes
 
     _ligar("loja")
-    assert api.get("/funcoes").json() == {"chaves": ["ficha_tecnica"], "funcoes": ["ficha_tecnica"]}
+    assert api.get("/funcoes").json() == {"chaves": ["ficha_tecnica", "menu_novo"], "funcoes": ["ficha_tecnica", "menu_novo"]}
     lista = api.get("/fichas")
     assert lista.status_code == 200, lista.text
     ids = {item["produto_id"] for item in lista.json()["fichas"]}

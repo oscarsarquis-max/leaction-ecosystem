@@ -360,7 +360,8 @@ function ExtrasProduto({ produto, onMudar }: { produto: ProdutoCusto; onMudar: (
   );
 }
 
-export function Custos() {
+/** RECIPO-12: no menu novo a tela se divide em duas (Custos e preços): a das margens e a das regras. Sem `parte`, a tela inteira de antes. */
+export function Custos({ parte }: { parte?: "margens" | "regras" } = {}) {
   const [visao, setVisao] = useState<CustosVisao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [falhou, setFalhou] = useState(false);
@@ -395,7 +396,16 @@ export function Custos() {
 
   return (
     <main className="custos">
-      <PageHeader title="Custos" description="Quanto custa, quanto se cobra e quanto sobra." />
+      <PageHeader
+        title={parte === "margens" ? "Custos e margens" : parte === "regras" ? "Custos fixos e regras" : "Custos"}
+        description={
+          parte === "margens"
+            ? "Quanto custa, quanto se cobra e quanto sobra de cada produto."
+            : parte === "regras"
+              ? "Aluguel, salários e outros custos do mês, e a regra de preço que vale para a casa."
+              : "Quanto custa, quanto se cobra e quanto sobra."
+        }
+      />
       {falhou ? (
         <Card className="fluxo-vazio">
           <p role="alert">Não foi possível carregar os custos agora.</p>
@@ -408,6 +418,7 @@ export function Custos() {
       ) : null}
       {visao && parametros ? (
         <>
+          {parte !== "margens" ? (
           <div className="custos-topo">
             <Card className="custos-cartao">
               <section aria-labelledby="custos-fixos-titulo">
@@ -513,6 +524,10 @@ export function Custos() {
             ) : null}
           </div>
 
+          ) : null}
+
+          {parte !== "regras" ? (
+          <>
           <Card className="fluxo-lista-card">
             <table className="hoje-tabela custos-tabela" aria-label="Produtos: custo e preço">
               <thead>
@@ -575,6 +590,8 @@ export function Custos() {
           </p>
           {produtoAberto ? (
             <PainelProduto produto={produtoAberto} visao={visao} onFechar={() => setAberto(null)} onMudar={mudar} />
+          ) : null}
+          </>
           ) : null}
         </>
       ) : null}

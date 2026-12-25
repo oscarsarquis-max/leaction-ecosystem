@@ -105,6 +105,8 @@ def test_kit_fecha_casa_a_casa_e_o_preco_manual_enche_resultado(api):
     kit_item = next(entrada for entrada in api.get("/itens").json()["itens"] if entrada["id"] == corpo["id"])
     assert kit_item["custo"]["valor"] == ficha["custos_unidade"]["total"]
     assert kit_item["custo"]["por"] == "kit"
+    # RECIPO-12: a lista mostra o preço informado (praticado), não o sugerido
+    assert Decimal(kit_item["preco_balcao"]) == Decimal("39.90")
 
 
 def test_preparo_na_lista_sai_por_kg(api):

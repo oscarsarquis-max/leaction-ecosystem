@@ -159,6 +159,7 @@ export function FormProduto({
   erro,
   parecidos,
   itemInicial = null,
+  tipoEscolhido = false,
   onCancelar,
   onEnviar,
 }: {
@@ -170,6 +171,8 @@ export function FormProduto({
   erro: string | null;
   parecidos: string[];
   itemInicial?: ItemDeProduto | null;
+  /** RECIPO-12: o tipo já foi escolhido antes (menu novo): sem a linha de modalidade, com foto e as palavras novas. */
+  tipoEscolhido?: boolean;
   onCancelar: () => void;
   onEnviar: (corpo: ProdutoEnvio, confirmado: boolean, foto: File | null) => void;
 }) {
@@ -204,18 +207,18 @@ export function FormProduto({
         item_estoque_id: modo === "comprado" ? item?.id ?? null : null,
       },
       confirmado,
-      modalidadeFixa ? null : foto,
+      modalidadeFixa && !tipoEscolhido ? null : foto,
     );
   }
 
   return (
     <form className="painel-form" onSubmit={(event) => enviar(event)} aria-label={titulo}>
-      {modalidadeFixa ? <h3>{titulo}</h3> : null}
+      {modalidadeFixa && !tipoEscolhido ? <h3>{titulo}</h3> : null}
       <label className="gestao-field">
         <span>Nome</span>
         <input type="text" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} />
       </label>
-      {modalidadeFixa ? (
+      {tipoEscolhido ? null : modalidadeFixa ? (
         <p className="sub">Modalidade: {modalidadeTexto(modalidadeFixa)}.</p>
       ) : (
         <fieldset className="painel-opcoes">
@@ -231,14 +234,14 @@ export function FormProduto({
         </fieldset>
       )}
       <fieldset className="painel-opcoes">
-        <legend>Uso</legend>
+        <legend>{tipoEscolhido ? "Como ele é usado? (pode ser os dois)" : "Uso"}</legend>
         <label>
           <input type="checkbox" checked={venda} onChange={(e) => setVenda(e.target.checked)} />
-          <span>Venda</span>
+          <span>{tipoEscolhido ? "Vendido" : "Venda"}</span>
         </label>
         <label>
           <input type="checkbox" checked={componente} onChange={(e) => setComponente(e.target.checked)} />
-          <span>Componente</span>
+          <span>{tipoEscolhido ? "Ingrediente de outras receitas" : "Componente"}</span>
         </label>
         {componente ? (
           <label className="cultura-viva">
@@ -250,7 +253,7 @@ export function FormProduto({
       </fieldset>
       {componente ? (
         <label className="gestao-field">
-          <span>Unidade base do preparo</span>
+          <span>{tipoEscolhido ? "Medido em, quando vira ingrediente" : "Unidade base do preparo"}</span>
           <select value={base} onChange={(e) => setBase(e.target.value === "ml" ? "ml" : e.target.value === "un" ? "un" : "g")}>
             <option value="g">g</option>
             <option value="ml">ml</option>
@@ -258,7 +261,9 @@ export function FormProduto({
           </select>
         </label>
       ) : null}
-      {!venda && !componente ? <p className="form-erro">Escolha Venda, Componente ou os dois.</p> : null}
+      {!venda && !componente ? (
+        <p className="form-erro">{tipoEscolhido ? "Marque Vendido, Ingrediente de outras receitas ou os dois." : "Escolha Venda, Componente ou os dois."}</p>
+      ) : null}
       <label className="gestao-field">
         <span>Família</span>
         <select value={familiaId} onChange={(e) => setFamiliaId(e.target.value)}>
@@ -270,7 +275,7 @@ export function FormProduto({
           ))}
         </select>
       </label>
-      {!modalidadeFixa ? (
+      {!modalidadeFixa || tipoEscolhido ? (
         <div className="gestao-field">
           <span>Foto</span>
           {previaFoto ? (
@@ -308,7 +313,7 @@ export function FormProduto({
           </Button>
         ) : (
           <Button type="submit" variant="primary" disabled={enviando || !pronto}>
-            {modalidadeFixa ? "Salvar" : "Cadastrar"}
+            {modalidadeFixa && !tipoEscolhido ? "Salvar" : "Cadastrar"}
           </Button>
         )}
         <Button onClick={onCancelar}>Cancelar</Button>
@@ -607,7 +612,7 @@ function Estrutura({ dados, onMontar }: { dados: ProdutoDetalhe; onMontar: (id: 
   );
 }
 
-function PainelProduto({
+export function PainelProduto({
   id,
   onFechar,
   aoMudar,
@@ -832,7 +837,7 @@ function PainelProduto({
   );
 }
 
-function DialogoFamilias({ onFechar, aoMudar }: { onFechar: () => void; aoMudar: () => void }) {
+export function DialogoFamilias({ onFechar, aoMudar }: { onFechar: () => void; aoMudar: () => void }) {
   const [dados, setDados] = useState<FamiliasLista | null>(null);
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState<string | null>(null);
