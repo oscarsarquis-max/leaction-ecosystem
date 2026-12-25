@@ -51,3 +51,61 @@ export function valorRegra(v: string): string {
   const limpo = v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v;
   return br(limpo.includes(".") ? limpo : `${limpo}.0`);
 }
+
+// ---------------------------------------------------------------- RECIPO-12: contas exatas para mostrar
+
+const ESCALA = 10n ** 10n;
+
+/** "12.5" → 125000000000n (10 casas); inválido → null. */
+function escalado(valor: string | null | undefined): bigint | null {
+  if (valor == null) return null;
+  const m = DECIMAL.exec(String(valor).trim());
+  if (!m) return null;
+  const [, sinal, inteira, frac = ""] = m;
+  const n = BigInt(inteira) * ESCALA + BigInt((frac + "0".repeat(10)).slice(0, 10));
+  return sinal ? -n : n;
+}
+
+function texto(n: bigint): string {
+  const neg = n < 0n;
+  const a = neg ? -n : n;
+  const frac = (a % ESCALA).toString().padStart(10, "0");
+  return `${neg ? "-" : ""}${a / ESCALA}.${frac}`;
+}
+
+/** Soma de textos decimais, sem ponto flutuante. Itens vazios são ignorados. */
+export function somar(valores: (string | null | undefined)[]): string {
+  let total = 0n;
+  for (const v of valores) total += escalado(v) ?? 0n;
+  return texto(total);
+}
+
+/** parte ÷ todo × 100, com 10 casas (para mostrar). todo zero ou inválido → null. */
+export function percentual(parte: string | null | undefined, todo: string | null | undefined): string | null {
+  const p = escalado(parte);
+  const t = escalado(todo);
+  if (p == null || t == null || t === 0n) return null;
+  return texto((p * 100n * ESCALA) / t);
+}
+
+/** Margem sobre o preço: (preço − custo) ÷ preço × 100. Sem preço ou sem custo → null. */
+export function margemPct(preco: string | null | undefined, custo: string | null | undefined): string | null {
+  const p = escalado(preco);
+  const c = escalado(custo);
+  if (p == null || c == null || p === 0n) return null;
+  return texto(((p - c) * 100n * ESCALA) / p);
+}
+
+/** valor ÷ n (n inteiro maior que zero), com 10 casas. */
+export function dividirPor(valor: string | null | undefined, n: number): string | null {
+  const v = escalado(valor);
+  if (v == null || !Number.isInteger(n) || n <= 0) return null;
+  return texto(v / BigInt(n));
+}
+
+/** −1, 0 ou 1, como a comparação de dois textos decimais. */
+export function comparar(a: string, b: string): number {
+  const x = escalado(a) ?? 0n;
+  const y = escalado(b) ?? 0n;
+  return x < y ? -1 : x > y ? 1 : 0;
+}

@@ -1132,7 +1132,8 @@ function LotesNoLugar({
 type Painel = { tipo: "ing"; id: string } | { tipo: "pares" } | null;
 
 export function Ingredientes() {
-  const { search, navegar, pode, atualizarFluxo, sessao } = useGestao();
+  const { search, navegar, pode, atualizarFluxo, sessao, funcoes } = useGestao();
+  const menuNovo = (funcoes ?? []).includes("menu_novo");
   const filtro = filtroDaUrl(search);
   const categoria = categoriaDaUrl(search);
   const [novo, setNovo] = useState(false);
@@ -1204,7 +1205,11 @@ export function Ingredientes() {
 
   return (
     <main className="fluxo-pagina">
-      <PageHeader title="Ingredientes" description="O que eu tenho?" actions={acoes} />
+      <PageHeader
+        title={menuNovo ? "Estoque" : "Ingredientes"}
+        description={menuNovo ? "Saldo, lotes, validade e mínimo de cada ingrediente. As compras entram por “Nova entrada”." : "O que eu tenho?"}
+        actions={acoes}
+      />
       <label className="gestao-field busca-lista">
         <span>Buscar item, ingrediente ou lote</span>
         <input

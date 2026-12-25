@@ -384,8 +384,13 @@ def listar_itens(db: Session, org: Organizacao, loja, hoje: date) -> dict:
                 versao = publicada.versao if publicada else None
         preco = None
         if linha:
-            proprio = linha.get("preco_proprio") or {}
-            preco = _texto(proprio.get("valor") if isinstance(proprio, dict) else None)
+            # RECIPO-12: o preço praticado vem antes do sugerido — o da Loja (só lido), senão o informado no produto.
+            # Antes lia uma chave que não existe ("valor") e mostrava sempre o sugerido.
+            loja_precos = linha.get("loja") or []
+            if loja_precos:
+                preco = _texto(loja_precos[0].get("preco_por_unidade"))
+            elif produto.preco_manual is not None:
+                preco = _texto(produto.preco_manual)
             if preco is None:
                 preco = _texto(linha.get("preco_sugerido"))
         n_kit = None

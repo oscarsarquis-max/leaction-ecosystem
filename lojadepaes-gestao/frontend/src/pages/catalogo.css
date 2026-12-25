@@ -1,0 +1,67 @@
+/* RECIPO-12 — Produtos, página do produto, Clientes e fornecedores, Vendas do dia. Mesmos tokens do app. */
+
+.cat-nome { display: block; }
+.cat-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; color: var(--gestao-ink-muted); }
+.cat-tipo { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.cat-tipo.t-casa { background: #ddf0e1; color: #1e5e33; }
+.cat-tipo.t-revenda { background: #fbefc7; color: #6b5208; }
+.cat-tipo.t-kit { background: #e8e1f5; color: #4a2f7a; }
+
+.cat-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--gestao-accent); cursor: pointer; text-align: left; }
+.cat-link:hover { text-decoration: underline; }
+.cat-link:focus-visible { outline: 2px solid var(--gestao-accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Novo produto: o tipo primeiro */
+.cat-tipos { display: flex; flex-direction: column; gap: 10px; }
+.cat-pergunta { margin: 0 0 2px; font-weight: 600; color: var(--gestao-ink); }
+.cat-opcao {
+  display: flex; flex-direction: column; gap: 3px; text-align: left; font: inherit; cursor: pointer;
+  padding: 14px 16px; border-radius: 12px; border: 1px solid var(--gestao-line); background: var(--gestao-surface);
+  color: var(--gestao-ink);
+}
+.cat-opcao strong { font-size: 15px; }
+.cat-opcao span { font-size: 13px; color: var(--gestao-ink-soft); line-height: 1.4; }
+.cat-opcao:hover { border-color: var(--gestao-accent); background: var(--gestao-surface-soft); }
+.cat-opcao:focus-visible { outline: 2px solid var(--gestao-accent); outline-offset: 2px; }
+.cat-opcao.t-casa { border-left: 4px solid #2f8a57; }
+.cat-opcao.t-revenda { border-left: 4px solid #d99a1c; }
+.cat-opcao.t-kit { border-left: 4px solid #6b4fa3; }
+.cat-voltar { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; }
+
+/* Abas do produto e de Clientes e fornecedores, logo abaixo do título */
+.prod-abas { display: flex; gap: 4px; border-bottom: 1px solid var(--gestao-line); margin: 0 0 18px; overflow-x: auto; }
+.prod-aba {
+  border: 0; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--gestao-ink-muted);
+  padding: 10px 14px; min-height: var(--gestao-control, 40px); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  white-space: nowrap;
+}
+.prod-aba:hover { color: var(--gestao-ink); }
+.prod-aba.on { color: var(--gestao-nav-on-ink); font-weight: 600; border-bottom-color: var(--gestao-accent); }
+.prod-aba:focus-visible { outline: 2px solid var(--gestao-accent); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+
+.prod-usado { margin-top: 18px; }
+.prod-usado h2 { font-size: 16px; margin: 0 0 8px; }
+.prod-usado-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+/* Clientes e fornecedores */
+.parc-resumo {
+  background: var(--gestao-surface); border: 1px solid var(--gestao-line); border-radius: 12px; padding: 18px 20px; margin: 0 0 18px;
+}
+.parc-resumo-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.parc-resumo-topo h2 { font-size: 17px; margin: 0; }
+.parc-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.parc-numeros > div { background: var(--gestao-surface-soft); border-radius: 10px; padding: 12px 14px; }
+.parc-numeros dt { font-size: 13px; color: var(--gestao-ink-muted); margin: 0 0 4px; }
+.parc-numeros dd { margin: 0; font-size: 20px; font-weight: 700; color: var(--gestao-ink); }
+.parc-numeros dd .sub { display: block; font-size: 13px; font-weight: 600; color: var(--gestao-ink-muted); }
+.parc-barra { display: inline-block; vertical-align: middle; width: 120px; height: 8px; border-radius: 99px; background: var(--gestao-line-soft); overflow: hidden; margin-right: 8px; }
+.parc-barra > span { display: block; height: 100%; border-radius: 99px; background: var(--gestao-accent); }
+.parc-pct { font-size: 13px; color: var(--gestao-ink-soft); }
+.parc-nota { margin: 0 0 14px; }
+
+.vendas-dia-campo { max-width: 220px; margin-bottom: 14px; }
+
+@media (max-width: 959px) {
+  .parc-barra { width: 64px; }
+  .parc-tabela th:nth-child(5), .parc-tabela td:nth-child(5) { display: none; }
+}

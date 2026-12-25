@@ -101,24 +101,32 @@ describe("FICHA-05 — textos", () => {
 });
 
 describe("FICHA-05 — menu novo", () => {
-  function menu(funcoes: string[]) {
+  function menu(funcoes: string[], path = "/itens") {
     return render(
       <GestaoContext.Provider value={ctx(funcoes)}>
-        <Sidebar path="/itens" open etapas={null} sessao={SESSAO} onNavigate={vi.fn()} onSair={vi.fn()} onTrocarOrganizacao={vi.fn()} sidebarRef={createRef<HTMLElement>()} />
+        <Sidebar path={path} open etapas={null} sessao={SESSAO} onNavigate={vi.fn()} onSair={vi.fn()} onTrocarOrganizacao={vi.fn()} sidebarRef={createRef<HTMLElement>()} />
       </GestaoContext.Provider>,
     );
   }
   it("sem a chave, o menu de hoje", () => {
     menu([]);
-    expect(screen.queryByText("Cadastros")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cadastro")).not.toBeInTheDocument();
     expect(screen.getByText("Fluxo da cozinha")).toBeInTheDocument();
   });
-  it("com a chave, os quatro grupos e Itens marcado", () => {
+  it("RECIPO-12: com a chave, Hoje e os 6 grupos na ordem; Itens cai em Produtos", () => {
     menu(["menu_novo", "ficha_tecnica"]);
-    for (const g of ["Cadastros", "Ficha técnica", "Operação", "Gestão"]) expect(screen.getByText(g)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Itens/ })).toHaveAttribute("aria-current", "page");
+    const nomes = [...document.querySelectorAll(".nm > .nm-grupo, .nm > .nm-bloco > .nm-grupo")].map((e) => e.textContent?.trim());
+    expect(nomes).toEqual(["Hoje", "Cadastro", "Produtos", "Operação", "Financeiro", "Administrativo", "Relatórios"]);
+    expect(screen.getByRole("link", { name: /Produtos/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByText("Ajuda")).not.toBeInTheDocument();
+  });
+  it("RECIPO-12: o grupo da tela atual abre; os outros abrem no clique", async () => {
+    menu(["menu_novo"], "/ingredientes");
     expect(screen.getByRole("link", { name: /Estoque/ })).toHaveAttribute("href", "/ingredientes");
-    expect(screen.getByRole("link", { name: /Fichas/ })).toHaveAttribute("href", "/ficha");
+    expect(screen.getByRole("link", { name: /Estoque/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: /Clientes e fornecedores/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Cadastro/ }));
+    expect(screen.getByRole("link", { name: /Clientes e fornecedores/ })).toHaveAttribute("href", "/parceiros");
   });
 });
 
