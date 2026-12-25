@@ -78,7 +78,7 @@ export const PERGUNTAS: Record<string, string> = Object.fromEntries(ETAPAS_BASE.
 
 /**
  * RECIPO-12 — menu novo (chave "menu_novo"): Hoje e 6 grupos, na ordem pedida
- * (Cadastro, Produtos, Operação, Financeiro, Administrativo, Relatórios). A ajuda é o Gigio, fora do menu.
+ * (Cadastro, Produtos, Operação, Custos e preços, Administrativo, Relatórios). A ajuda é o Gigio, fora do menu.
  * Grupo com `href` e sem itens é um link só (Produtos, Relatórios). `ponto` liga a bolinha da etapa com o mesmo id.
  * As telas antigas continuam nos mesmos endereços; o menu só muda onde elas aparecem.
  */
@@ -113,7 +113,7 @@ export const MENU_NOVO: GrupoMenu[] = [
   },
   {
     id: "financeiro",
-    nome: "Financeiro",
+    nome: "Custos e preços",
     icone: "M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
     itens: [
       { id: "margens", label: "Custos e margens", href: "/financeiro/margens", dica: "resultado de cada produto", permissao: "ver_estoque" },

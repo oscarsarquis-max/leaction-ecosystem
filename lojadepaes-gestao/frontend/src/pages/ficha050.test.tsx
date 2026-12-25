@@ -116,7 +116,7 @@ describe("FICHA-05 — menu novo", () => {
   it("RECIPO-12: com a chave, Hoje e os 6 grupos na ordem; Itens cai em Produtos", () => {
     menu(["menu_novo", "ficha_tecnica"]);
     const nomes = [...document.querySelectorAll(".nm > .nm-grupo, .nm > .nm-bloco > .nm-grupo")].map((e) => e.textContent?.trim());
-    expect(nomes).toEqual(["Hoje", "Cadastro", "Produtos", "Operação", "Financeiro", "Administrativo", "Relatórios"]);
+    expect(nomes).toEqual(["Hoje", "Cadastro", "Produtos", "Operação", "Custos e preços", "Administrativo", "Relatórios"]);
     expect(screen.getByRole("link", { name: /Produtos/ })).toHaveAttribute("aria-current", "page");
     expect(screen.queryByText("Ajuda")).not.toBeInTheDocument();
   });

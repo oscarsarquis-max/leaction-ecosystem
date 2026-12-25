@@ -360,7 +360,7 @@ function ExtrasProduto({ produto, onMudar }: { produto: ProdutoCusto; onMudar: (
   );
 }
 
-/** RECIPO-12: no menu novo a tela se divide em duas (Financeiro): a das margens e a das regras. Sem `parte`, a tela inteira de antes. */
+/** RECIPO-12: no menu novo a tela se divide em duas (Custos e preços): a das margens e a das regras. Sem `parte`, a tela inteira de antes. */
 export function Custos({ parte }: { parte?: "margens" | "regras" } = {}) {
   const [visao, setVisao] = useState<CustosVisao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
