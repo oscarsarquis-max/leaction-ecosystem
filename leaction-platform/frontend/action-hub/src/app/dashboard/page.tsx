@@ -776,7 +776,7 @@ function DashboardContent() {
         } catch (err) {
           console.error(err);
           alert(
-            'Login ok, mas nao foi possivel sincronizar o carrinho. Verifique o gateway (porta 4001).'
+            'Login ok, mas nao foi possivel sincronizar o carrinho. Verifique o gateway.'
           );
         }
       }

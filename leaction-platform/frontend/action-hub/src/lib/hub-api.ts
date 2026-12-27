@@ -1,9 +1,10 @@
-const DEFAULT_GATEWAY_INTERNAL = 'http://127.0.0.1:4001';
+import { requireHubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
+
 const PANELDX_PORT = (process.env.NEXT_PUBLIC_PANELDX_PORT || '3000').trim();
 
 /**
  * Base do gateway-api no browser: mesmo host do Action Hub, path /hub-api (proxy Next.js).
- * Em SSR usa env interno ou localhost.
+ * Em SSR usa NEXT_PUBLIC_HUB_API_URL ou HUB_GATEWAY_INTERNAL_URL.
  */
 export function getHubApiBase(): string {
   if (typeof window !== 'undefined') {
@@ -11,11 +12,13 @@ export function getHubApiBase(): string {
   }
   const env = (process.env.NEXT_PUBLIC_HUB_API_URL || '').trim();
   if (env) return env.replace(/\/$/, '');
-  return DEFAULT_GATEWAY_INTERNAL;
+  return requireHubGatewayInternalUrl();
 }
 
 /** @deprecated use getHubApiBase() — mantido para imports legados */
-export const HUB_API_BASE = DEFAULT_GATEWAY_INTERNAL;
+export function HUB_API_BASE(): string {
+  return getHubApiBase();
+}
 
 /** Chave pública Mercado Pago (Sandbox/Produção) — exposta ao browser para o Brick. */
 export const MP_PUBLIC_KEY = (process.env.NEXT_PUBLIC_MP_PUBLIC_KEY || '').trim();

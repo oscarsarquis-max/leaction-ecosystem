@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { requireHubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
+
 /*
  * Página de bio pública do Instagram: https://actionhub.com.br/bio/<perfil>
  * Contrato (prompt 169): GET {gateway}/api/crm/bio/:perfil, público, sem segredo →
@@ -58,7 +60,7 @@ const FORMATO_ROTULO: Record<string, string> = {
 export const revalidate = 300;
 
 function gatewayBase(): string {
-  return (process.env.HUB_GATEWAY_INTERNAL_URL || 'http://127.0.0.1:4001').replace(/\/$/, '');
+  return requireHubGatewayInternalUrl();
 }
 
 async function carregar(perfil: string): Promise<PecaBio[]> {

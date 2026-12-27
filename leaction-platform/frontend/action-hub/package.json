@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 4000",
+    "prebuild": "node scripts/write-git-sha.js",
     "build": "next build",
     "start": "next start -p 4000",
     "lint": "eslint"

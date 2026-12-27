@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { extractBearerToken, resolveHubAdminFromRequest } from '@/lib/hub-admin-jwt';
+import { hubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
 
 export type ServiceStatus = 'UP' | 'DOWN' | 'TIMEOUT';
 
@@ -28,9 +29,8 @@ function gatewayBaseCandidates(): string[] {
     const base = stripSlash(v);
     if (!out.includes(base)) out.push(base);
   };
-  push(process.env.HUB_GATEWAY_INTERNAL_URL);
-  push('http://127.0.0.1:4001');
-  // Fallback público: evita falso DOWN quando o Next não alcança o loopback do gateway.
+  push(hubGatewayInternalUrl());
+  // Fallback público: health direto do gateway, independente do proxy /hub-api.
   push(process.env.HUB_GATEWAY_PUBLIC_URL);
   push(process.env.NEXT_PUBLIC_GATEWAY_URL);
   push(process.env.ACTION_HUB_API_URL);
@@ -52,15 +52,21 @@ function marketplaceBaseCandidates(): string[] {
 }
 
 /** FE health via loopback — hairpin HTTPS (origin público) falha em vários EC2/NAT. */
-function frontendHealthUrl(request: Request): string {
+function frontendInternalBase(request: Request): string {
   const explicit = String(process.env.HUB_FRONTEND_INTERNAL_URL || '').trim();
-  if (explicit) return `${stripSlash(explicit)}/api/health`;
-  const port = String(process.env.PORT || '4000').trim() || '4000';
-  // Em produção o Action Hub FE escuta PORT (setup-env-remote = 4000).
-  if (process.env.NODE_ENV === 'production') {
-    return `http://127.0.0.1:${port}/api/health`;
-  }
-  return `${new URL(request.url).origin}/api/health`;
+  if (explicit) return stripSlash(explicit);
+  const port = String(process.env.PORT || '').trim();
+  if (port) return `http://127.0.0.1:${port}`;
+  return new URL(request.url).origin;
+}
+
+function frontendHealthUrl(request: Request): string {
+  return `${frontendInternalBase(request)}/api/health`;
+}
+
+/** Caminho que o cliente usa: Next → rewrite /hub-api → gateway. */
+function frontendHubApiHealthUrl(request: Request): string {
+  return `${frontendInternalBase(request)}/hub-api/health`;
 }
 
 async function firstReachableBase(
@@ -364,7 +370,7 @@ export async function GET(request: Request) {
   );
   const gw = gwReached?.base || gatewayBaseCandidates()[0];
 
-  const [actionPay, planProbes, marketplace, frontend] = await Promise.all([
+  const [actionPay, planProbes, marketplace, frontend, hubApiProxy] = await Promise.all([
     gwReached
       ? probeService('Action Pay', `${gw}/config/payments`, paymentsOk).then((item) => ({
           ...item,
@@ -378,7 +384,7 @@ export async function GET(request: Request) {
           latency: null,
           lastChecked: new Date().toISOString(),
           detail:
-            'Gateway inacessível (HUB_GATEWAY_INTERNAL_URL / :4001 / api.actionhub.com.br)',
+            'Gateway inacessível (HUB_GATEWAY_INTERNAL_URL / api.actionhub.com.br)',
         }),
     gwReached
       ? Promise.all(
@@ -404,6 +410,7 @@ export async function GET(request: Request) {
         ),
     probeMarketplace(),
     probeService('Frontend do Action Hub', frontendHealthUrl(request), frontendOk),
+    probeService('Proxy /hub-api', frontendHubApiHealthUrl(request), frontendOk),
   ]);
 
   const planManagement = mergePlanProbes(planProbes);
@@ -434,6 +441,7 @@ export async function GET(request: Request) {
     marketplace,
     postgres,
     frontend,
+    hubApiProxy,
   ];
 
   return NextResponse.json(services, {

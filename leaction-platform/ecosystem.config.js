@@ -3,7 +3,7 @@
  *
  * Serviços gerenciados:
  *   - action-hub      → Next.js na porta 4000
- *   - gateway-api     → Express na porta 4001
+ *   - gateway-api     → Express na porta 4011 (GATEWAY_PORT abaixo)
  *   - marketplace-api → Flask plugin Marketplace na porta 4012
  *
  * Uso no servidor (após build e .env):

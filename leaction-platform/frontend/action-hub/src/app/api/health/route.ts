@@ -30,8 +30,8 @@ function readGitSha(): string {
     if (val) return val.slice(0, 12);
   }
   const candidates = [
-    join(process.cwd(), '..', '..', 'GIT_SHA'),
-    join(process.cwd(), 'GIT_SHA'),
+    join(/*turbopackIgnore: true*/ process.cwd(), 'GIT_SHA'),
+    join(/*turbopackIgnore: true*/ process.cwd(), '..', '..', '..', 'GIT_SHA'),
   ];
   for (const file of candidates) {
     try {
