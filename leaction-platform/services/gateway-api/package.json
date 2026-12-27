@@ -25,6 +25,7 @@
     "jsdom": "^29.1.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
+    "oidc-provider": "^9.16.4",
     "openspec": "^0.0.0",
     "pg": "^8.20.0"
   }

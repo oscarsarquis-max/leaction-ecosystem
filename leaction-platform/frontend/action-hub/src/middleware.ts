@@ -40,6 +40,10 @@ const EXEMPT_PREFIXES = [
   '/images/',
   // Página de bio pública do Instagram (Action-Sponge)
   '/bio/',
+  // Login único do Hub (OpenID Connect) e convite para definir senha
+  '/entrar/',
+  '/hub-api/oidc/',
+  '/hub-api/conta/',
 ];
 
 function isExempt(pathname: string, searchParams: URLSearchParams): boolean {

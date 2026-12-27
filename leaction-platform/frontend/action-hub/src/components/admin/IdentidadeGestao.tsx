@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { IdCard, Loader2, Pencil, Plus, RefreshCw, X } from 'lucide-react';
 import { useHubSession } from '@/context/HubSessionContext';
@@ -267,6 +268,12 @@ export function IdentidadeGestao({ initialSistema = '' }: Props) {
             ) : null}
             .
           </p>
+          <Link
+            href="/dashboard/identidade/chamelleon"
+            className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:text-emerald-900"
+          >
+            Acessos ao Chamelleon (login pelo Hub) →
+          </Link>
         </div>
         <button
           type="button"

@@ -77,6 +77,8 @@ const { registerCmsAssistenteChatRoutes } = require('./domain/cms-assistente-cha
 const { registerCmsSiteConfigRoutes } = require('./domain/cms-site-config');
 const { registerCmsUploadRoutes } = require('./domain/cms-upload');
 const { registerIdentidadeRoutes } = require('./domain/identidade-api');
+const { registerOidcHub } = require('./domain/oidc/rotas');
+const { startIdentidadeOutbox } = require('./domain/oidc/eventos');
 const { versionPayload } = require('./version-info');
 const { createGatekeeper } = require('./domain/gatekeeper');
 
@@ -1595,6 +1597,7 @@ registerCmsUploadRoutes(app, { jwtSecret: JWT_SECRET });
 // BLOG-025: receitas dos leitores (intake com X-LePain-Key + moderação admin).
 registerCmsReceitasRoutes(app, pool, createRequireAdminAuth(JWT_SECRET));
 registerIdentidadeRoutes(app, pool, { jwtSecret: JWT_SECRET });
+registerOidcHub(app, pool, { jwtSecret: JWT_SECRET });
 
 /** Tarefas de fundo numa instância só. Fora do cluster a variável não existe. */
 function instanciaDeFundo() {
@@ -1604,6 +1607,7 @@ function instanciaDeFundo() {
 
 if (instanciaDeFundo()) {
   startOutboxWorker(pool);
+  startIdentidadeOutbox(pool);
   // BLOG-024c: rodada automática diária (07:00 SP + catch-up) ligada.
   startSugestoesScheduler(pool, { dailyEnabled: true });
   // BLOG-025: encerra enquetes vencidas + sugere a enquete da semana (segunda 07:00 SP) + apaga telefones (30 dias).

@@ -56,6 +56,11 @@ function SiteHeaderInner() {
     return null;
   }
 
+  // Login único do Hub e convite: tela própria, sem a barra do Hub.
+  if (pathname.startsWith('/entrar/')) {
+    return null;
+  }
+
   if (pathname === '/panne' || pathname.startsWith('/panne/')) {
     return null;
   }

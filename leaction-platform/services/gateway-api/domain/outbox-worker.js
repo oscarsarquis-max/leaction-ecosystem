@@ -39,6 +39,7 @@ async function claimPendingEvents(pool) {
        JOIN app_registry a ON a.app_id = o.app_id
        WHERE o.status IN ('pending', 'failed')
          AND o.attempts < $1
+         AND o.event_type NOT IN ('acesso.concedido', 'acesso.alterado', 'acesso.revogado', 'usuario.desativado')
          AND (o.next_retry_at IS NULL OR o.next_retry_at <= NOW())
        ORDER BY o.created_at ASC
        LIMIT $2
