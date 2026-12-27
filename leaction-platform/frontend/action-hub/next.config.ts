@@ -1,7 +1,35 @@
+import { readFileSync } from "fs";
+import { join } from "path";
 import type { NextConfig } from "next";
 
-const gatewayInternal =
-  (process.env.HUB_GATEWAY_INTERNAL_URL || "http://127.0.0.1:4001").replace(/\/$/, "");
+function requireGatewayInternal(): string {
+  const raw = String(process.env.HUB_GATEWAY_INTERNAL_URL || "")
+    .trim()
+    .replace(/\/$/, "");
+  if (!raw) {
+    throw new Error(
+      "HUB_GATEWAY_INTERNAL_URL ausente — o rewrite /hub-api exige essa variável no build."
+    );
+  }
+  return raw;
+}
+
+function readGitSha(): string {
+  for (const key of ["GIT_SHA", "SOURCE_COMMIT", "GITHUB_SHA", "COMMIT_SHA"]) {
+    const val = String(process.env[key] || "").trim();
+    if (val) return val.slice(0, 12);
+  }
+  try {
+    const fromFile = readFileSync(join(/*turbopackIgnore: true*/ process.cwd(), "GIT_SHA"), "utf8").trim();
+    if (fromFile) return fromFile.slice(0, 12);
+  } catch {
+    /* arquivo gerado no prebuild */
+  }
+  return "";
+}
+
+const gatewayInternal = requireGatewayInternal();
+const gitSha = readGitSha();
 
 /** Proxy runtime PanelDX desabilitado por padrão — catálogo vem do push CRM → Hub. */
 const paneldxApiInternal = (process.env.PANELDX_API_INTERNAL_URL || "").replace(/\/$/, "");
@@ -9,6 +37,7 @@ const paneldxApiInternal = (process.env.PANELDX_API_INTERNAL_URL || "").replace(
 const nextConfig: NextConfig = {
   reactCompiler: true,
   allowedDevOrigins: ["*"],
+  env: gitSha ? { GIT_SHA: gitSha } : {},
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "http2.mlstatic.com" },

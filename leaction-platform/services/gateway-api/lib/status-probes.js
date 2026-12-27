@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Probes de saúde dos 5 serviços do monitor Action Hub (sem sessão de browser).
+ * Probes de saúde do monitor Action Hub (sem sessão de browser).
  * Usado pelo status-watcher (alertas SES).
  */
 
@@ -28,11 +28,29 @@ function marketplaceBase() {
   );
 }
 
-function frontendHealthUrl() {
+function frontendInternalBase() {
   const explicit = String(process.env.HUB_FRONTEND_INTERNAL_URL || '').trim();
-  if (explicit) return `${stripSlash(explicit)}/api/health`;
-  const port = String(process.env.HUB_FRONTEND_PORT || process.env.PORT || '4000').trim() || '4000';
-  return `http://127.0.0.1:${port}/api/health`;
+  if (explicit) return stripSlash(explicit);
+  const port = String(process.env.HUB_FRONTEND_PORT || '').trim();
+  if (port) return `http://127.0.0.1:${port}`;
+  return '';
+}
+
+function frontendHealthUrl() {
+  const base = frontendInternalBase();
+  if (base) return `${base}/api/health`;
+  const publicUrl = stripSlash(process.env.ACTION_HUB_PUBLIC_URL || '');
+  if (publicUrl) return `${publicUrl}/api/health`;
+  return 'http://127.0.0.1:4000/api/health';
+}
+
+/** Caminho do cliente: frontend → rewrite /hub-api → gateway. */
+function frontendHubApiHealthUrl() {
+  const publicUrl = stripSlash(process.env.ACTION_HUB_PUBLIC_URL || '');
+  if (publicUrl) return `${publicUrl}/hub-api/health`;
+  const base = frontendInternalBase();
+  if (base) return `${base}/hub-api/health`;
+  return 'http://127.0.0.1:4000/hub-api/health';
 }
 
 function planProbeAppIds() {
@@ -323,19 +341,29 @@ async function probeFrontend() {
   return item;
 }
 
+async function probeHubApiProxy() {
+  const url = frontendHubApiHealthUrl();
+  const item = await probeHttp('Proxy /hub-api', url, frontendOk);
+  if (item.status === 'UP' && !item.detail) {
+    item.detail = `Cliente · ${url}`;
+  }
+  return item;
+}
+
 /**
  * @param {import('pg').Pool} pool
  * @returns {Promise<Array>}
  */
 async function runAllStatusProbes(pool) {
-  const [actionPay, planManagement, marketplace, postgres, frontend] = await Promise.all([
+  const [actionPay, planManagement, marketplace, postgres, frontend, hubApiProxy] = await Promise.all([
     probeActionPay(),
     probePlanManagement(),
     probeMarketplace(),
     probePostgres(pool),
     probeFrontend(),
+    probeHubApiProxy(),
   ]);
-  return [actionPay, planManagement, marketplace, postgres, frontend];
+  return [actionPay, planManagement, marketplace, postgres, frontend, hubApiProxy];
 }
 
 module.exports = {
@@ -344,5 +372,7 @@ module.exports = {
   gatewayBase,
   marketplaceBase,
   frontendHealthUrl,
+  frontendHubApiHealthUrl,
+  probeHubApiProxy,
   planProbeAppIds,
 };

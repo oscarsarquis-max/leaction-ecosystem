@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { hubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
+
 const GK_BYPASS_COOKIE = 'ah_gk_bypass';
 
 const EXEMPT_EXACT = new Set([
@@ -53,9 +55,7 @@ function isExempt(pathname: string, searchParams: URLSearchParams): boolean {
 }
 
 async function isLocked(req: NextRequest): Promise<boolean> {
-  const internal = (
-    process.env.HUB_GATEWAY_INTERNAL_URL || 'http://127.0.0.1:4001'
-  ).replace(/\/$/, '');
+  const internal = hubGatewayInternalUrl();
   try {
     const res = await fetch(`${internal}/gatekeeper/status`, {
       headers: { Accept: 'application/json' },

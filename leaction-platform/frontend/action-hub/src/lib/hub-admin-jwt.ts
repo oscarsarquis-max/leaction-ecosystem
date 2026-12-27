@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 
+import { requireHubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
+
 const DEFAULT_ADMIN_EMAILS = 'admin@actionhub.com.br,sysadmin@inove4us.com.br';
 
 function jwtSecret(): string {
@@ -7,7 +9,7 @@ function jwtSecret(): string {
 }
 
 function gatewayBase(): string {
-  return (process.env.HUB_GATEWAY_INTERNAL_URL || 'http://127.0.0.1:4001').replace(/\/$/, '');
+  return requireHubGatewayInternalUrl();
 }
 
 /** Allowlist alinhada ao gateway (`HUB_ADMIN_EMAILS`) e ao client (`NEXT_PUBLIC_HUB_ADMIN_EMAILS`). */

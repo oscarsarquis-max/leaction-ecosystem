@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { probePlanManagement } = require('./status-probes');
+const { probePlanManagement, frontendHubApiHealthUrl, probeHubApiProxy } = require('./status-probes');
 const { shouldNotify } = require('./status-watcher');
 
 function semQueda(status) {
@@ -52,5 +52,32 @@ test('com JWT e serviço respondendo devolve UP', async () => {
     else process.env.STATUS_ALERT_PROBE_JWT = anteriorJwt;
     if (anteriorIds == null) delete process.env.STATUS_PROBE_APP_IDS;
     else process.env.STATUS_PROBE_APP_IDS = anteriorIds;
+  }
+});
+
+test('sonda /hub-api/health pelo caminho público do frontend', () => {
+  const anterior = process.env.ACTION_HUB_PUBLIC_URL;
+  process.env.ACTION_HUB_PUBLIC_URL = 'https://actionhub.com.br';
+  try {
+    assert.equal(frontendHubApiHealthUrl(), 'https://actionhub.com.br/hub-api/health');
+  } finally {
+    if (anterior == null) delete process.env.ACTION_HUB_PUBLIC_URL;
+    else process.env.ACTION_HUB_PUBLIC_URL = anterior;
+  }
+});
+
+test('proxy /hub-api DOWN quando o frontend devolve 500', async () => {
+  const fetchOriginal = global.fetch;
+  global.fetch = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ ok: false }),
+  });
+  try {
+    const item = await probeHubApiProxy();
+    assert.equal(item.name, 'Proxy /hub-api');
+    assert.equal(item.status, 'DOWN');
+  } finally {
+    global.fetch = fetchOriginal;
   }
 });

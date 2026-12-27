@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from 'crypto';
 
+import { requireHubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
+
 export const GK_BYPASS_COOKIE = 'ah_gk_bypass';
 
 export function getProductionMasterKey(): string {
@@ -29,8 +31,5 @@ export function bypassCookieValue(): string {
 }
 
 export function gatewayBase(): string {
-  return (process.env.HUB_GATEWAY_INTERNAL_URL || 'http://127.0.0.1:4001').replace(
-    /\/$/,
-    ''
-  );
+  return requireHubGatewayInternalUrl();
 }

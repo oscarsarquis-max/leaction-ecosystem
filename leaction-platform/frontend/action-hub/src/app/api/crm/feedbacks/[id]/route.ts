@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { exigirAdminCrm } from '@/lib/crm-auth';
+import { requireHubGatewayInternalUrl } from '@/lib/hub-gateway-internal';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function gatewayBase(): string {
-  return (process.env.HUB_GATEWAY_INTERNAL_URL || 'http://127.0.0.1:4001').replace(/\/$/, '');
+  return requireHubGatewayInternalUrl();
 }
 
 function crmHeaders(): Record<string, string> {
