@@ -209,10 +209,18 @@ function registerOidcHub(app, pool, { jwtSecret }) {
   app.set('trust proxy', 1);
   // O Next encaminha /hub-api/:path para /:path. O issuer público inclui /hub-api/oidc.
   app.use((req, _res, next) => {
-    if (req.url === '/oidc' || req.url.startsWith('/oidc/') || req.url.startsWith('/oidc?')) {
+    const precisaPrefixo =
+      req.url === '/oidc' ||
+      req.url.startsWith('/oidc/') ||
+      req.url.startsWith('/oidc?') ||
+      req.url === '/conta' ||
+      req.url.startsWith('/conta/') ||
+      req.url.startsWith('/conta?');
+    if (precisaPrefixo) {
       req.url = `/hub-api${req.url}`;
-    } else if (req.url === '/conta' || req.url.startsWith('/conta/') || req.url.startsWith('/conta?')) {
-      req.url = `/hub-api${req.url}`;
+      if (typeof req.originalUrl === 'string' && !req.originalUrl.startsWith('/hub-api/')) {
+        req.originalUrl = `/hub-api${req.originalUrl}`;
+      }
     }
     next();
   });

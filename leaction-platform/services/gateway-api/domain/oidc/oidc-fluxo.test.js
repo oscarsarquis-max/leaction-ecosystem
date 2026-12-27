@@ -155,7 +155,9 @@ describe('fluxo OIDC Chamelleon', () => {
     const data = await resp.json();
     assert.equal(resp.status, 200);
     assert.equal(data.issuer, process.env.OIDC_ISSUER);
-    assert.ok(data.authorization_endpoint);
+    assert.equal(data.authorization_endpoint, `${process.env.OIDC_ISSUER}/auth`);
+    assert.equal(data.token_endpoint, `${process.env.OIDC_ISSUER}/token`);
+    assert.equal(data.jwks_uri, `${process.env.OIDC_ISSUER}/jwks`);
   });
 
   it('conta sem acesso recebe sem_acesso', async () => {
