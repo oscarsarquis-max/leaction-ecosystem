@@ -30,7 +30,7 @@ def _order(db: Session, catalog: dict, **fields) -> Order:
         currency="BRL",
         customer_note="",
         customer_name=fields.pop("customer_name", "Cliente Ficticio"),
-        customer_email=fields.pop("customer_email", f"c-{uuid4().hex[:8]}@example.test"),
+        customer_email=fields.pop("customer_email", f"c-{uuid4().hex[:8]}@lojadepaes.com.br"),
         **fields,
     )
     db.add(order)
@@ -82,7 +82,7 @@ def _order(db: Session, catalog: dict, **fields) -> Order:
             EmailOutbox(
                 order_id=order.id,
                 kind=kind,
-                to_address="cliente@example.test",
+                to_address="cliente@lojadepaes.com.br",
                 subject="aviso",
                 body="texto ficticio",
                 status=status,
@@ -97,7 +97,7 @@ def _order(db: Session, catalog: dict, **fields) -> Order:
 def _date(db: Session, **fields) -> DateRequest:
     row = DateRequest(
         customer_name=fields.pop("customer_name", "Solicitante Ficticio"),
-        customer_email=fields.pop("customer_email", f"s-{uuid4().hex[:8]}@example.test"),
+        customer_email=fields.pop("customer_email", f"s-{uuid4().hex[:8]}@lojadepaes.com.br"),
         idempotency_key=f"p101-{uuid4().hex}",
         client_host="test",
         intended_quantity=fields.pop("intended_quantity", 1),
@@ -295,7 +295,7 @@ def test_board_reconciles_filters_and_does_not_mutate(admin_client: TestClient, 
         EmailOutbox(
             date_request_id=open_date.id,
             kind="date_request_received",
-            to_address="cliente@example.test",
+            to_address="cliente@lojadepaes.com.br",
             subject="aviso",
             body="texto ficticio",
             status="pending",
@@ -311,7 +311,7 @@ def test_board_reconciles_filters_and_does_not_mutate(admin_client: TestClient, 
     summary = admin_client.get("/api/v1/admin/ops/attendance-summary")
     assert summary.status_code == 200, summary.text
     body = summary.json()
-    assert "@example.test" not in summary.text
+    assert "@lojadepaes.com.br" not in summary.text
     board = body["board"]
     assert board["timezone"] == "America/Sao_Paulo"
     assert board["updated_label"][2] == "/"

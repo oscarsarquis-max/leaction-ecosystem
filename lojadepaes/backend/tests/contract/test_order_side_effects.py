@@ -44,7 +44,7 @@ def test_reviewed_submit_notifies_submission_until_accept(db: Session) -> None:
 
 def test_persistent_sync_alert_enqueues_one_ops_mail(db: Session, monkeypatch) -> None:
     # review_sync_alert após 90 s; dedupe pela ocorrência
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-contract@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-contract@lojadepaes.com.br")
     get_settings.cache_clear()
     order = send_confirmed(db, "fx-alert")
     record = db.query(PaymentRecord).filter_by(order_id=order.id).one()

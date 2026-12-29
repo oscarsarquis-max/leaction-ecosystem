@@ -72,7 +72,7 @@ def test_r06_paid_record_gains_provider_metadata_without_new_effects(db):
     order, record = _paid_without_id(db)
     settings = get_settings()
     db.add(EmailOutbox(
-        order_id=order.id, kind="payment_approved", to_address="cliente@example.com",
+        order_id=order.id, kind="payment_approved", to_address="cliente@lojadepaes.com.br",
         subject="Pagamento recebido", body="já enviado", status="sent", attempts=1,
         dedupe_key=f"{order.id}:payment_approved",
     ))
@@ -103,7 +103,7 @@ def test_r07_webhook_and_lookup_keep_a_single_receipt(db, monkeypatch):
     lookup_first, lookup_record = _paid_without_id(db)
     for order in (webhook_first, lookup_first):
         db.add(EmailOutbox(
-            order_id=order.id, kind="payment_approved", to_address="cliente@example.com",
+            order_id=order.id, kind="payment_approved", to_address="cliente@lojadepaes.com.br",
             subject="Pagamento recebido", body="já enviado", status="sent", attempts=1,
             dedupe_key=f"{order.id}:payment_approved",
         ))
@@ -163,7 +163,7 @@ def test_r07_repeated_confirmation_fills_metadata_the_first_apply_left_empty(db)
     )
     db.add(recorded)
     db.add(EmailOutbox(
-        order_id=order.id, kind="payment_approved", to_address="cliente@example.com",
+        order_id=order.id, kind="payment_approved", to_address="cliente@lojadepaes.com.br",
         subject="Pagamento recebido", body="já enviado", status="sent", attempts=1,
         dedupe_key=f"{order.id}:payment_approved",
     ))

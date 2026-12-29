@@ -47,7 +47,7 @@ def send(db: Session, items: list[dict], quoted: int, key: str) -> Order:
         "items": items,
         "quoted_cents": quoted,
         "customer_name": "Cliente Contrato",
-        "customer_email": "contrato@example.com",
+        "customer_email": "contrato@lojadepaes.com.br",
         "idempotency_key": key,
         **NEW_ORDER_ADDRESS,
     }

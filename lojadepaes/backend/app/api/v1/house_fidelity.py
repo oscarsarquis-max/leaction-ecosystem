@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, Cookie, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -6,8 +8,10 @@ from app.api.deps import (
     AppSettings,
     CustomerUser,
     DbSession,
+    ClientHost,
     OptionalCustomer,
 )
+from app.domain.network_limit import assert_network_limit
 from app.domain.customer_identity import (
     CUSTOMER_COOKIE,
     clear_customer_cookie,
@@ -92,7 +96,12 @@ def house_fidelity_status(
 
 
 @router.post("/signup")
-def house_fidelity_signup(payload: SignupIn, db: DbSession, settings: AppSettings) -> dict:
+def house_fidelity_signup(
+    payload: SignupIn, db: DbSession, settings: AppSettings, host: ClientHost
+) -> dict:
+    assert_network_limit(
+        db, scope="fidelity_signup", client_host=host, limit=3, window=timedelta(hours=1)
+    )
     return start_signup(db, settings, payload.name, payload.email, payload.cpf)
 
 
@@ -105,8 +114,11 @@ def house_fidelity_resume(payload: ResumeIn, db: DbSession, settings: AppSetting
 
 @router.post("/verify")
 def house_fidelity_verify(
-    payload: VerifyIn, db: DbSession, settings: AppSettings, response: Response
+    payload: VerifyIn, db: DbSession, settings: AppSettings, response: Response, host: ClientHost
 ) -> dict:
+    assert_network_limit(
+        db, scope="auth_codes", client_host=host, limit=5, window=timedelta(minutes=15)
+    )
     account, token = verify_code(db, settings, payload.email, payload.code)
     set_customer_cookie(response, settings, token)
     campaign = current_campaign(db)

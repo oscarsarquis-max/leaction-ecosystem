@@ -188,7 +188,7 @@ def test_checkout_and_reserve_keep_same_capability_ids(monkeypatch) -> None:
             "price": 19,
         },
     )
-    account = type("A", (), {"id": "acc-1", "email": "ana@example.com"})()
+    account = type("A", (), {"id": "acc-1", "email": "ana@lojadepaes.com.br"})()
     start_subscription_checkout(None, get_settings(), account, return_to="/#biblioteca")
     reserve_credit(get_settings(), account, "op-1")
     assert seen == ["START_HUB_CATALOG_CHECKOUT", "RESERVE_HUB_CREDITS"]
@@ -211,7 +211,7 @@ def test_plans_webhook_isolated_from_pay(shop_client: TestClient, db: Session, m
             "outbox_id": "plans-outbox-1",
             "iat": int(time.time()),
             "payload": {
-                "subject_id": "ana@example.com",
+                "subject_id": "ana@lojadepaes.com.br",
                 "sku": "LOJADEPAES_BIBLIOTECA_CREDITOS",
                 "credits_added": 10,
             },
@@ -236,7 +236,7 @@ def test_plans_webhook_rejects_bad_signature_and_wrong_app(shop_client: TestClie
             "event_type": "CREDITS_GRANTED",
             "app_id": "lojadepaes",
             "outbox_id": "plans-bad",
-            "payload": {"subject_id": "ana@example.com"},
+            "payload": {"subject_id": "ana@lojadepaes.com.br"},
         },
         "wrong-secret",
     )
@@ -247,7 +247,7 @@ def test_plans_webhook_rejects_bad_signature_and_wrong_app(shop_client: TestClie
             "event_type": "CREDITS_GRANTED",
             "app_id": "inove4us",
             "outbox_id": "plans-other",
-            "payload": {"subject_id": "ana@example.com"},
+            "payload": {"subject_id": "ana@lojadepaes.com.br"},
         },
         "loja-test-secret",
     )
@@ -261,7 +261,7 @@ def test_pay_webhook_still_ignores_plans_event(shop_client: TestClient, db: Sess
             "event_type": "CREDITS_GRANTED",
             "app_id": "lojadepaes",
             "outbox_id": "pay-should-ignore-plans",
-            "payload": {"subject_id": "ana@example.com", "credits_added": 10},
+            "payload": {"subject_id": "ana@lojadepaes.com.br", "credits_added": 10},
         },
         "loja-test-secret",
     )
@@ -285,7 +285,7 @@ def test_stale_plans_event_does_not_override_newer(shop_client: TestClient, db: 
             "app_id": "lojadepaes",
             "outbox_id": "plans-new",
             "iat": now,
-            "payload": {"subject_id": "ana@example.com", "status": "cancelled"},
+            "payload": {"subject_id": "ana@lojadepaes.com.br", "status": "cancelled"},
         },
         "loja-test-secret",
     )
@@ -296,7 +296,7 @@ def test_stale_plans_event_does_not_override_newer(shop_client: TestClient, db: 
             "app_id": "lojadepaes",
             "outbox_id": "plans-old",
             "iat": now - 3600,
-            "payload": {"subject_id": "ana@example.com", "status": "authorized"},
+            "payload": {"subject_id": "ana@lojadepaes.com.br", "status": "authorized"},
         },
         "loja-test-secret",
     )
@@ -319,7 +319,7 @@ def test_hub_timeout_is_uncertain_not_cancelled(monkeypatch) -> None:
         hub_plans_invoke(
             get_settings(),
             "GET_HUB_ENTITLEMENTS",
-            {"subject_id": "ana@example.com"},
+            {"subject_id": "ana@lojadepaes.com.br"},
             correlation_id="timeout-ent",
             idempotency_key="ent:timeout",
         )

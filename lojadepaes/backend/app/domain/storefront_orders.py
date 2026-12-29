@@ -27,6 +27,7 @@ from app.domain.adaptations import (
     public_adaptation_view,
 )
 from app.domain.custom_loaf import FLOUR_REVIEW_MESSAGE, validate_public_custom_choices
+from app.domain.email_address import assert_deliverable_email
 from app.domain.email_outbox import enqueue_admin_order_email, enqueue_order_email
 from app.domain.errors import (
     AuthError,
@@ -72,14 +73,14 @@ def email_access_token(settings: Settings, order: Order) -> str:
 def protected_order_url(settings: Settings, order: Order) -> str:
     origin = settings.public_origin.rstrip("/")
     token = email_access_token(settings, order)
-    return f"{origin}/pedido/{order.public_reference}?token={token}"
+    return f"{origin}/pedido/{order.public_reference}#token={token}"
 
 
 def _email(value: str) -> str:
     cleaned = value.strip().lower()
     if not EMAIL_RE.fullmatch(cleaned) or len(cleaned) > 254:
         raise ConfirmationError("informe um e-mail válido")
-    return cleaned
+    return assert_deliverable_email(cleaned)
 
 
 def _crm_session(value: object) -> str | None:

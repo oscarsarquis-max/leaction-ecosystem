@@ -131,7 +131,7 @@ def test_login_summary_queue_and_reply(
                         "items": [{"variant_id": str(variant.id), "quantity": 1}],
                         "quoted_cents": 2490,
                         "customer_name": "Ana Isolada 67",
-                        "customer_email": "ana-67-iso@example.test",
+                        "customer_email": "ana-67-iso@lojadepaes.com.br",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": "p67-browser-order",
                     }
@@ -146,7 +146,7 @@ def test_login_summary_queue_and_reply(
                     {
                         "desired_date": (bakery_today(get_settings()) + timedelta(days=10)).isoformat(),
                         "customer_name": "Bia Isolada 67",
-                        "customer_email": "bia-67-iso@example.test",
+                        "customer_email": "bia-67-iso@lojadepaes.com.br",
                         "intended_quantity": 1,
                         "message": "preciso dessa data",
                         "idempotency_key": "p67-browser-date",

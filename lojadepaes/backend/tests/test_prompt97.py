@@ -37,7 +37,7 @@ def _outbox_count(db: Session) -> int:
     return int(db.query(EmailOutbox).count())
 
 
-def _verified_account(db: Session, settings, monkeypatch, email="ana.ficticia@example.com", cpf="390.533.447-05"):
+def _verified_account(db: Session, settings, monkeypatch, email="ana.ficticia@lojadepaes.com.br", cpf="390.533.447-05"):
     _force_code(monkeypatch, 101010)
     start_signup(db, settings, "Ana Ficticia", email, cpf)
     return verify_code(db, settings, email, "101010", enroll_fidelity=False)
@@ -46,10 +46,10 @@ def _verified_account(db: Session, settings, monkeypatch, email="ana.ficticia@ex
 def test_enter_with_existing_code_does_not_send_again(db: Session, monkeypatch) -> None:
     settings = _settings(monkeypatch)
     _force_code(monkeypatch, 202020)
-    start_signup(db, settings, "Ana Ficticia", "ana.ficticia@example.com", "390.533.447-05")
+    start_signup(db, settings, "Ana Ficticia", "ana.ficticia@lojadepaes.com.br", "390.533.447-05")
     before = _outbox_count(db)
-    account, _token = verify_code(db, settings, "ana.ficticia@example.com", "202020", enroll_fidelity=False)
-    assert account.email == "ana.ficticia@example.com"
+    account, _token = verify_code(db, settings, "ana.ficticia@lojadepaes.com.br", "202020", enroll_fidelity=False)
+    assert account.email == "ana.ficticia@lojadepaes.com.br"
     assert _outbox_count(db) == before
     get_settings.cache_clear()
 
@@ -63,12 +63,12 @@ def test_enter_by_cpf_uses_registered_email_and_ignores_other_address(db: Sessio
     account, _token = verify_code(
         db,
         settings,
-        "outro@example.com",
+        "outro@lojadepaes.com.br",
         "303030",
         enroll_fidelity=False,
         cpf="39053344705",
     )
-    assert account.email == "ana.ficticia@example.com"
+    assert account.email == "ana.ficticia@lojadepaes.com.br"
     assert _outbox_count(db) == before
     get_settings.cache_clear()
 
@@ -80,8 +80,8 @@ def test_resume_by_cpf_does_not_accept_arbitrary_destination(db: Session, monkey
     result = start_resume_by_cpf(db, settings, "39053344705")
     mail = db.query(EmailOutbox).order_by(EmailOutbox.id.desc()).first()
     assert mail is not None
-    assert mail.to_address == "ana.ficticia@example.com"
-    assert result["email_masked"] == "a***@example.com"
+    assert mail.to_address == "ana.ficticia@lojadepaes.com.br"
+    assert result["email_masked"] == "a***@lojadepaes.com.br"
     get_settings.cache_clear()
 
 
@@ -89,20 +89,20 @@ def test_invalid_expired_and_consumed_codes_are_rejected(db: Session, monkeypatc
     settings = _settings(monkeypatch)
     _verified_account(db, settings, monkeypatch)
     _force_code(monkeypatch, 505050)
-    start_resume(db, settings, "ana.ficticia@example.com")
+    start_resume(db, settings, "ana.ficticia@lojadepaes.com.br")
     with pytest.raises(ConfirmationError, match="inválido ou expirado"):
-        verify_code(db, settings, "ana.ficticia@example.com", "000000", enroll_fidelity=False)
-    verify_code(db, settings, "ana.ficticia@example.com", "505050", enroll_fidelity=False)
+        verify_code(db, settings, "ana.ficticia@lojadepaes.com.br", "000000", enroll_fidelity=False)
+    verify_code(db, settings, "ana.ficticia@lojadepaes.com.br", "505050", enroll_fidelity=False)
     with pytest.raises(ConfirmationError, match="inválido ou expirado"):
-        verify_code(db, settings, "ana.ficticia@example.com", "505050", enroll_fidelity=False)
+        verify_code(db, settings, "ana.ficticia@lojadepaes.com.br", "505050", enroll_fidelity=False)
     _force_code(monkeypatch, 606060)
-    start_resume(db, settings, "ana.ficticia@example.com")
+    start_resume(db, settings, "ana.ficticia@lojadepaes.com.br")
     cutoff = utc_now() - timedelta(hours=1)
-    for row in db.query(CustomerChallenge).filter(CustomerChallenge.email == "ana.ficticia@example.com"):
+    for row in db.query(CustomerChallenge).filter(CustomerChallenge.email == "ana.ficticia@lojadepaes.com.br"):
         row.expires_at = cutoff
     db.flush()
     with pytest.raises(ConfirmationError, match="inválido ou expirado"):
-        verify_code(db, settings, "ana.ficticia@example.com", "606060", enroll_fidelity=False)
+        verify_code(db, settings, "ana.ficticia@lojadepaes.com.br", "606060", enroll_fidelity=False)
     assert CODE_TTL_MINUTES == 15
     get_settings.cache_clear()
 
@@ -118,7 +118,7 @@ def test_resend_limit_stays_in_place(db: Session, monkeypatch) -> None:
     settings = _settings(monkeypatch)
     _verified_account(db, settings, monkeypatch)
     _force_code(monkeypatch, 707070)
-    start_resume(db, settings, "ana.ficticia@example.com")
+    start_resume(db, settings, "ana.ficticia@lojadepaes.com.br")
     with pytest.raises(RateLimitError):
-        start_resume(db, settings, "ana.ficticia@example.com")
+        start_resume(db, settings, "ana.ficticia@lojadepaes.com.br")
     get_settings.cache_clear()

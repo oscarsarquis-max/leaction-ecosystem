@@ -4,7 +4,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
-from app.api.deps import AppSettings, DbSession, OptionalCustomer, PreviewGate
+from datetime import timedelta
+
+from app.api.deps import AppSettings, ClientHost, DbSession, OptionalCustomer, PreviewGate
+from app.domain.network_limit import assert_network_limit
 from app.domain.adaptations import client_respond_adaptation
 from app.domain.operations import assert_orders_enabled, assert_payments_enabled
 from app.domain.baker_library.plans_webhooks import apply_plans_webhook
@@ -67,9 +70,16 @@ def storefront_submit(
     db: DbSession,
     settings: AppSettings,
     account: OptionalCustomer,
+    host: ClientHost,
     _: PreviewGate,
 ) -> StorefrontOrderOut:
     assert_orders_enabled(settings)
+    assert_network_limit(
+        db, scope="storefront_order_10m", client_host=host, limit=3, window=timedelta(minutes=10)
+    )
+    assert_network_limit(
+        db, scope="storefront_order_day", client_host=host, limit=10, window=timedelta(days=1)
+    )
     data = payload.model_dump(mode="json")
     data["_fidelity_account"] = account
     order, token = submit_order(db, settings, data)

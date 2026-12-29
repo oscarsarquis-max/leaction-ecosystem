@@ -235,7 +235,7 @@ def test_date_request_rejects_blocked_keeps_exceptional(client: TestClient, db: 
         json={
             "desired_date": "2026-10-18",
             "customer_name": "Cliente 96",
-            "customer_email": "cliente96@example.test",
+            "customer_email": "cliente96@lojadepaes.com.br",
             "intended_quantity": 1,
             "idempotency_key": f"96-block-{uuid4().hex}",
             "lines": [{"variant_id": str(variant.id), "quantity": 1}],
@@ -248,7 +248,7 @@ def test_date_request_rejects_blocked_keeps_exceptional(client: TestClient, db: 
         json={
             "desired_date": bakery_today(get_settings()).isoformat(),
             "customer_name": "Cliente 96",
-            "customer_email": "ok96@example.test",
+            "customer_email": "ok96@lojadepaes.com.br",
             "intended_quantity": 1,
             "message": "fora da rotina, fora do fechamento",
             "idempotency_key": f"96-ok-{uuid4().hex}",

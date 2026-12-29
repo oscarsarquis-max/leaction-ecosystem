@@ -97,12 +97,12 @@ def test_browser_fidelity_journey(db: Session, monkeypatch: pytest.MonkeyPatch) 
             page.locator("#fidelidade").screenshot(path=EVIDENCE / "cadastro-320.png")
             page.set_viewport_size({"width": 1440, "height": 900})
             page.get_by_role("article", name="Seu quarto pedido traz um pão").get_by_label("Nome").fill("Ana Isolada")
-            page.get_by_role("article", name="Seu quarto pedido traz um pão").get_by_label("E-mail").fill("ana-isolada@example.com")
+            page.get_by_role("article", name="Seu quarto pedido traz um pão").get_by_label("E-mail").fill("ana-isolada@lojadepaes.com.br")
             page.get_by_role("article", name="Seu quarto pedido traz um pão").get_by_label("CPF").fill("390.533.447-05")
             page.get_by_role("button", name="Enviar cadastro").click()
             page.get_by_text("Código de verificação").wait_for()
             assert page.get_by_text("Cadastro concluído").count() == 0
-            mail = db.query(EmailOutbox).filter_by(to_address="ana-isolada@example.com").first()
+            mail = db.query(EmailOutbox).filter_by(to_address="ana-isolada@lojadepaes.com.br").first()
             assert mail is not None
             import re
 
@@ -144,7 +144,7 @@ def test_browser_fidelity_journey(db: Session, monkeypatch: pytest.MonkeyPatch) 
             page.locator(".house-fidelity-checkout").screenshot(path=EVIDENCE / "checkout-320.png")
             db.expire_all()
             ana = db.scalar(
-                select(CustomerAccount).where(CustomerAccount.email == "ana-isolada@example.com")
+                select(CustomerAccount).where(CustomerAccount.email == "ana-isolada@lojadepaes.com.br")
             )
             assert ana is not None
             for _ in range(4):

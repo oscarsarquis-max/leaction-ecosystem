@@ -123,11 +123,18 @@ export function saveOrderToken(reference: string, token: string): void {
 }
 
 export function readOrderToken(reference: string): string | null {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const fromHash = hash.get("token");
   const params = new URLSearchParams(window.location.search);
   const fromQuery = params.get("token");
-  if (fromQuery) {
-    sessionStorage.setItem(`${TOKEN_PREFIX}${reference}`, fromQuery);
-    return fromQuery;
+  const incoming = fromHash || fromQuery;
+  if (incoming) {
+    sessionStorage.setItem(`${TOKEN_PREFIX}${reference}`, incoming);
+    params.delete("token");
+    const search = params.toString();
+    const next = `${window.location.pathname}${search ? `?${search}` : ""}`;
+    window.history.replaceState(null, "", next);
+    return incoming;
   }
   return sessionStorage.getItem(`${TOKEN_PREFIX}${reference}`);
 }
@@ -138,9 +145,7 @@ function tokenHeaders(reference: string): HeadersInit {
 }
 
 function orderPath(reference: string, suffix = ""): string {
-  const token = readOrderToken(reference);
-  const query = token ? `?token=${encodeURIComponent(token)}` : "";
-  return `/api/v1/storefront/orders/${encodeURIComponent(reference)}${suffix}${query}`;
+  return `/api/v1/storefront/orders/${encodeURIComponent(reference)}${suffix}`;
 }
 
 export function checkoutErrorMessage(reason: unknown): string {

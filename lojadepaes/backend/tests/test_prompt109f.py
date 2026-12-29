@@ -119,7 +119,7 @@ def test_close_as_fulfilled_refuses_other_customer_cancelled_and_voided(
     request = _request_for(db, mine)
 
     other = _paid_order(admin_client, db, "109f-other", variant(db, "Pão outro 109F", 3000))
-    other.customer_email = "outra-pessoa@example.test"
+    other.customer_email = "outra-pessoa@lojadepaes.com.br"
     other.customer_name = "Outra Pessoa"
     db.commit()
     refused = _act(admin_client, request, other)

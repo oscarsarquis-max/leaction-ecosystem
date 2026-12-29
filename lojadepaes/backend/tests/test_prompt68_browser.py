@@ -147,7 +147,7 @@ def test_accept_without_address_queue_and_protected_payment(
                     {
                         "desired_date": (bakery_today(get_settings()) + timedelta(days=10)).isoformat(),
                         "customer_name": "Bia Isolada 68",
-                        "customer_email": "bia-68-iso@example.test",
+                        "customer_email": "bia-68-iso@lojadepaes.com.br",
                         "intended_quantity": 1,
                         "message": "focaccia sem endereço",
                         "idempotency_key": "p68-browser-date",

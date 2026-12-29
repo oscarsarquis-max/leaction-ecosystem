@@ -22,6 +22,8 @@ class CustomerAccount(UuidPkMixin, TimestampMixin, Base):
     cpf_hmac: Mapped[str] = mapped_column(String(64), nullable=False)
     cpf_last2: Mapped[str] = mapped_column(String(2), nullable=False)
     marketing_opt_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CustomerSession(UuidPkMixin, Base):

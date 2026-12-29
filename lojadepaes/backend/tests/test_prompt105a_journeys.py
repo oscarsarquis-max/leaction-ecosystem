@@ -74,7 +74,7 @@ def _send(db: Session, items: list[dict], quoted: int, key: str, **extra) -> Ord
         "items": items,
         "quoted_cents": quoted,
         "customer_name": extra.pop("customer_name", "Cliente Jornada"),
-        "customer_email": extra.pop("customer_email", "jornada@example.com"),
+        "customer_email": extra.pop("customer_email", "jornada@lojadepaes.com.br"),
         "idempotency_key": key,
         **NEW_ORDER_ADDRESS,
         **extra,
@@ -223,7 +223,7 @@ def test_c06_incompatible_date_or_quantity_keeps_the_cart(db: Session) -> None:
         "items": [{"variant_id": str(bread.id), "quantity": 1}],
         "quoted_cents": 2490,
         "customer_name": "Cliente Jornada",
-        "customer_email": "jornada@example.com",
+        "customer_email": "jornada@lojadepaes.com.br",
         "idempotency_key": "c06-past",
         **NEW_ORDER_ADDRESS,
     }
@@ -262,7 +262,7 @@ def test_c07_repeat_submit_returns_the_same_order(db: Session) -> None:
         "items": [{"variant_id": str(bread.id), "quantity": 2}],
         "quoted_cents": 4980,
         "customer_name": "Cliente Jornada",
-        "customer_email": "jornada@example.com",
+        "customer_email": "jornada@lojadepaes.com.br",
         "idempotency_key": "c07-repeat",
         **NEW_ORDER_ADDRESS,
     }
@@ -277,8 +277,8 @@ def test_c07_repeat_submit_returns_the_same_order(db: Session) -> None:
 def test_c08_intentional_second_purchase_stays_independent(db: Session, monkeypatch) -> None:
     bread = _named(db, "Pão repetido", 2490)
     items = [{"variant_id": str(bread.id), "quantity": 1}]
-    first = _send(db, items, 2490, "c08-first", customer_email="mesmo@example.com")
-    second = _send(db, items, 2490, "c08-second", customer_email="mesmo@example.com")
+    first = _send(db, items, 2490, "c08-first", customer_email="mesmo@lojadepaes.com.br")
+    second = _send(db, items, 2490, "c08-second", customer_email="mesmo@lojadepaes.com.br")
     assert first.id != second.id
     assert first.total_cents == second.total_cents == 2490
     record = db.query(PaymentRecord).filter_by(order_id=first.id).one()
@@ -358,7 +358,7 @@ def test_c11_server_refuses_a_tampered_total(db: Session) -> None:
         "items": [{"variant_id": str(bread.id), "quantity": 2}],
         "quoted_cents": 100,
         "customer_name": "Cliente Jornada",
-        "customer_email": "jornada@example.com",
+        "customer_email": "jornada@lojadepaes.com.br",
         "idempotency_key": "c11-tamper",
         **NEW_ORDER_ADDRESS,
     }

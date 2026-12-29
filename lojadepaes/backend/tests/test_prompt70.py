@@ -329,7 +329,7 @@ def test_standard_checkout_and_outbox_retry(admin_client: TestClient, db: Sessio
             "items": [{"variant_id": str(variant.id), "quantity": 1}],
             "quoted_cents": 2490,
             "customer_name": "Auto 70",
-            "customer_email": "auto-70@example.test",
+            "customer_email": "auto-70@lojadepaes.com.br",
             **NEW_ORDER_ADDRESS,
             "idempotency_key": "p70-auto-ok",
         },

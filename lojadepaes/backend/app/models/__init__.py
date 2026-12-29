@@ -55,6 +55,7 @@ from app.models.orders import (
     OrderItemIngredient,
     OrderStatusHistory,
 )
+from app.models.network import NetworkRateHit
 from app.models.payments import PaymentIntegrationEvent, PaymentRecord
 from app.models.production import FulfillmentSlot, ProductionBatch, ProductionBatchDoughLimit
 from app.models.products import (
@@ -126,6 +127,7 @@ __all__ = [
     "OrderItemIngredient",
     "OrderStatusHistory",
     "PairingTip",
+    "NetworkRateHit",
     "PaymentIntegrationEvent",
     "PaymentRecord",
     "ProductionBatch",

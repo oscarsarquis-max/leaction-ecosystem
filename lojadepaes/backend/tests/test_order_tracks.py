@@ -270,7 +270,7 @@ def _persist(db: Session, **fields) -> Order:
         currency="BRL",
         customer_note="",
         customer_name="Cliente Fila",
-        customer_email=f"fila-{uuid4().hex[:8]}@example.test",
+        customer_email=f"fila-{uuid4().hex[:8]}@lojadepaes.com.br",
         fulfillment_modality="delivery",
         **fields,
     )
@@ -289,7 +289,7 @@ def test_contagem_das_lentes_bate_com_a_lista(db: Session, admin_client):
         DateRequest(
             desired_date=date(2026, 11, 18),
             customer_name="Solicitante Fila",
-            customer_email=f"sd-{uuid4().hex[:8]}@example.test",
+            customer_email=f"sd-{uuid4().hex[:8]}@lojadepaes.com.br",
             intended_quantity=1,
             status="pending",
             idempotency_key=f"p109-{uuid4().hex}",
@@ -343,7 +343,7 @@ def test_lentes_de_particao_somam_o_total(db: Session, admin_client):
             DateRequest(
                 desired_date=date(2026, 11, 18),
                 customer_name="Solicitante Fila",
-                customer_email=f"sd-{uuid4().hex[:8]}@example.test",
+                customer_email=f"sd-{uuid4().hex[:8]}@lojadepaes.com.br",
                 intended_quantity=1,
                 status=status,
                 converted_order_id=order_id,

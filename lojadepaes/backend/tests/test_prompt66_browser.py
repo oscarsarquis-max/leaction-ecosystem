@@ -100,7 +100,7 @@ def test_admin_list_shows_submitted_and_date_request_banner(
         status="submitted",
         fulfillment_modality="pickup",
         customer_name="Pedido antigo",
-        customer_email="antigo-66@example.test",
+        customer_email="antigo-66@lojadepaes.com.br",
         currency="BRL",
         total_cents=100,
         created_at=datetime.now(UTC) - timedelta(hours=30),
@@ -145,7 +145,7 @@ def test_admin_list_shows_submitted_and_date_request_banner(
                         "items": [{"variant_id": str(variant.id), "quantity": 1}],
                         "quoted_cents": 2490,
                         "customer_name": "Ana Isolada",
-                        "customer_email": "ana-66-iso@example.test",
+                        "customer_email": "ana-66-iso@lojadepaes.com.br",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": "p66-browser-order",
                     }
@@ -160,7 +160,7 @@ def test_admin_list_shows_submitted_and_date_request_banner(
                     {
                         "desired_date": (bakery_today(get_settings()) + timedelta(days=10)).isoformat(),
                         "customer_name": "Bia Isolada",
-                        "customer_email": "bia-66-iso@example.test",
+                        "customer_email": "bia-66-iso@lojadepaes.com.br",
                         "intended_quantity": 1,
                         "idempotency_key": "p66-browser-date",
                     }

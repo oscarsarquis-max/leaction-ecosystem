@@ -132,7 +132,7 @@ def test_ingredients_once_and_review_quantity(db: Session, monkeypatch: pytest.M
                 [
                     selection,
                     date,
-                    {"name": "Ana Isolada", "email": "ana-isolada@example.test"},
+                    {"name": "Ana Isolada", "email": "ana-isolada@lojadepaes.com.br"},
                 ],
             )
             page.reload()
@@ -144,7 +144,7 @@ def test_ingredients_once_and_review_quantity(db: Session, monkeypatch: pytest.M
                 "() => { const b = [...document.querySelectorAll('main.checkout-page button.primary')].find(el => el.textContent.includes('Finalizar')); return b && !b.disabled; }"
             )
             review.get_by_label("Nome de quem pede").fill("Ana Isolada")
-            review.get_by_label("E-mail para acompanhar o pedido").fill("ana-isolada@example.test")
+            review.get_by_label("E-mail para acompanhar o pedido").fill("ana-isolada@lojadepaes.com.br")
             review.get_by_label("Observação (opcional)").fill("chegar depois das 16h")
             assert review.get_by_text("sem gergelim").count() >= 1
             _assert_comfortable_gutters(page)
@@ -232,7 +232,7 @@ def test_ingredients_once_and_review_quantity(db: Session, monkeypatch: pytest.M
                         "items": [{"variant_id": variant_id, "quantity": 1}],
                         "quoted_cents": 2490,
                         "customer_name": "Pedido Persistido",
-                        "customer_email": "persistido@example.test",
+                        "customer_email": "persistido@lojadepaes.com.br",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": "prompt-54-order",
                     }

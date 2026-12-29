@@ -173,7 +173,7 @@ def test_anonymous_deepen_does_not_call_the_model(db: Session, monkeypatch) -> N
 
 def test_pack_credit_confirms_cost_before_debit(db: Session, monkeypatch) -> None:
     _enable(monkeypatch)
-    account = type("A", (), {"id": 9, "email": "pacote@example.com"})()
+    account = type("A", (), {"id": 9, "email": "pacote@lojadepaes.com.br"})()
     monkeypatch.setattr(
         "app.domain.gigio.service.access_for_account",
         lambda *_a, **_k: {
@@ -212,7 +212,7 @@ def test_pack_credit_confirms_cost_before_debit(db: Session, monkeypatch) -> Non
 
 def test_empty_balance_keeps_the_conversation(db: Session, monkeypatch) -> None:
     _enable(monkeypatch)
-    account = type("A", (), {"id": 10, "email": "sem@example.com"})()
+    account = type("A", (), {"id": 10, "email": "sem@lojadepaes.com.br"})()
     monkeypatch.setattr(
         "app.domain.gigio.service.access_for_account",
         lambda *_a, **_k: {
@@ -284,7 +284,7 @@ def test_pack_only_deepen_debits_once_and_failure_releases(db: Session, monkeypa
         "app.domain.gigio.service.release_credit",
         lambda *_a, **_k: calls.__setitem__("release", calls["release"] + 1) or {"ok": True, "credits": 10},
     )
-    account = type("A", (), {"id": 11, "email": "avulso@example.com"})()
+    account = type("A", (), {"id": 11, "email": "avulso@lojadepaes.com.br"})()
     settings = get_settings()
     failed = chat(
         db,

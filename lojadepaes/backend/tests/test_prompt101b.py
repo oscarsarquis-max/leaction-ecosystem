@@ -405,7 +405,7 @@ def test_rejection_and_cancellation_keep_distinct_reasons(
     request = DateRequest(
         desired_date=today + timedelta(days=4),
         customer_name="Solicitacao Recusada",
-        customer_email="recusada@example.test",
+        customer_email="recusada@lojadepaes.com.br",
         intended_quantity=1,
         status="pending",
         idempotency_key=f"p101b-{uuid4().hex}",

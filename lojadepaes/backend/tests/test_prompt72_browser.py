@@ -47,7 +47,7 @@ def test_admin_history_search_and_todos(db: Session, monkeypatch: pytest.MonkeyP
         status=OrderStatus.COMPLETED.value,
         fulfillment_modality="delivery",
         customer_name="Osváldo Isolado 72",
-        customer_email="osvaldo-72@example.test",
+        customer_email="osvaldo-72@lojadepaes.com.br",
         currency="BRL",
         subtotal_cents=2490,
         delivery_fee_cents=0,

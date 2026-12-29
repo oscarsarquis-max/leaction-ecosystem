@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.domain.admin_auth import digest_secret
 from app.domain.capacity import utc_now
 from app.domain.cpf import cpf_hmac, identity_secret, mask_cpf, mask_email, require_cpf
+from app.domain.email_address import assert_deliverable_email
 from app.domain.errors import ConfirmationError, RateLimitError
 from app.domain.house_fidelity import GENERIC_VERIFY_MESSAGE, campaign_is_publicly_active
 from app.models.customers import CustomerAccount, CustomerChallenge, CustomerSession
@@ -36,7 +37,7 @@ def _email(value: str) -> str:
     cleaned = value.strip().lower()
     if not EMAIL_RE.fullmatch(cleaned) or len(cleaned) > 254:
         raise ConfirmationError("informe um e-mail válido")
-    return cleaned
+    return assert_deliverable_email(cleaned)
 
 
 def _name(value: str) -> str:
@@ -89,7 +90,7 @@ def load_customer(
     if row is None or row.revoked_at is not None or row.expires_at <= now:
         return None
     account = session.get(CustomerAccount, row.account_id)
-    if account is None or account.email_verified_at is None:
+    if account is None or account.email_verified_at is None or account.disabled_at is not None:
         return None
     return account
 

@@ -68,10 +68,10 @@ def test_browser_admin_and_checkout_offer(db: Session, monkeypatch: pytest.Monke
     activated = activate_campaign(db, _settings())
     zero = _account(db)
     zero.name = "Bia Sem Compra"
-    zero.email = "bia-zero@example.com"
+    zero.email = "bia-zero@lojadepaes.com.br"
     credited = _account(db)
     credited.name = "Ana Com Credito"
-    credited.email = "ana-credito@example.com"
+    credited.email = "ana-credito@lojadepaes.com.br"
     _available_credit(db, activated, credited)
     customer_token = _create_session(db, get_settings(), credited)
     ensure_schedule_settings(db)

@@ -172,7 +172,7 @@ def test_delivery_only_and_creator_calendar(db: Session, monkeypatch: pytest.Mon
                         "items": [{"variant_id": str(variant.id), "quantity": 1}],
                         "quoted_cents": 2490,
                         "customer_name": "Tentativa Retirada",
-                        "customer_email": "retirada63@example.test",
+                        "customer_email": "retirada63@lojadepaes.com.br",
                         "fulfillment_modality": "pickup",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": f"prompt-63-pickup-{token}",
@@ -191,7 +191,7 @@ def test_delivery_only_and_creator_calendar(db: Session, monkeypatch: pytest.Mon
                         "items": [{"variant_id": str(variant.id), "quantity": 1}],
                         "quoted_cents": 2490,
                         "customer_name": "Pedido Isolado 63",
-                        "customer_email": "pedido63@example.test",
+                        "customer_email": "pedido63@lojadepaes.com.br",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": f"prompt-63-{token}",
                     }

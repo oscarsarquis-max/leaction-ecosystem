@@ -48,6 +48,10 @@ _KINDS = {
         "Loja de Pães — Verificar pagamento",
         "{ref}. A verificação financeira falhou. Abra o painel. Não conclua que o cliente não pagou.",
     ),
+    "pix_timeout_admin": (
+        "Loja de Pães — Pix não pago",
+        "Pedido {ref} liberado: Pix não pago",
+    ),
     "test": (
         "Loja de Pães — Notificação de teste",
         "Este aviso é só um teste. Abra o painel se quiser conferir.",

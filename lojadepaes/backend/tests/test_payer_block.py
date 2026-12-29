@@ -25,7 +25,7 @@ def _body(**extra):
         payment_request_id="req-1",
         amount_cents=7000,
         description="Pedido Loja de Pães LP77B815537C",
-        customer_email="ana@example.test",
+        customer_email="ana@lojadepaes.com.br",
         customer_name="Ana Souza",
         return_origin="https://lojadepaes.com.br",
         return_to="/pedido/LP77B815537C",

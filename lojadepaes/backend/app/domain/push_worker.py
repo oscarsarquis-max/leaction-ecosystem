@@ -33,6 +33,9 @@ def start_push_worker() -> threading.Event | None:
                     from app.domain.bakery_time import bakery_now
 
                     enqueue_due_reminders(session, settings, bakery_now(settings))
+                    from app.domain.pix_timeout import release_unpaid_auto_accepted
+
+                    release_unpaid_auto_accepted(session, settings)
                     process_due_pushes(session, settings)
                     session.commit()
             except Exception:

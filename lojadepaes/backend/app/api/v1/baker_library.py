@@ -1,9 +1,11 @@
+from datetime import timedelta
 from typing import Any
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import AppSettings, CustomerUser, DbSession, OptionalCustomer
+from app.api.deps import AppSettings, ClientHost, CustomerUser, DbSession, OptionalCustomer
+from app.domain.network_limit import assert_network_limit
 from app.domain.baker_library.access import (
     access_for_account,
     cancel_subscription,
@@ -96,7 +98,12 @@ def biblioteca_acesso(
 
 
 @router.post("/identificar")
-def biblioteca_identificar(payload: IdentifyIn, db: DbSession, settings: AppSettings) -> dict:
+def biblioteca_identificar(
+    payload: IdentifyIn, db: DbSession, settings: AppSettings, host: ClientHost
+) -> dict:
+    assert_network_limit(
+        db, scope="fidelity_signup", client_host=host, limit=3, window=timedelta(hours=1)
+    )
     if payload.cpf.strip() and payload.name.strip():
         return start_signup(db, settings, payload.name, payload.email, payload.cpf)
     if payload.cpf.strip():
@@ -106,8 +113,11 @@ def biblioteca_identificar(payload: IdentifyIn, db: DbSession, settings: AppSett
 
 @router.post("/verificar")
 def biblioteca_verificar(
-    payload: VerifyIn, db: DbSession, settings: AppSettings, response: Response
+    payload: VerifyIn, db: DbSession, settings: AppSettings, response: Response, host: ClientHost
 ) -> dict:
+    assert_network_limit(
+        db, scope="auth_codes", client_host=host, limit=5, window=timedelta(minutes=15)
+    )
     account, token = verify_code(
         db,
         settings,

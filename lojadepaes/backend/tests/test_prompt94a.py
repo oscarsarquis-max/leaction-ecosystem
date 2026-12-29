@@ -51,20 +51,20 @@ def test_identify_sends_code_to_registered_email_and_header_stays_visitor_until_
     monkeypatch.setenv("LOJADEPAES_ADMIN_SESSION_SECRET", TEST_SESSION_SECRET)
     get_settings.cache_clear()
     settings = get_settings()
-    started = start_signup(db, settings, "Ana 94A", "ana.94a@example.com", "390.533.447-05")
+    started = start_signup(db, settings, "Ana 94A", "ana.94a@lojadepaes.com.br", "390.533.447-05")
     assert started["ok"] is True
     assert started["needs_verification"] is True
     mail = db.query(EmailOutbox).order_by(EmailOutbox.id.desc()).first()
     assert mail is not None
-    assert mail.to_address == "ana.94a@example.com"
+    assert mail.to_address == "ana.94a@lojadepaes.com.br"
     assert re.search(r"é \d{6}", mail.body)
     visitor = account_situation(db, settings, None)
     assert visitor["identified"] is False
     assert visitor["assinatura"]["status"] == "unidentified"
     assert visitor["assinatura"]["status_label"] == "Identifique-se"
     assert visitor["consultas_ia"]["credits"] is None
-    account, _token = verify_code(db, settings, "ana.94a@example.com", _latest_code(db), enroll_fidelity=False)
-    resumed = start_resume(db, settings, "ana.94a@example.com")
+    account, _token = verify_code(db, settings, "ana.94a@lojadepaes.com.br", _latest_code(db), enroll_fidelity=False)
+    resumed = start_resume(db, settings, "ana.94a@lojadepaes.com.br")
     assert resumed["email_masked"]
     monkeypatch.setattr(
         "app.domain.baker_library.access._fetch_entitlement",
@@ -107,7 +107,7 @@ def test_valid_plans_event_then_duplicate_and_invalid_signature(shop_client, db:
             "app_id": "lojadepaes",
             "outbox_id": "94a-outbox-valid",
             "iat": int(time.time()),
-            "payload": {"subject_id": "ana.94a@example.com", "sku": "LOJADEPAES_BIBLIOTECA_MENSAL"},
+            "payload": {"subject_id": "ana.94a@lojadepaes.com.br", "sku": "LOJADEPAES_BIBLIOTECA_MENSAL"},
         },
         TEST_SECRET,
     )
@@ -123,7 +123,7 @@ def test_valid_plans_event_then_duplicate_and_invalid_signature(shop_client, db:
             "event_type": "CONTRACT_ACTIVATED",
             "app_id": "lojadepaes",
             "outbox_id": "94a-bad",
-            "payload": {"subject_id": "ana.94a@example.com"},
+            "payload": {"subject_id": "ana.94a@lojadepaes.com.br"},
         },
         "wrong-secret",
     )
@@ -146,7 +146,7 @@ def test_plans_webhook_persists_when_hub_reconcile_fails(shop_client, db: Sessio
             "app_id": "lojadepaes",
             "outbox_id": "94a-outbox-retry",
             "iat": int(time.time()),
-            "payload": {"subject_id": "ana.94a@example.com", "sku": "LOJADEPAES_BIBLIOTECA_CREDITOS"},
+            "payload": {"subject_id": "ana.94a@lojadepaes.com.br", "sku": "LOJADEPAES_BIBLIOTECA_CREDITOS"},
         },
         TEST_SECRET,
     )
@@ -177,7 +177,7 @@ def test_pack_only_can_use_ai_without_subscriber_discount(monkeypatch, db: Sessi
         "can_use_ai": True,
     }
     assert can_use_ai(access)
-    account = type("A", (), {"id": 94, "email": "avulso.94a@example.com", "name": "Avulso"})()
+    account = type("A", (), {"id": 94, "email": "avulso.94a@lojadepaes.com.br", "name": "Avulso"})()
     monkeypatch.setattr("app.domain.baker_library.access.access_for_account", lambda *_a, **_k: access)
     quote = apply_subscriber_discount(
         db,

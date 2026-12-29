@@ -199,7 +199,7 @@ def test_product_detail_mobile_gutters(db: Session, monkeypatch: pytest.MonkeyPa
                         "items": [{"variant_id": variant_id, "quantity": 1}],
                         "quoted_cents": 7000,
                         "customer_name": "Pedido Isolado 62",
-                        "customer_email": "pedido62@example.test",
+                        "customer_email": "pedido62@lojadepaes.com.br",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": f"prompt-62-{token}",
                     }

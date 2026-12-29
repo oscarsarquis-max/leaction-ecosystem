@@ -29,7 +29,7 @@ def _order(db: Session, catalog: dict, **fields) -> Order:
         currency="BRL",
         customer_note="",
         customer_name=fields.pop("customer_name", "Cliente Real"),
-        customer_email=fields.pop("customer_email", f"c-{uuid4().hex[:8]}@example.test"),
+        customer_email=fields.pop("customer_email", f"c-{uuid4().hex[:8]}@lojadepaes.com.br"),
         **fields,
     )
     db.add(order)
@@ -172,7 +172,7 @@ def test_production_agenda_uses_bake_date_and_does_not_write(db: Session, admin_
     )
     request = DateRequest(
         customer_name="Solicitante Real",
-        customer_email=f"s-{uuid4().hex[:6]}@example.test",
+        customer_email=f"s-{uuid4().hex[:6]}@lojadepaes.com.br",
         idempotency_key=f"p102-{uuid4().hex}",
         client_host="test",
         desired_date=day,
@@ -181,7 +181,7 @@ def test_production_agenda_uses_bake_date_and_does_not_write(db: Session, admin_
     )
     converted = DateRequest(
         customer_name="Já Virou Pedido",
-        customer_email=f"s-{uuid4().hex[:6]}@example.test",
+        customer_email=f"s-{uuid4().hex[:6]}@lojadepaes.com.br",
         idempotency_key=f"p102-{uuid4().hex}",
         client_host="test",
         desired_date=day,
@@ -242,7 +242,7 @@ def test_production_agenda_uses_bake_date_and_does_not_write(db: Session, admin_
 
 def test_owner_alerts_are_independent_and_whatsapp_stays_off(db: Session, admin_client, monkeypatch) -> None:
     get_settings.cache_clear()
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-102@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-102@lojadepaes.com.br")
     monkeypatch.setenv("LOJADEPAES_WHATSAPP_PROVIDER", "")
     monkeypatch.setenv("LOJADEPAES_WHATSAPP_OPS_ENABLED", "false")
     settings = get_settings()

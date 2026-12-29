@@ -69,7 +69,7 @@ def test_submit_outbox_list_and_old_submitted_stay_visible(
         "items": [{"variant_id": str(variant.id), "quantity": 1}],
         "quoted_cents": 2490,
         "customer_name": "Ana",
-        "customer_email": "ana-66@example.test",
+        "customer_email": "ana-66@lojadepaes.com.br",
         **NEW_ORDER_ADDRESS,
         "idempotency_key": "p66-standard-1",
     }
@@ -117,7 +117,7 @@ def test_submit_outbox_list_and_old_submitted_stay_visible(
         status="submitted",
         fulfillment_modality="pickup",
         customer_name="Histórico",
-        customer_email="hist-66@example.test",
+        customer_email="hist-66@lojadepaes.com.br",
         currency="BRL",
         total_cents=100,
         created_at=datetime.now(UTC) - timedelta(days=8),
@@ -150,7 +150,7 @@ def test_submit_outbox_list_and_old_submitted_stay_visible(
         json={
             "desired_date": future,
             "customer_name": "Bia",
-            "customer_email": "bia-66@example.test",
+            "customer_email": "bia-66@lojadepaes.com.br",
             "intended_quantity": 1,
             "idempotency_key": "p66-date-1",
         },
@@ -161,7 +161,7 @@ def test_submit_outbox_list_and_old_submitted_stay_visible(
         json={
             "desired_date": future,
             "customer_name": "Bia",
-            "customer_email": "bia-66@example.test",
+            "customer_email": "bia-66@lojadepaes.com.br",
             "intended_quantity": 1,
             "idempotency_key": "p66-date-1",
         },
@@ -199,7 +199,7 @@ def test_email_failure_does_not_hide_order(admin_client: TestClient, db: Session
     monkeypatch.setenv("LOJADEPAES_MAIL_BACKEND", "ses")
     monkeypatch.setenv("LOJADEPAES_MAIL_FROM", "loja@lojadepaes.com.br")
     monkeypatch.setenv("LOJADEPAES_MAIL_IDENTITY_READY", "true")
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-66@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-66@lojadepaes.com.br")
     get_settings.cache_clear()
     catalog = _catalog(db)
     from app.domain.storefront_orders import submit_order

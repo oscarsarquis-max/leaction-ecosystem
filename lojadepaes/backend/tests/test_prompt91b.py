@@ -182,7 +182,7 @@ def test_deepen_confirms_once_and_recovers_without_new_debit(db, monkeypatch) ->
     )
     settings = get_settings()
     monkeypatch.setattr(settings, "gigio_enabled", True)
-    account = type("A", (), {"id": 1, "email": "cliente@example.com"})()
+    account = type("A", (), {"id": 1, "email": "cliente@lojadepaes.com.br"})()
     first = chat(
         db,
         settings,
@@ -246,7 +246,7 @@ def test_failed_deepen_releases_and_shop_stays_free(db, monkeypatch) -> None:
     )
     settings = get_settings()
     monkeypatch.setattr(settings, "gigio_enabled", True)
-    account = type("A", (), {"id": 2, "email": "cliente@example.com"})()
+    account = type("A", (), {"id": 2, "email": "cliente@lojadepaes.com.br"})()
     result = chat(
         db,
         settings,
@@ -284,7 +284,7 @@ def test_failed_deepen_releases_and_shop_stays_free(db, monkeypatch) -> None:
 
 def test_local_operation_does_not_create_balance(db) -> None:
     settings = get_settings()
-    account = type("A", (), {"id": 3, "email": "cliente@example.com"})()
+    account = type("A", (), {"id": 3, "email": "cliente@lojadepaes.com.br"})()
     remember_operation(
         db,
         settings,

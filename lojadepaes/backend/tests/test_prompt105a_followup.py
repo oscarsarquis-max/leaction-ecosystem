@@ -24,7 +24,7 @@ from tests.test_prompt105a_payments import approved, make_order
 
 
 def _enable_ops(monkeypatch) -> None:
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-105a@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-105a@lojadepaes.com.br")
     get_settings.cache_clear()
     monkeypatch.setattr("app.domain.web_push.vapid_configured", lambda settings: True)
     monkeypatch.setattr("app.domain.web_push.actor_may_receive", lambda settings, actor: True)

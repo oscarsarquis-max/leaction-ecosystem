@@ -168,7 +168,7 @@ def test_email_href_shows_pay_actions_without_address(
                     {
                         "desired_date": (bakery_today(get_settings()) + timedelta(days=10)).isoformat(),
                         "customer_name": "Ana Isolada 71",
-                        "customer_email": "ana-71-iso@example.test",
+                        "customer_email": "ana-71-iso@lojadepaes.com.br",
                         "intended_quantity": 1,
                         "message": "focaccia sem endereço",
                         "idempotency_key": "p71-browser-date",

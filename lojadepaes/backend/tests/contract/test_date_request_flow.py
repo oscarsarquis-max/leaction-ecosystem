@@ -37,7 +37,7 @@ def _request(client: TestClient, key: str) -> dict:
         json={
             "desired_date": future,
             "customer_name": "Ana Contrato",
-            "customer_email": "ana-contrato@example.com",
+            "customer_email": "ana-contrato@lojadepaes.com.br",
             "intended_quantity": 2,
             "message": "Kit ainda não; só a data.",
             "idempotency_key": key,

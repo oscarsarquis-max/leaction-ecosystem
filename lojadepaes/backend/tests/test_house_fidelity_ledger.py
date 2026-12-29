@@ -53,7 +53,7 @@ def _campaign(db: Session, status: str = "active") -> HouseFidelityCampaign:
 def _account(db: Session) -> CustomerAccount:
     account = CustomerAccount(
         name="Ana",
-        email=f"ana-{uuid4().hex[:8]}@example.com",
+        email=f"ana-{uuid4().hex[:8]}@lojadepaes.com.br",
         email_verified_at=datetime.now(UTC),
         cpf_hmac=f"hmac-{uuid4().hex}",
         cpf_last2="05",

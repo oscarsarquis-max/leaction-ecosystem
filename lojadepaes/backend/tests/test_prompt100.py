@@ -66,7 +66,7 @@ def _request(
     payload = {
         "desired_date": desired,
         "customer_name": "Cliente 100",
-        "customer_email": f"{key}@example.test",
+        "customer_email": f"{key}@lojadepaes.com.br",
         "message": message,
         "idempotency_key": key,
         "lines": lines or [],

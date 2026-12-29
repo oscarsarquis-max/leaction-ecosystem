@@ -54,7 +54,7 @@ def _payload(db: Session, key: str) -> dict:
         "items": [{"variant_id": str(row.id), "quantity": 1}],
         "quoted_cents": row.price_cents,
         "customer_name": "Cliente Exemplo 107B",
-        "customer_email": "cliente-107b@example.test",
+        "customer_email": "cliente-107b@lojadepaes.com.br",
         "idempotency_key": key,
         **NEW_ORDER_ADDRESS,
     }
@@ -65,9 +65,9 @@ def _not_found(_url, **_kwargs):
 
 
 def _observe(db: Session, response_status: int, commits: int, exc: str | None) -> dict:
-    order = db.query(Order).filter_by(customer_email="cliente-107b@example.test").one_or_none()
+    order = db.query(Order).filter_by(customer_email="cliente-107b@lojadepaes.com.br").one_or_none()
     db.expire_all()
-    order = db.query(Order).filter_by(customer_email="cliente-107b@example.test").one_or_none()
+    order = db.query(Order).filter_by(customer_email="cliente-107b@lojadepaes.com.br").one_or_none()
     kinds: list[str] = []
     payment = None
     if order is not None:

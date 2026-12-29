@@ -145,7 +145,7 @@ def test_other_email_is_refused(fidelity_shop: TestClient, db: Session) -> None:
     account = _account(db)
     variant = _product(db)
     order = _order(db, account, campaign, variant, opt_in=False)
-    order.customer_email = "outro@example.com"
+    order.customer_email = "outro@lojadepaes.com.br"
     _pay(db, order)
     _close(db, order)
     db.commit()

@@ -36,7 +36,7 @@ def test_date_request_persists_and_rejects_past(product_client: TestClient) -> N
     payload = {
         "desired_date": future,
         "customer_name": "Ana",
-        "customer_email": "ana@example.com",
+        "customer_email": "ana@lojadepaes.com.br",
         "intended_quantity": 2,
         "message": "Aniversário da família",
         "idempotency_key": "req-date-1",
@@ -59,7 +59,7 @@ def test_date_request_persists_and_rejects_past(product_client: TestClient) -> N
     listed = product_client.get("/api/v1/admin/date-requests", headers=headers)
     assert listed.status_code == 200
     items = listed.json()["items"]
-    assert items[0]["customer_email"] == "ana@example.com"
+    assert items[0]["customer_email"] == "ana@lojadepaes.com.br"
     assert items[0]["desired_date"] == future
     public = product_client.get("/api/v1/schedule/date-requests")
     assert public.status_code == 405
@@ -70,7 +70,7 @@ def test_closed_or_full_date_can_be_requested(product_client: TestClient, db: Se
     payload = {
         "desired_date": closed,
         "customer_name": "Bia",
-        "customer_email": "bia@example.com",
+        "customer_email": "bia@lojadepaes.com.br",
         "intended_quantity": 4,
         "idempotency_key": "req-monday-closed",
     }
@@ -95,7 +95,7 @@ def test_admin_propose_does_not_occupy_capacity(product_client: TestClient) -> N
         json={
             "desired_date": future,
             "customer_name": "Caio",
-            "customer_email": "caio@example.com",
+            "customer_email": "caio@lojadepaes.com.br",
             "intended_quantity": 3,
             "idempotency_key": "req-propose-1",
         },

@@ -67,7 +67,7 @@ def _submit_body(variant: ProductVariant, **overrides) -> dict:
         "items": [{"variant_id": str(variant.id), "quantity": 1}],
         "quoted_cents": 2490,
         "customer_name": "Ana",
-        "customer_email": "ana63@example.com",
+        "customer_email": "ana63@lojadepaes.com.br",
         **NEW_ORDER_ADDRESS,
         "idempotency_key": f"p63-{uuid4().hex[:8]}",
     }
@@ -123,7 +123,7 @@ def test_date_request_does_not_require_address(db: Session) -> None:
         DateRequestCreateIn(
             desired_date=bakery_today(get_settings()),
             customer_name="Ana",
-            customer_email="data63@example.com",
+            customer_email="data63@lojadepaes.com.br",
             intended_quantity=2,
             idempotency_key=f"date-63-{uuid4().hex[:8]}",
         ),
@@ -140,7 +140,7 @@ def test_historical_pickup_stays_operable_without_address(db: Session) -> None:
         status=OrderStatus.READY.value,
         fulfillment_modality="pickup",
         customer_name="Pedido antigo",
-        customer_email="antigo@example.test",
+        customer_email="antigo@lojadepaes.com.br",
         currency="BRL",
         subtotal_cents=2490,
         delivery_fee_cents=0,

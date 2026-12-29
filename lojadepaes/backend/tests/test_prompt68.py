@@ -78,7 +78,7 @@ def _create_date(
     payload = {
         "desired_date": desired_date or _future(10),
         "customer_name": name,
-        "customer_email": f"{key}@example.test",
+        "customer_email": f"{key}@lojadepaes.com.br",
         "intended_quantity": 1,
         "message": "quero essa data",
         "idempotency_key": key,
@@ -406,7 +406,7 @@ def test_outbox_retry_exceptional_date_capacity_past_paid_and_standard(
     past = DateRequest(
         desired_date=bakery_today(get_settings()) - timedelta(days=1),
         customer_name="Passada 68",
-        customer_email="passada-68@example.test",
+        customer_email="passada-68@lojadepaes.com.br",
         intended_quantity=1,
         status="pending",
         cart_context=[
@@ -460,7 +460,7 @@ def test_outbox_retry_exceptional_date_capacity_past_paid_and_standard(
             "items": [{"variant_id": str(variant.id), "quantity": 1}],
             "quoted_cents": 2490,
             "customer_name": "Auto 68",
-            "customer_email": "auto-68@example.test",
+            "customer_email": "auto-68@lojadepaes.com.br",
             **NEW_ORDER_ADDRESS,
             "idempotency_key": "p68-auto-1",
         },

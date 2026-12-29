@@ -166,7 +166,7 @@ def draft_order(session: Session, catalog: dict, quantity: int = 1, extras: bool
         fulfillment_slot_id=catalog["slot"].id,
         production_batch_id=catalog["batch"].id,
         customer_name="Visitante Teste",
-        customer_email="visitante@example.test",
+        customer_email="visitante@lojadepaes.com.br",
         currency="BRL",
     )
     session.add(order)

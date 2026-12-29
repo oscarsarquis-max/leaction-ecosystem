@@ -37,7 +37,7 @@ def test_custom_submit_enqueues_customer_and_skipped_admin(db: Session, monkeypa
     assert token
     rows = db.query(EmailOutbox).filter_by(order_id=order.id).all()
     kinds = {row.kind: row for row in rows}
-    assert kinds["order_submitted"].to_address == "ana@example.com"
+    assert kinds["order_submitted"].to_address == "ana@lojadepaes.com.br"
     assert "ainda vai avaliar" in kinds["order_submitted"].body
     assert "reservada" not in kinds["order_submitted"].body
     assert kinds["order_submitted_admin"].status == "skipped"
@@ -51,7 +51,7 @@ def test_custom_submit_enqueues_customer_and_skipped_admin(db: Session, monkeypa
 
 
 def test_admin_notice_pending_when_ops_configured(db: Session, monkeypatch) -> None:
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "padaria@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "padaria@lojadepaes.com.br")
     monkeypatch.setenv("LOJADEPAES_MAIL_IDENTITY_READY", "true")
     monkeypatch.setenv("LOJADEPAES_MAIL_BACKEND", "ses")
     monkeypatch.setenv("LOJADEPAES_MAIL_FROM", "loja@lojadepaes.com.br")
@@ -60,7 +60,7 @@ def test_admin_notice_pending_when_ops_configured(db: Session, monkeypatch) -> N
     order, _token = submit_order(db, get_settings(), _payload(catalog))
     row = db.query(EmailOutbox).filter_by(order_id=order.id, kind="order_submitted_admin").one()
     assert row.status == "pending"
-    assert row.to_address == "padaria@example.test"
+    assert row.to_address == "padaria@lojadepaes.com.br"
     assert order.public_reference in row.subject
     assert str(order.id) in row.body
     assert "ana@" not in row.body

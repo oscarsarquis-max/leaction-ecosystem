@@ -47,7 +47,7 @@ def test_public_plan_points_to_hub_loja_and_pack_is_one_shot(monkeypatch) -> Non
 
 
 def test_subscriber_discount_is_ten_percent_and_skips_freight(monkeypatch, db: Session) -> None:
-    account = type("A", (), {"id": 1, "email": "ana@example.com", "name": "Ana"})()
+    account = type("A", (), {"id": 1, "email": "ana@lojadepaes.com.br", "name": "Ana"})()
     monkeypatch.setattr(
         "app.domain.baker_library.access.access_for_account",
         lambda *_a, **_k: {"authorized": True, "identified": True, "subscription_status": "active"},
@@ -75,7 +75,7 @@ def test_subscriber_discount_is_ten_percent_and_skips_freight(monkeypatch, db: S
 
 
 def test_pack_only_account_does_not_get_subscriber_discount(monkeypatch, db: Session) -> None:
-    account = type("A", (), {"id": 2, "email": "pacote@example.com", "name": "Pacote"})()
+    account = type("A", (), {"id": 2, "email": "pacote@lojadepaes.com.br", "name": "Pacote"})()
     monkeypatch.setattr(
         "app.domain.baker_library.access.access_for_account",
         lambda *_a, **_k: {
@@ -97,7 +97,7 @@ def test_pack_only_account_does_not_get_subscriber_discount(monkeypatch, db: Ses
 
 
 def test_fidelity_and_subscriber_keep_separate_lines(monkeypatch, db: Session) -> None:
-    account = type("A", (), {"id": 3, "email": "ambas@example.com", "name": "Ambas"})()
+    account = type("A", (), {"id": 3, "email": "ambas@lojadepaes.com.br", "name": "Ambas"})()
     monkeypatch.setattr(
         "app.domain.baker_library.access.access_for_account",
         lambda *_a, **_k: {"authorized": True, "identified": True, "subscription_status": "active"},
@@ -126,17 +126,17 @@ def test_cpf_resume_sends_to_registered_email(db: Session, monkeypatch) -> None:
     monkeypatch.setenv("LOJADEPAES_ADMIN_SESSION_SECRET", TEST_SESSION_SECRET)
     get_settings.cache_clear()
     settings = get_settings()
-    start_signup(db, settings, "Ana", "ana.cadastrada@example.com", "390.533.447-05")
+    start_signup(db, settings, "Ana", "ana.cadastrada@lojadepaes.com.br", "390.533.447-05")
     account, _token = verify_code(
-        db, settings, "ana.cadastrada@example.com", _latest_code(db), enroll_fidelity=False
+        db, settings, "ana.cadastrada@lojadepaes.com.br", _latest_code(db), enroll_fidelity=False
     )
-    assert account.email == "ana.cadastrada@example.com"
+    assert account.email == "ana.cadastrada@lojadepaes.com.br"
     result = start_resume_by_cpf(db, settings, "39053344705")
-    assert result["email_masked"] == mask_email("ana.cadastrada@example.com")
-    assert result["email_masked"] == "a***@example.com"
+    assert result["email_masked"] == mask_email("ana.cadastrada@lojadepaes.com.br")
+    assert result["email_masked"] == "a***@lojadepaes.com.br"
     mail = db.query(EmailOutbox).order_by(EmailOutbox.id.desc()).first()
     assert mail is not None
-    assert mail.to_address == "ana.cadastrada@example.com"
+    assert mail.to_address == "ana.cadastrada@lojadepaes.com.br"
     get_settings.cache_clear()
 
 

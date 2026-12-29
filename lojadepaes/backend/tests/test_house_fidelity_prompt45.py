@@ -136,7 +136,7 @@ def test_fourth_order_grants_credit_without_admin(db: Session) -> None:
 def test_signup_alone_does_not_grant_credit(fidelity_shop: TestClient, db: Session) -> None:
     _campaign(db)
     db.commit()
-    _verify(fidelity_shop, db, "Ana", "ana-cadastro@example.com", "390.533.447-05")
+    _verify(fidelity_shop, db, "Ana", "ana-cadastro@lojadepaes.com.br", "390.533.447-05")
     me = fidelity_shop.get("/api/v1/promotions/house-fidelity/me")
     assert me.status_code == 200
     participant = me.json().get("participant")
@@ -194,7 +194,7 @@ def test_admin_search_rejects_cpf_and_lists_month_orders(fidelity_shop: TestClie
     _campaign(db)
     account = _account(db)
     account.name = "Ana Silva"
-    account.email = "ana-lista@example.com"
+    account.email = "ana-lista@lojadepaes.com.br"
     db.commit()
     csrf = login(fidelity_shop)
     listed = fidelity_shop.get(
@@ -217,8 +217,8 @@ def test_checkout_credit_is_optional_and_server_priced(fidelity_shop: TestClient
     variant = _shop_product(db)
     extra = _product(db)
     extra.price_cents = 2890
-    _verify(fidelity_shop, db, "Ana", "ana-checkout@example.com", "390.533.447-05")
-    account = db.scalar(select(CustomerAccount).where(CustomerAccount.email == "ana-checkout@example.com"))
+    _verify(fidelity_shop, db, "Ana", "ana-checkout@lojadepaes.com.br", "390.533.447-05")
+    account = db.scalar(select(CustomerAccount).where(CustomerAccount.email == "ana-checkout@lojadepaes.com.br"))
     _available_credit(db, campaign, account)
     db.commit()
     day = _next_wednesday()
@@ -288,7 +288,7 @@ def test_checkout_credit_is_optional_and_server_priced(fidelity_shop: TestClient
             "items": [{"variant_id": str(variant.id), "quantity": 1}],
             "quoted_cents": 0,
             "customer_name": "Ana",
-            "customer_email": "ana-checkout@example.com",
+            "customer_email": "ana-checkout@lojadepaes.com.br",
             **NEW_ORDER_ADDRESS,
             "idempotency_key": f"credit-{uuid4().hex}",
             "apply_fidelity_credit": True,
@@ -322,7 +322,7 @@ def test_checkout_credit_is_optional_and_server_priced(fidelity_shop: TestClient
             "items": [{"variant_id": str(variant.id), "quantity": 1}],
             "quoted_cents": 0,
             "customer_name": "Ana",
-            "customer_email": "ana-checkout@example.com",
+            "customer_email": "ana-checkout@lojadepaes.com.br",
             **NEW_ORDER_ADDRESS,
             "idempotency_key": f"credit-dup-{uuid4().hex}",
             "apply_fidelity_credit": True,

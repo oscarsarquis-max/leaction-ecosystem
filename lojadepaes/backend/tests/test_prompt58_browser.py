@@ -203,7 +203,7 @@ def test_date_request_form_always_visible(db: Session, monkeypatch: pytest.Monke
             page.route("**/api/v1/schedule/date-requests", fail_once)
             page.get_by_label("Data desejada").fill(today)
             page.get_by_label("Nome").fill("Bia Isolada")
-            page.get_by_label("E-mail").fill("bia58@example.com")
+            page.get_by_label("E-mail").fill("bia58@lojadepaes.com.br")
             page.get_by_label("Quantidade pretendida").fill("2")
             page.get_by_label("Mensagem (opcional)").fill("Aniversário isolado")
             page.get_by_role("button", name="Enviar solicitação").click()
@@ -217,7 +217,7 @@ def test_date_request_form_always_visible(db: Session, monkeypatch: pytest.Monke
             db.expire_all()
             row = db.scalar(select(EmailOutbox).where(EmailOutbox.kind == "date_request_received"))
             assert row is not None
-            assert "bia58@example.com" in (row.to_address or "")
+            assert "bia58@lojadepaes.com.br" in (row.to_address or "")
             assert row.status in {"skipped", "sent", "pending"}
 
             page.get_by_role("link", name="Escolher meu pão").first.click()

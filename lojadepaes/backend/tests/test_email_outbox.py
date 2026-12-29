@@ -22,7 +22,7 @@ def _order(db: Session) -> Order:
         status="submitted",
         fulfillment_modality="pickup",
         customer_name="Cliente Teste",
-        customer_email="loja-teste-outbox@example.com",
+        customer_email="loja-teste-outbox@lojadepaes.com.br",
         currency="BRL",
         subtotal_cents=2490,
         delivery_fee_cents=0,
@@ -198,7 +198,7 @@ def test_send_blocked_when_identity_not_ready(monkeypatch) -> None:
     get_settings.cache_clear()
     result = send_outbox_email(
         get_settings(),
-        to_address="dest@example.com",
+        to_address="dest@lojadepaes.com.br",
         subject="assunto",
         body="corpo",
     )
@@ -215,7 +215,7 @@ def test_pytest_never_calls_real_ses(monkeypatch) -> None:
     get_settings.cache_clear()
     result = send_outbox_email(
         get_settings(),
-        to_address="dest@example.com",
+        to_address="dest@lojadepaes.com.br",
         subject="assunto",
         body="corpo",
     )
@@ -231,7 +231,7 @@ def test_send_requires_ses_backend(monkeypatch) -> None:
     get_settings.cache_clear()
     result = send_outbox_email(
         get_settings(),
-        to_address="dest@example.com",
+        to_address="dest@lojadepaes.com.br",
         subject="assunto",
         body="corpo",
     )

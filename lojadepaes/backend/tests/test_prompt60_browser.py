@@ -222,7 +222,7 @@ def test_mobile_gutters_and_gigio_clearance(db: Session, monkeypatch: pytest.Mon
                         "items": [{"variant_id": str(variant.id), "quantity": 1}],
                         "quoted_cents": 2490,
                         "customer_name": "Pedido Isolado Sessenta",
-                        "customer_email": "pedido60@example.test",
+                        "customer_email": "pedido60@lojadepaes.com.br",
                         **NEW_ORDER_ADDRESS,
                         "idempotency_key": f"prompt-60-{token}",
                     }
@@ -278,7 +278,7 @@ def test_mobile_gutters_and_gigio_clearance(db: Session, monkeypatch: pytest.Mon
                     [
                         selection,
                         date,
-                        {"name": "Ana Isolada", "email": "ana-isolada@example.test"},
+                        {"name": "Ana Isolada", "email": "ana-isolada@lojadepaes.com.br"},
                     ],
                 )
                 page.reload()
@@ -288,7 +288,7 @@ def test_mobile_gutters_and_gigio_clearance(db: Session, monkeypatch: pytest.Mon
                 qty.wait_for()
                 assert qty.input_value() == "2"
                 review.get_by_label("Nome de quem pede").fill("Ana Isolada")
-                review.get_by_label("E-mail para acompanhar o pedido").fill("ana-isolada@example.test")
+                review.get_by_label("E-mail para acompanhar o pedido").fill("ana-isolada@lojadepaes.com.br")
                 if width <= 390:
                     report[f"review-{tag}"] = _assert_mobile_layout(
                         page, search=None, action="main.checkout-page button.primary"

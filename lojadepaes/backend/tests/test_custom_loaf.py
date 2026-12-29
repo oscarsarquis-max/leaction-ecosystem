@@ -91,7 +91,7 @@ def _payload(catalog: dict, **overrides) -> dict:
         "items": [item],
         "quoted_cents": 14000,
         "customer_name": "Ana",
-        "customer_email": "ana@example.com",
+        "customer_email": "ana@lojadepaes.com.br",
         **NEW_ORDER_ADDRESS,
         "idempotency_key": f"custom-{uuid4().hex[:8]}",
     }
@@ -175,7 +175,7 @@ def test_submit_keeps_flour_separate_from_inclusions(db: Session, monkeypatch) -
         ],
         "quoted_cents": 7000,
         "customer_name": "Ana",
-        "customer_email": "ana@example.com",
+        "customer_email": "ana@lojadepaes.com.br",
         **NEW_ORDER_ADDRESS,
         "idempotency_key": f"flour-{uuid4().hex[:8]}",
     }

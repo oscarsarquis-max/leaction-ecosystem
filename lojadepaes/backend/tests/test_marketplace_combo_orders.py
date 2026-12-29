@@ -112,7 +112,7 @@ def _payload(cen: dict, *, quoted: int | None = None, key: str | None = None, **
         "requested_date": cen["day"],
         "preferred_time": "",
         "customer_name": "Ana Cliente",
-        "customer_email": "ana@example.com",
+        "customer_email": "ana@lojadepaes.com.br",
         "customer_phone": "",
         "idempotency_key": key or f"combo-{uuid4().hex}",
         "quoted_cents": _face() if quoted is None else quoted,
@@ -225,7 +225,7 @@ def test_cria_pedido_da_combo_e_reenvio_e_idempotente(
     assert kinds == {"combo_order_customer", "combo_order_partner"}
     customer = market.scalars(select(EmailOutbox).where(EmailOutbox.kind == "combo_order_customer")).one()
     assert f"/combo/pedido/{created['combo_ref']}?t=" in customer.body
-    assert customer.to_address == "ana@example.com"
+    assert customer.to_address == "ana@lojadepaes.com.br"
     notice = market.scalars(select(EmailOutbox).where(EmailOutbox.kind == "combo_order_partner")).one()
     assert part.public_reference in notice.subject
     assert "Rua das Fornadas" not in notice.body

@@ -51,7 +51,7 @@ def _enable(monkeypatch: pytest.MonkeyPatch) -> None:
     private, public = _vapid_pair()
     monkeypatch.setenv("LOJADEPAES_VAPID_PRIVATE_KEY", private)
     monkeypatch.setenv("LOJADEPAES_VAPID_PUBLIC_KEY", public)
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-102b@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-102b@lojadepaes.com.br")
     get_settings.cache_clear()
 
 
@@ -61,7 +61,7 @@ def _order(db: Session, catalog: dict, **fields) -> Order:
         currency="BRL",
         customer_note="",
         customer_name=fields.pop("customer_name", "Cliente Real"),
-        customer_email=fields.pop("customer_email", f"c-{uuid4().hex[:8]}@example.test"),
+        customer_email=fields.pop("customer_email", f"c-{uuid4().hex[:8]}@lojadepaes.com.br"),
         **fields,
     )
     db.add(order)
@@ -207,7 +207,7 @@ def test_acceptance_is_one_notice_and_bad_endpoint_is_refused(db: Session, admin
     request = DateRequest(
         desired_date=date(2026, 10, 30),
         customer_name="Cliente Real",
-        customer_email="pessoa@example.test",
+        customer_email="pessoa@lojadepaes.com.br",
         status="converted",
         idempotency_key=uuid4().hex,
         client_host="test",
@@ -222,7 +222,7 @@ def test_acceptance_is_one_notice_and_bad_endpoint_is_refused(db: Session, admin
     assert len(rows) == 1
     assert rows[0].kind == "acceptance_update"
     assert rows[0].title == "Loja de Pães — Solicitação aceita"
-    assert "pessoa@example.test" not in rows[0].body
+    assert "pessoa@lojadepaes.com.br" not in rows[0].body
     with pytest.raises(ValueError):
         save_subscription(
             db,

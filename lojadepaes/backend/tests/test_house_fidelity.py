@@ -47,13 +47,13 @@ def test_public_status_never_activates_or_exposes_demo(fidelity_client: TestClie
 def test_signup_sends_code_without_confirming(fidelity_client: TestClient, db: Session) -> None:
     denied = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/signup",
-        json={"name": "Ana", "email": "ana@example.com"},
+        json={"name": "Ana", "email": "ana@lojadepaes.com.br"},
     )
     assert denied.status_code == 422
 
     created = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/signup",
-        json={"name": "Ana", "email": "ana@example.com", "cpf": "390.533.447-05"},
+        json={"name": "Ana", "email": "ana@lojadepaes.com.br", "cpf": "390.533.447-05"},
     )
     assert created.status_code == 200, created.text
     payload = created.json()
@@ -74,7 +74,7 @@ def test_signup_sends_code_without_confirming(fidelity_client: TestClient, db: S
 
     resumed = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/resume",
-        json={"email": "desconhecida@example.com"},
+        json={"email": "desconhecida@lojadepaes.com.br"},
     )
     assert resumed.status_code == 200
     assert "não abre saldo" in resumed.json()["message"]
@@ -83,14 +83,14 @@ def test_signup_sends_code_without_confirming(fidelity_client: TestClient, db: S
 def test_verify_session_hides_third_party(fidelity_client: TestClient, db: Session) -> None:
     first = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/signup",
-        json={"name": "Ana", "email": "ana@example.com", "cpf": "390.533.447-05"},
+        json={"name": "Ana", "email": "ana@lojadepaes.com.br", "cpf": "390.533.447-05"},
     )
     assert first.status_code == 200
-    mail = db.query(EmailOutbox).filter_by(to_address="ana@example.com").order_by(EmailOutbox.created_at.desc()).first()
+    mail = db.query(EmailOutbox).filter_by(to_address="ana@lojadepaes.com.br").order_by(EmailOutbox.created_at.desc()).first()
     code = re.search(r"é (\d{6})", mail.body).group(1)
     verified = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/verify",
-        json={"email": "ana@example.com", "code": code},
+        json={"email": "ana@lojadepaes.com.br", "code": code},
     )
     assert verified.status_code == 200, verified.text
     assert verified.json()["verified"] is True
@@ -103,17 +103,17 @@ def test_verify_session_hides_third_party(fidelity_client: TestClient, db: Sessi
 
     fidelity_client.post(
         "/api/v1/promotions/house-fidelity/signup",
-        json={"name": "Bia", "email": "bia@example.com", "cpf": "529.982.247-25"},
+        json={"name": "Bia", "email": "bia@lojadepaes.com.br", "cpf": "529.982.247-25"},
     )
-    other = db.query(EmailOutbox).filter_by(to_address="bia@example.com").order_by(EmailOutbox.created_at.desc()).first()
+    other = db.query(EmailOutbox).filter_by(to_address="bia@lojadepaes.com.br").order_by(EmailOutbox.created_at.desc()).first()
     other_code = re.search(r"é (\d{6})", other.body).group(1)
     fidelity_client.post(
         "/api/v1/promotions/house-fidelity/verify",
-        json={"email": "bia@example.com", "code": other_code},
+        json={"email": "bia@lojadepaes.com.br", "code": other_code},
     )
     leaked = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/signup",
-        json={"name": "X", "email": "x@example.com", "cpf": "390.533.447-05"},
+        json={"name": "X", "email": "x@lojadepaes.com.br", "cpf": "390.533.447-05"},
     )
     assert leaked.json()["message"].startswith("Se este cadastro")
     assert "ana@" not in leaked.text
@@ -139,12 +139,12 @@ def test_preview_only_returns_demonstrative_progress(db: Session, monkeypatch: p
 def test_invalid_code_keeps_purchase_available(fidelity_client: TestClient, db: Session) -> None:
     created = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/signup",
-        json={"name": "Ana", "email": "ana@example.com", "cpf": "390.533.447-05"},
+        json={"name": "Ana", "email": "ana@lojadepaes.com.br", "cpf": "390.533.447-05"},
     )
     assert created.status_code == 200
     failed = fidelity_client.post(
         "/api/v1/promotions/house-fidelity/verify",
-        json={"email": "ana@example.com", "code": "000000"},
+        json={"email": "ana@lojadepaes.com.br", "code": "000000"},
     )
     assert failed.status_code in {400, 409, 422}
     assert fidelity_client.get("/api/v1/promotions/house-fidelity/me").status_code == 401

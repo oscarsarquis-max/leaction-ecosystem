@@ -76,7 +76,7 @@ def test_customer_and_duplicate_rules() -> None:
     right = SimpleNamespace(
         status="confirmed",
         created_at=now - timedelta(hours=2),
-        customer_email="outro@example.com",
+        customer_email="outro@lojadepaes.com.br",
         customer_phone="85988881234",
         customer_name="Outra Pessoa",
     )
@@ -94,7 +94,7 @@ def test_customer_and_duplicate_rules() -> None:
     named = SimpleNamespace(
         status="confirmed",
         created_at=now,
-        customer_email="b@example.com",
+        customer_email="b@lojadepaes.com.br",
         customer_phone="",
         customer_name="João da Silva",
     )
@@ -104,7 +104,7 @@ def test_customer_and_duplicate_rules() -> None:
             SimpleNamespace(
                 status="confirmed",
                 created_at=now,
-                customer_email="c@example.com",
+                customer_email="c@lojadepaes.com.br",
                 customer_phone="",
                 customer_name="João da Silva",
             ),
@@ -265,7 +265,7 @@ def test_move_existing_order_does_not_create_another(admin_client: TestClient, d
     request = DateRequest(
         desired_date=target,
         customer_name=order.customer_name,
-        customer_email="outro-cliente@example.com",
+        customer_email="outro-cliente@lojadepaes.com.br",
         message="mesmo nome",
         status="pending",
         cart_context=[{"variant_id": str(db.scalars(select(Order).where(Order.id == order.id)).one().id), "quantity": 1}],
@@ -312,7 +312,7 @@ def test_move_existing_order_does_not_create_another(admin_client: TestClient, d
     second = DateRequest(
         desired_date=target + timedelta(days=7),
         customer_name=order.customer_name,
-        customer_email="outro-cliente@example.com",
+        customer_email="outro-cliente@lojadepaes.com.br",
         message="mesmo nome",
         status="pending",
         cart_context=[{"variant_id": str(item.product_variant_id), "quantity": item.quantity}],
@@ -343,7 +343,7 @@ def test_october_case_shape(admin_client: TestClient, db: Session) -> None:
     request = DateRequest(
         desired_date=date(2026, 10, 30),
         customer_name="Cliente Exemplo",
-        customer_email="outro@example.com",
+        customer_email="outro@lojadepaes.com.br",
         status="pending",
         cart_context=[{"variant_id": str(item.product_variant_id), "quantity": item.quantity}],
         idempotency_key=f"109c-oct-{uuid4().hex}",

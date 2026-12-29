@@ -95,6 +95,9 @@ class ScheduleSettings(Base):
     reminder_late_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
+    pix_unpaid_timeout_minutes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=120, server_default="120"
+    )
 
 
 class ScheduleWeekOverride(UuidPkMixin, TimestampMixin, Base):

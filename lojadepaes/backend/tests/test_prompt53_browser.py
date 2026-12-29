@@ -163,7 +163,7 @@ def test_identify_submit_admin_accept_and_pay(db: Session, monkeypatch: pytest.M
             page.get_by_text("Informe o nome de quem pede.").wait_for()
             _shots(page, "identify")
             page.get_by_label("Nome de quem pede").fill("Ana Isolada")
-            page.get_by_label("E-mail para acompanhar o pedido").fill("ana-isolada@example.test")
+            page.get_by_label("E-mail para acompanhar o pedido").fill("ana-isolada@lojadepaes.com.br")
             # Prompt 63/105: toda compra é entrega; o endereço é obrigatório antes de finalizar.
             page.get_by_label("Rua").fill(NEW_ORDER_ADDRESS["delivery_street"])
             page.get_by_label("Número").fill(NEW_ORDER_ADDRESS["delivery_number"])

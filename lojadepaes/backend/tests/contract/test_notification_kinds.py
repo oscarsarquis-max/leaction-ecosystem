@@ -23,7 +23,7 @@ pytestmark = pytest.mark.contract
 
 def test_signup_enqueues_customer_verify_once_per_challenge(db: Session) -> None:
     # start_signup → customer_verify
-    start_signup(db, get_settings(), "Ana Contrato", "ana.contrato.107@example.com", "390.533.447-05")
+    start_signup(db, get_settings(), "Ana Contrato", "ana.contrato.107@lojadepaes.com.br", "390.533.447-05")
     rows = db.query(EmailOutbox).filter_by(kind="customer_verify").all()
     assert len(rows) == 1
     assert rows[0].status == "skipped"
@@ -39,7 +39,7 @@ def test_date_request_available_has_template_but_no_command(db: Session) -> None
         DateRequestCreateIn(
             desired_date=_next_iso(3) + timedelta(days=14),
             customer_name="Lia Contrato",
-            customer_email="lia.contrato@example.com",
+            customer_email="lia.contrato@lojadepaes.com.br",
             intended_quantity=1,
             idempotency_key="kind-available",
         ),
@@ -61,7 +61,7 @@ def test_attendance_summary_and_acceptance_admin_mail(db: Session) -> None:
     request = DateRequest(
         desired_date=order.production_local_date,
         customer_name="Lia Contrato",
-        customer_email="lia.contrato@example.com",
+        customer_email="lia.contrato@lojadepaes.com.br",
         intended_quantity=1,
         status="converted",
         idempotency_key="kind-accept-req",
@@ -114,14 +114,14 @@ def test_adaptation_messages_and_verified_resume(db: Session) -> None:
     client_respond_adaptation(db, order, item.id, "decline")
     db.flush()
     assert db.query(EmailOutbox).filter_by(kind="adaptation_customer_replied_admin").count() == 1
-    start_signup(db, get_settings(), "Bia Contrato", "bia.contrato.107@example.com", "529.982.247-25")
-    account = db.query(CustomerAccount).filter_by(email="bia.contrato.107@example.com").one()
+    start_signup(db, get_settings(), "Bia Contrato", "bia.contrato.107@lojadepaes.com.br", "529.982.247-25")
+    account = db.query(CustomerAccount).filter_by(email="bia.contrato.107@lojadepaes.com.br").one()
     account.email_verified_at = datetime.now(UTC)
     from app.models.customers import CustomerChallenge
 
     challenge = db.query(CustomerChallenge).filter_by(email=account.email).one()
     challenge.created_at = datetime.now(UTC) - timedelta(minutes=10)
     db.flush()
-    start_resume(db, get_settings(), "bia.contrato.107@example.com")
+    start_resume(db, get_settings(), "bia.contrato.107@lojadepaes.com.br")
     db.flush()
     assert db.query(EmailOutbox).filter_by(kind="customer_resume").count() == 1

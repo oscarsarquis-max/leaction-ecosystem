@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
@@ -18,6 +20,7 @@ from app.domain.errors import (
     AuthForbiddenError,
     RateLimitError,
 )
+from app.domain.network_limit import FRIENDLY, assert_network_limit
 from app.schemas.admin import AccessModeResponse, LoginRequest, SessionResponse
 
 router = APIRouter(prefix="/admin", tags=["admin-auth"])
@@ -66,6 +69,9 @@ def local_login(
     client_host: ClientHost,
 ) -> SessionResponse:
     try:
+        assert_network_limit(
+            db, scope="admin_login", client_host=client_host, limit=5, window=timedelta(minutes=15)
+        )
         raw_token, csrf_token, _row = login_admin_local(
             db,
             settings,
@@ -78,7 +84,7 @@ def local_login(
         raise HTTPException(status_code=503, detail=str(exc)) from None
     except RateLimitError as exc:
         db.commit()
-        raise HTTPException(status_code=429, detail=str(exc)) from None
+        raise HTTPException(status_code=429, detail=FRIENDLY) from None
     _set_session_cookie(response, settings, raw_token)
     return SessionResponse(
         username=_row.username,
@@ -96,6 +102,9 @@ def login(
     client_host: ClientHost,
 ) -> SessionResponse:
     try:
+        assert_network_limit(
+            db, scope="admin_login", client_host=client_host, limit=5, window=timedelta(minutes=15)
+        )
         raw_token, csrf_token, _row = login_admin(
             db,
             settings,
@@ -107,7 +116,7 @@ def login(
         raise HTTPException(status_code=503, detail=str(exc)) from None
     except RateLimitError as exc:
         db.commit()
-        raise HTTPException(status_code=429, detail=str(exc)) from None
+        raise HTTPException(status_code=429, detail=FRIENDLY) from None
     except AuthError as exc:
         db.commit()
         raise HTTPException(status_code=401, detail=str(exc)) from None
@@ -184,9 +193,20 @@ def peek_activation(token: str, db: DbSession, settings: AppSettings, response: 
 
 @router.post("/activate")
 def complete_activation(
-    payload: ActivatePasswordIn, db: DbSession, settings: AppSettings, response: Response
+    payload: ActivatePasswordIn,
+    db: DbSession,
+    settings: AppSettings,
+    response: Response,
+    client_host: ClientHost,
 ) -> dict:
     _activation_headers(response)
+    try:
+        assert_network_limit(
+            db, scope="admin_login", client_host=client_host, limit=5, window=timedelta(minutes=15)
+        )
+    except RateLimitError:
+        db.commit()
+        raise HTTPException(status_code=429, detail=FRIENDLY) from None
     return consume_activation(
         db,
         settings,

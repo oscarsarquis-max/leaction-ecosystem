@@ -33,7 +33,7 @@ def make_order(db, *, state="confirmed", total=7000):
         total_cents=total,
         fulfillment_modality="delivery",
         customer_name="Teste",
-        customer_email="teste@example.com",
+        customer_email="teste@lojadepaes.com.br",
     )
     db.add(order)
     db.flush()
@@ -193,7 +193,7 @@ def test_cart_multiple_items_one_order_one_total_one_payment(db, monkeypatch):
         ],
         "quoted_cents": 7470,
         "customer_name": "Teste Carrinho",
-        "customer_email": "cart@example.com",
+        "customer_email": "cart@lojadepaes.com.br",
         "idempotency_key": "105a-cart-one-order",
         **NEW_ORDER_ADDRESS,
     }

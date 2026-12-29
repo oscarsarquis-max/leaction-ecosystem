@@ -88,7 +88,7 @@ def test_date_request_allows_today_and_rejects_past(product_client: TestClient) 
         json={
             "desired_date": today,
             "customer_name": "Ana",
-            "customer_email": "ana46@example.com",
+            "customer_email": "ana46@lojadepaes.com.br",
             "intended_quantity": 2,
             "idempotency_key": "req-today-46",
         },
@@ -100,7 +100,7 @@ def test_date_request_allows_today_and_rejects_past(product_client: TestClient) 
         json={
             "desired_date": past,
             "customer_name": "Ana",
-            "customer_email": "ana46@example.com",
+            "customer_email": "ana46@lojadepaes.com.br",
             "intended_quantity": 2,
             "idempotency_key": "req-past-46",
         },
@@ -111,7 +111,7 @@ def test_date_request_allows_today_and_rejects_past(product_client: TestClient) 
         json={
             "desired_date": today,
             "customer_name": "Ana",
-            "customer_email": "ana46@example.com",
+            "customer_email": "ana46@lojadepaes.com.br",
             "intended_quantity": 2,
             "idempotency_key": "req-today-46",
         },

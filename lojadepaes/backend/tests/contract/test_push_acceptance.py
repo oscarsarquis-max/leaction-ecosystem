@@ -45,7 +45,7 @@ def test_accept_and_auto_accept_enqueue_push_without_sending(
     private, public = _vapid_pair()
     monkeypatch.setenv("LOJADEPAES_VAPID_PRIVATE_KEY", private)
     monkeypatch.setenv("LOJADEPAES_VAPID_PUBLIC_KEY", public)
-    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-107a@example.test")
+    monkeypatch.setenv("LOJADEPAES_MAIL_OPS_TO", "ops-107a@lojadepaes.com.br")
     get_settings.cache_clear()
     monkeypatch.setattr("app.domain.web_push._network_sender", _forbid_send)
     bread = variant(db, "Pão push")
@@ -72,7 +72,7 @@ def test_accept_and_auto_accept_enqueue_push_without_sending(
         json={
             "desired_date": desired,
             "customer_name": "Cliente Exemplo Push",
-            "customer_email": "push-107a@example.test",
+            "customer_email": "push-107a@lojadepaes.com.br",
             "intended_quantity": 1,
             "idempotency_key": "push-accept-107a",
         },

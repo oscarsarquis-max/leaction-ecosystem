@@ -29,7 +29,7 @@ def _payload(desired: str, **overrides):
     body = {
         "desired_date": desired,
         "customer_name": "Cliente 109E",
-        "customer_email": f"{uuid4().hex[:8]}@example.test",
+        "customer_email": f"{uuid4().hex[:8]}@lojadepaes.com.br",
         "idempotency_key": f"109e-{uuid4().hex}",
         "intended_quantity": 2,
     }

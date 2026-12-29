@@ -64,7 +64,7 @@ def _create_date(client: TestClient, key: str, variant: ProductVariant, desired_
         json={
             "desired_date": desired_date,
             "customer_name": "Cliente 87",
-            "customer_email": f"{key}@example.test",
+            "customer_email": f"{key}@lojadepaes.com.br",
             "intended_quantity": 1,
             "message": "focaccia fora do calendário",
             "idempotency_key": key,
@@ -77,7 +77,7 @@ def _create_date(client: TestClient, key: str, variant: ProductVariant, desired_
         json={
             "desired_date": desired_date,
             "customer_name": "Cliente 87",
-            "customer_email": f"{key}@example.test",
+            "customer_email": f"{key}@lojadepaes.com.br",
             "intended_quantity": 1,
             "message": "focaccia fora do calendário",
             "idempotency_key": key,
@@ -204,7 +204,7 @@ def test_standard_order_and_custom_evaluation_still_work(admin_client: TestClien
             "items": [{"variant_id": str(variant.id), "quantity": 1}],
             "quoted_cents": 2490,
             "customer_name": "Ana 87",
-            "customer_email": "ana-87@example.test",
+            "customer_email": "ana-87@lojadepaes.com.br",
             **NEW_ORDER_ADDRESS,
             "idempotency_key": "p87-std-1",
         },
@@ -216,7 +216,7 @@ def test_standard_order_and_custom_evaluation_still_work(admin_client: TestClien
 
     custom_payload = _payload(custom, quoted_cents=7000, item={"quantity": 1, "free_ingredient_text": "pepperoni"})
     custom_payload["customer_name"] = "Bia 87"
-    custom_payload["customer_email"] = "bia-87@example.test"
+    custom_payload["customer_email"] = "bia-87@lojadepaes.com.br"
     custom_payload["idempotency_key"] = "p87-custom-1"
     created = admin_client.post("/api/v1/storefront/orders", json=custom_payload)
     assert created.status_code == 200, created.text

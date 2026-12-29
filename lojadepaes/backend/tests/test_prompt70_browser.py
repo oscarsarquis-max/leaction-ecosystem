@@ -153,7 +153,7 @@ def test_accept_email_link_and_address_save_viewports(
                     {
                         "desired_date": (bakery_today(get_settings()) + timedelta(days=10)).isoformat(),
                         "customer_name": "Bia Isolada 70",
-                        "customer_email": "bia-70-iso@example.test",
+                        "customer_email": "bia-70-iso@lojadepaes.com.br",
                         "intended_quantity": 1,
                         "message": "focaccia sem endereço",
                         "idempotency_key": "p70-browser-date",

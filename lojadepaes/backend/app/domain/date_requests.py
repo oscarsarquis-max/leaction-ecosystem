@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.config import Settings
 from app.domain.bakery_time import bakery_today
 from app.domain.capacity import utc_now
+from app.domain.email_address import assert_deliverable_email
 from app.domain.email_outbox import enqueue_admin_date_request_email, enqueue_date_request_email
+from app.domain.network_limit import assert_network_limit
 from app.domain.kits import apply_kit_choices, line_payload
 from app.domain.errors import ConfirmationError, ConflictError, NotFoundError, RateLimitError
 from app.models.date_requests import DateRequest, DateRequestEvent
@@ -28,15 +30,15 @@ STATUS_CLOSED = "closed"
 STATUS_AWAITING = "awaiting_details"
 STATUS_CONVERTED = "converted"
 MAX_PER_EMAIL = 5
-MAX_PER_HOST = 12
-WINDOW_MINUTES = 30
+MAX_PER_HOST = 3
+WINDOW_MINUTES = 10
 
 
 def _email(value: str) -> str:
     cleaned = value.strip().lower()
     if not EMAIL_RE.fullmatch(cleaned) or len(cleaned) > 254:
         raise ConfirmationError("informe um e-mail válido")
-    return cleaned
+    return assert_deliverable_email(cleaned)
 
 
 def _name(value: str) -> str:
@@ -171,6 +173,13 @@ def create_date_request(
             quantity = derived
     elif quantity is None or quantity < 1:
         raise ConfirmationError(QUANTITY_REQUIRED_MESSAGE)
+    assert_network_limit(
+        session,
+        scope="date_request",
+        client_host=client_host,
+        limit=3,
+        window=timedelta(minutes=10),
+    )
     _rate_limit(session, email, client_host[:80])
     request = DateRequest(
         desired_date=payload.desired_date,

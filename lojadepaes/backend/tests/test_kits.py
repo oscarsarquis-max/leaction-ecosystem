@@ -181,7 +181,7 @@ def test_quote_kit_records_flavors_and_physical_units(shop_client: TestClient, d
             ],
             "quoted_cents": 4000,
             "customer_name": "Ana",
-            "customer_email": "ana@example.com",
+            "customer_email": "ana@lojadepaes.com.br",
             "idempotency_key": f"kit-{uuid4().hex}",
             **NEW_ORDER_ADDRESS,
         },
@@ -303,7 +303,7 @@ def test_date_request_with_kit(product_client: TestClient, db: Session) -> None:
         json={
             "desired_date": _future(),
             "customer_name": "Ana",
-            "customer_email": "ana-kit@example.com",
+            "customer_email": "ana-kit@lojadepaes.com.br",
             "idempotency_key": f"kit-date-{uuid4().hex}",
             "lines": [
                 {

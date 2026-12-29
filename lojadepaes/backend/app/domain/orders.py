@@ -287,7 +287,43 @@ def cancel_order(
     settings = get_settings()
     consume_or_return_credit(session, order)
     reconcile_order(session, settings, order)
+    _cancel_pending_hub_charges(session, settings, order, actor_ref)
     return order
+
+
+def _cancel_pending_hub_charges(session: Session, settings, order: Order, actor_ref: str | None) -> None:
+    from app.domain.actionhub_client import (
+        HubConflictError,
+        HubUnavailableError,
+        cancel_amount_checkout,
+    )
+    from app.models.payments import PaymentRecord
+
+    records = list(session.scalars(select(PaymentRecord).where(PaymentRecord.order_id == order.id)))
+    for record in records:
+        if record.financial_status != "pending" or not record.external_reference:
+            continue
+        try:
+            cancel_amount_checkout(settings, record.external_reference)
+            record.financial_status = "cancelled"
+            record.sanitized_error = "cobrança cancelada com o pedido"
+        except HubConflictError:
+            _append_history(
+                session,
+                order,
+                OrderStatus.CANCELLED.value,
+                "Hub: pagamento já aprovado; cobrança não cancelada",
+                actor_ref,
+            )
+        except (HubUnavailableError, Exception) as exc:
+            _append_history(
+                session,
+                order,
+                OrderStatus.CANCELLED.value,
+                f"Hub: falha ao cancelar Pix pendente ({type(exc).__name__})"[:280],
+                actor_ref,
+            )
+    session.flush()
 
 
 def transition_order(

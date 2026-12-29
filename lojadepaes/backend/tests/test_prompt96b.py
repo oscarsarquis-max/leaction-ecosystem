@@ -24,7 +24,7 @@ def _payload(**overrides):
     body = {
         "desired_date": (today + timedelta(days=20)).isoformat(),
         "customer_name": "Cliente 96B",
-        "customer_email": f"{uuid4().hex[:8]}@example.test",
+        "customer_email": f"{uuid4().hex[:8]}@lojadepaes.com.br",
         "idempotency_key": f"96b-{uuid4().hex}",
     }
     body.update(overrides)
