@@ -5,12 +5,20 @@ const { sendStatusAlertEmail, isSesMailConfigured } = require('./ses-mailer');
 const DEFAULT_ORIGINS = [
   'https://lojadepaes.com.br',
   'https://www.lojadepaes.com.br',
+  'https://gestao.lojadepaes.com.br',
+  'https://lepain.lojadepaes.com.br',
+  'https://centraldopadeiro.com.br',
+  'https://www.centraldopadeiro.com.br',
   'https://inove4us.com.br',
   'https://www.inove4us.com.br',
   'https://school.actionhub.com.br',
+  'https://school.inove4us.com.br',
+  'https://chamelleon.com.br',
+  'https://www.chamelleon.com.br',
   'https://actionhub.com.br',
   'https://www.actionhub.com.br',
   'https://api.actionhub.com.br',
+  'https://spider.actionhub.com.br',
   'https://mudaedu.com.br',
   'https://www.mudaedu.com.br',
 ];
@@ -38,10 +46,7 @@ function corsOptions() {
 }
 
 function clientIp(req) {
-  const fwd = String(req.headers['x-forwarded-for'] || '')
-    .split(',')[0]
-    .trim();
-  return fwd || req.ip || req.socket?.remoteAddress || 'unknown';
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 function prune(bucket, windowMs, now) {
