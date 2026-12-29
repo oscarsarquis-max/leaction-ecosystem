@@ -5,6 +5,7 @@ const { emailNorm } = require('./acessos');
 const { emitirOtp, conferirOtp } = require('./otp');
 const { registrarAuditoria, limiteLogin } = require('./limites');
 const { getProvider } = require('./provider');
+const { rateLimit } = require('../../lib/pay-guard');
 
 function ipDe(req) {
   const fwd = String(req.headers['x-forwarded-for'] || '')
@@ -58,7 +59,7 @@ function registerInteracaoRoutes(app, pool) {
     return res.json({ ok: true, cliente: 'Chamelleon', etapa: 'login' });
   });
 
-  app.post('/hub-api/oidc/interacao/:uid/login', async (req, res) => {
+  app.post('/hub-api/oidc/interacao/:uid/login', rateLimit('login', 5, 15 * 60 * 1000), async (req, res) => {
     const provider = await getProvider(pool);
     if (!provider) return res.status(503).json({ ok: false, erro: 'interacao_expirada' });
     const det = await detalhes(provider, req, res);
@@ -121,7 +122,7 @@ function registerInteracaoRoutes(app, pool) {
     return res.json({ ok: true, redirect: det.returnTo });
   });
 
-  app.post('/hub-api/oidc/interacao/:uid/codigo', async (req, res) => {
+  app.post('/hub-api/oidc/interacao/:uid/codigo', rateLimit('codes', 5, 15 * 60 * 1000), async (req, res) => {
     const provider = await getProvider(pool);
     if (!provider) return res.status(503).json({ ok: false, erro: 'interacao_expirada' });
     const det = await detalhes(provider, req, res);

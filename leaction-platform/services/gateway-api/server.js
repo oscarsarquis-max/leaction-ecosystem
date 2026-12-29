@@ -2,6 +2,7 @@ const express = require('express');
 const { randomUUID } = require('crypto');
 const { Pool, types: pgTypes } = require('pg');
 const cors = require('cors'); // Importa o porteiro
+const { corsOptions, rateLimit } = require('./lib/pay-guard');
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const portaExplicita = process.env.GATEWAY_PORT;
@@ -116,8 +117,8 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json(versionPayload({ ok: true, service: 'gateway-api' }));
 });
 
-// CONFIGURAÇÃO: Libera o acesso para o seu Frontend
-app.use(cors());
+app.set('trust proxy', 1);
+app.use(cors(corsOptions()));
 app.use(express.json());
 
 function stripSslModeFromDatabaseUrl(url) {
@@ -1330,7 +1331,7 @@ app.get('/orders/:orderId/checkout', async (req, res) => {
  * Login / primeiro acesso do LeActioner (e-mail + senha).
  * Body: { email, password, name? }
  */
-app.post('/auth/login', async (req, res) => {
+app.post('/auth/login', rateLimit('login', 5, 15 * 60 * 1000), async (req, res) => {
   try {
     const result = await loginOrRegister(pool, {
       email: req.body?.email,

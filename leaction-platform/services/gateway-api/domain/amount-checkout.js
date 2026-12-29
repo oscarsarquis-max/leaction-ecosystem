@@ -653,6 +653,17 @@ function registerAmountCheckoutRoutes(app, pool, deps = {}) {
         return res.status(400).json({ error: pathCheck.error });
       }
 
+      const { rateLimit, clientIp, noteChargeIp, alertAdmin } = require('../lib/pay-guard');
+      rateLimit('charge', 10, 10 * 60 * 1000)(req, res, () => {});
+      if (res.headersSent) return;
+      const chargeCount = noteChargeIp(clientIp(req));
+      if (chargeCount > 5) {
+        await alertAdmin(
+          'Hub Pay: muitas cobranças do mesmo IP',
+          `Mais de 5 cobranças em 10 min a partir de ${clientIp(req)}`
+        );
+      }
+
       if (!isMercadoPagoConfigured()) {
         return res.status(503).json({
           error: 'Mercado Pago não configurado (MP_ACCESS_TOKEN)',
@@ -829,16 +840,23 @@ function registerAmountCheckoutRoutes(app, pool, deps = {}) {
       if (String(row.status || '').toUpperCase() === 'PAID') {
         return res.status(409).json({ error: 'cobrança já paga; não é possível cancelar' });
       }
-      if (payload.cancelled) {
+      if (payload.cancelled || String(row.status || '').toUpperCase() === 'CANCELLED') {
         return res.status(200).json({ ...publicAmountOrder(row, payload), cancelled: true });
       }
       const mpPaymentId = payload.mp_payment_id || payload.pix?.mp_payment_id;
-      if (String(payload.method || '') === 'pix' && mpPaymentId) {
+      if (mpPaymentId) {
         try {
-          const cancelled = await cancelMercadoPagoPayment(mpPaymentId);
-          const cancelledStatus = String(cancelled?.status || '').toLowerCase();
-          if (cancelledStatus === 'approved') {
+          const current = await fetchMercadoPagoPayment(mpPaymentId);
+          const currentStatus = String(current?.status || '').toLowerCase();
+          if (currentStatus === 'approved') {
             return res.status(409).json({ error: 'Pix já foi pago' });
+          }
+          if (currentStatus === 'pending' || currentStatus === 'in_process') {
+            const cancelled = await cancelMercadoPagoPayment(mpPaymentId);
+            const cancelledStatus = String(cancelled?.status || '').toLowerCase();
+            if (cancelledStatus === 'approved') {
+              return res.status(409).json({ error: 'Pix já foi pago' });
+            }
           }
         } catch (err) {
           const message = String(err.message || '').toLowerCase();

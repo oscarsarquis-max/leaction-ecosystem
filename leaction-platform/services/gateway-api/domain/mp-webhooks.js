@@ -88,6 +88,7 @@ function verifyMercadoPagoWebhookSignature(req, secret) {
   const configured = String(secret || process.env.MP_WEBHOOK_SECRET || '').trim();
   const header = req.get ? req.get('x-signature') : req.headers?.['x-signature'];
   if (!configured) {
+    console.error('[MP Webhook] MP_WEBHOOK_SECRET ausente; validação HMAC não aplicada');
     return { ok: true, mode: 'secret_absent', reason: 'MP_WEBHOOK_SECRET ausente; validação HMAC não aplicada' };
   }
   if (!header) {
@@ -100,6 +101,11 @@ function verifyMercadoPagoWebhookSignature(req, secret) {
   const parsed = parseSignatureHeader(header);
   if (!parsed.ts || !parsed.v1) {
     return { ok: false, mode: 'signature_malformed', reason: 'x-signature sem ts/v1' };
+  }
+  const rawTs = Number(parsed.ts);
+  const tsMs = rawTs > 1e12 ? rawTs : rawTs * 1000;
+  if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > 10 * 60 * 1000) {
+    return { ok: false, mode: 'signature_expired', reason: 'x-signature fora da janela de 10 minutos' };
   }
   const manifest = buildMercadoPagoManifest(req, parsed.ts);
   const expected = crypto.createHmac('sha256', configured).update(manifest).digest('hex');
@@ -267,6 +273,14 @@ async function fulfillFromApprovedPayment(pool, jwtSecret, payment) {
       };
     }
 
+    if (isProviderPaidConfirmed(payment) && String(order.status || '').toUpperCase() === 'CANCELLED') {
+      const { alertAdmin } = require('../lib/pay-guard');
+      await alertAdmin(
+        'Hub Pay: pagamento aprovado em pedido cancelado',
+        `Pedido ${orderId} pagamento ${paymentId} aprovado depois do cancelamento`
+      );
+    }
+
     if (isProviderPaidConfirmed(payment)) {
       if (paidAmountCents !== hubPayload.amount_cents) {
         await persistAmountProviderObservation(pool, orderId, payment, {
@@ -274,6 +288,11 @@ async function fulfillFromApprovedPayment(pool, jwtSecret, payment) {
           mismatchReason: 'amount_mismatch',
         });
         await notifyAmountCheckout(pool, order, payment, 'unknown', { paidAmountCents });
+        const { alertAdmin } = require('../lib/pay-guard');
+        await alertAdmin(
+          'Hub Pay: valor que não bate',
+          `Pedido ${orderId} pagamento ${paymentId} esperado ${hubPayload.amount_cents} pago ${paidAmountCents}`
+        );
         return {
           handled: true,
           amount_checkout: true,
@@ -495,40 +514,28 @@ async function processMpNotification(pool, jwtSecret, notification) {
  */
 function registerMpWebhookRoutes(app, pool, { jwtSecret }) {
   const handler = async (req, res) => {
-    console.log('\n\n=== 🚨 INÍCIO WEBHOOK MERCADO PAGO 🚨 ===');
-    console.log('📥 method:', req.method);
-    console.log('📥 query:', JSON.stringify(req.query || {}, null, 2));
-    console.log('📥 body (payload):', JSON.stringify(req.body || {}, null, 2));
-    console.log('📥 headers (x-request-id / user-agent):', {
-      'user-agent': req.headers['user-agent'],
-      'x-request-id': req.headers['x-request-id'],
-      'content-type': req.headers['content-type'],
-    });
-
     try {
       const signature = verifyMercadoPagoWebhookSignature(req);
+      const notification = extractNotification(req);
+      const requestId = String(req.headers['x-request-id'] || '').trim();
+      console.log(
+        `${LOG} topic=${notification.topic || '—'} action=${notification.action || '—'} id=${notification.id || '—'} request-id=${requestId || '—'} sig=${signature.mode}`
+      );
       if (!signature.ok) {
         console.warn(`${LOG} assinatura recusada mode=${signature.mode}`);
         return res.status(401).json({ ok: false, error: 'assinatura inválida' });
       }
-      const notification = extractNotification(req);
-      console.log(
-        `${LOG} Incoming topic=${notification.topic || '—'} action=${notification.action || '—'} id=${notification.id || '—'} sig=${signature.mode}`
-      );
 
       const result = await processMpNotification(pool, jwtSecret, notification);
 
-      console.log('📤 resultado:', JSON.stringify(result, null, 2));
-      console.log('=== 🏁 FIM WEBHOOK MERCADO PAGO 🏁 ===\n\n');
+      console.log(
+        `${LOG} handled=${Boolean(result && result.handled)} reason=${(result && result.reason) || '—'}`
+      );
 
       // MP espera 200/201 para não reenviar em loop; erros de negócio ainda 200
       return res.status(200).json({ ok: true, ...result });
     } catch (err) {
       console.error(`${LOG} Erro:`, err.message);
-      if (err.mpResponse) {
-        console.error(`${LOG} mpResponse:`, JSON.stringify(err.mpResponse, null, 2));
-      }
-      console.log('=== 🏁 FIM WEBHOOK MERCADO PAGO 🏁 ===\n\n');
 
       const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
       // 5xx faz o MP reintentar — útil se a API MP estiver instável

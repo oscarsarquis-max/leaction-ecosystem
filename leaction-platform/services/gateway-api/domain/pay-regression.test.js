@@ -276,9 +276,10 @@ test('HMAC Mercado Pago aceita assinatura oficial e recusa POST sem header quand
       return this.headers[String(name).toLowerCase()];
     },
   };
-  const manifest = 'id:999;request-id:req-1;ts:1704908010;';
+  const ts = String(Math.floor(Date.now() / 1000));
+  const manifest = `id:999;request-id:req-1;ts:${ts};`;
   req.headers['x-signature'] =
-    'ts=1704908010,v1=' + crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+    `ts=${ts},v1=` + crypto.createHmac('sha256', secret).update(manifest).digest('hex');
   assert.equal(verifyMercadoPagoWebhookSignature(req, secret).ok, true);
   assert.equal(verifyMercadoPagoWebhookSignature(req, secret).mode, 'hmac_sha256');
   delete req.headers['x-signature'];
